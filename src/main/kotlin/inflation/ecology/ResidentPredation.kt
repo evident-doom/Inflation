@@ -356,8 +356,6 @@ private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: 
     return refuge * hide * dark * speed * room
 }
 
-/** How much fear of hunters puts kind [s] off place [p], 0..1: none for the hunters themselves. */
-internal fun HexFauna.shy(s: Species, p: Place) = if (s.carnivore) 0f else afraid(p)
 
 /**
  * How much a rival [s] ([Catalogue.residentRivals]) is put off place [p] by a much stronger hunting party standing there

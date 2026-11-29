@@ -28,12 +28,12 @@ fun main(args: Array<String>) {
         val days = sim.clock.days
         for (k in hunters) {
             val sp = fauna.kinds[k]; val v = acc[k]
-            val due = sp.youngPerFemale * days / (sp.birthMonths * 30f)
+            val due = sp.youngPerFemale * days / (sp.birthMonths * inflation.world.Date.DAYS_PER_MONTH)
             for (p in 0 until n) {
                 val heads = fauna.adults[k][p] + fauna.young[k][p]; if (!(heads > 0f)) continue
                 val w = (heads * land.areaKm2[p]).toDouble(); val u = fauna.usualAt(k, Place(p))
                 v[0] += w; v[1] += w * fauna.fed[k][p]; v[2] += w * (fauna.reserve[k][p] / sp.maxFatDays.coerceAtLeast(1e-3f))
-                v[3] += w * minOf(1f, fauna.tuning.breedSpacing * u / heads)
+                v[3] += w * minOf(1f, fauna.tuning.hunterBreedSpacing * u / heads)
                 v[4] += w * breeding(sp, due, fauna.reserve[k][p], fauna.fed[k][p], days)
                 v[5] += w * heads / u
             }

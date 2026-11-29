@@ -210,8 +210,8 @@ internal inline fun HexFauna.neighbourPlaces(k: FaunaKind, p: Place, f: (Int) ->
 
 /**
  * How good a place is for resident hunter [k] this week (the plant-eaters weigh places by [growthFor]): food per head,
- * its ground, water within reach, the weather against its comfort, deep snow, fear, and the share that would live
- * through the week's fire and plague there.
+ * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, and the share
+ * that would live through the week's fire and plague there. For the hunters only ([fillArrive]).
  */
 internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val s = kinds[k]
@@ -220,14 +220,8 @@ internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val m = weather.date.month
     val discomfort = ((1f - s.foresight) * s.discomfortC(feltC(s, p, weather.temperature[p]), m) +
         s.foresight * s.discomfortC(feltC(s, p, weather.forecastTemp(p.i)), m)) / 10f
-    // (A plant-eater weighs the snow as it feeds under it: its grass, mast and roots by the share it gets at, see [grassUnderSnow].)
-    val snowed = if (s.carnivore) { if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f } else s.diet.let { d ->
-        val plants = d.plants
-        if (plants <= 0f) 1f else 1f - (d.grass + d.mast + d.roots) * (1f - grassUnderSnow(s, weather.snowpack[p])) / plants }
-    // (Plant-eaters weigh their forage by how fresh it is and how well it would meet their need for
-    // protein: so they go up to the green high pasture in summer and down for the winter.)
-    val fresh = if (s.carnivore) 1f else foragedQuality(p) * forageProtein(s, p)
-    return fareFor(s, p) * fresh * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * (if (s.carnivore) pressure(k, p) else shy(s, p))) * (1f - outranked(s, p)) *
+    val snowed = if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f
+    return fareFor(s, p) * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * pressure(k, p)) * (1f - outranked(s, p)) *
         (1f - land.fire.stepBurning[p] * FIRE_ADULT) * (1f - outbreakDeaths(s, p)) /
         (1f + Hazards.crowding(heads, usualAt(k.i, p))) / (1f + discomfort)
 }

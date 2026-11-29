@@ -567,9 +567,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val sleeping = Array(kinds.size) { k -> if (kinds[k].hibernates) BooleanArray(n) else null }
 
     /** For a kind's liking for rough ground [rugged] (see [Habitat]): how well each place's ground suits it on that alone, the mean over its ground. */
-    @Transient internal var ruggedFits: ConcurrentHashMap<Float, FloatArray>? = ConcurrentHashMap()
-    /** [ruggedFit] by kind ([Species.index]), as first asked for. */
-    @Transient internal var ruggedFitOf: Array<FloatArray?>? = null
+    @Volatile @Transient internal var ruggedFits: ConcurrentHashMap<Float, FloatArray>? = ConcurrentHashMap()
+    /** [ruggedFit] by kind ([Species.index]), as first asked for. (Filled from the parallel place loops: the slots are published safely.) */
+    @Volatile @Transient internal var ruggedFitOf: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>? = null
+    /** [ruggedFits], made once (a loaded world has none until first asked). */
+    @Synchronized internal fun ruggedFitMap(): ConcurrentHashMap<Float, FloatArray> = ruggedFits ?: ConcurrentHashMap<Float, FloatArray>().also { ruggedFits = it }
+    /** [ruggedFitOf], made once. */
+    @Synchronized internal fun ruggedFitTable(): java.util.concurrent.atomic.AtomicReferenceArray<FloatArray> =
+        ruggedFitOf ?: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>(Catalogue.all.size).also { ruggedFitOf = it }
     /** Mean moonlight over this week's nights, 0 (new moon) to 1 (full): stalkers hunt by the dark. */
     var moon = 0.5f
 

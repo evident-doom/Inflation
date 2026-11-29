@@ -1,5 +1,6 @@
 package inflation.tools
 
+import inflation.ecology.strifeCeiling
 import inflation.Args
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
@@ -20,7 +21,7 @@ import inflation.Tuning
  * What holds each kind where it is, from a test world over [weeks]: its heads per km² over the country it lives in most
  * against the field ([Species.fieldKm2], within [Nominal.FIELD_SLACK] or not); for a resident, the share of its head-weeks
  * past its crowding sickness ([HexFauna.CROWDED] times its usual numbers at the place, [HexFauna.usualAt]) and, for a
- * hunter, past what its territories hold ([inflation.Tuning.hunterStrifeCrowd] times them); how well fed; and its deaths over the run
+ * hunter, past what its territories hold ([inflation.ecology.strifeCeiling] times them); how well fed; and its deaths over the run
  * by what killed them: food and weather (hunger, thirst, cold, heat, snow, fire, flood, short of protein), sickness, the
  * beasts of prey (resident hunters, packs, crocodiles, prey that fought back), the small hunters on the young (foxes,
  * eagles), people, its own kind's rivals, and age. The kills of packs and bands are in the groups' ledger
@@ -68,7 +69,7 @@ fun main(args: Array<String>) {
                 val h = (d * land.areaKm2[p]).toDouble(); val u = fauna.usualAt(k, Place(p))
                 headWeeks[k] += h; fedW[k] += h * fauna.fed[k][p]
                 if (d > HexFauna.CROWDED * u) crowded[k] += h
-                if (s.carnivore && d > (if (s.strifeCrowd > 0f) s.strifeCrowd else fauna.tuning.hunterStrifeCrowd) * u) strife[k] += h
+                if (s.carnivore && d > fauna.strifeCeiling(s) * u) strife[k] += h
             }
         }
         for (p in 0 until n) {

@@ -55,6 +55,12 @@ internal fun HexFauna.leanDiet(s: Species, p: Place): Diet {
     return d.copy(grass = g, browse = both - g)
 }
 
+/**
+ * The mouths kind [k] feeds at place [p], per km², as its plant and animal need is reckoned: its grown and its young at
+ * half. (What it searches and finds, the roots dug and the carrion found, is reckoned on all its heads.)
+ */
+internal fun HexFauna.feedingHeads(k: FaunaKind, p: Place) = adults[k][p] + 0.5f * young[k][p]
+
 /** How well a diet with [share] of fresh growth's protein meets a mother's and a growing young's need, 0..1. */
 fun HexFauna.proteinMet(share: Float) = min(1f, share / PROTEIN_NEED)
 
@@ -165,6 +171,8 @@ internal fun HexFauna.graze(weather: Weather) {
         // (Only the edible share of the plants, see [HexLand.palatable].)
         val grass = reach * land.palatable[p] * land.plants.herb[p]; val browse = land.plants.browse(p)
         // (Browse is the shoots the shrubs and trees put out within reach, see [HexPlants.shrubShoots].)
+        // (The hunters' take of the game is counted afresh as they hunt this week, [animalFood] in [feedKinds]: [residentKillOdds].)
+        for (r in killRate) r?.set(p, 0f)
         eatPlants(p, weather, grass, browse, z)
         feedKinds(p, weather, z, tally.get())
         placeEffects(p, grass, browse, z)
@@ -211,8 +219,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     val quality = foragedQuality(p)
     val need = z.need; val each = z.each; val avail = z.avail
     for ((k, s) in kinds.withKinds()) {
-        killRate[k]?.set(p, 0f)
-        val heads = adults[k][p] + 0.5f * young[k][p]
+        val heads = feedingHeads(k, p)
         // (A kind not there wants nothing and eats nothing: its want and reach are read only where it is.)
         if (!(heads > 0f)) { need[k] = 0f; continue }
         // Bears asleep through the cold eat nothing.
@@ -421,7 +428,7 @@ private fun HexFauna.feedKinds(p: Place, weather: Weather, z: Grazing, ff: Doubl
             draw / want
         } else {
             val ps = plantShare(s)
-            val heads = adults[k][p] + 0.5f * young[k][p]
+            val heads = feedingHeads(k, p)
             // (With none there, nothing is sought and nothing is eaten: animalFood would find no need.)
             val animal = if (heads > 0f) animalFood(k, p, weather, z, ps, found) else 0f
             if (heads > 0f) {
@@ -446,7 +453,7 @@ private fun HexFauna.feedKinds(p: Place, weather: Weather, z: Grazing, ff: Doubl
         fedByFood[k][p] = f
         if (!sleeping) {
             if (f < 1f) { val draw = min(r[p], (1f - f) * days); r[p] -= draw; f = min(1f, f + draw / days)
-                val heads = adults[k][p] + 0.5f * young[k][p]; if (heads > 0f) ff[k.i * FED + Fed.RESERVES.ordinal] += (draw / days * heads).toDouble() }
+                val heads = feedingHeads(k, p); if (heads > 0f) ff[k.i * FED + Fed.RESERVES.ordinal] += (draw / days * heads).toDouble() }
             else { var gain = FAT_EFFICIENCY * z.surplus[k] * days
                 // (What they ate beyond their need wins back the body they burnt before it lays on fat.)
                 val back = min(spent[k][p], gain); spent[k][p] -= back; gain -= back
@@ -475,12 +482,6 @@ private fun HexFauna.surplusShare(k: FaunaKind, p: Place): Float {
     return SURPLUS_EAT * min(1f, room / (FAT_EFFICIENCY * SURPLUS_EAT * days))
 }
 
-/**
- * [graze]'s animal food for omnivore or hunter kind [k] at place [p], [ps] of its diet plants: the rest is game it
- * kills, small animals it catches and carrion it finds. Each food is sought for its share first; what falls short, of
- * these or of the plants ([z]), is made up from whichever of them is to be had (as a pack does). Returns the share of
- * its animal need met; what it ate beyond, laid on, goes to [Grazing.surplus].
- */
 /** Each kind's share of what the residents of a place found of its carrion as it lay ([HexSmallLife.residentCarrion]), by kind index ([foundShares]); none when nothing is held. */
 private class Found(val share: FloatArray?)
 
@@ -490,7 +491,7 @@ private class Found(val share: FloatArray?)
  */
 private fun HexFauna.needAll(k: FaunaKind, p: Place, weather: Weather): Float {
     val s = kinds[k]
-    return (adults[k][p] + 0.5f * young[k][p]) * s.dailyIntakeKg * coldNeed(s, feltC(s, p, weather.temperature[p]), weather.date.month, tuning) *
+    return feedingHeads(k, p) * s.dailyIntakeKg * coldNeed(s, feltC(s, p, weather.temperature[p]), weather.date.month, tuning) *
         days / 1e6f / (Nourishment.PREY * s.needScale)
 }
 
@@ -512,7 +513,7 @@ private fun HexFauna.foundShares(p: Place, weather: Weather, z: Grazing): Found 
     var sum = 0f
     for ((k, s) in kinds.withKinds()) {
         val ps = plantShare(s)
-        if (adults[k][p] + 0.5f * young[k][p] <= 0f || ps >= 1f || s.diet.carrion <= 0f || asleep(k, p)) continue
+        if (feedingHeads(k, p) <= 0f || ps >= 1f || s.diet.carrion <= 0f || asleep(k, p)) continue
         val na = needAll(k, p, weather)
         val want = (na * (1f - ps) + (if (ps > 0f) na * ps * max(0f, 1f - z.got[k]) else 0f)) / ticks
         if (!(want > 0f)) continue
@@ -524,6 +525,12 @@ private fun HexFauna.foundShares(p: Place, weather: Weather, z: Grazing): Found 
     return Found(share)
 }
 
+/**
+ * [graze]'s animal food for omnivore or hunter kind [k] at place [p], [ps] of its diet plants: the rest is game it
+ * kills, small animals it catches and carrion it finds. Each food is sought for its share first; what falls short, of
+ * these or of the plants ([z]), is made up from whichever of them is to be had (as a pack does). Returns the share of
+ * its animal need met; what it ate beyond, laid on, goes to [Grazing.surplus].
+ */
 private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Grazing, ps: Float, found: Found): Float {
     val s = kinds[k]; val avail = z.avail; val surplus = z.surplus
     var animal = 0f

@@ -227,17 +227,28 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
         wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground: past the numbers their territories hold, they fight their own kind and kill its young.
-    // (Each kind's own ceiling where it has one, [Species.strifeCrowd], else its key's.)
-    out[Danger.STRIFE] = if (s.carnivore) tuning.hunterStrife * strife(heads, u, if (s.strifeCrowd > 0f) s.strifeCrowd
-            else if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else tuning.hunterStrifeCrowd)
-        // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)
-        else if (s.holdsGround && tuning.holderStrifeCrowd > 0f) strife(heads, u, if (s.strifeCrowd > 0f) s.strifeCrowd else tuning.holderStrifeCrowd) else 0f
+    // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)
+    val ceiling = strifeCeiling(s)
+    out[Danger.STRIFE] = if (s.carnivore) tuning.hunterStrife * strife(heads, u, ceiling)
+        else if (s.holdsGround && ceiling > 0f) strife(heads, u, ceiling) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = calamities(s, p, weather, true)
     out[Danger.FIRE_A] = fireA; out[Danger.FLOOD_A] = floodA; out[Danger.SNOW_A] = if (sleeping) 0f else snowA
     out[Danger.FIRE_Y] = fireY; out[Danger.FLOOD_Y] = floodY; out[Danger.SNOW_Y] = if (sleeping) 0f else snowY
     // (And the hunters, resident and roaming, as they hunted there lately; [breedAndDie] takes their kills as they make them.)
     out[Danger.HUNTED] = huntedOdds(k, p, false)
+}
+
+/**
+ * The times its usual numbers past which kind [s] fights its own over ground ([strife]): its own ([Species.strifeCrowd])
+ * where it has one, else its key's: wolves and lions settled with roaming packs [Tuning.roamerStrifeCrowd], the other
+ * resident hunters [Tuning.hunterStrifeCrowd], a plant-eater that holds ground [Tuning.holderStrifeCrowd]; 0 for any other.
+ */
+internal fun HexFauna.strifeCeiling(s: Species): Float = when {
+    s.strifeCrowd > 0f -> s.strifeCrowd
+    s.carnivore -> if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else tuning.hunterStrifeCrowd
+    s.holdsGround -> tuning.holderStrifeCrowd
+    else -> 0f
 }
 
 /**

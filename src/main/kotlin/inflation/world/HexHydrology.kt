@@ -513,7 +513,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         return top + deep
     }
     /**
-     * What the herbs, shrubs and trees of each place transpired from its soil this tick, mm (its sunny and shaded slopes by
+     * What the herbs, shrubs and trees of each place transpired from its soil this tick, mm, by [LifeForm.ordinal] (its sunny and shaded slopes by
      * their shares): what [HexPlants] grows on. Set before the plants' turn each tick ([HexLand] runs water before plants).
      */
     @Transient val transpired = Array(3) { FloatArray(n) }

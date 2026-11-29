@@ -350,6 +350,10 @@ class Tuning(
      * ground); 0 shares it as one (as before).
      */
     val patches = f("patches", 0f)
+    /**
+     * Residents: how far hunger takes the defence off game the hunters test ([inflation.ecology.condition]): at fed f, game
+     * keeps 1 - weakCatch x (1 - f) of its kind's defence, so the hunters take most where hunger would have; 0, none.
+     */
     val weakCatch = f("weakCatch", 1f)
     /**
      * Residents: weeks between their moves (up and down the slopes, and spilling to the hexes about): the plant-eaters

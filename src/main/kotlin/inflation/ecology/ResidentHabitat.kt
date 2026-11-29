@@ -168,12 +168,12 @@ fun HexFauna.suits(s: Species, p: Place): Float {
     if (h.rugged == 0f) return byCover
     // (The ground it likes is a share of the place: the valley floors of a rough hex for a plains kind,
     // its crags for a wild goat; it suits as the mean over its ground, see [HexLand.ruggedSpread].)
-    val fits = ruggedFitOf ?: arrayOfNulls<FloatArray>(Catalogue.all.size).also { ruggedFitOf = it }
-    val fit = fits[s.index] ?: ruggedFit(h.rugged).also { fits[s.index] = it }
+    val fits = ruggedFitOf ?: ruggedFitTable()
+    val fit = fits.get(s.index) ?: ruggedFit(h.rugged).also { fits.set(s.index, it) }
     return byCover * fit[p]
 }
 
-internal fun HexFauna.ruggedFit(rugged: Float): FloatArray = (ruggedFits ?: ConcurrentHashMap<Float, FloatArray>().also { ruggedFits = it }).getOrPut(rugged) {
+internal fun HexFauna.ruggedFit(rugged: Float): FloatArray = (ruggedFits ?: ruggedFitMap()).getOrPut(rugged) {
     val q = land.ruggedSpread
     FloatArray(n) { p -> var v = 0f; for (k in q.indices) v += exp(HABITAT * rugged * (q[k][p] - 0.3f)); v / q.size }
 }
