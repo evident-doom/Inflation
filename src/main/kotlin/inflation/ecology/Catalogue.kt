@@ -369,8 +369,8 @@ object Catalogue {
         activity = floatArrayOf(0.25f, 0.05f, 0.3f, 0.4f),
         takesPeople = 1f,
         hidesYoung = true,
-        // (A pride's young males roam some 30 km before settling, and take a year or so to win a pride: an estimate.)
-        dispersalKm = 30f, dispersalDays = 300f,
+        // (A young male takes a year or so to win a pride: an estimate. How far they go is the home ranges' width ([inflation.Tuning.dispersalRanges]).)
+        dispersalDays = 300f,
         // (Young males roam two or three years as nomads before they take a pride, in coalitions, and some two in three live
         // through it; most young females stay in their mothers' pride (Schaller 1972, Pusey and Packer, from memory, not checked).
         // At a wolf's 0.005 a day, three in four dispersing lions died before they found ground: homeless 0.13 a lion a year, steppe1124.)

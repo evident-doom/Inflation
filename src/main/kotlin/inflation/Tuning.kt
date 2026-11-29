@@ -240,6 +240,13 @@ class Tuning(
      */
     val hunterCrowded = f("hunterCrowded", 4f)
     /**
+     * Dispersing hunters ([inflation.ecology.disperse]): their dispersal length, the scale of nearness their settling weighs,
+     * in widths of a home range where they leave (the square root of the km² a [inflation.ecology.Species.groupSize] holds at
+     * [inflation.ecology.HexFauna.usualAt]). 7: mammals' median dispersal, some 7 home-range widths across kinds (Bowman,
+     * Jaeger and Fahrig 2002, from memory). So where game is thin and ranges wide they go far, as the place sets it.
+     */
+    val dispersalRanges = f("dispersalRanges", 7f)
+    /**
      * Resident hunters: the big scavengers' kg a km² about a kill (each by its share of carrion in its diet and its weight
      * against the hunter's, [inflation.ecology.scavengedShare]) at which they take half their most of it. At 2 the boar of
      * any wood (some 9 a km², a twentieth carrion) took near half of every leopard's and lion's kill; leopards lose some

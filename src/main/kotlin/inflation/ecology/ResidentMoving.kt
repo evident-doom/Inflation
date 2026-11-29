@@ -40,7 +40,9 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 // The residents' moving: what a place is worth to each kind, the shift between low and high ground, the plant-eaters' flow and the hunters' spill to neighbouring hexes.
 
@@ -495,9 +497,9 @@ fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
 /**
  * The grown young of kind [k] dispersing from their natal ground over the step's days ([HexGroups.roamersLeave]): from the
  * hex they left they settle in at a rate a day of one in [Species.dispersalDays] (as far as there is room about: the room within
- * [DISPERSAL_REACH] times [Species.dispersalKm], nearer counting more, against all the ground there), and die on the way at
+ * [DISPERSAL_REACH] times its dispersal length, [inflation.Tuning.dispersalRanges] home-range widths there ([dispersalBin]), nearer counting more, against all the ground there), and die on the way at
  * [Species.dispersalDeath] a day; in closed form over the days, the same at any step length. Those that settle join the settled
- * where the room is, nearer first by exp(-distance / [Species.dispersalKm]), never back on the hex they left, each hex at most to
+ * where the room is, nearer first by exp(-distance / that length), never back on the hex they left, each hex at most to
  * its [HexFauna.usual]; the dead lie where they left. (Dispersal as a pool, not as lone packs: estimates of the magnitude,
  * wolves dispersing a few months over tens of km, lions longer and nearer, with about a third lost on the way;
  * Mech and Boitani 2003 from memory, to check.)
@@ -517,7 +519,6 @@ fun HexFauna.disperse(k: FaunaKind, carcass: FloatArray, weather: Weather): Floa
  */
 private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: FloatArray): Float {
     val s = kinds[k]
-    val lengthKm = s.dispersalKm
     val settleRate = 1f / s.dispersalDays; val a = adults[k]; val y = young[k]
     // (Room on each hex, heads, as the step found it; the hexes the pool holds enough on to weigh; and those too few to
     // weigh, waiting in the pool, die on the way as they would, the last few hundredths of a head all of them, where
@@ -525,6 +526,8 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
     val room = FloatArray(hex.size); val died = FloatArray(hex.size); val holdsOf = FloatArray(hex.size)
     val dying = 1f - exp(-s.dispersalDeath * days)
     val sourceList = HexList(); val unknownList = HexList()
+    // (Each source's dispersal length as its home ranges set it ([dispersalBin]), and its ground's key by it.)
+    val binOf = IntArray(hex.size); val keyOf = LongArray(hex.size)
     for (h in hex.all) {
         var heads = 0f; var area = 0f
         // (The room its territories leave on the hex, as the game there holds them: [usualAt].)
@@ -532,16 +535,17 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
         for (q in hw.placesOf(h)) { heads += (a[q] + y[q]) * land.areaKm2[q]; area += land.areaKm2[q]; holds += usualAt(k.i, Place(q)) * land.areaKm2[q] }
         holdsOf[h] = holds; room[h] = max(0f, holds * (1f - pressureOnHex(k, h)) - heads)
         val n = pool[h]
-        if (n >= DISPERSAL_LEAST) { sourceList += h; if (!dispersalGround.containsKey(groundKey(k, h))) unknownList += h }
+        if (n >= DISPERSAL_LEAST) { sourceList += h; binOf[h.i] = dispersalBin(s, holds, area); keyOf[h.i] = groundKey(k, h, binOf[h.i]); if (!dispersalGround.containsKey(keyOf[h.i])) unknownList += h }
         else if (n > 0f) { val d = if (n < DISPERSAL_GONE) n else n * dying
             died[h] = d; pool[h] = max(0f, n - d); carcass[hw.placesOf(h)[0]] += d * s.massKg }
     }
     val sources = sourceList.toHexArray(); val unknown = unknownList.toHexArray()
-    Par.forEach("residents: dispersal ground", unknown.size) { i -> val h = unknown[i]; dispersalGround[groundKey(k, h)] = dispersalAbout(k, h, DISPERSAL_REACH * lengthKm, lengthKm) }
+    Par.forEach("residents: dispersal ground", unknown.size) { i -> val h = unknown[i]; val key = keyOf[h.i]
+        val lengthKm = binKm(binOf[h.i]); dispersalGround[key] = dispersalAbout(k, h, DISPERSAL_REACH * lengthKm, lengthKm) }
     // Each source: those that would settle, by the room about as it was, and those that die on the way.
     val settles = FloatArray(sources.size); val roomWs = FloatArray(sources.size)
     Par.forEach("residents: dispersal, sources", sources.size) { j ->
-        val ground = dispersalGround.getValue(groundKey(k, sources[j]))
+        val ground = dispersalGround.getValue(keyOf[sources[j].i])
         var roomW = 0f; var allW = 0f
         for (i in 0 until ground.hexes.size) { val w = ground.weight[i]; allW += w * holdsOf[ground.hexes[i]]; roomW += w * room[ground.hexes[i]] }
         val settle = if (allW > 0f) settleRate * roomW / allW else 0f
@@ -556,7 +560,7 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
         val want = wanted[r]
         for (j in r until sources.size step runs) {
             val settled = settles[j]; if (!(settled > 0f)) continue
-            val ground = dispersalGround.getValue(groundKey(k, sources[j])); val per = settled / roomWs[j]
+            val ground = dispersalGround.getValue(keyOf[sources[j].i]); val per = settled / roomWs[j]
             for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = room[q]; if (rq > 0f) want[q] += per * ground.weight[i] * rq }
         }
     }
@@ -573,7 +577,7 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
     Par.forEach("residents: dispersal, placed", sources.size) { j ->
         val h = sources[j]; var placed = 0f
         val settled = settles[j]
-        if (settled > 0f) { val ground = dispersalGround.getValue(groundKey(k, h)); val per = settled / roomWs[j]
+        if (settled > 0f) { val ground = dispersalGround.getValue(keyOf[h.i]); val per = settled / roomWs[j]
             for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = room[q]; if (rq > 0f) placed += per * ground.weight[i] * rq * take[q] } }
         pool[h] = max(0f, pool[h] - placed)
         val d = died[h]; if (d > 0f) { pool[h] = max(0f, pool[h] - d); carcass[hw.placesOf(h)[0]] += d * s.massKg }
@@ -652,8 +656,24 @@ private fun HexFauna.drift(k: FaunaKind, pool: FloatArray, weather: Weather) {
  */
 class DispersalGround(val hexes: HexArray, val weight: FloatArray, val area: FloatArray)
 
-/** The key of kind [k]'s ground about hex [h] in [HexFauna.dispersalGround]. */
-private fun HexFauna.groundKey(k: FaunaKind, h: Hex) = k.i.toLong() * hex.size + h.i
+/** The key of kind [k]'s ground about hex [h] at dispersal length bin [bin] ([dispersalBin]) in [HexFauna.dispersalGround]. */
+private fun HexFauna.groundKey(k: FaunaKind, h: Hex, bin: Int) = (bin.toLong() * kinds.size + k.i) * hex.size + h.i
+
+/**
+ * The dispersal length of kind [s] leaving a hex whose territories hold [holds] heads on [areaKm2] km² ([usualAt]), as a bin of
+ * half an octave from a hex's width ([binKm]): [inflation.Tuning.dispersalRanges] times the width of a home range there,
+ * the square root of the km² its [Species.groupSize] holds, from a hex across to [DISPERSAL_LONGEST_KM]. In bins so a hex's
+ * ground is worked out once for each length its game sets, not each week the game shifts a little.
+ */
+private fun HexFauna.dispersalBin(s: Species, holds: Float, areaKm2: Float): Int {
+    val km = hex.hexKm.toFloat()
+    val range = if (holds > 0f && areaKm2 > 0f) s.groupSize * areaKm2 / holds else Float.POSITIVE_INFINITY
+    val length = (tuning.dispersalRanges * sqrt(range)).coerceIn(km, DISPERSAL_LONGEST_KM)
+    return kotlin.math.round(2f * log2(length / km)).toInt()
+}
+
+/** The dispersal length, km, of bin [bin] ([dispersalBin]). */
+private fun HexFauna.binKm(bin: Int): Float = hex.hexKm.toFloat() * 2f.pow(bin / 2f)
 
 /**
  * The ground about hex [h] that kind [k]'s dispersers can go to ([DispersalGround], as [disperse] looks over it): the hexes
@@ -681,8 +701,10 @@ private fun HexFauna.dispersalAbout(k: FaunaKind, h: Hex, mostKm: Float, lengthK
 /** What people press kind [k] by on hex [h] ([pressure]), at its low ground: the room dispersers find there is less by it. */
 private fun HexFauna.pressureOnHex(k: FaunaKind, h: Hex): Float = hw.firstPlaceIn(h).let { p -> if (p.none) 0f else pressure(k, p) }
 
-/** How far out a disperser looks for room, in [Species.dispersalKm]. */
+/** How far out a disperser looks for room, in its dispersal length ([dispersalBin]). */
 private const val DISPERSAL_REACH = 2f
+/** The longest dispersal length, km ([dispersalBin]): where game is thinnest; the ground it looks over grows as its square. An estimate. */
+private const val DISPERSAL_LONGEST_KM = 150f
 /** The least heads dispersing from a hex worth working out ([disperse]): fewer wait in the pool. */
 private const val DISPERSAL_LEAST = 0.05f
 /** Fewer heads than this waiting in a hex's pool die out on the way ([disperseAtOnce]): else the drift leaves crumbs everywhere. */
