@@ -123,14 +123,6 @@ class Species(
      */
     val holdsGround: Boolean = false,
     /**
-     * For a kind that fights its own over ground ([inflation.ecology.HexFauna.strife]): the times its usual numbers its ground
-     * holds before it does, its rivals' ceiling on it; 0: its key's ([inflation.Tuning.hunterStrifeCrowd],
-     * [inflation.Tuning.roamerStrifeCrowd], [inflation.Tuning.holderStrifeCrowd]). The fighting stands for all its own kind does
-     * to hold its numbers to its ground (territories kept, the young of others killed, the sickness of the crowded), as a
-     * family of kinds does it, so it is set for each kind against its field numbers rather than from one species' habits.
-     */
-    val strifeCrowd: Float = 0f,
-    /**
      * For predators: how much cover helps it get close, 0 (a coursing hunter like the wolf, which
      * runs prey down in the open) to 1 (a stalker like the leopard, which needs cover to strike).
      */

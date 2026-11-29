@@ -226,12 +226,12 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
 }
 
 /**
- * The times its usual numbers past which kind [s] fights its own over ground ([strife]): its own ([Species.strifeCrowd])
- * where it has one, else its key's: wolves and lions settled with roaming packs [Tuning.roamerStrifeCrowd], the other
- * resident hunters [Tuning.hunterStrifeCrowd], a plant-eater that holds ground [Tuning.holderStrifeCrowd]; 0 for any other.
+ * The times its usual numbers past which kind [s] fights its own over ground ([strife]): wolves and lions settled with
+ * roaming packs [Tuning.roamerStrifeCrowd], the other resident hunters [Tuning.hunterStrifeCrowd], a plant-eater that
+ * holds ground [Tuning.holderStrifeCrowd]; 0 for any other. (The fighting stands for all its own kind does to hold its
+ * numbers to its ground: territories kept, the young of others killed, the sickness of the crowded.)
  */
 internal fun HexFauna.strifeCeiling(s: Species): Float = when {
-    s.strifeCrowd > 0f -> s.strifeCrowd
     s.carnivore -> if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else tuning.hunterStrifeCrowd
     s.holdsGround -> tuning.holderStrifeCrowd
     else -> 0f
