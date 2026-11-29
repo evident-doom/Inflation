@@ -67,7 +67,7 @@ class StocksTest {
             "HexDrinkingWater.nearRiver", "HexDrinkingWater.nearLake", "HexDrinkingWater.nearSpring", "HexDrinkingWater.waterKmMean",
             "HexDrinkingWater.nearBed", "HexDrinkingWater.bedM2", "HexDrinkingWater.streamKm", "HexDrinkingWater.stillKmMean", "HexDrinkingWater.riverClassKmMean", "HexDrinkingWater.riverClassKmLeast", "HexDrinkingWater.lakeKmLeast", "HexDrinkingWater.springKmLeast", "HexDrinkingWater.campKm", "HexPlants.annualGdd", "HexPlants.warmth",
             "HexPlants.fertility", "HexPlants.organicFertility", "HexPlants.warmest", "HexPlants.coldest", "HexPlants.perennialShare", "HexFood.cerealGround", "HexFood.foodTrees",
-            "HexFood.cereal", "HexSmallLife.eagleCrags", "HexSmallLife.rockKopje", "HexSmallLife.rockChukar", "HexSmallLife.rockHides",
+            "HexFood.cereal", "HexSmallLife.rockKopje", "HexSmallLife.rockChukar", "HexSmallLife.rockHides",
             "HexSmallLife.meanTemp", "HexSmallLife.annualRain", "HexSmallLife.soilReach", "HexFauna.groundShelter",
             // Rates and the week's passing water: flows over a step, not water held.
             "HexHydrology.lakeRain", "HexHydrology.lakeEvap", "HexHydrology.flow", "HexHydrology.flood", "HexHydrology.soak",

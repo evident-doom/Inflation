@@ -68,7 +68,7 @@ internal fun HexSmallLife.stepFoxesAndOwls(p: Place, month: Int) {
     foxes[p] = logistic(p, foxes[p], if (month in 4..6) 6f * fed else 0f, 0.4f + 0.8f * (1f - fed), 0.02f * (prey + dead))
 }
 
-/** Eagles at place [p] (where there are crags): a pair needs about a kilo a day; they take what is out in the open among the rocks. */
+/** Eagles at place [p]: a pair needs about a kilo a day; they take what is out in the open, among the rocks and on the plains. */
 internal fun HexSmallLife.stepEagles(p: Place, month: Int) {
     val open = open(p)
     val prey = (hyrax[p] + hares[p] + bird[CHUKAR_AT][p] + bird[ROCK_DOVE_AT][p]) * (0.3f + 0.7f * open)
@@ -84,7 +84,7 @@ internal fun HexSmallLife.stepEagles(p: Place, month: Int) {
     noteTaken(p, Taker.EAGLES, r0, ha0, hy0, b0)
     // Fawns and kids make up much of what the small game does not.
     val fed = if (need > 0f) min(1f, got / need + 0.3f) else 1f
-    eagles[p] = logistic(p, eagles[p], if (month in 4..6) 0.6f * fed else 0f, 0.1f + 0.6f * (1f - fed), eagleRoom(p),
+    eagles[p] = logistic(p, eagles[p], if (month in 4..6) 0.6f * fed else 0f, 0.1f + 0.6f * (1f - fed), 1f,
         counted = false) // (an index, not kg: their dead are not counted)
 }
 
