@@ -5,7 +5,7 @@ import inflation.ecology.cropGrass
 import inflation.ecology.grassUnderSnow
 import inflation.ecology.gutFill
 import inflation.ecology.leanDiet
-import inflation.ecology.selected
+import inflation.ecology.digested
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 import inflation.world.get
@@ -40,7 +40,7 @@ fun main(args: Array<String>) {
                 val sp = fauna.kinds[k]; val v = acc[k][qtr]; val d = sp.diet; val ld = fauna.leanDiet(sp, pl)
                 val gb = (d.grass + d.browse).coerceAtLeast(1e-6f)
                 v[0] += h; v[1] += h * herbs * 1000; v[2] += h * fauna.cropGrass(sp, pl); v[3] += h * fauna.cropBrowse(sp, pl)
-                v[4] += h * grassUnderSnow(sp, snow); v[5] += h * sp.selected(q); v[6] += h * gutFill(sp, sp.selected(q)); v[7] += h * ld.grass / gb
+                v[4] += h * grassUnderSnow(sp, snow); v[5] += h * sp.digested(q); v[6] += h * gutFill(sp, sp.digested(q)); v[7] += h * ld.grass / gb
             }
         }
     }

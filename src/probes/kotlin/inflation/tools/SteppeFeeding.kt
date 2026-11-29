@@ -3,7 +3,7 @@ package inflation.tools
 import inflation.ecology.HexFauna
 import inflation.ecology.cropGrass
 import inflation.ecology.gutFill
-import inflation.ecology.selected
+import inflation.ecology.digested
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 import inflation.world.Place
@@ -75,7 +75,7 @@ fun main(args: Array<String>) {
                 if (h <= 0.0) continue
                 val sp = fauna.kinds[k]
                 val v = kindAcc[k][b][qtr]
-                v[0] += h; v[1] += h * fauna.fed[k][p]; v[2] += h * fauna.cropGrass(sp, pl); v[3] += h * gutFill(sp, sp.selected(q))
+                v[0] += h; v[1] += h * fauna.fed[k][p]; v[2] += h * fauna.cropGrass(sp, pl); v[3] += h * gutFill(sp, sp.digested(q))
                 if (out) v[4] += h
                 val crowd = (fauna.adults[k][p] + fauna.young[k][p]) / fauna.usualAt(k, pl).coerceAtLeast(1e-9f)
                 val ownBin = when { crowd < 0.5f -> 0; crowd < 1f -> 1; crowd < 2f -> 2; else -> 3 }
