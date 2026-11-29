@@ -724,6 +724,22 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** Each kind's share of its feeding in each patch, kind by kind ([weight]); and its want in the patch being shared out. */
         val patchW = FloatArray(nk * PATCHES); val pneed = FloatArray(nk)
         fun weight(k: Int, patch: Int) = patchW[k * PATCHES + patch]
+        /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
+        var roots0 = 0f
+        /** The spare food is patch [patch]'s. */
+        fun spareFromPatch(patch: Int) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
+        /** What is left of the spare food stays in patch [patch]. */
+        fun leaveInPatch(patch: Int) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
+        /** The spare food is what was left in patch [patch]. */
+        fun spareFromLeft(patch: Int) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
+        /** The spare food is what was left in all [np] patches but [skip], as one. */
+        fun spareFromLeftBut(np: Int, skip: Int) {
+            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f
+            for (q in 0 until np) { if (q == skip) continue
+                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]) }
+        }
+        /** No kind has asked for anything yet. */
+        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
             var t = min(kg, access * spare)
             when (mode) {
