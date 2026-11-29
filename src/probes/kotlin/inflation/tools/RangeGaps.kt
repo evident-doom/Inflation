@@ -49,7 +49,7 @@ fun main(args: Array<String>) {
     // [kind][class][0 km², 1 heads, 2 room, 3 food, 4 worth, 5 fed, 6 outranked, 7 pressure, 8 newcomer deaths, 9 hunger, 10 strife, 11 hunted, 12 crowd+plague, 13 rest]
     val acc = Array(kinds.size) { Array(classes.size) { DoubleArray(14) } }
     // [kind][class][0 heads km², 1 week deaths staying, 2 hunger, 3 strife, 4 hunted, 5 disease, 6 cold+heat, 7 born a grown one, 8 grown die, 9 young die, 10 net a week, 11 fed]
-    val stand = Array(kinds.size) { Array(classes.size) { DoubleArray(12) } }
+    val stand = Array(kinds.size) { Array(classes.size) { DoubleArray(14) } }
     val out = EnumFloats<Danger>(FloatArray(Danger.entries.size))
     val parts = EnumFloats<Growth>(FloatArray(Growth.entries.size))
     val dist = IntArray(n)
@@ -112,7 +112,7 @@ fun main(args: Array<String>) {
                 out.fill(0f)
                 val net = fauna.growthParts(fk, pl, weather, out, ypg, fauna.reserve[k][p], parts, fauna.fed[k][p], heads)
                 u[7] += hw * parts[Growth.BORN]; u[8] += hw * parts[Growth.GROWN_DIE]; u[9] += hw * parts[Growth.YOUNG_DIE]; u[10] += hw * net
-                u[11] += hw * fauna.fed[k][p]
+                u[11] += hw * fauna.fed[k][p]; u[12] += km2 * a[p]; u[13] += km2 * y[p]
             }
         }
     }
@@ -125,9 +125,9 @@ fun main(args: Array<String>) {
             println("  %-9s %4.0f%% | %.4f | %.4f | %7.0f | %5.2f | %.2f | %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f)".format(classes[c], 100 * w / all,
                 v[1] / w, v[2] / w, v[3] / w, v[4] / w, v[5] / w, v[6] / w, v[7] / w, v[8] / w, v[9] / w, v[10] / w, v[11] / w, v[12] / w, v[13] / w)) }
         println("  heads in the places of each class as the year began, then and at its end: " + classes.indices.joinToString("; ") { c -> "%s %.0f -> %.0f".format(classes[c], startEnd[k][c][0], startEnd[k][c][1]) })
-        println("  where it stands, by heads: class | fed | week deaths staying, each at most 1: all (hunger, strife, hunted, disease, cold+heat) | a week: born a grown one, grown die, young die, net a head")
+        println("  where it stands, by heads: class | young to a grown one | fed | week deaths staying, each at most 1: all (hunger, strife, hunted, disease, cold+heat) | a week: born a grown one, grown die, young die, net a head")
         for (c in classes.indices) { val u = stand[k][c]; if (u[0] <= 0.0) continue; val w = u[0]
-            println("  %-9s %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f) | %.4f, %.4f, %.4f, %+.4f".format(classes[c], u[11] / w, u[1] / w, u[2] / w, u[3] / w, u[4] / w, u[5] / w, u[6] / w,
+            println("  %-9s %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f) | %.4f, %.4f, %.4f, %+.4f".format(classes[c], u[13] / u[12].coerceAtLeast(1e-12), u[11] / w, u[1] / w, u[2] / w, u[3] / w, u[4] / w, u[5] / w, u[6] / w,
                 u[7] / w, u[8] / w, u[9] / w, u[10] / w)) }
     }
 }
