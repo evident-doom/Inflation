@@ -15,6 +15,7 @@ import inflation.ecology.pressure
 import inflation.ecology.preyBiomass
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
+import kotlin.math.min
 
 /**
  * Why each resident hunter holds so little of the country it could live in. Over the last year, every step, the places
@@ -39,6 +40,8 @@ fun main(args: Array<String>) {
     val names = opt("--kinds")?.split(",")?.map { it.trim() }
     val hunters = kinds.indices.filter { kinds[it].carnivore && !kinds[it].human && (names == null || kinds[it].name in names) }
     val classes = listOf("held", "next door", "2-3 steps", "4+ steps")
+    // [kind][0 land, 1 drinks, 2 and climate, 3 and game] km², what each filter keeps
+    val kept = Array(kinds.size) { DoubleArray(4) }
     // [kind][class][0 km², 1 heads, 2 room, 3 food, 4 worth, 5 fed, 6 outranked, 7 pressure, 8 newcomer deaths, 9 hunger, 10 strife, 11 hunted, 12 crowd+plague, 13 rest]
     val acc = Array(kinds.size) { Array(classes.size) { DoubleArray(14) } }
     val out = EnumFloats<Danger>(FloatArray(Danger.entries.size))
@@ -67,7 +70,10 @@ fun main(args: Array<String>) {
             val ref = if (heldKm2 > 0.0 && heldWorth > 0.0) heldWorth / heldKm2 else 1.0
             for (p in 0 until n) {
                 val pl = Place(p)
-                if (!fauna.drinks(s, pl) || fauna.climateSuits(s, pl) < 0.5f || fauna.preyBiomass(s, pl) <= 0f) continue
+                val km = land.areaKm2[p].toDouble(); val kk = kept[k]; kk[0] += km
+                if (!fauna.drinks(s, pl)) continue; kk[1] += km
+                if (fauna.climateSuits(s, pl) < 0.5f) continue; kk[2] += km
+                if (fauna.preyBiomass(s, pl) <= 0f) continue; kk[3] += km
                 val c = when (dist[p]) { 0 -> 0; 1 -> 1; 2, 3 -> 2; else -> 3 }
                 val km2 = land.areaKm2[p].toDouble()
                 val v = acc[k][c]
@@ -76,21 +82,21 @@ fun main(args: Array<String>) {
                 val f = fauna.fedAt(fk, pl, weather)
                 v[5] += km2 * f; v[6] += km2 * fauna.outranked(s, pl); v[7] += km2 * fauna.pressure(fk, pl)
                 out.fill(0f)
-                val die = fauna.arriveOdds(fk, pl, weather, out, f)
+                val die = min(1f, fauna.arriveOdds(fk, pl, weather, out, f))
                 if (!die.isFinite()) continue
                 v[8] += km2 * die
                 val crowd = out[Danger.CROWD] + out[Danger.OUTBREAK] + out[Danger.SICK]
-                val named = out[Danger.HUNGER] + out[Danger.STRIFE] + out[Danger.HUNTED] + crowd
-                v[9] += km2 * out[Danger.HUNGER]; v[10] += km2 * out[Danger.STRIFE]; v[11] += km2 * out[Danger.HUNTED]; v[12] += km2 * crowd
+                val named = min(1f, out[Danger.HUNGER]) + min(1f, out[Danger.STRIFE]) + min(1f, out[Danger.HUNTED]) + min(1f, crowd)
+                v[9] += km2 * min(1f, out[Danger.HUNGER]); v[10] += km2 * min(1f, out[Danger.STRIFE]); v[11] += km2 * min(1f, out[Danger.HUNTED]); v[12] += km2 * min(1f, crowd)
                 v[13] += km2 * (die - named).coerceAtLeast(0f)
             }
         }
     }
     println("range-gaps: last of $years years, means over its steps, by area, over the land each hunter could live on (drinks, climate fits >= 0.5, game of its size)")
-    println("  class | share of that land | heads/km² | room/km² | food kg/km² | worth (held = 1) | fed | outranked | people's pressure | newcomers' week deaths: all (hunger, strife, hunted, crowd+plague, rest)")
+    println("  class | share of that land | heads/km² | room/km² | food kg/km² | worth (held = 1) | fed | outranked | people's pressure | newcomers' week deaths, each at most 1: all (hunger, strife, hunted, crowd+plague, rest)")
     for (k in hunters) {
-        val all = acc[k].sumOf { it[0] }; if (all <= 0.0) continue
-        println(kinds[k].name + ":")
+        val all = acc[k].sumOf { it[0] }
+        val kk = kept[k]; println(kinds[k].name + ": land kept by the filters, km² a step: all %.0f, drinks %.0f, climate %.0f, game %.0f".format(kk[0] / perYear, kk[1] / perYear, kk[2] / perYear, kk[3] / perYear))
         for (c in classes.indices) { val v = acc[k][c]; if (v[0] <= 0.0) continue; val w = v[0]
             println("  %-9s %4.0f%% | %.4f | %.4f | %7.0f | %5.2f | %.2f | %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f)".format(classes[c], 100 * w / all,
                 v[1] / w, v[2] / w, v[3] / w, v[4] / w, v[5] / w, v[6] / w, v[7] / w, v[8] / w, v[9] / w, v[10] / w, v[11] / w, v[12] / w, v[13] / w)) }
