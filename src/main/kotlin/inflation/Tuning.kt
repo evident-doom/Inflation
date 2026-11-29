@@ -287,6 +287,15 @@ class Tuning(
      */
     val homelessDeaths = f("homelessDeaths", 0.1f)
     /**
+     * Residents: eggs in a nest on the ground taken a year, as a share of them, for each kg/km² of nest robbers
+     * ([inflation.ecology.hatching], each robbing kind by its small-prey share; the small life's foxes all of theirs). Was
+     * NEST_ROB_RATE: set so that some three nests in four are lost over an ostrich's 42 days where jackals, hyenas and foxes
+     * stand at their field numbers (some 10 kg/km² so weighed: jackals 10 kg/km² at half, hyenas 2 at a quarter, foxes 5).
+     * Most ostrich nests are robbed before they hatch, by Egyptian vultures, hyenas and jackals (Bertram 1992, The Ostrich
+     * Communal Nesting System; from memory, not checked); the vultures, ravens and monitor lizards are not counted here.
+     */
+    val nestRobRate = f("nestRobRate", 1.2f)
+    /**
      * Residents: where the plant-eaters at a place ask more grass or browse than there is, how far the kinds that crop thin
      * pickings best (small and wide-ranging ones, [inflation.ecology.Species.cropHalfKgM2]) get more of what they asked,
      * as a power of their edge on a 100 kg kind's. 0: each gets the same share of what it asked.

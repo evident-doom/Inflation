@@ -326,12 +326,12 @@ internal fun HexFauna.dueLaid(k: FaunaKind, p: Place, heads: Float, protein: Flo
 
 /**
  * The share of [s]'s eggs at [p] that hatch rather than are robbed: 1 for a kind that bears its young live; else its
- * eggs lie [Species.nestDays] in the nest, taken at [NEST_ROB_RATE] a year for each kg/km² of the nest robbers there
+ * eggs lie [Species.nestDays] in the nest, taken at [inflation.Tuning.nestRobRate] a year for each kg/km² of the nest robbers there
  * ([HexFauna.nestRobbers]: each robbing kind by the share of its food it hunts as small prey, the ground's small finds a
  * nest is found among; the small life's foxes all of theirs). (What the hens spent on the robbed eggs is not charged them.)
  */
 internal fun HexFauna.hatching(s: Species, p: Place): Float =
-    if (s.nestDays <= 0f) 1f else exp(-NEST_ROB_RATE * nestRobbers[p.i] * s.nestDays / Date.DAYS_PER_YEAR)
+    if (s.nestDays <= 0f) 1f else exp(-tuning.nestRobRate * nestRobbers[p.i] * s.nestDays / Date.DAYS_PER_YEAR)
 
 /**
  * The month kind [s]'s mothers start their year again ([bred]): the middle of the months outside its season as it
