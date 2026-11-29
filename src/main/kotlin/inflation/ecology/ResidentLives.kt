@@ -215,7 +215,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     // Hunters hold ground: past the numbers their territories hold, they fight their own kind and kill its young.
     // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)
     val ceiling = strifeCeiling(s)
-    out[Danger.STRIFE] = if (s.carnivore) tuning.hunterStrife * strife(heads, u, ceiling)
+    out[Danger.STRIFE] = if (s.carnivore) strife(heads, u, ceiling)
         else if (s.holdsGround && ceiling > 0f) strife(heads, u, ceiling) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = calamities(s, p, weather, true)

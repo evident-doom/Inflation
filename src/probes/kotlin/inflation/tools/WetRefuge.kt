@@ -1,6 +1,5 @@
 package inflation.tools
 
-import inflation.ecology.foragedQuality
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 
@@ -10,7 +9,7 @@ import inflation.world.Place
  * land and, heads-weighted, where each kind stands: the share of the ground that is wet floor and that floods
  * ([inflation.world.HexLand.floodShare], what the feeding's wet patch is sized by), how green the wet floor's turf is
  * ([inflation.world.HexPlants.greenWet]) against the place as a whole ([inflation.world.HexPlants.green]), the forage's worth
- * as the feeding reads it for the whole place ([foragedQuality]), and what the wet floor's grass would be worth if it were
+ * as the feeding reads it for the whole place ([inflation.world.HexPlants.nourishment]), and what the wet floor's grass would be worth if it were
  * read by its own greenness (the place's dry worth plus the rest by the wet turf's greenness, as ripe as the place's).
  *
  * Usage: wet-refuge (--world NAME | --load FILE | --seed N ...) [--years N] [--kinds a,b,...]
@@ -37,7 +36,7 @@ fun main(args: Array<String>) {
             val place = Place(p)
             val season = ((land.localMonth(place, month) + 10) % 12) / 3
             val wf = hy.wetFloor(place).toDouble()
-            val q = fauna.foragedQuality(place).toDouble()
+            val q = fauna.land.plants.nourishment(place).toDouble()
             val dry = pl.dryNourishment(place).toDouble()
             val qWet = dry + (1.0 - dry) * pl.greenWet[p] * (1.0 - pl.maturity(place))
             fun add(v: DoubleArray, w: Double) {

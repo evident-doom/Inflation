@@ -53,16 +53,6 @@ class Tuning(
      * 0 for one tick. The variable-step plan, design/2026-11-07-variable-step-plan.md in the project files.
      */
     val stepDays = i("stepDays", 0).also { require(it == 0 || (it > 0 && DAYS_PER_YEAR % it == 0)) { "t.stepDays is $it: 0, or days that divide a 360-day year" } }
-    /**
-     * How far a group's net shift over a step of several ticks reaches, as the ticks raised to this power: the reach of one
-     * tick's shift ([inflation.ecology.SHIFT_DAYS]) times ticks^stepReach. 1, as far as that many ticks' shifts end to end (a
-     * march held to one bearing); 0.5, as far as that many shifts on bearings that do not hold (a wander); 0, one tick's shift
-     * for the whole step. No effect at one tick a step.
-     */
-    /**
-     * How far a beast's party hunts past its want to lay fat on, as its gut and fat room allow (1), or not at all (0: the fat
-     * it laid on came only of its last kill's overshoot, which a longer step all but loses). [inflation.ecology.ForageWeek].
-     */
     /** How many times a group's party may look again at what is left in a step, still hungry ([inflation.ecology.FORAGE_PASSES], 3). */
     val foragePasses = i("foragePasses", 3).also { require(it >= 1) { "t.foragePasses is $it: 1 or more" } }
     /**
@@ -226,12 +216,6 @@ class Tuning(
      */
     val usualMade = f("usualMade", 0f)
     /**
-     * Residents: the share of a year's growth of grass and browse eaten at which plant-eaters have picked off half the
-     * leafy part of a place's forage ([inflation.ecology.foragedQuality]): the more of them feed there, the poorer what each
-     * finds. 0: the forage is as good however many eat it.
-     */
-    val leafTake = f("leafTake", 0f)
-    /**
      * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
      * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
      * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
@@ -239,18 +223,6 @@ class Tuning(
      * lineab1126, bearlong1126.
      */
     val crowdWellFed = f("crowdWellFed", 0f)
-    /**
-     * Resident hunters: their own kind's killing over ground past their usual numbers ([inflation.ecology.strife]) as a
-     * share of its rate. 1: as before; 0: none, so their food and their rivals of other kinds hold them.
-     */
-    val hunterStrife = f("hunterStrife", 1f)
-    /**
-     * Resident hunters: the ground their prey holds for them ([inflation.ecology.HexFauna.usualAt]) as so many single
-     * species' worth. The support per kg of prey is a single species' (wolves, Fuller 1989; lions, Hayward et al. 2007),
-     * but each hunter here stands for a whole family (Olli 2026-11-26/28): "lion" lions and tigers, "wolf" wolves and
-     * dholes, "lynx" lynx, caracal and jungle cat. 1: one species.
-     */
-    val hunterFamily = f("hunterFamily", 1f)
     /**
      * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
      * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
@@ -303,13 +275,6 @@ class Tuning(
      */
     val ownDanger = f("ownDanger", 0f)
     /**
-     * Residents: the share of its feeding time a plant-eater gives to watching, per its yearly odds of being killed there
-     * as it has known them lately ([inflation.ecology.watching]), at most [inflation.ecology.WATCH_MOST]. Elk spent about
-     * twice the time on watch where wolves came back (some 10% to 20-25% of feeding time, Laundré et al. 2001, from memory),
-     * where wolves took perhaps a tenth of them a year: about 1. 0: none.
-     */
-    val watchCost = f("watchCost", 0f)
-    /**
      * Residents: how far a plant-eater weighs places by its inborn liking for their ground ([inflation.ecology.suits]: the
      * crags for a wild goat, cover for roe, open ground for aurochs and the runners of the plains), as a power of it on
      * what it would grow by there. Animals know which ground is best for them without first being killed on the rest
@@ -324,11 +289,6 @@ class Tuning(
      * round it (an estimate); 0 all of every place.
      */
     val coverReach = f("coverReach", 1f)
-    /**
-     * Residents: the share of a place a plant-eater of the open (one that outruns its stalkers and shuns cover) lives on, as so
-     * many times its open share, 1 - cover ([inflation.ecology.HexFauna.hidingShare]); 0 all of every place (as before).
-     */
-    val openReach = f("openReach", 0f)
     /**
      * Residents: 1 shares each place's food out patch by patch, the glade's open ground, the wood's floor, the floodplain's wet
      * floor and the high browse in the crowns ([inflation.ecology.splitPatches]), each kind feeding in each by its liking for

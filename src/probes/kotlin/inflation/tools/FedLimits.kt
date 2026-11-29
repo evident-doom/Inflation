@@ -2,7 +2,6 @@ package inflation.tools
 
 import inflation.ecology.cropBrowse
 import inflation.ecology.cropGrass
-import inflation.ecology.foragedQuality
 import inflation.ecology.grassUnderSnow
 import inflation.ecology.gutFill
 import inflation.ecology.reachOf
@@ -14,7 +13,7 @@ import inflation.world.Place
  * What holds each plant-eater's feeding where it stands, over the last year, heads-weighted, by season (local months:
  * spring 3-5, summer 6-8, autumn 9-11, winter 12-2) and by how crowded it stands (heads / [inflation.ecology.HexFauna.usualAt]):
  * how fed by food ([inflation.ecology.HexFauna.fedByFood], before reserves), the forage's worth as it picks it
- * ([foragedQuality], [selected]), its gut fill on that ([gutFill]), the share of its want of grass and of browse it can crop
+ * ([inflation.world.HexPlants.nourishment], [selected]), its gut fill on that ([gutFill]), the share of its want of grass and of browse it can crop
  * as they stand ([cropGrass], [cropBrowse]), its reach ([reachOf]), the grass under snow it gets at ([grassUnderSnow]),
  * and the share of the place's week's grass the eaters left ([inflation.ecology.HexFauna.spareGrass] against what was in
  * reach): near 0 where they ate it all (food short among them), near 1 where they left nearly all (each held by its own
@@ -50,7 +49,7 @@ fun main(args: Array<String>) {
                 val b = bins.indexOfFirst { crowd < it }
                 val season = ((land.localMonth(pl, month) + 10) % 12) / 3
                 val v = acc[i][season][b]
-                val q = s.selected(fauna.foragedQuality(pl))
+                val q = s.selected(fauna.land.plants.nourishment(pl))
                 val inReach = land.palatable[p] * land.plants.herb[p]
                 v[0] += heads; v[1] += heads * fauna.fedByFood[k][p]; v[2] += heads * q; v[3] += heads * gutFill(s, q)
                 v[4] += heads * fauna.cropGrass(s, pl); v[5] += heads * fauna.cropBrowse(s, pl); v[6] += heads * fauna.reachOf(s, pl)
