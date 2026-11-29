@@ -11,7 +11,7 @@ import inflation.world.Place
  * ([inflation.ecology.HexFauna.usualAt]), over the last year, sampled every step: its heads; the room over the places it
  * holds and over every place with game of its size ([inflation.ecology.preyBiomass] > 0); the share of its heads where
  * they stand past [Tuning.hunterBreedSpacing] times the room (no ranges left to breed in) and past
- * [HexFauna.STRIFE_CROWD] (fighting); and, heads-weighted, the game of its size and all plant-eaters' live weight where it
+ * [inflation.Tuning.hunterStrifeCrowd] (fighting); and, heads-weighted, the game of its size and all plant-eaters' live weight where it
  * stands, kg/km². Says whether the hunters are held by the room their game gives, by not reaching the places with room,
  * or by their breeding.
  *
@@ -46,13 +46,13 @@ fun main(args: Array<String>) {
                 val h = d * a
                 v[0] += h; v[1] += u * a; v[7] += a
                 if (d > breedAt * u) v[3] += h
-                if (d > HexFauna.STRIFE_CROWD * u) v[4] += h
+                if (d > fauna.tuning.hunterStrifeCrowd * u) v[4] += h
                 v[5] += h * game; v[6] += h * eaters
             }
         }
     }
     println("hunter-room: last of $years years, means over its steps. Per hunter: heads | room (usualAt x km²) where it stands | room over all places with game of its size | share of land with game it holds")
-    println("  | share of heads past ${"%.2g".format(breedAt)}x room (cannot breed) | past ${"%.2g".format(HexFauna.STRIFE_CROWD)}x (fighting) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
+    println("  | share of heads past ${"%.2g".format(breedAt)}x room (cannot breed) | past ${"%.2g".format(fauna.tuning.hunterStrifeCrowd)}x (fighting) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
     for (k in hunters) {
         val v = acc[k]; val h = v[0].coerceAtLeast(1e-9)
         println("%-14s %9.0f | %9.0f | %9.0f | %4.0f%% | %4.0f%% | %4.0f%% | %8.0f | %8.0f".format(kinds[k].name, v[0] / perYear, v[1] / perYear, v[2] / perYear,

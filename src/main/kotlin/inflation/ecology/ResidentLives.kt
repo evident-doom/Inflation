@@ -2,7 +2,6 @@ package inflation.ecology
 
 import inflation.ecology.HexFauna.Companion.EXTINCT
 import inflation.ecology.HexFauna.Companion.OUTBREAK_START
-import inflation.ecology.HexFauna.Companion.STRIFE_CROWD
 import inflation.ecology.HexFauna.Companion.STRIFE_DEATHS
 import inflation.ecology.HexFauna.Companion.STRIFE_YOUNG
 import inflation.ecology.HexFauna.Companion.YOUNG_WEIGHT
@@ -228,7 +227,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
         wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground: past the numbers their territories hold, they fight their own kind and kill its young.
-    out[Danger.STRIFE] = if (s.carnivore) tuning.hunterStrife * strife(heads, u, if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else STRIFE_CROWD)
+    out[Danger.STRIFE] = if (s.carnivore) tuning.hunterStrife * strife(heads, u, if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else tuning.hunterStrifeCrowd)
         // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)
         else if (s.holdsGround && tuning.holderStrifeCrowd > 0f) strife(heads, u, tuning.holderStrifeCrowd) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
@@ -241,7 +240,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
 
 /**
  * The share of a resident hunter kind's grown animals among [heads] a km² killed in a week by their own kind fighting
- * over ground ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none up to [crowd] times its usual ([STRIFE_CROWD],
+ * over ground ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none up to [crowd] times its usual ([Tuning.hunterStrifeCrowd],
  * for wolves and lions settled with roaming packs [Tuning.roamerStrifeCrowd])
  * numbers ([usualKm2]), the territories there are, and growing with the square of the excess beyond, [STRIFE_DEATHS] a
  * year at twice the territories' numbers. As packs, rivals, the homeless and lions killing their young hold them;

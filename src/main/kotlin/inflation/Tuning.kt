@@ -373,15 +373,21 @@ class Tuning(
     /**
      * Wolves and lions settled with roaming packs (docs/design/roaming-packs.md, [inflation.ecology.Catalogue.roamingResidents]):
      * their settled's usual numbers, in packs of their usual size a hex; the times those numbers past which they fight their own
-     * kind ([inflation.ecology.HexFauna.STRIFE_CROWD] for other resident hunters); and the share of their young growing up that
+     * kind ([inflation.Tuning.hunterStrifeCrowd] for other resident hunters); and the share of their young growing up that
      * leave wherever they are born ([inflation.ecology.HexFauna.leaveShare]). For calibrating them against packs.
      */
     val roamerUsual = f("roamerUsual", 1f)
     val roamerStrifeCrowd = f("roamerStrifeCrowd", 2f)
     val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
     /**
+     * Resident hunters (but wolves and lions, [roamerStrifeCrowd]): the times their usual numbers ([inflation.ecology.HexFauna.usualAt],
+     * what one species' prey support holds) their territories hold, past which they fight their own kind and kill its young
+     * ([inflation.ecology.strife]): the ceiling rivals set on them. Was STRIFE_CROWD.
+     */
+    val hunterStrifeCrowd = f("hunterStrifeCrowd", 2f)
+    /**
      * The times its usual numbers past which a plant-eating kind that holds ground ([inflation.ecology.Species.holdsGround]:
-     * the brown bear) fights its own kind and kills its young, as the resident hunters do past [inflation.ecology.HexFauna.STRIFE_CROWD];
+     * the brown bear) fights its own kind and kills its young, as the resident hunters do past [inflation.Tuning.hunterStrifeCrowd];
      * 0, none. At 2 the bears stand at some 0.4 of their numbers before and the plant-eaters they held down rise (bearab1126).
      */
     val holderStrifeCrowd = f("holderStrifeCrowd", 2f)
