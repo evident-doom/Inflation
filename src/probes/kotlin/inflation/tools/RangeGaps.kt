@@ -2,6 +2,10 @@ package inflation.tools
 
 import inflation.EnumFloats
 import inflation.ecology.Danger
+import inflation.ecology.Growth
+import inflation.ecology.disease
+import inflation.ecology.growthParts
+import inflation.ecology.stayOdds
 import inflation.ecology.FaunaKind
 import inflation.ecology.adultShare
 import inflation.ecology.arriveOdds
@@ -44,7 +48,10 @@ fun main(args: Array<String>) {
     val kept = Array(kinds.size) { DoubleArray(4) }
     // [kind][class][0 km², 1 heads, 2 room, 3 food, 4 worth, 5 fed, 6 outranked, 7 pressure, 8 newcomer deaths, 9 hunger, 10 strife, 11 hunted, 12 crowd+plague, 13 rest]
     val acc = Array(kinds.size) { Array(classes.size) { DoubleArray(14) } }
+    // [kind][class][0 heads km², 1 week deaths staying, 2 hunger, 3 strife, 4 hunted, 5 disease, 6 cold+heat, 7 born a grown one, 8 grown die, 9 young die, 10 net a week, 11 fed]
+    val stand = Array(kinds.size) { Array(classes.size) { DoubleArray(12) } }
     val out = EnumFloats<Danger>(FloatArray(Danger.entries.size))
+    val parts = EnumFloats<Growth>(FloatArray(Growth.entries.size))
     val dist = IntArray(n)
     val perYear = sim.stepsPerYear; val total = years * perYear
     for (step in 0 until total) {
@@ -89,6 +96,18 @@ fun main(args: Array<String>) {
                 val named = min(1f, out[Danger.HUNGER]) + min(1f, out[Danger.STRIFE]) + min(1f, out[Danger.HUNTED]) + min(1f, crowd)
                 v[9] += km2 * min(1f, out[Danger.HUNGER]); v[10] += km2 * min(1f, out[Danger.STRIFE]); v[11] += km2 * min(1f, out[Danger.HUNTED]); v[12] += km2 * min(1f, crowd)
                 v[13] += km2 * (die - named).coerceAtLeast(0f)
+                // Where it stands: its week as it is there, by heads.
+                val heads = a[p] + y[p]; if (heads <= 0f) continue
+                val hw = km2 * heads; val u = stand[k][c]
+                out.fill(0f)
+                val stay = min(1f, fauna.stayOdds(fk, pl, weather, out))
+                u[0] += hw; u[1] += hw * stay; u[2] += hw * min(1f, out[Danger.HUNGER]); u[3] += hw * min(1f, out[Danger.STRIFE])
+                u[4] += hw * min(1f, out[Danger.HUNTED]); u[5] += hw * min(1f, out.disease()); u[6] += hw * min(1f, out[Danger.COLD] + out[Danger.HEAT])
+                val ypg = if (a[p] > 0f) y[p] / a[p] else 0f
+                out.fill(0f)
+                val net = fauna.growthParts(fk, pl, weather, out, ypg, fauna.reserve[k][p], parts, fauna.fed[k][p], heads)
+                u[7] += hw * parts[Growth.BORN]; u[8] += hw * parts[Growth.GROWN_DIE]; u[9] += hw * parts[Growth.YOUNG_DIE]; u[10] += hw * net
+                u[11] += hw * fauna.fed[k][p]
             }
         }
     }
@@ -100,5 +119,9 @@ fun main(args: Array<String>) {
         for (c in classes.indices) { val v = acc[k][c]; if (v[0] <= 0.0) continue; val w = v[0]
             println("  %-9s %4.0f%% | %.4f | %.4f | %7.0f | %5.2f | %.2f | %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f)".format(classes[c], 100 * w / all,
                 v[1] / w, v[2] / w, v[3] / w, v[4] / w, v[5] / w, v[6] / w, v[7] / w, v[8] / w, v[9] / w, v[10] / w, v[11] / w, v[12] / w, v[13] / w)) }
+        println("  where it stands, by heads: class | fed | week deaths staying, each at most 1: all (hunger, strife, hunted, disease, cold+heat) | a week: born a grown one, grown die, young die, net a head")
+        for (c in classes.indices) { val u = stand[k][c]; if (u[0] <= 0.0) continue; val w = u[0]
+            println("  %-9s %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f) | %.4f, %.4f, %.4f, %+.4f".format(classes[c], u[11] / w, u[1] / w, u[2] / w, u[3] / w, u[4] / w, u[5] / w, u[6] / w,
+                u[7] / w, u[8] / w, u[9] / w, u[10] / w)) }
     }
 }
