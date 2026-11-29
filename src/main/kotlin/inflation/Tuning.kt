@@ -232,6 +232,14 @@ class Tuning(
      */
     val gameSupport = f("gameSupport", 0.002f)
     /**
+     * Resident hunters: the times their usual numbers ([inflation.ecology.HexFauna.usualAt]) of their kind at a place at
+     * which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4: as the
+     * plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past their rivals' ceiling
+     * (twice usual) and the thinner land about drained into it (range-gaps 2026-11-29: lynx and lions on a third of the
+     * room next door, a hundredth of it farther off). Lower: a place held by its kind is worth the less to a newcomer.
+     */
+    val hunterCrowded = f("hunterCrowded", 4f)
+    /**
      * Resident hunters: the big scavengers' kg a km² about a kill (each by its share of carrion in its diet and its weight
      * against the hunter's, [inflation.ecology.scavengedShare]) at which they take half their most of it. At 2 the boar of
      * any wood (some 9 a km², a twentieth carrion) took near half of every leopard's and lion's kill; leopards lose some

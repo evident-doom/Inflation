@@ -208,7 +208,8 @@ internal inline fun HexFauna.neighbourPlaces(k: FaunaKind, p: Place, f: (Int) ->
 
 /**
  * How good a place is for resident hunter [k] this week (the plant-eaters weigh places by [growthFor]): food per head,
- * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, and the share
+ * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, how many of its kind
+ * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times its usual numbers), and the share
  * that would live through the week's fire and plague there. For the hunters only ([fillArrive]).
  */
 internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
@@ -221,7 +222,7 @@ internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val snowed = if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f
     return fareFor(s, p) * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * pressure(k, p)) * (1f - outranked(s, p)) *
         (1f - land.fire.stepBurning[p] * FIRE_ADULT) * (1f - outbreakDeaths(s, p)) /
-        (1f + Hazards.crowding(heads, usualAt(k.i, p))) / (1f + discomfort)
+        (1f + heads / (tuning.hunterCrowded * usualAt(k.i, p))) / (1f + discomfort)
 }
 
 /** Whether [s] can drink at place [p] ([Hazards.canDrink]). */
