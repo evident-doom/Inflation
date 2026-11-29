@@ -65,10 +65,7 @@ internal fun HexSmallLife.stepFoxesAndOwls(p: Place, month: Int) {
         val fedO = if (needO > 0f) gotO / needO else 1f
         owls[p] = logistic(p, owls[p], if (month in 3..5) 3f * fedO else 0f, 0.3f + 0.8f * (1f - fedO), 0.02f * r)
     }
-    // (Held by their food alone: births as they are fed, deaths as they go hungry, so they settle where they are about half
-    // fed. A ceiling of a fiftieth of the prey and carrion, deaths doubled beyond it, held them to some 0.8 kg/km², a sixth of
-    // a fox a km² against the field's 0.2-2 (nets1129, 2026-11-29).)
-    foxes[p] = logistic(p, foxes[p], if (month in 4..6) 6f * fed else 0f, 0.4f + 0.8f * (1f - fed), Float.POSITIVE_INFINITY)
+    foxes[p] = logistic(p, foxes[p], if (month in 4..6) 6f * fed else 0f, 0.4f + 0.8f * (1f - fed), 0.02f * (prey + dead))
 }
 
 /** Eagles at place [p] (where there are crags): a pair needs about a kilo a day; they take what is out in the open among the rocks. */
