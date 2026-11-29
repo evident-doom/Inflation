@@ -61,16 +61,12 @@ fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int): Float
 }
 
 /**
- * The young a mother of [s] is due in a step, its [share] of her season ([seasonShare]), among [headsKm2] of her kind
- * per km² of the ground she ranges, fed [protein] of her need for it: mothers short of protein bear and suckle fewer, and
- * a mother needs a range of her own to bear and raise her young in (where they crowd beyond [spacing] times their
- * [usualKm2] numbers, only as many as there are ranges breed). How many she bears of them is [breeding]'s. The one rule
- * for residents and groups.
+ * The young a mother of [s] is due in a step, its [share] of her season ([seasonShare]), fed [protein] of her need for
+ * it: mothers short of protein bear and suckle fewer. How many she bears of them is [breeding]'s. The one rule for
+ * residents and groups. (Breeding ranges, only so many mothers breeding where they crowd past so many times their usual
+ * numbers, were off since nosick1128 and huntab1128 and are gone: food, the hunters and their own kind hold them.)
  */
-fun youngDue(s: Species, headsKm2: Float, usualKm2: Float, spacing: Float, protein: Float, share: Float): Float {
-    val ranges = min(1f, spacing * usualKm2 / headsKm2)
-    return ranges * s.youngPerFemale * protein * share
-}
+fun youngDue(s: Species, protein: Float, share: Float): Float = s.youngPerFemale * protein * share
 
 /**
  * The share of her season a mother of [s] whose season starts in month [start] bears in the step of [days] from [date]:

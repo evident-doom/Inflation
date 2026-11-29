@@ -214,17 +214,6 @@ class Tuning(
 
     // Plant-eaters and the hunters that live as residents.
     /**
-     * Residents: how many times their usual numbers can each hold a breeding range. At 1.5 roe deer levelled off at
-     * about 20-25 a km² of their forest, the high end of what is seen, but the plant-eaters were held by this rather than by
-     * food and the hunters. At 3, with the crowd sickness on the hungry only and the bears holding ground, food binds them
-     * by year 35-45 without a crash, most in the field's range (bearlong1126, limitslong1126); at 4-5 aurochs and bears ran
-     * on and the others fell (spaceab1126). 100: off in effect, so food and the hunters hold them (nosick1128: with this
-     * and the crowd sickness off nothing ran away, hunger took the crowd deaths one for one; Olli 2026-11-28).
-     */
-    val breedSpacing = f("breedSpacing", 100f)
-    /** Hunters, resident and in packs: [breedSpacing] for them (plant-eaters keep [breedSpacing]). 100, off, since huntab1128: freeing them changed little; rivals and want of ground hold them. */
-    val hunterBreedSpacing = f("hunterBreedSpacing", 100f)
-    /**
      * Residents: how far a plant-eater's usual numbers at a place follow its food there against its food over the country
      * it lives in ([inflation.ecology.HexFauna.foodScale]), as a power: 0 the same everywhere (Damuth's rule by its size alone), 1 in proportion.
      */

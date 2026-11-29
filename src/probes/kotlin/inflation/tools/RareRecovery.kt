@@ -6,7 +6,7 @@ import inflation.tools.fauna.FaunaCheckOptions
  * Can a kind come back from rare? The mutual-invasion test of coexistence (Chesson 2000): with the others where they
  * stand, one kind is cut to [cut] of its heads in every place, and the run goes on. A kind that grows back from rare has
  * a niche of its own; one that stays down or dwindles is held in only by whatever kept it up before (the breeding-range
- * cap, [inflation.Tuning.breedSpacing]). Run once with `--kind none` on the same world as the control: the cut kind's
+ * cap, since removed). Run once with `--kind none` on the same world as the control: the cut kind's
  * yearly mean against the control's, year by year, is its recovery, free of the season and of drift.
  *
  * Prints, for every year after the cut, every animal kind's mean heads over that year (`year kind heads`), so the

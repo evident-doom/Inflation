@@ -171,7 +171,7 @@ private fun HexFauna.growthFor(k: FaunaKind, parts: EnumFloats<Growth>, youngPer
     // sickness all year for a nest of a few weeks, arms F/H 2026-11-22.)
     val weekOfSeason = min(1f, days / (s.birthMonths * Date.DAYS_PER_MONTH.toFloat()))
     val nesting = inflation.monthsFrom(birthStart[k.i][p.i].toInt(), youngMonth) < s.birthMonths
-    val due = if (nesting) dueYoung(k, p, heads, protein, weekOfSeason) else dueLaid(k, p, heads, protein, weekOfSeason)
+    val due = if (nesting) dueYoung(k, p, protein, weekOfSeason) else dueLaid(k, p, protein, weekOfSeason)
     val born = 0.5f * due * breeding(s, due, carried, f, days)
     val grownDie = (grownFixed + hunger + sick).coerceIn(0f, Hazards.MAX_GROWN_ODDS)
     val youngDie = min(Hazards.MAX_YOUNG_ODDS, (youngFixed + Hazards.YOUNG_HARDER * hunger + sick).coerceIn(0f, Hazards.MAX_YOUNG_ODDS) + huntedYoung)

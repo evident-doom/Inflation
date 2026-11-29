@@ -55,19 +55,17 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             val area = land.areaKm2[p]
             // Births: half the adults are mothers; a mother bears what her food and reserves can build.
             val share = seasonShare(k, p, date)
-            // (The crowding the young are born to and the step's deaths go by is the step's midway heads: the heads it began
-            // with and half the young a first reckoning on those gives, then the births reckoned again on that. One reckoning
-            // at any step length (plan section 52.A.1): born all on the step's first crowding, a fast breeder would find
-            // ranges its own young had taken; on its last, the whole step would be charged with its end's crowd.)
+            // (The crowding the step's deaths go by is the step's midway heads: the heads it began with and half the young
+            // born in it. One reckoning at any step length (plan section 52.A.1): charged with its end's crowd, the whole step
+            // would die as crowded as it ends.)
             var crowdHeads = a[p] + y[p]
             var bornHere = 0f
             if (share > 0f) {
                 bred[k][p] += share
-                fun bornAt(heads: Float): Float { val due = dueYoung(k, p, heads, protein[k][p], share); return 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days) }
-                crowdHeads += 0.5f * bornAt(crowdHeads)
                 val hatch = hatching(s, p)
-                val laid = dueLaid(k, p, crowdHeads, protein[k][p], share); val due = laid * hatch
+                val laid = dueLaid(k, p, protein[k][p], share); val due = laid * hatch
                 val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days)
+                crowdHeads += 0.5f * born
                 y[p] += born
                 bornHere = born
                 // (The eggs the robbers took are left as carrion at the nest, as the hens made them.)
@@ -316,13 +314,13 @@ internal fun HexFauna.stepDamp() {
     }
 }
 
-/** The young a mother of kind [k] at place [p] is due this step, its [share] of her season, among [heads] of her kind per km², fed [protein] of her need for it ([youngDue]), and as far as her sodium there allows ([saltBreeding]). */
-internal fun HexFauna.dueYoung(k: FaunaKind, p: Place, heads: Float, protein: Float, share: Float) =
-    dueLaid(k, p, heads, protein, share) * hatching(kinds[k], p)
+/** The young a mother of kind [k] at place [p] is due this step, its [share] of her season, fed [protein] of her need for it ([youngDue]), and as far as her sodium there allows ([saltBreeding]). */
+internal fun HexFauna.dueYoung(k: FaunaKind, p: Place, protein: Float, share: Float) =
+    dueLaid(k, p, protein, share) * hatching(kinds[k], p)
 
 /** [dueYoung] before the nest robbers' take: the eggs a hen of a kind that lays is due, the young of one that bears them live. */
-internal fun HexFauna.dueLaid(k: FaunaKind, p: Place, heads: Float, protein: Float, share: Float) =
-    youngDue(kinds[k], heads, usualAt(k.i, p), if (kinds[k].carnivore) tuning.hunterBreedSpacing else tuning.breedSpacing, protein * saltBreeding(kinds[k], p), share)
+internal fun HexFauna.dueLaid(k: FaunaKind, p: Place, protein: Float, share: Float) =
+    youngDue(kinds[k], protein * saltBreeding(kinds[k], p), share)
 
 /**
  * The share of [s]'s eggs at [p] that hatch rather than are robbed: 1 for a kind that bears its young live; else its
