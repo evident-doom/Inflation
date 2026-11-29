@@ -1,0 +1,98 @@
+package inflation.tools
+
+import inflation.EnumFloats
+import inflation.ecology.Danger
+import inflation.ecology.FaunaKind
+import inflation.ecology.adultShare
+import inflation.ecology.arriveOdds
+import inflation.ecology.climateSuits
+import inflation.ecology.drinks
+import inflation.ecology.fedAt
+import inflation.ecology.huntersFood
+import inflation.ecology.neighbourPlaces
+import inflation.ecology.outranked
+import inflation.ecology.pressure
+import inflation.ecology.preyBiomass
+import inflation.tools.fauna.FaunaCheckOptions
+import inflation.world.Place
+
+/**
+ * Why each resident hunter holds so little of the country it could live in. Over the last year, every step, the places
+ * where it could live (it can drink there, the climate suits it at least half, [climateSuits], and there is game of its
+ * size, [preyBiomass]) are split by how far they lie from the places it holds (0.01 a km² or more, as kind-density counts
+ * them): held, next door (one step), 2-3 steps, 4 or more. For each, by area: the share of that land; its heads a km²;
+ * its room ([inflation.ecology.HexFauna.usualAt]); its food ([huntersFood], kg/km²); what moving reckons the place worth
+ * ([inflation.ecology.HexFauna.worth]) against the held places'; its fed for a newcomer ([fedAt]); the share of a stronger
+ * party putting it off ([outranked]); people's pressure ([pressure]); and the week's deaths of newcomers ([arriveOdds]) with
+ * the share of them by hunger, strife, being hunted, crowding and plague, and the rest. Says whether the empty land is
+ * empty because none reach it, because those that reach it die, or because it is worth less to them.
+ *
+ * Usage: range-gaps (--world NAME | --load FILE | --seed N ...) [--years N] [--kinds a,b,...] (the last year is reported)
+ */
+fun main(args: Array<String>) {
+    fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args[it + 1] }
+    val years = opt("--years")?.toInt() ?: 1
+    val rest = args.toMutableList().also { i -> for (o in listOf("--years", "--kinds")) { val j = i.indexOf(o); if (j >= 0) { i.removeAt(j); i.removeAt(j) } } }
+    val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
+    val land = sim.land; val fauna = sim.fauna; val n = land.n
+    val kinds = fauna.kinds
+    val names = opt("--kinds")?.split(",")?.map { it.trim() }
+    val hunters = kinds.indices.filter { kinds[it].carnivore && !kinds[it].human && (names == null || kinds[it].name in names) }
+    val classes = listOf("held", "next door", "2-3 steps", "4+ steps")
+    // [kind][class][0 km², 1 heads, 2 room, 3 food, 4 worth, 5 fed, 6 outranked, 7 pressure, 8 newcomer deaths, 9 hunger, 10 strife, 11 hunted, 12 crowd+plague, 13 rest]
+    val acc = Array(kinds.size) { Array(classes.size) { DoubleArray(14) } }
+    val out = EnumFloats<Danger>(FloatArray(Danger.entries.size))
+    val dist = IntArray(n)
+    val perYear = sim.stepsPerYear; val total = years * perYear
+    for (step in 0 until total) {
+        sim.step()
+        if (step < total - perYear) continue
+        val weather = sim.weather
+        for (k in hunters) {
+            val s = kinds[k]; val fk = FaunaKind(k)
+            val a = fauna.adults[k]; val y = fauna.young[k]
+            // Steps from the held places, breadth first over the ways the kind walks.
+            dist.fill(Int.MAX_VALUE)
+            var frontier = ArrayList<Int>()
+            for (p in 0 until n) if (a[p] + y[p] >= 0.01f) { dist[p] = 0; frontier.add(p) }
+            var d = 0
+            while (frontier.isNotEmpty() && d < 4) {
+                d++
+                val next = ArrayList<Int>()
+                for (p in frontier) fauna.neighbourPlaces(fk, Place(p)) { q -> if (dist[q] == Int.MAX_VALUE) { dist[q] = d; next.add(q) } }
+                frontier = next
+            }
+            var heldWorth = 0.0; var heldKm2 = 0.0
+            for (p in 0 until n) if (dist[p] == 0) { heldWorth += fauna.worth[k][p] * land.areaKm2[p]; heldKm2 += land.areaKm2[p] }
+            val ref = if (heldKm2 > 0.0 && heldWorth > 0.0) heldWorth / heldKm2 else 1.0
+            for (p in 0 until n) {
+                val pl = Place(p)
+                if (!fauna.drinks(s, pl) || fauna.climateSuits(s, pl) < 0.5f || fauna.preyBiomass(s, pl) <= 0f) continue
+                val c = when (dist[p]) { 0 -> 0; 1 -> 1; 2, 3 -> 2; else -> 3 }
+                val km2 = land.areaKm2[p].toDouble()
+                val v = acc[k][c]
+                v[0] += km2; v[1] += km2 * (a[p] + y[p]); v[2] += km2 * fauna.usualAt(k, pl); v[3] += km2 * fauna.huntersFood(s, pl)
+                v[4] += km2 * fauna.worth[k][p] / ref
+                val f = fauna.fedAt(fk, pl, weather)
+                v[5] += km2 * f; v[6] += km2 * fauna.outranked(s, pl); v[7] += km2 * fauna.pressure(fk, pl)
+                out.fill(0f)
+                val die = fauna.arriveOdds(fk, pl, weather, out, f)
+                if (!die.isFinite()) continue
+                v[8] += km2 * die
+                val crowd = out[Danger.CROWD] + out[Danger.OUTBREAK] + out[Danger.SICK]
+                val named = out[Danger.HUNGER] + out[Danger.STRIFE] + out[Danger.HUNTED] + crowd
+                v[9] += km2 * out[Danger.HUNGER]; v[10] += km2 * out[Danger.STRIFE]; v[11] += km2 * out[Danger.HUNTED]; v[12] += km2 * crowd
+                v[13] += km2 * (die - named).coerceAtLeast(0f)
+            }
+        }
+    }
+    println("range-gaps: last of $years years, means over its steps, by area, over the land each hunter could live on (drinks, climate fits >= 0.5, game of its size)")
+    println("  class | share of that land | heads/km² | room/km² | food kg/km² | worth (held = 1) | fed | outranked | people's pressure | newcomers' week deaths: all (hunger, strife, hunted, crowd+plague, rest)")
+    for (k in hunters) {
+        val all = acc[k].sumOf { it[0] }; if (all <= 0.0) continue
+        println(kinds[k].name + ":")
+        for (c in classes.indices) { val v = acc[k][c]; if (v[0] <= 0.0) continue; val w = v[0]
+            println("  %-9s %4.0f%% | %.4f | %.4f | %7.0f | %5.2f | %.2f | %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f)".format(classes[c], 100 * w / all,
+                v[1] / w, v[2] / w, v[3] / w, v[4] / w, v[5] / w, v[6] / w, v[7] / w, v[8] / w, v[9] / w, v[10] / w, v[11] / w, v[12] / w, v[13] / w)) }
+    }
+}
