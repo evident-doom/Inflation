@@ -54,6 +54,9 @@ fun main(args: Array<String>) {
     val parts = EnumFloats<Growth>(FloatArray(Growth.entries.size))
     val dist = IntArray(n)
     val perYear = sim.stepsPerYear; val total = years * perYear
+    // Each place's class as the year began, and the heads then and at the end in the places of each class so (moves and births and deaths all in).
+    val startClass = Array(kinds.size) { IntArray(n) { -1 } }
+    val startEnd = Array(kinds.size) { Array(classes.size) { DoubleArray(2) } }
     for (step in 0 until total) {
         sim.step()
         if (step < total - perYear) continue
@@ -72,6 +75,8 @@ fun main(args: Array<String>) {
                 for (p in frontier) fauna.neighbourPlaces(fk, Place(p)) { q -> if (dist[q] == Int.MAX_VALUE) { dist[q] = d; next.add(q) } }
                 frontier = next
             }
+            if (step == total - perYear) for (p in 0 until n) { val c = when (dist[p]) { 0 -> 0; 1 -> 1; 2, 3 -> 2; else -> 3 }; startClass[k][p] = c; startEnd[k][c][0] += (a[p] + y[p]) * land.areaKm2[p].toDouble() }
+            if (step == total - 1) for (p in 0 until n) { val c = startClass[k][p]; if (c >= 0) startEnd[k][c][1] += (a[p] + y[p]) * land.areaKm2[p].toDouble() }
             var heldWorth = 0.0; var heldKm2 = 0.0
             for (p in 0 until n) if (dist[p] == 0) { heldWorth += fauna.worth[k][p] * land.areaKm2[p]; heldKm2 += land.areaKm2[p] }
             val ref = if (heldKm2 > 0.0 && heldWorth > 0.0) heldWorth / heldKm2 else 1.0
@@ -119,6 +124,7 @@ fun main(args: Array<String>) {
         for (c in classes.indices) { val v = acc[k][c]; if (v[0] <= 0.0) continue; val w = v[0]
             println("  %-9s %4.0f%% | %.4f | %.4f | %7.0f | %5.2f | %.2f | %.2f | %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f)".format(classes[c], 100 * w / all,
                 v[1] / w, v[2] / w, v[3] / w, v[4] / w, v[5] / w, v[6] / w, v[7] / w, v[8] / w, v[9] / w, v[10] / w, v[11] / w, v[12] / w, v[13] / w)) }
+        println("  heads in the places of each class as the year began, then and at its end: " + classes.indices.joinToString("; ") { c -> "%s %.0f -> %.0f".format(classes[c], startEnd[k][c][0], startEnd[k][c][1]) })
         println("  where it stands, by heads: class | fed | week deaths staying, each at most 1: all (hunger, strife, hunted, disease, cold+heat) | a week: born a grown one, grown die, young die, net a head")
         for (c in classes.indices) { val u = stand[k][c]; if (u[0] <= 0.0) continue; val w = u[0]
             println("  %-9s %.2f | %.4f (%.4f, %.4f, %.4f, %.4f, %.4f) | %.4f, %.4f, %.4f, %+.4f".format(classes[c], u[11] / w, u[1] / w, u[2] / w, u[3] / w, u[4] / w, u[5] / w, u[6] / w,
