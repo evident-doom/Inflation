@@ -46,7 +46,7 @@ fun main(args: Array<String>) {
                 val h = d * a
                 v[0] += h; v[1] += u * a; v[7] += a
                 if (d > breedAt * u) v[3] += h
-                if (d > fauna.tuning.hunterStrifeCrowd * u) v[4] += h
+                if (d > (if (s.strifeCrowd > 0f) s.strifeCrowd else fauna.tuning.hunterStrifeCrowd) * u) v[4] += h
                 v[5] += h * game; v[6] += h * eaters
             }
         }

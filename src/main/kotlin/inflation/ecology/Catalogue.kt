@@ -286,6 +286,8 @@ object Catalogue {
         habitat = Habitat(cover = 0.5f, rugged = 0.4f),
         defence = 0.8f,
         holdsGround = true,
+        // (Its rivals' ceiling: at twice its usual numbers it stood at 0.004-0.013 a km² against the field's 0.01-0.2: strife1129b.)
+        strifeCrowd = 8f,
         hibernates = true,
         startKm2PerAnimal = 60f,
         activity = floatArrayOf(0.3f, 0.2f, 0.3f, 0.2f),
@@ -484,6 +486,9 @@ object Catalogue {
         ferocity = 0.8f,
         // (Jackals bite back and stand by each other: an estimate, as the onager's (0.4).)
         defence = 0.4f,
+        // (Its rivals' ceiling: at its key's twice its usual numbers it stood at the bottom of the field's numbers (0.1-0.2 a km² against
+        // 0.2-5), its deaths half rivals' and hunger 2%: strife1129b.)
+        strifeCrowd = 8f,
         // (Golden jackals take prey up to about 15 kg but mostly up to 4: hares, rodents, fawns, not grown gazelle;
         // Hayward et al. 2017, prey preferences of jackals.)
         preyUpTo = 1.5f, preyPreferredUpTo = 0.4f,
@@ -533,6 +538,9 @@ object Catalogue {
         ferocity = 0.9f,
         // (A lynx fights back with teeth and claws: an estimate between the onager's kicks (0.4) and the boar's tusks (0.6).)
         defence = 0.5f,
+        // (Its rivals' ceiling: at its key's twice its usual numbers it stood at a tenth of the field's numbers, its family (lynx, caracal,
+        // jungle cat) held by its own kind alone: strife1129b.)
+        strifeCrowd = 8f,
         // (Roe deer of 20-30 kg most of all, chamois and young deer, a caracal gazelle of its own weight; from memory.)
         preyUpTo = 2f, preyPreferredUpTo = 1.4f,
         startKm2PerAnimal = 60f,
