@@ -206,25 +206,13 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     out[Danger.HEAT] = if (sleeping) 0f else weather.overTicks(p) { Hazards.heat(s, feltC(s, p, it)) }
     out[Danger.THIRST] = if (dry <= 0f) 0f
         else Hazards.thirstOver(s, dry - min(dry, Hazards.dryDays(s, days, fed, land.plants.green[p])), dry, days, clock.tickDays)
-    // Crowding breeds disease and parasites, far more among the underfed: numbers grow until the
-    // lean season binds, and then hunger and sickness together hold them.
     // (Crowded by its own kind and by those that share its parasites, counted as so many of its own: [sharersKm2].)
+    // Crowding breeds the plagues ([outbreakDeaths]); the numbers are held by food, the hunters, the weather and the
+    // plagues, not by a sickness set by numbers alone (that backstop was off since nosick1128 and huntab1128, and is gone).
     val others = sharersKm2(k, p); val u = usualAt(k.i, p)
-    val crowd = Hazards.crowding(heads + others, u)
-    out[Danger.CROWD] = crowd
-    // (Over a step of several ticks the crowd thins as they sicken: [Hazards.fallingOver].) And damp ground breeds flukes
-    // and foot rot in the kinds that do not bear it ([wetSickness]).
-    // (Only past the worst crowding: [Hazards.crowdBackstop].)
-    // (The well fed sicken at [inflation.Tuning.crowdWellFed] of the rate: crowding kills through hunger's weakness.)
-    // (And then by their condition, not the week's eating alone: those with fat on them are sound ([Hazards.condition]).)
-    // (Plant-eaters only: the hunters' crowding is their territories' and their kills', [strife].)
-    val wellFed = if (s.carnivore) 1f else tuning.crowdWellFed
-    val sound = if (wellFed < 1f) Hazards.condition(fed, reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)) else fed
-    // (Plant-eaters' crowd sickness at [inflation.Tuning.crowdSickness] of its rate: 0, none, their numbers held by food and hunters.)
-    val backstop = if (s.carnivore) tuning.hunterCrowdSickness else tuning.crowdSickness
-    out[Danger.SICK] = backstop * (if (clock.ticks == 1) Hazards.crowdBackstop(crowd, sound, years, wellFed)
-        else Hazards.fallingOver(heads, clock.ticks, years / clock.ticks) { n -> Hazards.crowdBackstop(Hazards.crowding(n + others, u), sound, 1f, wellFed) }) +
-        wetSickness(s, p, fed) * years
+    out[Danger.CROWD] = Hazards.crowding(heads + others, u)
+    // Damp ground breeds flukes and foot rot in the kinds that do not bear it ([wetSickness]).
+    out[Danger.SICK] = wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground: past the numbers their territories hold, they fight their own kind and kill its young.
     // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)

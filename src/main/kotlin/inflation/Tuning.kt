@@ -219,7 +219,7 @@ class Tuning(
      * food and the hunters. At 3, with the crowd sickness on the hungry only and the bears holding ground, food binds them
      * by year 35-45 without a crash, most in the field's range (bearlong1126, limitslong1126); at 4-5 aurochs and bears ran
      * on and the others fell (spaceab1126). 100: off in effect, so food and the hunters hold them (nosick1128: with this
-     * and [crowdSickness] off nothing ran away, hunger took the crowd deaths one for one; Olli 2026-11-28).
+     * and the crowd sickness off nothing ran away, hunger took the crowd deaths one for one; Olli 2026-11-28).
      */
     val breedSpacing = f("breedSpacing", 100f)
     /** Hunters, resident and in packs: [breedSpacing] for them (plant-eaters keep [breedSpacing]). 100, off, since huntab1128: freeing them changed little; rivals and want of ground hold them. */
@@ -243,22 +243,13 @@ class Tuning(
      */
     val leafTake = f("leafTake", 0f)
     /**
-     * Resident plant-eaters: the share of their sickness of crowding ([inflation.ecology.Hazards.crowdBackstop],
-     * [inflation.ecology.Hazards.crowdDisease]) the well fed still take; the underfed take as much more as before
-     * ([inflation.ecology.HexFauna.MALNOURISHED] times how short they are). 1: as before; toward 0, crowding kills through
-     * hunger, so food (and the hunters) rather than a density set by size hold the numbers.
+     * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
+     * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
+     * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
+     * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
+     * lineab1126, bearlong1126.
      */
-    // (0: the crowd sickness takes only plant-eaters short of food below their hunger line, as far as they are thin
-    // ([inflation.ecology.Hazards.hungerLine]): lineab1126, bearlong1126.)
     val crowdWellFed = f("crowdWellFed", 0f)
-    /**
-     * Resident plant-eaters: their sickness of crowding past [inflation.ecology.HexFauna.CROWDED] times their usual numbers
-     * ([inflation.ecology.Hazards.crowdBackstop]) as a share of its rate. 1: as before; 0: none, so only food, the hunters,
-     * the weather and the plagues hold them (the default since nosick1128, see [breedSpacing]).
-     */
-    val crowdSickness = f("crowdSickness", 0f)
-    /** Resident hunters: [crowdSickness] for them (plant-eaters keep [crowdSickness]). 1: as before; 0 since huntab1128 (null: rivals hold them). */
-    val hunterCrowdSickness = f("hunterCrowdSickness", 0f)
     /**
      * Resident hunters: their own kind's killing over ground past their usual numbers ([inflation.ecology.strife]) as a
      * share of its rate. 1: as before; 0: none, so their food and their rivals of other kinds hold them.

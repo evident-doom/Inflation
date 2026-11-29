@@ -195,9 +195,9 @@ object Hazards {
     fun crowdDisease(crowd: Float, fed: Float, years: Float, wellFed: Float = 1f) = HexFauna.DISEASE * crowd * crowd * years * (wellFed + HexFauna.MALNOURISHED * (1f - fed))
 
     /**
-     * How sound an animal fed [fed] this week is against crowd sickness, 0..1, with [fatDays] of reserves on it of the
+     * How sound an animal fed [fed] this week is against the plagues of crowding, 0..1, with [fatDays] of reserves on it of the
      * [maxFatDays] it can carry: short of food only as far as it is also thin (a fat one eating less this week is in
-     * good condition; crowd sickness takes the thin, [inflation.Tuning.crowdWellFed]). Short of food as reckoned from its
+     * good condition; the plagues start among the thin, [inflation.Tuning.crowdWellFed]). Short of food as reckoned from its
      * [line] ([hungerLine]): fed at or above it, it is not short at all.
      */
     fun condition(fed: Float, fatDays: Float, maxFatDays: Float, line: Float = 1f): Float {
@@ -220,17 +220,6 @@ object Hazards {
         if (wellFed >= 1f) return 1f
         val short = HexFauna.MALNOURISHED * (1f - fed).coerceIn(0f, 1f)
         return (wellFed + short) / (1f + short)
-    }
-
-    /**
-     * The residents' sickness of crowding, over [years], at [crowd] ([crowding]), fed [fed]: a backstop for the worst
-     * crowds only, none up to [HexFauna.CROWDED] times the usual density and growing with the square of the excess beyond,
-     * as fast as [crowdDisease] at twice its crowd (so at 1.5 some 0.3 a year among the well fed, at [wellFed] 1). Food and the hunters are
-     * what hold wild herds in the ordinary run of years; the plagues come where they have let numbers run far past them.
-     */
-    fun crowdBackstop(crowd: Float, fed: Float, years: Float, wellFed: Float = 1f): Float {
-        val over = crowd - 1f
-        return if (over > 0f) 4f * HexFauna.DISEASE * over * over * years * (wellFed + HexFauna.MALNOURISHED * (1f - fed)) else 0f
     }
 
     /** The share of animals of [s] that drown swimming [gapKm] of open water, before any cap. */
