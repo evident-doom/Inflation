@@ -86,8 +86,8 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
  */
 @IgnorableReturnValue internal fun forage(s: Species, d: Diet, placeQ: Float, need: Float, underSnow: Float, pantry: Pantry, out: Bites,
     cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY): Bites {
-    // (The forage as it picks it over and digests it, [digested]: a small kind eats better than the place's mean, a big one gets more out of it.)
-    val q = s.digested(placeQ)
+    // (The forage as it picks it over, [selected]: a small kind eats better than the place's mean.)
+    val q = s.selected(placeQ)
     // (Worked in energy, [Nourishment]'s units: a kg of green forage feeds a unit.)
     val want = need / s.needScale
     val total = d.plants.coerceAtLeast(1e-6f)

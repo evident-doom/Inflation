@@ -6,7 +6,7 @@ import inflation.ecology.foragedQuality
 import inflation.ecology.grassUnderSnow
 import inflation.ecology.gutFill
 import inflation.ecology.reachOf
-import inflation.ecology.digested
+import inflation.ecology.selected
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 
@@ -50,7 +50,7 @@ fun main(args: Array<String>) {
                 val b = bins.indexOfFirst { crowd < it }
                 val season = ((land.localMonth(pl, month) + 10) % 12) / 3
                 val v = acc[i][season][b]
-                val q = s.digested(fauna.foragedQuality(pl))
+                val q = s.selected(fauna.foragedQuality(pl))
                 val inReach = land.palatable[p] * land.plants.herb[p]
                 v[0] += heads; v[1] += heads * fauna.fedByFood[k][p]; v[2] += heads * q; v[3] += heads * gutFill(s, q)
                 v[4] += heads * fauna.cropGrass(s, pl); v[5] += heads * fauna.cropBrowse(s, pl); v[6] += heads * fauna.reachOf(s, pl)

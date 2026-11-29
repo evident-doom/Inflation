@@ -323,7 +323,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
             // (In energy, as [forage] works: see [Species.needScale]; as far as it can crop them, as it fed.)
             val extra = surplusShare(FaunaKind(k), p) * want / s.needScale
             val gb = (d.grass + d.browse).coerceAtLeast(1e-6f)
-            val qs = s.digested(quality)
+            val qs = s.selected(quality)
             val grass3 = if (d.grass > 0f) z.grass(cropGrass(s, p) * grassUnderSnow(s, snow) * extra / qs * d.grass / gb) else 0f
             val browse3 = if (d.browse > 0f) z.browse(cropBrowse(s, p) * extra / qs * d.browse / gb) else 0f
             z.surplus[k] += (grass3 + browse3) * qs * s.needScale / want

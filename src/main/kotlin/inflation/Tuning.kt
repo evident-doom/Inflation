@@ -298,11 +298,6 @@ class Tuning(
      * leafiest weeks fill it, and plant-eaters stood about 0.75 fed the year round at any numbers (2026-11-25).
      */
     val gutQRef = f("gutQRef", 0.8f)
-    /**
-     * Residents: how far a big gut's longer hold closes the gap between the forage's worth and fresh growth's, at a gut
-     * twice a 100 kg kind's against its need ([inflation.ecology.digested]); 0, none: the big digest as the small do.
-     */
-    val gutRetention = f("gutRetention", 0.5f)
     /** Residents: the feeding time a runner of the open plains loses in full cover, watching for stalkers ([inflation.ecology.inSight]); an estimate. */
     val coverWatch = f("coverWatch", 0.8f)
     /**

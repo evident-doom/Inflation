@@ -429,20 +429,6 @@ fun Species.selected(q: Float): Float {
 }
 
 /**
- * The worth of the forage [s] eats where the place's grass and browse are worth [q], as it picks them over ([selected]) and
- * as its gut digests them: a big kind, whose gut is big against its need ([Species.gutSize]), holds its food longer and
- * gets more of the fibre out of it (retention time grows with gut capacity over intake, about M^0.25: Demment and Van Soest
- * 1985, Illius and Gordon 1992). Of the gap to fresh growth, [inflation.Tuning.gutRetention] of the share a 100 kg kind's gut
- * falls short of its own: an aurochs about a fifth, an elephant a quarter, a deer none. The big half of the size trade-off
- * that [selected] gives the small: without it a gazelle got more from cured grass than an aurochs (0.57 against 0.55 of
- * its need at half of fresh growth's worth), and the big grazers starved at any numbers (nets1129, 2026-11-29).
- */
-fun Species.digested(q: Float, retention: Float = inflation.Tuning.config.gutRetention): Float {
-    val p = selected(q)
-    return p + (1f - p) * retention * (1f - 1f / gutSize).coerceIn(0f, 1f)
-}
-
-/**
  * [selected]: how much less than a cud-chewer a hindgut fermenter gets of forage worth nothing at all, falling to none at
  * fresh growth. Horses digest hay to some 70-80% of what cattle do (from memory of the feeding record); at 0.5 (half of
  * straw) onagers and horses fell to a quarter beside the small cud-chewers in 25 years, hungry, and ostriches to a third:
