@@ -252,6 +252,14 @@ class Tuning(
      */
     val hunterFamily = f("hunterFamily", 1f)
     /**
+     * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
+     * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
+     * 1000 km² for each deer-equivalent a km² (Fuller 1989; lions in the same range, Hayward et al. 2007; from memory).
+     * 0.009: Carbone and Gittleman's (2002) one rule for every carnivore kind, some 90 kg for 10,000 kg of its prey, which the
+     * hunters of small prey and carrion and the lynx already go by ([inflation.ecology.HexFauna.SMALL_HUNTER_SUPPORT]).
+     */
+    val gameSupport = f("gameSupport", 0.002f)
+    /**
      * Resident hunters: the big scavengers' kg a km² about a kill (each by its share of carrion in its diet and its weight
      * against the hunter's, [inflation.ecology.scavengedShare]) at which they take half their most of it. At 2 the boar of
      * any wood (some 9 a km², a twentieth carrion) took near half of every leopard's and lion's kill; leopards lose some

@@ -198,7 +198,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient private var foodRefWeights: Array<FloatArray>? = null
     /**
      * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: for a hunter, as many as the
-     * food it lives on there lately holds ([huntersFood], [gameMean]): at [PREY_SUPPORT] of its weight in hunters for a hunter
+     * food it lives on there lately holds ([huntersFood], [gameMean]): at [inflation.Tuning.gameSupport] of its weight in hunters for a hunter
      * of game (territories shrink where game is rich and spread where it is thin: wolves' numbers follow their prey's
      * biomass, Fuller 1989, lions' theirs, Hayward et al. 2007), at [SMALL_HUNTER_SUPPORT] for one living on small prey
      * and carrion; for every other kind its [usual] density, by its food and cover.
@@ -207,7 +207,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val g = gameMean[k]
         if (g.isEmpty()) return usual[k] * foodScale(k, p) * hidingShare(k, p)
         val m = g[p.i]
-        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) PREY_SUPPORT else SMALL_HUNTER_SUPPORT
+        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) tuning.gameSupport else SMALL_HUNTER_SUPPORT
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, tuning.hunterFamily * support * m / kinds[k].massKg)
     }
     /**
@@ -999,14 +999,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
          * crowded each other past the backstop at half their own numbers: a modest share, as their worms are mostly their own.) */
         const val SHARED_SICK = 0.1f
         /**
-         * [usualAt]: kg of a hunter its territories hold for each kg of prey of its size there ([preyBiomass]). Wolves some
-         * 3.3 to the 1000 km² for each deer-equivalent a km² (Fuller 1989), about 2 kg for 1000 of prey at a 35 kg wolf;
-         * lions in the same range (Hayward et al. 2007); both from memory. Reckoned once on the game it could catch (as
-         * defence, cover and shelter leave it), only a few hundred kg a km², the ground held a wolf a third of the record's.
-         */
-        const val PREY_SUPPORT = 0.002f
-        /**
-         * [usualAt]: the same for a hunter living on small prey and carrion (jackals, hyenas), on the game of its size and
+         * [usualAt]: as [inflation.Tuning.gameSupport] for a hunter living on small prey and carrion (jackals, hyenas), on the game of its size and
          * the small prey it reaches ([huntersFood]): some 90 kg of a carnivore kind for each 10,000 kg of its prey, whatever
          * its size (Carbone and Gittleman 2002, Science 295:2273), for want of a figure of its own. (Held instead to a fixed
          * usual density, jackals fought each other down to 0.2 a km² wherever they lived, well fed.)
