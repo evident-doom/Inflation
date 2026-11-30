@@ -3,6 +3,8 @@ package inflation.tools
 import inflation.Tuning
 import inflation.ecology.Tally
 import inflation.ecology.cropRate
+import inflation.ecology.cropGrass
+import inflation.ecology.cropBrowse
 import inflation.ecology.gutFill
 import inflation.ecology.selected
 import inflation.tools.fauna.FaunaCheckOptions
@@ -44,8 +46,8 @@ fun main(args: Array<String>) {
             met.joinToString("  ") { "%.2f".format(it) }, crop.joinToString("  ") { "%.2f".format(it) }))
     }
     val seasons = listOf("spring", "summer", "autumn", "winter")
-    // [kind][season][0 heads, 1 worth, 2 fed]
-    val acc = Array(kinds.size) { Array(4) { DoubleArray(3) } }
+    // [kind][season][0 heads, 1 worth, 2 fed, 3 grass cropped, 4 browse cropped]
+    val acc = Array(kinds.size) { Array(4) { DoubleArray(5) } }
     val died = Array(kinds.size) { Array(4) { DoubleArray(2) } }
     val perYear = sim.stepsPerYear; val total = years * perYear
     for (step in 0 until total) {
@@ -54,11 +56,11 @@ fun main(args: Array<String>) {
         val month = sim.weather.date.month
         val count = IntArray(4)
         for (k in eaters) {
-            val a = fauna.adults[k]; val y = fauna.young[k]; val fed = fauna.fed[k]
+            val s = kinds[k]; val a = fauna.adults[k]; val y = fauna.young[k]; val fed = fauna.fed[k]
             for (p in 0 until n) {
                 val h = ((a[p] + y[p]) * land.areaKm2[p]).toDouble(); if (h <= 0.0) continue
                 val pl = Place(p); val season = ((land.localMonth(pl, month) + 10) % 12) / 3; count[season]++
-                val v = acc[k][season]; v[0] += h; v[1] += h * land.plants.nourishment(pl); v[2] += h * fed[p]
+                val v = acc[k][season]; v[0] += h; v[1] += h * land.plants.nourishment(pl); v[2] += h * fed[p]; v[3] += h * fauna.cropGrass(s, pl); v[4] += h * fauna.cropBrowse(s, pl)
             }
         }
         // (Deaths go by the season most of the kind's heads stood in this step.)
@@ -70,9 +72,9 @@ fun main(args: Array<String>) {
             died[k][best][1] += v; if (Tally.whatOf(key) == "hunger") died[k][best][0] += v
         }
     }
-    println("gut-trace, the run's last year, by heads where each kind stands: season | forage worth | fed | hunger share of its deaths (deaths)")
+    println("gut-trace, the run's last year, by heads where each kind stands: season | forage worth | fed | share of its grass and browse want it can crop where they stand (cropGrass, cropBrowse) | hunger share of its deaths (deaths)")
     for (k in eaters) {
         println("  " + kinds[k].name + ": " + seasons.indices.joinToString(" | ") { se -> val v = acc[k][se]; val d = died[k][se]
-            if (v[0] <= 0.0) "${seasons[se]} -" else "%s %.2f, fed %.2f, hunger %.0f%% (%.0f)".format(seasons[se], v[1] / v[0], v[2] / v[0], 100 * d[0] / d[1].coerceAtLeast(1e-9), d[1]) })
+            if (v[0] <= 0.0) "${seasons[se]} -" else "%s %.2f, fed %.2f, crop %.2f/%.2f, hunger %.0f%% (%.0f)".format(seasons[se], v[1] / v[0], v[2] / v[0], v[3] / v[0], v[4] / v[0], 100 * d[0] / d[1].coerceAtLeast(1e-9), d[1]) })
     }
 }
