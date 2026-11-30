@@ -218,7 +218,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     internal fun holdersAt(k: Int, p: Place): Float {
         val t = kinds[k].territories; val g = gameMean[k]
         if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
-        val m = g[p.i]
+        val m = if (t.onGame) preyBiomass(kinds[k], p) else g[p.i]
         return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
     }
     /**
