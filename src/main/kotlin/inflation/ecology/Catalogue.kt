@@ -12,6 +12,15 @@ object Catalogue {
      * Clutton-Brock and Albon 1978). Hunger, cold, crowding sickness, eagles and hunters come on top, each modelled.
      */
     const val HOOFED_YOUNG_LOST = 0.2f
+    /**
+     * Share of the hunters' young lost in their first year to causes not modelled (stillbirth, whole litters deserted or
+     * starved as the mother fails, defects, falls), as [HOOFED_YOUNG_LOST] is the hoofed kinds': the killing by lions,
+     * hyenas, leopards, rivals and foxes, and hunger and cold, come on top, each modelled. An estimate, a little above the
+     * hoofed kinds', as carnivores lose whole litters. (In place of 0.3-0.5 a year through all their years as young, booked
+     * as age: with the killings counted too, survival to grown from those alone was about a third, and wolves, lions and lynx
+     * stood at a third to a fourteenth of what their ground held, births barely covering deaths: steppe1124.)
+     */
+    const val CARNIVORE_YOUNG_LOST = 0.25f
 
     /**
      * Where each kind settled in a long run, animals per 1000 km² of land (settled-start.properties);
@@ -211,6 +220,10 @@ object Catalogue {
         hindgut = true,
         activity = floatArrayOf(0.25f, 0.35f, 0.2f, 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.2f,
+        // (Its usual numbers from the field, the middle of its range (0.03-1 a km²), not Damuth's rule (1.6 a km² at 230 kg):
+        // on that the onager filled the open country for 60 years on end, eight times its numbers, food never binding (loose1127,
+        // openab1127). The field range stands for the wild asses as a whole.)
+        startKm2PerAnimal = 6f,
     )
 
     /**
@@ -221,6 +234,9 @@ object Catalogue {
         id = 5, name = "hippo", massKg = 1400f,
         fearOfPeople = 0.3f, boldShare = 0.05f,
         diet = Diet(grass = 0.95f, browse = 0.05f),
+        // (At its size alone it cropped 0.65 of its want on the 0.02-0.03 kg/m² sward of its reaches and was fed 0.61,
+        // hunger 35-70% of its deaths, down to 1-5 head (tip1130): its broad lips crop the short lawns it keeps.)
+        muzzle = 2f,
         groupSize = 10, maxGroupSize = 30,
         dailyTravelKm = 4f, maxDailyTravelKm = 10f, senseKm = 1f,
         daysWithoutWater = 1, waterFromFood = 0f,
@@ -298,12 +314,14 @@ object Catalogue {
         fearOfPeople = 0.5f, boldShare = 0.15f,
         // (Eats carrion as old as carcasses some days old, winter-kills that kept in the cold: [Species.carrionAgeDays].)
         carrionAgeDays = 5f,
+        // (Its young lie in a den for their first months, out of the way of the stronger hunters: [Species.hidesYoung].)
+        hidesYoung = true,
         diet = Diet(meat = 0.6f, smallPrey = 0.25f, carrion = 0.15f),
         groupSize = 3, maxGroupSize = 8,
         dailyTravelKm = 15f, maxDailyTravelKm = 50f, senseKm = 8f,
         daysWithoutWater = 3, waterFromFood = 0.5f,
         birthMonth = 4, birthMonths = 1, youngPerFemale = 2.5f, yearsToMaturity = 2f,
-        backgroundMortality = 0.15f, youngMortality = 0.4f, snowLimitMm = 400f,
+        backgroundMortality = 0.15f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 400f,
         products = Products(meat = 9f, fat = 0.4f, hide = 1.5f, bone = 2.2f, sinew = 0.2f, fur = true),
         comfortC = -20f..30f, winterCoat = true,
         speedKmh = 60f,
@@ -339,7 +357,7 @@ object Catalogue {
         dailyTravelKm = 12f, maxDailyTravelKm = 30f, senseKm = 8f,
         daysWithoutWater = 4, waterFromFood = 0.6f,
         birthMonth = 5, birthMonths = 1, youngPerFemale = 1.5f, yearsToMaturity = 3f,
-        backgroundMortality = 0.1f, youngMortality = 0.4f, snowLimitMm = 200f,
+        backgroundMortality = 0.1f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 200f,
         products = Products(meat = 60f, fat = 5f, hide = 8f, bone = 18f, sinew = 1f, fur = true),
         comfortC = 0f..38f, 
         speedKmh = 60f,
@@ -355,8 +373,12 @@ object Catalogue {
         activity = floatArrayOf(0.25f, 0.05f, 0.3f, 0.4f),
         takesPeople = 1f,
         hidesYoung = true,
-        // (A pride's young males roam some 30 km before settling, and take a year or so to win a pride: an estimate.)
-        dispersalKm = 30f, dispersalDays = 300f,
+        // (A young male takes a year or so to win a pride: an estimate. How far they go is the home ranges' width ([inflation.Tuning.dispersalRanges]).)
+        dispersalDays = 300f,
+        // (Young males roam two or three years as nomads before they take a pride, in coalitions, and some two in three live
+        // through it; most young females stay in their mothers' pride (Schaller 1972, Pusey and Packer, from memory, not checked).
+        // At a wolf's 0.005 a day, three in four dispersing lions died before they found ground: homeless 0.13 a lion a year, steppe1124.)
+        dispersalDeath = 0.001f,
     )
 
     /** Leopard: a solitary stalker of broken and wooded ground; caches kills away from bigger rivals. */
@@ -376,7 +398,11 @@ object Catalogue {
         birthMonth = 6, birthMonths = 1, youngPerFemale = 1.5f, yearsToMaturity = 2.5f,
         // (Breeds the year round where it can: a mother who loses her cubs bears again some four months on, gestation about 96 days.)
         rebreedMonths = 4,
-        backgroundMortality = 0.07f, youngMortality = 0.4f, snowLimitMm = 300f,
+        // (Cubs in southern Africa's reserves lived 0.39 of their first year, three quarters of their deaths at the hands of
+        // their own kind, half of those infanticide, and a few by lions and hyenas; a sixth of unknown natural causes
+        // (Swanepoel et al. 2014, Oryx). Their kind and the other hunters kill them here on their own ([Danger.STRIFE],
+        // [inflation.Tuning.intraguildYoung]), so what is left to the residual is some 0.15. (Was 0.4, unsourced.))
+        backgroundMortality = 0.07f, firstYearLost = 0.15f, snowLimitMm = 300f,
         products = Products(meat = 18f, fat = 1f, hide = 3f, bone = 5f, sinew = 0.3f, fur = true),
         comfortC = -8f..35f, winterCoat = true,
         // (Its winter fur grows to some 70 mm on the back, against 20-25 in summer: Heptner and Sludskij 1972.)
@@ -386,8 +412,12 @@ object Catalogue {
         habitat = Habitat(cover = 0.7f, rugged = 0.6f),
         stalking = 1f,
         ferocity = 1.1f,
-        // (Leopards prefer prey of 10-40 kg (Hayward et al. 2006) and avoid any over 45 (Clements et al. 2014).)
-        preyPreferredUpTo = 0.9f, preyUpTo = 1f,
+        // (Leopards prefer prey of 10-40 kg (Hayward et al. 2006) and take those over 45 less than they meet them (Clements
+        // et al. 2014), but take them: Persian leopards live much on wild boar, wild goats and red deer (from memory, not
+        // checked). Up to its own weight only, the boar and deer of the wooded and broken ground it suits best were no game
+        // to it but their young: its land held 94-167 kg/km² of game it took against 900 on the steppe it lived on, and it
+        // held some 10% of it; at 2.5 times its weight leopards doubled onto that ground (prey1130; 3.5 cut deer and gazelle).)
+        preyPreferredUpTo = 0.9f, preyUpTo = 2.5f,
         startKm2PerAnimal = 50f,
         activity = floatArrayOf(0.2f, 0.05f, 0.25f, 0.5f),
         shelters = setOf(Niches.Shelter.CRAG, Niches.Shelter.DEN, Niches.Shelter.THICKET, Niches.Shelter.TREE),
@@ -406,6 +436,8 @@ object Catalogue {
         fearOfPeople = 0.5f, boldShare = 0.1f,
         // (Eats carrion as old as a bone-cracker with a stomach as acid as a vulture's: carcasses to the bone: [Species.carrionAgeDays].)
         carrionAgeDays = 30f,
+        // (Its young lie in a den for their first months, out of the way of the stronger hunters: [Species.hidesYoung].)
+        hidesYoung = true,
         diet = Diet(meat = 0.1f, smallPrey = 0.25f, carrion = 0.55f, fruit = 0.1f),
         groupSize = 2, maxGroupSize = 5,
         // (They rest in pairs, now and then up to four, but forage alone; several may come to a carcass, not together:
@@ -414,7 +446,7 @@ object Catalogue {
         dailyTravelKm = 12f, maxDailyTravelKm = 40f, senseKm = 10f,
         daysWithoutWater = 4, waterFromFood = 0.6f,
         birthMonth = 5, birthMonths = 2, youngPerFemale = 2f, yearsToMaturity = 2f,
-        backgroundMortality = 0.07f, youngMortality = 0.3f, snowLimitMm = 200f,
+        backgroundMortality = 0.07f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 200f,
         products = Products(meat = 14f, fat = 1f, hide = 2.5f, bone = 4f, sinew = 0.2f, fur = true),
         comfortC = 0f..38f, winterCoat = true,
         // (A dense, soft winter coat with underfur, shed for a coarse summer one: Heptner and Sludskii 1992.)
@@ -442,13 +474,15 @@ object Catalogue {
         fearOfPeople = 0.4f, boldShare = 0.15f,
         // (Eats carrion as old as carcasses some days old: [Species.carrionAgeDays].)
         carrionAgeDays = 6f,
+        // (Its young lie in a den for their first months, out of the way of the stronger hunters: [Species.hidesYoung].)
+        hidesYoung = true,
         diet = Diet(meat = 0.1f, smallPrey = 0.5f, carrion = 0.25f, fruit = 0.15f),
         groupSize = 2, maxGroupSize = 6,
         dailyTravelKm = 8f, maxDailyTravelKm = 25f, senseKm = 4f,
         daysWithoutWater = 4, waterFromFood = 0.6f,
         // (Kept as a resident: a litter of four to six a year.)
         birthMonth = 5, birthMonths = 1, youngPerFemale = 5f, yearsToMaturity = 1f,
-        backgroundMortality = 0.25f, youngMortality = 0.4f, snowLimitMm = 150f,
+        backgroundMortality = 0.25f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 150f,
         products = Products(meat = 4f, fat = 0.2f, hide = 0.6f, bone = 1f, sinew = 0.1f, fur = true),
         comfortC = -5f..38f, winterCoat = true,
         speedKmh = 45f,
@@ -479,7 +513,7 @@ object Catalogue {
         // same where it is not hunted down; from memory, not checked.)
         fieldKm2 = 0.005f..0.05f,
         // (Its ground held by its game as Carbone and Gittleman's rule has it, some 90 kg of a carnivore kind for 10,000 kg of
-        // its prey ([HexFauna.SMALL_HUNTER_SUPPORT]), not the wolves' fit ([HexFauna.PREY_SUPPORT], 4-5 times less): Białowieża's
+        // its prey ([HexFauna.SMALL_HUNTER_SUPPORT]), not the wolves' fit ([inflation.Tuning.gameSupport], 4-5 times less): Białowieża's
         // lynx, some 3 to the 100 km² on roe at 1-3 a km² and the hares and small game beside, come out near it. On the wolves'
         // figure lynx sat at 0.016 a km² fed and fought over their ground while roe stood at 7 a km² in the woods (roe1123).)
         preySupport = HexFauna.SMALL_HUNTER_SUPPORT,
@@ -494,7 +528,7 @@ object Catalogue {
         daysWithoutWater = 6, waterFromFood = 0.8f,
         // (Kept as a resident: a litter of two or three a year.)
         birthMonth = 5, birthMonths = 1, youngPerFemale = 2.5f, yearsToMaturity = 2f,
-        backgroundMortality = 0.1f, youngMortality = 0.5f, snowLimitMm = 900f,
+        backgroundMortality = 0.1f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 900f,
         products = Products(meat = 8f, fat = 0.3f, hide = 1.5f, bone = 2f, sinew = 0.1f, fur = true),
         // (The lynx's winters to the caracal's summers.)
         comfortC = -30f..38f, winterCoat = true,
@@ -606,6 +640,8 @@ object Catalogue {
         hindgut = true,
         activity = floatArrayOf(0.25f, 0.35f, 0.2f, 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.4f,
+        // (Its usual numbers from the field, the middle of its range (0.05-1 a km²), not Damuth's rule: as the onager's.)
+        startKm2PerAnimal = 4.5f,
     )
 
     /**
@@ -665,6 +701,10 @@ object Catalogue {
         defence = 0.4f,
         activity = floatArrayOf(0.3f, 0.3f, 0.3f, 0.1f),
         kin = Kin.RUMINANTS, dampTolerance = 0f,
+        // (Its usual numbers from the field, the middle of its range (0.01-0.5 a km², taken on a log scale), not Damuth's rule
+        // (some 4 a km² at 70 kg): fed first in the open with the patches shared out (t.patches), oryx stood 2-3 a km² on the
+        // steppe, 4-6 times the field top (patchab1127b). The range stands for the desert antelopes as a whole.)
+        startKm2PerAnimal = 14f,
     )
 
     /**
@@ -712,6 +752,9 @@ object Catalogue {
      */
     val DROMEDARY = Species(
         id = 13, name = "dromedary", massKg = 450f,
+        // (Field counts: no wild dromedary is left; wild Bactrian camels in the Gobi some 0.01-0.05 a km², Australia's feral
+        // dromedaries some 0.1-0.5 where thickest; from memory, not checked.)
+        fieldKm2 = 0.01f..0.5f,
         diet = Diet(grass = 0.3f, browse = 0.7f),
         groupSize = 8, maxGroupSize = 20,
         dailyTravelKm = 15f, maxDailyTravelKm = 60f, senseKm = 4f,
@@ -730,6 +773,9 @@ object Catalogue {
         activity = floatArrayOf(0.2f, 0.5f, 0.2f, 0.1f),
         // (Camels carry the stomach worms of the cud-chewers.)
         kin = Kin.RUMINANTS, dampTolerance = 0f,
+        // (Its usual numbers from the field's middle, not Damuth's rule (about 1 a km² at 450 kg): on that it rose half again every
+        // decade for 30 years in every arm (equidab1127).)
+        startKm2PerAnimal = 15f,
     )
 
     /**
@@ -781,7 +827,7 @@ object Catalogue {
         // (Lions kill most cheetah cubs; a mother who loses hers comes into heat again within weeks and bears some three months
         // on, gestation 90-95 days: so cheetahs keep up beside lions. Bred once a year, they fell 8% a year from any start, roe1123.)
         rebreedMonths = 4,
-        backgroundMortality = 0.1f, youngMortality = 0.4f, snowLimitMm = 50f,
+        backgroundMortality = 0.1f, firstYearLost = CARNIVORE_YOUNG_LOST, snowLimitMm = 50f,
         products = Products(meat = 20f, fat = 1f, hide = 3f, bone = 5f, sinew = 0.3f, fur = true),
         comfortC = 3f..42f,
         speedKmh = 105f,

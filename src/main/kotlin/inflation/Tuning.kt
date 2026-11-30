@@ -53,16 +53,6 @@ class Tuning(
      * 0 for one tick. The variable-step plan, design/2026-11-07-variable-step-plan.md in the project files.
      */
     val stepDays = i("stepDays", 0).also { require(it == 0 || (it > 0 && DAYS_PER_YEAR % it == 0)) { "t.stepDays is $it: 0, or days that divide a 360-day year" } }
-    /**
-     * How far a group's net shift over a step of several ticks reaches, as the ticks raised to this power: the reach of one
-     * tick's shift ([inflation.ecology.SHIFT_DAYS]) times ticks^stepReach. 1, as far as that many ticks' shifts end to end (a
-     * march held to one bearing); 0.5, as far as that many shifts on bearings that do not hold (a wander); 0, one tick's shift
-     * for the whole step. No effect at one tick a step.
-     */
-    /**
-     * How far a beast's party hunts past its want to lay fat on, as its gut and fat room allow (1), or not at all (0: the fat
-     * it laid on came only of its last kill's overshoot, which a longer step all but loses). [inflation.ecology.ForageWeek].
-     */
     /** How many times a group's party may look again at what is left in a step, still hungry ([inflation.ecology.FORAGE_PASSES], 3). */
     val foragePasses = i("foragePasses", 3).also { require(it >= 1) { "t.foragePasses is $it: 1 or more" } }
     /**
@@ -168,6 +158,15 @@ class Tuning(
      */
     val hayWeathering = f("hayWeathering", 1.8f)
     /**
+     * How much faster the dead herbs fall and rot under the trees' crowns, as times [hayWeathering] per share of crowns
+     * ([inflation.world.HexPlants.canopy]): the woodland floor's forbs and sedges do not stand as hay but die back into the
+     * litter, the trees' fallen leaves over them. Bobek et al. 1972 (Acta Theriol 17:187, deciduous Niepołomice Forest):
+     * in winter "leaves, grasses and herbs ... are lacking", herbs 0.2 g dry/m² in early spring against 17-35 in summer.
+     * 0: as the open sward. At 4 (litterab1128) closed forest's edible herbs fell to 4-8 g/m² in Jan-Jun from 20, its
+     * plant-eaters to 1.4 t/km² from 2.6 (Bialowieza's species peaks add to ~1.9 t), people a third fewer and hungrier.
+     */
+    val shadeLitter = f("shadeLitter", 4f)
+    /**
      * Share of the herbs a place loses a step for each unit of trampling over it (see
      * [inflation.world.HexPlants.trample]). (Shrubs and trees lose only their seedlings, see [inflation.world.HexPlants.tread].)
      */
@@ -181,35 +180,70 @@ class Tuning(
 
     // Plant-eaters and the hunters that live as residents.
     /**
-     * Residents: how many times their usual numbers can each hold a breeding range. At 1.5 roe deer levelled off at
-     * about 20-25 a km² of their forest, the high end of what is seen, but the plant-eaters were held by this rather than by
-     * food and the hunters. At 3, with the crowd sickness on the hungry only and the bears holding ground, food binds them
-     * by year 35-45 without a crash, most in the field's range (bearlong1126, limitslong1126); at 4-5 aurochs and bears ran
-     * on and the others fell (spaceab1126).
-     */
-    val breedSpacing = f("breedSpacing", 3f)
-    /** Hunters, resident and in packs: [breedSpacing] for them (plant-eaters keep [breedSpacing]). */
-    val hunterBreedSpacing = f("hunterBreedSpacing", 1.5f)
-    /**
      * Residents: how far a plant-eater's usual numbers at a place follow its food there against its food over the country
      * it lives in ([inflation.ecology.HexFauna.foodScale]), as a power: 0 the same everywhere (Damuth's rule by its size alone), 1 in proportion.
      */
     val usualByFood = f("usualByFood", 1f)
     /**
-     * Residents: the share of a year's growth of grass and browse eaten at which plant-eaters have picked off half the
-     * leafy part of a place's forage ([inflation.ecology.foragedQuality]): the more of them feed there, the poorer what each
-     * finds. 0: the forage is as good however many eat it.
+     * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
+     * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
+     * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
+     * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
+     * lineab1126, bearlong1126.
      */
-    val leafTake = f("leafTake", 0f)
-    /**
-     * Resident plant-eaters: the share of their sickness of crowding ([inflation.ecology.Hazards.crowdBackstop],
-     * [inflation.ecology.Hazards.crowdDisease]) the well fed still take; the underfed take as much more as before
-     * ([inflation.ecology.HexFauna.MALNOURISHED] times how short they are). 1: as before; toward 0, crowding kills through
-     * hunger, so food (and the hunters) rather than a density set by size hold the numbers.
-     */
-    // (0: the crowd sickness takes only plant-eaters short of food below their hunger line, as far as they are thin
-    // ([inflation.ecology.Hazards.hungerLine]): lineab1126, bearlong1126.)
     val crowdWellFed = f("crowdWellFed", 0f)
+    /**
+     * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
+     * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
+     * 1000 km² for each deer-equivalent a km² (Fuller 1989; lions in the same range, Hayward et al. 2007; from memory).
+     * 0.009: Carbone and Gittleman's (2002) one rule for every carnivore kind, some 90 kg for 10,000 kg of its prey, which the
+     * hunters of small prey and carrion and the lynx already go by ([inflation.ecology.HexFauna.SMALL_HUNTER_SUPPORT]).
+     */
+    val gameSupport = f("gameSupport", 0.002f)
+    /**
+     * Resident hunters: the times their usual numbers ([inflation.ecology.HexFauna.usualAt]) of their kind at a place at
+     * which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4: as the
+     * plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past their rivals' ceiling
+     * (twice usual) and the thinner land about drained into it (range-gaps 2026-11-29: lynx and lions on a third of the
+     * room next door, a hundredth of it farther off). Lower: a place held by its kind is worth the less to a newcomer.
+     */
+    val hunterCrowded = f("hunterCrowded", 4f)
+    /**
+     * Dispersing hunters ([inflation.ecology.disperse]): their dispersal length, the scale of nearness their settling weighs,
+     * in widths of a home range where they leave (the square root of the km² a [inflation.ecology.Species.groupSize] holds at
+     * [inflation.ecology.HexFauna.usualAt]). 7: mammals' median dispersal, some 7 home-range widths across kinds (Bowman,
+     * Jaeger and Fahrig 2002, from memory). So where game is thin and ranges wide they go far, as the place sets it.
+     */
+    val dispersalRanges = f("dispersalRanges", 7f)
+    /**
+     * Dispersing hunters ([inflation.ecology.disperse]): the days they take to settle on ground none of their kind hold, the
+     * time to look over the ground they go about; where their kind holds it, they take their [inflation.ecology.Species.dispersalDays]
+     * (a lion's year or so to win a pride), in between by the share of it empty. 30: an estimate, a few weeks' search.
+     * (days1129: lions at 300 days everywhere lost a quarter of their dead homeless, on 20% of their land.)
+     */
+    val dispersalSearchDays = f("dispersalSearchDays", 30f)
+    /**
+     * Resident hunters: the big scavengers' kg a km² about a kill (each by its share of carrion in its diet and its weight
+     * against the hunter's, [inflation.ecology.scavengedShare]) at which they take half their most of it. At 2 the boar of
+     * any wood (some 9 a km², a twentieth carrion) took near half of every leopard's and lion's kill; leopards lose some
+     * 5-10% of theirs, cheetahs 10-14% to hyenas and lions (from memory).
+     */
+    val bigScavengedHalf = f("bigScavengedHalf", 100f)
+    /**
+     * Packs: extra yearly deaths among those without ground of their own (fights, injuries and hunger on others' ground).
+     * Was 0.4. Leopards in southern Africa's protected areas (Swanepoel et al. 2014, Oryx): subadults, the dispersing age,
+     * lived 0.86 of a year, adults 0.88; so the dispersers' extra is at most some 0.1.
+     */
+    val homelessDeaths = f("homelessDeaths", 0.1f)
+    /**
+     * Residents: eggs in a nest on the ground taken a year, as a share of them, for each kg/km² of nest robbers
+     * ([inflation.ecology.hatching], each robbing kind by its small-prey share; the small life's foxes all of theirs). Was
+     * NEST_ROB_RATE: set so that some three nests in four are lost over an ostrich's 42 days where jackals, hyenas and foxes
+     * stand at their field numbers (some 10 kg/km² so weighed: jackals 10 kg/km² at half, hyenas 2 at a quarter, foxes 5).
+     * Most ostrich nests are robbed before they hatch, by Egyptian vultures, hyenas and jackals (Bertram 1992, The Ostrich
+     * Communal Nesting System; from memory, not checked); the vultures, ravens and monitor lizards are not counted here.
+     */
+    val nestRobRate = f("nestRobRate", 1.2f)
     /**
      * Residents: where the plant-eaters at a place ask more grass or browse than there is, how far the kinds that crop thin
      * pickings best (small and wide-ranging ones, [inflation.ecology.Species.cropHalfKgM2]) get more of what they asked,
@@ -225,11 +259,38 @@ class Tuning(
     /** Residents: the feeding time a runner of the open plains loses in full cover, watching for stalkers ([inflation.ecology.inSight]); an estimate. */
     val coverWatch = f("coverWatch", 0.8f)
     /**
+     * Residents: how each plant-eater reckons its danger at a place ([inflation.ecology.huntedOdds]). 0: by its weight
+     * alone, as the hunters there take game of its size; 1: as they catch its own kind there ([inflation.ecology.catchable]:
+     * its shelter (crags, thickets, trees, water), its speed against theirs, how far it sees them coming), so that each
+     * kind knows which ground keeps it safe, and leaves the ground where its kind is killed (Olli 2026-11-28).
+     */
+    val ownDanger = f("ownDanger", 0f)
+    /**
+     * Residents: how far a plant-eater weighs places by its inborn liking for their ground ([inflation.ecology.suits]: the
+     * crags for a wild goat, cover for roe, open ground for aurochs and the runners of the plains), as a power of it on
+     * what it would grow by there. Animals know which ground is best for them without first being killed on the rest
+     * (Olli 2026-11-28); the liking was read only where they were first set down, and through the breeding-range cap.
+     * 0: none. At 0.5 (likeab1128) goat, gazelle, onager and mouflon left the temperate forest for their own ground, roe
+     * doubled there, and plant-eaters fell to 0.55-0.68 of their weight in the forest; elk and aurochs about halved.
+     */
+    val groundLiking = f("groundLiking", 0.2f)
+    /**
      * Residents: the share of a place a plant-eater that hides in thickets lives on, as so many times the share its shelter
      * covers ([inflation.ecology.HexFauna.hidingShare]): 1 the covered ground alone, more as it feeds out into the open
      * round it (an estimate); 0 all of every place.
      */
     val coverReach = f("coverReach", 1f)
+    /**
+     * Residents: 1 shares each place's food out patch by patch, the glade's open ground, the wood's floor, the floodplain's wet
+     * floor and the high browse in the crowns ([inflation.ecology.splitPatches]), each kind feeding in each by its liking for
+     * the ground and its food there, its liking for each ground taken to this power (above 1, each keeps the more to its own
+     * ground); 0 shares it as one (as before).
+     */
+    val patches = f("patches", 0f)
+    /**
+     * Residents: how far hunger takes the defence off game the hunters test ([inflation.ecology.condition]): at fed f, game
+     * keeps 1 - weakCatch x (1 - f) of its kind's defence, so the hunters take most where hunger would have; 0, none.
+     */
     val weakCatch = f("weakCatch", 1f)
     /**
      * Residents: weeks between their moves (up and down the slopes, and spilling to the hexes about): the plant-eaters

@@ -40,7 +40,9 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 // The residents' moving: what a place is worth to each kind, the shift between low and high ground, the plant-eaters' flow and the hunters' spill to neighbouring hexes.
 
@@ -57,7 +59,7 @@ internal fun HexFauna.fedOnSpare(s: Species, p: Place, heads: Float, each: Float
     dry.fruit = spareFruit[p]; dry.mast = spareMast[p]; dry.roots = spareRoots[p]
     // (As those there find their roots: by search, from what they left, [rootingMost].)
     val dig = if (s.diet.roots > 0f) rootingMost(s, heads / land.areaKm2[p], reach * spareRoots[p], days, tuning.rootingM2PerDay) else Float.POSITIVE_INFINITY
-    return (forage(s, leanDiet(s, p), foragedQuality(p), want, grassUnderSnow(s, snowMm), dry, b, cropGrass(s, p), cropBrowse(s, p), dig).got / want).coerceIn(0f, 1f)
+    return (forage(s, leanDiet(s, p), land.plants.nourishment(p), want, grassUnderSnow(s, snowMm), dry, b, cropGrass(s, p), cropBrowse(s, p), dig).got / want).coerceIn(0f, 1f)
 }
 
 /** [fedOnSpare] for [heads] of plant-eating kind [k] coming to place [p] this week. */
@@ -164,16 +166,14 @@ private fun HexFauna.growthFor(k: FaunaKind, parts: EnumFloats<Growth>, youngPer
                      carried: Float, f: Float, heads: Float, parts: EnumFloats<Growth>?): Float {
     val s = kinds[k]
     val hunger = Hazards.hunger(s, moverSpent[k], Hazards.onFat(f, carried, days, 1f), days)
-    // (Plant-eaters only, short of food as reckoned from their [Hazards.hungerLine], as in [hazards].)
-    val wellFed = if (s.carnivore) 1f else tuning.crowdWellFed
-    val sound = if (wellFed < 1f) Hazards.condition(f, carried, s.maxFatDays, Hazards.hungerLine(s)) else f
-    val sick = Hazards.crowdBackstop(Hazards.crowding(heads + sharersKm2(k, p), usualAt(k.i, p)), sound, years, wellFed) + wetSickness(s, p, f) * years
+    // (Damp ground's sickness, as in [hazards].)
+    val sick = wetSickness(s, p, f) * years
     // (The births all year, as [growthFor] weighs them; but the nest robbers' take only in the place's season, while the
     // eggs lie there: out of it a hen does not leave her ground for ground without robbers, where her kind crowded into
     // sickness all year for a nest of a few weeks, arms F/H 2026-11-22.)
     val weekOfSeason = min(1f, days / (s.birthMonths * Date.DAYS_PER_MONTH.toFloat()))
     val nesting = inflation.monthsFrom(birthStart[k.i][p.i].toInt(), youngMonth) < s.birthMonths
-    val due = if (nesting) dueYoung(k, p, heads, protein, weekOfSeason) else dueLaid(k, p, heads, protein, weekOfSeason)
+    val due = if (nesting) dueYoung(k, p, protein, weekOfSeason) else dueLaid(k, p, protein, weekOfSeason)
     val born = 0.5f * due * breeding(s, due, carried, f, days)
     val grownDie = (grownFixed + hunger + sick).coerceIn(0f, Hazards.MAX_GROWN_ODDS)
     val youngDie = min(Hazards.MAX_YOUNG_ODDS, (youngFixed + Hazards.YOUNG_HARDER * hunger + sick).coerceIn(0f, Hazards.MAX_YOUNG_ODDS) + huntedYoung)
@@ -210,8 +210,9 @@ internal inline fun HexFauna.neighbourPlaces(k: FaunaKind, p: Place, f: (Int) ->
 
 /**
  * How good a place is for resident hunter [k] this week (the plant-eaters weigh places by [growthFor]): food per head,
- * its ground, water within reach, the weather against its comfort, deep snow, fear, and the share that would live
- * through the week's fire and plague there.
+ * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, how many of its kind
+ * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times its usual numbers), and the share
+ * that would live through the week's fire and plague there. For the hunters only ([fillArrive]).
  */
 internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val s = kinds[k]
@@ -220,16 +221,10 @@ internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val m = weather.date.month
     val discomfort = ((1f - s.foresight) * s.discomfortC(feltC(s, p, weather.temperature[p]), m) +
         s.foresight * s.discomfortC(feltC(s, p, weather.forecastTemp(p.i)), m)) / 10f
-    // (A plant-eater weighs the snow as it feeds under it: its grass, mast and roots by the share it gets at, see [grassUnderSnow].)
-    val snowed = if (s.carnivore) { if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f } else s.diet.let { d ->
-        val plants = d.plants
-        if (plants <= 0f) 1f else 1f - (d.grass + d.mast + d.roots) * (1f - grassUnderSnow(s, weather.snowpack[p])) / plants }
-    // (Plant-eaters weigh their forage by how fresh it is and how well it would meet their need for
-    // protein: so they go up to the green high pasture in summer and down for the winter.)
-    val fresh = if (s.carnivore) 1f else foragedQuality(p) * forageProtein(s, p)
-    return fareFor(s, p) * fresh * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * (if (s.carnivore) pressure(k, p) else shy(s, p))) * (1f - outranked(s, p)) *
+    val snowed = if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f
+    return fareFor(s, p) * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * pressure(k, p)) * (1f - outranked(s, p)) *
         (1f - land.fire.stepBurning[p] * FIRE_ADULT) * (1f - outbreakDeaths(s, p)) /
-        (1f + Hazards.crowding(heads, usualAt(k.i, p))) / (1f + discomfort)
+        (1f + heads / (tuning.hunterCrowded * usualAt(k.i, p))) / (1f + discomfort)
 }
 
 /** Whether [s] can drink at place [p] ([Hazards.canDrink]). */
@@ -501,10 +496,11 @@ fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
 
 /**
  * The grown young of kind [k] dispersing from their natal ground over the step's days ([HexGroups.roamersLeave]): from the
- * hex they left they settle in at a rate a day of one in [Species.dispersalDays] (as far as there is room about: the room within
- * [DISPERSAL_REACH] times [Species.dispersalKm], nearer counting more, against all the ground there), and die on the way at
- * [DISPERSAL_DEATH] a day; in closed form over the days, the same at any step length. Those that settle join the settled
- * where the room is, nearer first by exp(-distance / [Species.dispersalKm]), never back on the hex they left, each hex at most to
+ * hex they left they settle in at a rate a day of one in [inflation.Tuning.dispersalSearchDays] where the ground about is empty of their kind, one
+ * in [Species.dispersalDays] where it is as full as it holds, in between by the share of it empty (as far as there is room about: the room within
+ * [DISPERSAL_REACH] times its dispersal length, [inflation.Tuning.dispersalRanges] home-range widths there ([dispersalBin]), nearer counting more, against all the ground there), and die on the way at
+ * [Species.dispersalDeath] a day; in closed form over the days, the same at any step length. Those that settle join the settled
+ * where the room is, nearer first by exp(-distance / that length), never back on the hex they left, each hex at most to
  * its [HexFauna.usual]; the dead lie where they left. (Dispersal as a pool, not as lone packs: estimates of the magnitude,
  * wolves dispersing a few months over tens of km, lions longer and nearer, with about a third lost on the way;
  * Mech and Boitani 2003 from memory, to check.)
@@ -524,35 +520,40 @@ fun HexFauna.disperse(k: FaunaKind, carcass: FloatArray, weather: Weather): Floa
  */
 private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: FloatArray): Float {
     val s = kinds[k]
-    val lengthKm = s.dispersalKm
-    val settleRate = 1f / s.dispersalDays; val a = adults[k]; val y = young[k]
+    val won = 1f / s.dispersalDays; val free = max(won, 1f / tuning.dispersalSearchDays); val a = adults[k]; val y = young[k]
     // (Room on each hex, heads, as the step found it; the hexes the pool holds enough on to weigh; and those too few to
     // weigh, waiting in the pool, die on the way as they would, the last few hundredths of a head all of them, where
     // they wait. One pass over the map on this kind's core: each hex is a few sums, less than a parallel loop's start.)
-    val room = FloatArray(hex.size); val died = FloatArray(hex.size); val holdsOf = FloatArray(hex.size)
-    val dying = 1f - exp(-DISPERSAL_DEATH * days)
+    val room = FloatArray(hex.size); val pull = FloatArray(hex.size); val died = FloatArray(hex.size); val holdsOf = FloatArray(hex.size)
+    val dying = 1f - exp(-s.dispersalDeath * days)
     val sourceList = HexList(); val unknownList = HexList()
+    // (Each source's dispersal length as its home ranges set it ([dispersalBin]), and its ground's key by it.)
+    val binOf = IntArray(hex.size); val keyOf = LongArray(hex.size)
     for (h in hex.all) {
         var heads = 0f; var area = 0f
         // (The room its territories leave on the hex, as the game there holds them: [usualAt].)
         var holds = 0f
         for (q in hw.placesOf(h)) { heads += (a[q] + y[q]) * land.areaKm2[q]; area += land.areaKm2[q]; holds += usualAt(k.i, Place(q)) * land.areaKm2[q] }
         holdsOf[h] = holds; room[h] = max(0f, holds * (1f - pressureOnHex(k, h)) - heads)
+        // (How fast they settle in that room, a day: on ground none hold in [inflation.Tuning.dispersalSearchDays], on ground as full
+        // as it holds in [Species.dispersalDays], in between by the share of it empty.)
+        pull[h] = room[h] * (won + (free - won) * (if (holds > 0f) (1f - heads / holds).coerceIn(0f, 1f) else 0f))
         val n = pool[h]
-        if (n >= DISPERSAL_LEAST) { sourceList += h; if (!dispersalGround.containsKey(groundKey(k, h))) unknownList += h }
+        if (n >= DISPERSAL_LEAST) { sourceList += h; binOf[h.i] = dispersalBin(s, holds, area); keyOf[h.i] = groundKey(k, h, binOf[h.i]); if (!dispersalGround.containsKey(keyOf[h.i])) unknownList += h }
         else if (n > 0f) { val d = if (n < DISPERSAL_GONE) n else n * dying
             died[h] = d; pool[h] = max(0f, n - d); carcass[hw.placesOf(h)[0]] += d * s.massKg }
     }
     val sources = sourceList.toHexArray(); val unknown = unknownList.toHexArray()
-    Par.forEach("residents: dispersal ground", unknown.size) { i -> val h = unknown[i]; dispersalGround[groundKey(k, h)] = dispersalAbout(k, h, DISPERSAL_REACH * lengthKm, lengthKm) }
+    Par.forEach("residents: dispersal ground", unknown.size) { i -> val h = unknown[i]; val key = keyOf[h.i]
+        val lengthKm = binKm(binOf[h.i]); dispersalGround[key] = dispersalAbout(k, h, DISPERSAL_REACH * lengthKm, lengthKm) }
     // Each source: those that would settle, by the room about as it was, and those that die on the way.
     val settles = FloatArray(sources.size); val roomWs = FloatArray(sources.size)
     Par.forEach("residents: dispersal, sources", sources.size) { j ->
-        val ground = dispersalGround.getValue(groundKey(k, sources[j]))
+        val ground = dispersalGround.getValue(keyOf[sources[j].i])
         var roomW = 0f; var allW = 0f
-        for (i in 0 until ground.hexes.size) { val w = ground.weight[i]; allW += w * holdsOf[ground.hexes[i]]; roomW += w * room[ground.hexes[i]] }
-        val settle = if (allW > 0f) settleRate * roomW / allW else 0f
-        val out = settle + DISPERSAL_DEATH
+        for (i in 0 until ground.hexes.size) { val w = ground.weight[i]; allW += w * holdsOf[ground.hexes[i]]; roomW += w * pull[ground.hexes[i]] }
+        val settle = if (allW > 0f) roomW / allW else 0f
+        val out = settle + s.dispersalDeath
         val gone = pool[sources[j]] * (1f - exp(-out * days))
         settles[j] = if (roomW > 0f) gone * settle / out else 0f; roomWs[j] = roomW; died[sources[j]] = gone - gone * settle / out
     }
@@ -563,8 +564,8 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
         val want = wanted[r]
         for (j in r until sources.size step runs) {
             val settled = settles[j]; if (!(settled > 0f)) continue
-            val ground = dispersalGround.getValue(groundKey(k, sources[j])); val per = settled / roomWs[j]
-            for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = room[q]; if (rq > 0f) want[q] += per * ground.weight[i] * rq }
+            val ground = dispersalGround.getValue(keyOf[sources[j].i]); val per = settled / roomWs[j]
+            for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = pull[q]; if (rq > 0f) want[q] += per * ground.weight[i] * rq }
         }
     }
     // Each hex takes as many as it has room for, each source's the same share.
@@ -580,8 +581,8 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
     Par.forEach("residents: dispersal, placed", sources.size) { j ->
         val h = sources[j]; var placed = 0f
         val settled = settles[j]
-        if (settled > 0f) { val ground = dispersalGround.getValue(groundKey(k, h)); val per = settled / roomWs[j]
-            for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = room[q]; if (rq > 0f) placed += per * ground.weight[i] * rq * take[q] } }
+        if (settled > 0f) { val ground = dispersalGround.getValue(keyOf[h.i]); val per = settled / roomWs[j]
+            for (i in 0 until ground.hexes.size) { val q = ground.hexes[i]; val rq = pull[q]; if (rq > 0f) placed += per * ground.weight[i] * rq * take[q] } }
         pool[h] = max(0f, pool[h] - placed)
         val d = died[h]; if (d > 0f) { pool[h] = max(0f, pool[h] - d); carcass[hw.placesOf(h)[0]] += d * s.massKg }
     }
@@ -659,8 +660,24 @@ private fun HexFauna.drift(k: FaunaKind, pool: FloatArray, weather: Weather) {
  */
 class DispersalGround(val hexes: HexArray, val weight: FloatArray, val area: FloatArray)
 
-/** The key of kind [k]'s ground about hex [h] in [HexFauna.dispersalGround]. */
-private fun HexFauna.groundKey(k: FaunaKind, h: Hex) = k.i.toLong() * hex.size + h.i
+/** The key of kind [k]'s ground about hex [h] at dispersal length bin [bin] ([dispersalBin]) in [HexFauna.dispersalGround]. */
+private fun HexFauna.groundKey(k: FaunaKind, h: Hex, bin: Int) = (bin.toLong() * kinds.size + k.i) * hex.size + h.i
+
+/**
+ * The dispersal length of kind [s] leaving a hex whose territories hold [holds] heads on [areaKm2] km² ([usualAt]), as a bin of
+ * half an octave from a hex's width ([binKm]): [inflation.Tuning.dispersalRanges] times the width of a home range there,
+ * the square root of the km² its [Species.groupSize] holds, from a hex across to [DISPERSAL_LONGEST_KM]. In bins so a hex's
+ * ground is worked out once for each length its game sets, not each week the game shifts a little.
+ */
+private fun HexFauna.dispersalBin(s: Species, holds: Float, areaKm2: Float): Int {
+    val km = hex.hexKm.toFloat()
+    val range = if (holds > 0f && areaKm2 > 0f) s.groupSize * areaKm2 / holds else Float.POSITIVE_INFINITY
+    val length = (tuning.dispersalRanges * sqrt(range)).coerceIn(km, DISPERSAL_LONGEST_KM)
+    return kotlin.math.round(2f * log2(length / km)).toInt()
+}
+
+/** The dispersal length, km, of bin [bin] ([dispersalBin]). */
+private fun HexFauna.binKm(bin: Int): Float = hex.hexKm.toFloat() * 2f.pow(bin / 2f)
 
 /**
  * The ground about hex [h] that kind [k]'s dispersers can go to ([DispersalGround], as [disperse] looks over it): the hexes
@@ -688,10 +705,10 @@ private fun HexFauna.dispersalAbout(k: FaunaKind, h: Hex, mostKm: Float, lengthK
 /** What people press kind [k] by on hex [h] ([pressure]), at its low ground: the room dispersers find there is less by it. */
 private fun HexFauna.pressureOnHex(k: FaunaKind, h: Hex): Float = hw.firstPlaceIn(h).let { p -> if (p.none) 0f else pressure(k, p) }
 
-/** How far out a disperser looks for room, in [Species.dispersalKm]. */
+/** How far out a disperser looks for room, in its dispersal length ([dispersalBin]). */
 private const val DISPERSAL_REACH = 2f
-/** The share of dispersers that die a day on the way, all causes ([disperse]): about a third lost over a wolf's three months; an estimate. */
-private const val DISPERSAL_DEATH = 0.005f
+/** The longest dispersal length, km ([dispersalBin]): where game is thinnest; the ground it looks over grows as its square. An estimate. */
+private const val DISPERSAL_LONGEST_KM = 150f
 /** The least heads dispersing from a hex worth working out ([disperse]): fewer wait in the pool. */
 private const val DISPERSAL_LEAST = 0.05f
 /** Fewer heads than this waiting in a hex's pool die out on the way ([disperseAtOnce]): else the drift leaves crumbs everywhere. */
@@ -895,7 +912,7 @@ internal fun HexFauna.placeWorth(k: FaunaKind, p: Place, fixed: WeekFixed, heads
     if (!fixed.drinks[p]) return 0f
     val f = if (heads > 0f) min(1f, food / heads) else if (food > 0f) 1f else 0f
     growthOf(k, p, fixed.grown[p], fixed.young[p], fixed.huntedYoung[p], fixed.protein[p], moverYoung[k], moverFat[k], f, heads / land.areaKm2[p], parts)
-    return worthOrNothing(growthFor(k, parts, moverYoung[k]))
+    return worthOrNothing(growthFor(k, parts, moverYoung[k]) * fixed.liking[p])
 }
 
 /** Fills [w] at place [p] for kind [k] this week, by [hazards] (its parts that do not change with numbers or food). */
@@ -908,6 +925,11 @@ internal fun HexFauna.fix(k: FaunaKind, p: Place, weather: Weather, out: EnumFlo
     out[Danger.HUNTED] = huntedLately[k][p]
     val protein = forageProtein(s, p)
     w.grown[p] = grownFixed(s, out); w.protein[p] = protein; w.huntedYoung[p] = huntedYoungLately[k][p]
+    // (Its inborn sense of its ground, [inflation.Tuning.groundLiking]: a wild goat keeps to its crags, a roe to its thickets,
+    // an onager to the open plain, without first seeing its kind die on the ground it shuns; crowded and hungry, it goes
+    // where it must.)
+    val like = tuning.groundLiking
+    w.liking[p] = if (like > 0f) suits(s, p).pow(like) else 1f
     w.young[p] = youngFixed(s, out, youngTakenOdds(s, p), crocodileOdds(p, weather), starvedOdds(protein))
 }
 

@@ -50,7 +50,7 @@ class SavedStateTest {
         "groups.routes.legWear", "groups.routes.onRoute", "groups.routes.way",
         // (Carrion the residents found as it lay is held only over steps of several ticks; the test steps weekly.)
         "fauna.small.residentCarrion",
-        // (Plagues break out only where a kind is crowded past its usual numbers many times over ([Hazards.crowdBackstop]):
+        // (Plagues break out only where a kind is crowded past its usual numbers many times over ([outbreakDeaths]):
         // on this small world a year may see none.)
         "fauna.outbreak",
         // (Grave goods need a death in a band that owns ornaments: on this small world a year may or may not see one.)
@@ -71,6 +71,9 @@ class SavedStateTest {
         "land.plants.treeSeed",
         // (Fires people have set wait here only from the end of one step to the plants phase of the next: at the year's edges nothing may be waiting.)
         "land.fire.lit",
+        // (Grass seed ripens in early summer and is shed over the weeks after: a year from April to April may begin and end
+        // with none lying, once the woods' dead herbs fall and rot under the crowns ([inflation.Tuning.shadeLitter]).)
+        "fauna.food.seeds",
     )
 
     @Test

@@ -769,7 +769,17 @@ internal fun HexGroups.slipChance(s: Species, o: Species, p: Place): Float {
  * lair ([inflation.Tuning.denMonths]), most of those chances come to nothing ([YOUNG_HIDDEN]).
  */
 internal fun HexGroups.youngHidden(s: Species, birthMonth: Int, month: Int): Float =
-    if (s.hidesYoung && monthsFrom(birthMonth, month) < tuning.denMonths) 1f - YOUNG_HIDDEN else 1f
+    cubShare(s) * if (s.hidesYoung && monthsFrom(birthMonth, month) < tuning.denMonths) 1f - YOUNG_HIDDEN else 1f
+
+/**
+ * The share of the young of kind [s] not yet grown that are still cubs, in their first year: a much stronger party's chances
+ * at its young are at these. Those a year old or more run, climb and hide much as their grown do, and are killed as seldom
+ * ([INTRAGUILD_KILL]): lions kill leopard and cheetah cubs, not the half-grown (Laurenson 1994; Balme et al. 2013, from
+ * memory). The young grow up over [Species.yearsToMaturity] (as a group's grow up), so some 1/years of them are in their
+ * first year. Before, the young were killed at the cubs' rate until they were grown: lions killed 27-29% of the leopards that
+ * died as young, where in the field lions and hyenas kill a few of the cubs (Swanepoel et al. 2014).
+ */
+internal fun cubShare(s: Species): Float = min(1f, 1f / s.yearsToMaturity)
 
 /**
  * The share of a much stronger party of kind [o]'s chances at a grown one of kind [s] that it still has once it comes on:

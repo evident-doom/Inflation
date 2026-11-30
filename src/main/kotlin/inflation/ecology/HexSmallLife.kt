@@ -181,9 +181,13 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     /** Each kind of [BIRDS], and all together, kg/km². */
     val bird = Array(BIRDS.size) { FloatArray(n) }
     val birds = FloatArray(n)
-    /** Eagles hunting over each place, 0..1, and as many as the crags allow. */
-    @Transient internal val eagleCrags = land.overGround { min(1f, 2f * it) }
-    val eagles = eagleCrags.copyOf()
+    /**
+     * Eagles hunting over each place, 0..1 (at most one place's ground hunted over in full, [stepEagles]): any place can
+     * hold them, the eagles standing for the family (the steppe, imperial, spotted and white-tailed eagles nesting in trees
+     * or on the ground beside the golden of the crags), their food alone holding them (eagleab1128). A new world starts
+     * them where the crags are, as many as the crags allow, and they spread from there.
+     */
+    val eagles = land.overGround { min(1f, 2f * it) }
     /**
      * Rock for the small life of broken ground, the mean over each place's ground (see
      * [HexLand.overGround]): hyrax and rock doves, chukar, and the cracks and screes reptiles and

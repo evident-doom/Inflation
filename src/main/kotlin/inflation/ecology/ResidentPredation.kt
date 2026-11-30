@@ -44,7 +44,26 @@ internal fun HexFauna.keptKm2(k: FaunaKind, p: Place): Float {
  */
 fun HexFauna.huntedOdds(k: FaunaKind, p: Place, young: Boolean): Float {
     val s = kinds[k]
-    return residentKillOdds(if (young) youngKg(k.i) else s.massKg, p, young) + groupKilled[k][p]
+    val kg = if (young) youngKg(k.i) else s.massKg
+    val own = tuning.ownDanger
+    val bySize = if (own < 1f) residentKillOdds(kg, p, young) else 0f
+    val byKind = if (own > 0f) ownKillOdds(s, kg, p) else 0f
+    return (1f - own) * bySize + own * byKind + groupKilled[k][p]
+}
+
+/**
+ * The odds that an animal of kind [ps] weighing [kg] at place [p] is killed by the residents' hunters in a week, as they
+ * hunted there this week: each hunter's take per kg of the game it could catch there ([killRate], reckoned on
+ * [catchable] kg) times how catchable this one is to it there ([catchable]: its shelter, speed and watchfulness on this
+ * ground). So a wild goat by its crags, a roe in its thickets and an onager on the open plain know themselves safer
+ * there than where they are caught.
+ */
+fun HexFauna.ownKillOdds(ps: Species, kg: Float, p: Place): Float {
+    val rates = killRate
+    val sh = preyShelter(ps, p); val cover = land.plants.cover(p)
+    var v = 0f
+    for (h in kindIds) { val r = rates[h] ?: continue; if (r[p] > 0f && kinds[h] !== ps) v += r[p] * catchable(kinds[h], ps, kg, p, sh, cover) }
+    return v
 }
 
 /**
@@ -337,8 +356,6 @@ private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: 
     return refuge * hide * dark * speed * room
 }
 
-/** How much fear of hunters puts kind [s] off place [p], 0..1: none for the hunters themselves. */
-internal fun HexFauna.shy(s: Species, p: Place) = if (s.carnivore) 0f else afraid(p)
 
 /**
  * How much a rival [s] ([Catalogue.residentRivals]) is put off place [p] by a much stronger hunting party standing there
@@ -353,7 +370,7 @@ internal fun HexFauna.outranked(s: Species, p: Place): Float {
 /**
  * The share of each kill resident hunter [k] makes at place [p] that scavengers take before it has eaten it: the small ones
  * everywhere ([SMALL_SCAVENGED]: ravens, crows, vultures, eagles, foxes), and the big resident ones about ([BIG_SCAVENGED_MOST]
- * of it as their kg a km² come to [BIG_SCAVENGED_HALF]): each kind that eats carrion, by its share of carrion in its diet and by
+ * of it as their kg a km² come to [inflation.Tuning.bigScavengedHalf]): each kind that eats carrion, by its share of carrion in its diet and by
  * its weight against the hunter's (a bear drives a lynx off its kill, a jackal waits its turn). Real hunters kill two to three
  * times what they eat: Yellowstone's wolves killed 6-17 kg a wolf a day in winter of which some 3.3 was theirs once the
  * scavengers had theirs (NPS; Smith et al.), lynx a roe every 5-6 days (Okarma et al. 1997). The shares are estimates.
@@ -367,14 +384,13 @@ internal fun HexFauna.scavengedShare(k: FaunaKind, p: Place): Float {
         if (heads <= 0f) continue
         kg += heads * s.massKg * s.diet.carrion / s.diet.total.coerceAtLeast(1e-6f) * (s.massKg / (s.massKg + hunter.massKg))
     }
-    val big = BIG_SCAVENGED_MOST * kg / (kg + BIG_SCAVENGED_HALF)
+    val big = BIG_SCAVENGED_MOST * kg / (kg + tuning.bigScavengedHalf)
     return 1f - (1f - SMALL_SCAVENGED) * (1f - big)
 }
 
-/** [scavengedShare]: what the small scavengers take of a kill wherever it lies; the most the big ones take, and their kg a km² (weighed) at which they take half that. Estimates. */
+/** [scavengedShare]: what the small scavengers take of a kill wherever it lies, and the most the big ones take (at [inflation.Tuning.bigScavengedHalf] of their kg a km², weighed, half that). Estimates. */
 internal const val SMALL_SCAVENGED = 0.15f
 internal const val BIG_SCAVENGED_MOST = 0.5f
-internal const val BIG_SCAVENGED_HALF = 2f
 
 
 /**

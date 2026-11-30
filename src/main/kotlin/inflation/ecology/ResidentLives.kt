@@ -54,19 +54,17 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             val area = land.areaKm2[p]
             // Births: half the adults are mothers; a mother bears what her food and reserves can build.
             val share = seasonShare(k, p, date)
-            // (The crowding the young are born to and the step's deaths go by is the step's midway heads: the heads it began
-            // with and half the young a first reckoning on those gives, then the births reckoned again on that. One reckoning
-            // at any step length (plan section 52.A.1): born all on the step's first crowding, a fast breeder would find
-            // ranges its own young had taken; on its last, the whole step would be charged with its end's crowd.)
+            // (The crowding the step's deaths go by is the step's midway heads: the heads it began with and half the young
+            // born in it. One reckoning at any step length (plan section 52.A.1): charged with its end's crowd, the whole step
+            // would die as crowded as it ends.)
             var crowdHeads = a[p] + y[p]
             var bornHere = 0f
             if (share > 0f) {
                 bred[k][p] += share
-                fun bornAt(heads: Float): Float { val due = dueYoung(k, p, heads, protein[k][p], share); return 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days) }
-                crowdHeads += 0.5f * bornAt(crowdHeads)
                 val hatch = hatching(s, p)
-                val laid = dueLaid(k, p, crowdHeads, protein[k][p], share); val due = laid * hatch
+                val laid = dueLaid(k, p, protein[k][p], share); val due = laid * hatch
                 val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days)
+                crowdHeads += 0.5f * born
                 y[p] += born
                 bornHere = born
                 // (The eggs the robbers took are left as carrion at the nest, as the hens made them.)
@@ -159,7 +157,8 @@ private fun HexFauna.bookDeaths(k: FaunaKind, p: Place, ca: Float, cy: Float, hz
     val hunger = hz[Danger.HUNGER]; val cold = hz[Danger.COLD]; val heat = hz[Danger.HEAT]; val thirst = hz[Danger.THIRST]; val disease = hz.disease()
     val fireA = hz[Danger.FIRE_A]; val floodA = hz[Danger.FLOOD_A]; val snowA = hz[Danger.SNOW_A]
     val fireY = hz[Danger.FIRE_Y]; val floodY = hz[Danger.FLOOD_Y]; val snowY = hz[Danger.SNOW_Y]
-    dd[ResidentDeath.AGE] += ca * s.backgroundMortality * years + cy * s.youngMortality * years
+    dd[ResidentDeath.AGE] += ca * s.backgroundMortality * years
+    dd[ResidentDeath.YOUNG_LOST] += cy * s.youngMortality * years
     dd[ResidentDeath.HUNGER] += (ca + Hazards.YOUNG_HARDER * cy) * hunger
     dd[ResidentDeath.COLD] += (ca + Hazards.YOUNG_HARDER * cy) * cold
     dd[ResidentDeath.HEAT] += (ca + Hazards.YOUNG_HARDER * cy) * heat
@@ -204,23 +203,13 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     out[Danger.HEAT] = if (sleeping) 0f else weather.overTicks(p) { Hazards.heat(s, feltC(s, p, it)) }
     out[Danger.THIRST] = if (dry <= 0f) 0f
         else Hazards.thirstOver(s, dry - min(dry, Hazards.dryDays(s, days, fed, land.plants.green[p])), dry, days, clock.tickDays)
-    // Crowding breeds disease and parasites, far more among the underfed: numbers grow until the
-    // lean season binds, and then hunger and sickness together hold them.
     // (Crowded by its own kind and by those that share its parasites, counted as so many of its own: [sharersKm2].)
+    // Crowding breeds the plagues ([outbreakDeaths]); the numbers are held by food, the hunters, the weather and the
+    // plagues, not by a sickness set by numbers alone (that backstop was off since nosick1128 and huntab1128, and is gone).
     val others = sharersKm2(k, p); val u = usualAt(k.i, p)
-    val crowd = Hazards.crowding(heads + others, u)
-    out[Danger.CROWD] = crowd
-    // (Over a step of several ticks the crowd thins as they sicken: [Hazards.fallingOver].) And damp ground breeds flukes
-    // and foot rot in the kinds that do not bear it ([wetSickness]).
-    // (Only past the worst crowding: [Hazards.crowdBackstop].)
-    // (The well fed sicken at [inflation.Tuning.crowdWellFed] of the rate: crowding kills through hunger's weakness.)
-    // (And then by their condition, not the week's eating alone: those with fat on them are sound ([Hazards.condition]).)
-    // (Plant-eaters only: the hunters' crowding is their territories' and their kills', [strife].)
-    val wellFed = if (s.carnivore) 1f else tuning.crowdWellFed
-    val sound = if (wellFed < 1f) Hazards.condition(fed, reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)) else fed
-    out[Danger.SICK] = (if (clock.ticks == 1) Hazards.crowdBackstop(crowd, sound, years, wellFed)
-        else Hazards.fallingOver(heads, clock.ticks, years / clock.ticks) { n -> Hazards.crowdBackstop(Hazards.crowding(n + others, u), sound, 1f, wellFed) }) +
-        wetSickness(s, p, fed) * years
+    out[Danger.CROWD] = Hazards.crowding(heads + others, u)
+    // Damp ground breeds flukes and foot rot in the kinds that do not bear it ([wetSickness]).
+    out[Danger.SICK] = wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground, and the plant-eaters that hold it as they do (the bear, [Species.holdsGround]): past the numbers
     // their territories hold, the floaters fight the holders and kill their young.
@@ -315,22 +304,22 @@ internal fun HexFauna.stepDamp() {
     }
 }
 
-/** The young a mother of kind [k] at place [p] is due this step, its [share] of her season, among [heads] of her kind per km², fed [protein] of her need for it ([youngDue]), and as far as her sodium there allows ([saltBreeding]). */
-internal fun HexFauna.dueYoung(k: FaunaKind, p: Place, heads: Float, protein: Float, share: Float) =
-    dueLaid(k, p, heads, protein, share) * hatching(kinds[k], p)
+/** The young a mother of kind [k] at place [p] is due this step, its [share] of her season, fed [protein] of her need for it ([youngDue]), and as far as her sodium there allows ([saltBreeding]). */
+internal fun HexFauna.dueYoung(k: FaunaKind, p: Place, protein: Float, share: Float) =
+    dueLaid(k, p, protein, share) * hatching(kinds[k], p)
 
 /** [dueYoung] before the nest robbers' take: the eggs a hen of a kind that lays is due, the young of one that bears them live. */
-internal fun HexFauna.dueLaid(k: FaunaKind, p: Place, heads: Float, protein: Float, share: Float) =
-    youngDue(kinds[k], heads, usualAt(k.i, p), if (kinds[k].carnivore) tuning.hunterBreedSpacing else tuning.breedSpacing, protein * saltBreeding(kinds[k], p), share)
+internal fun HexFauna.dueLaid(k: FaunaKind, p: Place, protein: Float, share: Float) =
+    youngDue(kinds[k], protein * saltBreeding(kinds[k], p), share)
 
 /**
  * The share of [s]'s eggs at [p] that hatch rather than are robbed: 1 for a kind that bears its young live; else its
- * eggs lie [Species.nestDays] in the nest, taken at [NEST_ROB_RATE] a year for each kg/km² of the nest robbers there
+ * eggs lie [Species.nestDays] in the nest, taken at [inflation.Tuning.nestRobRate] a year for each kg/km² of the nest robbers there
  * ([HexFauna.nestRobbers]: each robbing kind by the share of its food it hunts as small prey, the ground's small finds a
  * nest is found among; the small life's foxes all of theirs). (What the hens spent on the robbed eggs is not charged them.)
  */
 internal fun HexFauna.hatching(s: Species, p: Place): Float =
-    if (s.nestDays <= 0f) 1f else exp(-NEST_ROB_RATE * nestRobbers[p.i] * s.nestDays / Date.DAYS_PER_YEAR)
+    if (s.nestDays <= 0f) 1f else exp(-tuning.nestRobRate * nestRobbers[p.i] * s.nestDays / Date.DAYS_PER_YEAR)
 
 /**
  * The month kind [s]'s mothers start their year again ([bred]): the middle of the months outside its season as it

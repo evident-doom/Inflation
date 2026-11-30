@@ -140,6 +140,13 @@ class Species(
      */
     val hindgut: Boolean = false,
     /**
+     * How broad its mouth is against a grazer's of its size, 1 the usual: a bite holds as much as the lips and incisors
+     * span, so a broad-mouthed kind crops a short sward as well as a narrow-mouthed one of its size crops one [muzzle]
+     * times as thick ([cropHalfKgM2]; incisor breadth sets bite size, Gordon and Illius 1988, from memory). Hippos crop
+     * with lips half a metre wide and keep their grazing lawns a few cm short (from memory).
+     */
+    val muzzle: Float = 1f,
+    /**
      * The kinds it shares its worms, flukes and plagues with ([Kin]): crowding by any of them breeds its sickness, as far
      * as they feed on the same ground ([HexFauna.sharers]). The hoofed cud-chewers share the stomach worms and the
      * cattle plague, horses and asses theirs, pigs theirs.
@@ -191,7 +198,7 @@ class Species(
     val fieldKm2: ClosedFloatingPointRange<Float>? = null,
     /**
      * A resident hunter's kg a km² for each kg a km² of the game it catches ([HexFauna.usualAt], the ground its territories
-     * hold): null for its kind's rule, [HexFauna.PREY_SUPPORT] for the big hunters of game, [HexFauna.SMALL_HUNTER_SUPPORT]
+     * hold): null for its kind's rule, [inflation.Tuning.gameSupport] for the big hunters of game, [HexFauna.SMALL_HUNTER_SUPPORT]
      * for the rest.
      */
     val preySupport: Float? = null,
@@ -269,7 +276,7 @@ class Species(
     val cracksBones: Boolean = false,
     /** How readily it takes people (leopards 1.2, lions 1, bears 0.4, wolves and hyenas 0.3; 0: never), see [STALKED]. */
     val takesPeople: Float = 0f,
-    /** Its mothers hide their young and move them from lair to lair in their first months, as the cats do ([youngHidden]). */
+    /** Its mothers hide their young in their first months, the cats moving them from lair to lair, the wolves, jackals and hyenas in dens ([youngHidden]). */
     val hidesYoung: Boolean = false,
     /**
      * Its young lie out alone and still in the grass or the thicket for their first months ([LIE_OUT_MONTHS]), as gazelle,
@@ -294,10 +301,13 @@ class Species(
     val nestDays: Float = 0f,
     /** It finds and eats the eggs of birds nesting on the ground ([nestDays]), as the small life's foxes do: jackals, hyenas, wild boar, bears. */
     val robsNests: Boolean = false,
-    /** How far its dispersers go, km: the scale of nearness their settling weighs ([disperse]); an estimate. */
-    val dispersalKm: Float = 60f,
-    /** The days its dispersers take to settle where there is room enough ([disperse]); an estimate. */
+    /** The days its dispersers take to settle where there is room but its kind holds the ground about (to win a place among them, [disperse]); on ground none hold they take [inflation.Tuning.dispersalSearchDays]. An estimate. */
     val dispersalDays: Float = 90f,
+    /**
+     * The share of its dispersers that die a day on the way, all causes ([disperse]): by default about a third lost over a
+     * wolf's three months, an estimate. Lions roam for years as nomads, the young males in coalitions, and most live through it.
+     */
+    val dispersalDeath: Float = 0.005f,
     /**
      * A kind it keeps off the ground of, losing its kills and young to it: it starts away from where that kind starts
      * ([HexGroups]' start). Null: none.
@@ -347,9 +357,9 @@ class Species(
      * sward to fill it) and falling with the square root of its day's going (it searches more ground for the scattered
      * good bites). A gazelle 0.007, an onager 0.008, an aurochs 0.016. (The exponents are a reading of the bite-size and
      * search-rate rules, not measured. At the square root of its mass the aurochs, hippo and wild horse could not live on
-     * the plant model's sward once they no longer made up their grass with browse, eval 2026-11-19.)
+     * the plant model's sward once they no longer made up their grass with browse, eval 2026-11-19.) Over its [muzzle].
      */
-    val cropHalfKgM2: Float get() = CROP_HALF * (massKg / 100f).pow(0.25f) * (5f / dailyTravelKm.coerceAtLeast(1f)).pow(0.5f)
+    val cropHalfKgM2: Float get() = CROP_HALF * (massKg / 100f).pow(0.25f) * (5f / dailyTravelKm.coerceAtLeast(1f)).pow(0.5f) / muzzle
 
     /**
      * How far its coat stretches the cold end in [month] (from the winter solstice), °C: a winter coat

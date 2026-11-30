@@ -92,7 +92,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
     /**
      * Weeks each place's shrubs and trees have gone short of water lately: a growing week in which the soil gave a form
      * under [DROUGHT_SUPPLY] of what the air took from its leaves counts one up, any other week counts [DROUGHT_RECOVERY]
-     * down. Past [DROUGHT_WEEKS] the form dies back ([DROUGHT_DEATH]).
+     * down. Past [DROUGHT_WEEKS] the form dies back ([DROUGHT_DEATH_SHRUB], [DROUGHT_DEATH_TREE]).
      */
     val droughtShrub = FloatArray(n); val droughtTree = FloatArray(n)
     /**
@@ -597,20 +597,20 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val deepFill = (hydro.soil[p] - hydro.soilTop[p]) / (hydro.soilCap[p] - hydro.topCap(p))
             val sprouting = if (season > 0f && soaked && topFill >= HexHydrology.UNSTRESSED)
                 season * (deepFill / HexHydrology.UNSTRESSED).coerceIn(0f, 1f) * woody * trod else 0f
-            val gTree = made * (hydro.transpired[2][p] + table * trees) * (1f - 0.95f * land.waterlogged[p]) * (1 - 0.8f * browsed * young) +
+            val gTree = made * (hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees) * (1f - 0.95f * land.waterlogged[p]) * (1 - 0.8f * browsed * young) +
                 ESTABLISH_TREE * sprouting * treeSeedHere * (1 - 0.9f * browsed)
-            val treeShort = shortOfWater(droughtTree, p, trees, hydro.transpired[2][p] + table * trees, season, days, usualDryWeeks[p])
+            val treeShort = shortOfWater(droughtTree, p, trees, hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees, season, days, usualDryWeeks[p])
             grew += growBy(tree, p, gTree, TREE_RENEWAL * years)
-            tree[p] *= 1f - treeShort * DROUGHT_DEATH[1] * days / 7f
+            tree[p] *= 1f - treeShort * DROUGHT_DEATH_TREE * days / 7f
             closeGlades(p, crowns, treeLight(p), years, trodRate, browsed)
             val sGrow = shrub[p]
             // (What the browsers eat of a grown stand comes off it ([eatBrowse]), and with it the leaves it would have grown on.)
-            val gShrub = made * (hydro.transpired[1][p] + table * shrubs) * (1f - 0.6f * land.waterlogged[p]) +
+            val gShrub = made * (hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs) * (1f - 0.6f * land.waterlogged[p]) +
                 ESTABLISH_SHRUB * sprouting * shrubSeedHere * (1 - 0.8f * browsed)
-            val shrubShort = shortOfWater(droughtShrub, p, shrubs, hydro.transpired[1][p] + table * shrubs, season, days)
+            val shrubShort = shortOfWater(droughtShrub, p, shrubs, hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs, season, days)
             grew += growBy(shrub, p, gShrub, SHRUB_RENEWAL * years)
             shrubNote(if (shrub[p] >= sGrow) ShrubPart.GREW else ShrubPart.DIED_BACK, p, sGrow)
-            val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH[0] * days / 7f; shrubNote(ShrubPart.DROUGHT, p, sDry)
+            val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH_SHRUB * days / 7f; shrubNote(ShrubPart.DROUGHT, p, sDry)
             // New shoots: what the woody plants grew (their new leaves and twigs, which the old ones are shed against).
             shrubShoots[p] = shrubShoots[p] * shootsKept + land.palatable[p] * SHRUB_IN_REACH * SHRUB_BROWSE * gShrub
             treeShoots[p] = treeShoots[p] * shootsKept + land.palatable[p] * TREE_IN_REACH * gTree
@@ -626,7 +626,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val active = (1 - shaded) * (if (cured[p]) perennialShare[p] else 1f) + shaded * (if (curedShade[p]) perennialShare[p] else 1f)
             val sodden = min(wetShare, hydro.saturatedFloor(p))
             val meadow = 1f - exp(-LIGHT_K * max(herbLeaf(p, 1f), MEADOW_LAI))
-            val herbWater = openShare * growing * active * hydro.transpired[0][p] +
+            val herbWater = openShare * growing * active * hydro.transpired[LifeForm.HERB.ordinal][p] +
                 hydro.demandMm[p] * (meadow * (HexHydrology.SEEP_SHARE * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
             val gHerb = WUE_KG_PER_MM * soil(p) * herbWater * (1f - 0.2f * rooted)
             grassMade[p] += (land.palatable[p] * gHerb / years - grassMade[p]) * madeWeight
@@ -638,7 +638,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val grown = max(0f, herb[p] - herb0)
             hayFallen[p] = max(0f, hayFallen[p] - grown)
             if (tuning.hayWeathering > 0f) {
-                val kept = exp(-tuning.hayWeathering * years)
+                val kept = exp(-tuning.hayWeathering * (1f + tuning.shadeLitter * canopy(p)) * years)
                 val fell = herb[p] * (1f - green[p]) * (1f - kept)
                 herb[p] -= fell; hayFallen[p] += fell
                 hayFresh[p] = if (herb[p] > 1e-6f) ((herb[p] - grown).coerceAtLeast(0f) * hayFresh[p] * kept + grown) / herb[p] else 1f
@@ -846,13 +846,14 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
         /**
          * Woody drought: a growing week in which the soil gives a form under this share of what the air asks of its leaves
          * counts as short of water; past [DROUGHT_WEEKS] of them (each other week taking [DROUGHT_RECOVERY] off) the form
-         * dies back by [DROUGHT_DEATH] a week, shrubs then trees, to the litter. Guesses to source against the die-offs of
+         * dies back by [DROUGHT_DEATH_SHRUB] or [DROUGHT_DEATH_TREE] a week, to the litter. Guesses to source against the die-offs of
          * dwarf shrubs in Negev and Sahel droughts.
          */
         const val DROUGHT_SUPPLY = 0.2f
         const val DROUGHT_WEEKS = 8f
         const val DROUGHT_RECOVERY = 0.5f
-        val DROUGHT_DEATH = floatArrayOf(0.015f, 0.005f)
+        const val DROUGHT_DEATH_SHRUB = 0.015f
+        const val DROUGHT_DEATH_TREE = 0.005f
         /** A stand of trees, kg/m², grown out of the reach of browsers (below it, browsing holds the young trees back). */
         const val YOUNG_STAND_KG = 5f
         /** Share of trees' new growth within a browser's reach (saplings and low boughs). */

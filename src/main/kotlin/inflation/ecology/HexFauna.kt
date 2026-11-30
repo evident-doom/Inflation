@@ -205,7 +205,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient private var foodRefWeights: Array<FloatArray>? = null
     /**
      * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: for a hunter, as many as the
-     * food it lives on there lately holds ([huntersFood], [gameMean]): at [PREY_SUPPORT] of its weight in hunters for a hunter
+     * food it lives on there lately holds ([huntersFood], [gameMean]): at [inflation.Tuning.gameSupport] of its weight in hunters for a hunter
      * of game (territories shrink where game is rich and spread where it is thin: wolves' numbers follow their prey's
      * biomass, Fuller 1989, lions' theirs, Hayward et al. 2007), at [SMALL_HUNTER_SUPPORT] for one living on small prey
      * and carrion; for every other kind its [usual] density, by its food and cover.
@@ -214,7 +214,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val g = gameMean[k]
         if (g.isEmpty()) return usual[k] * foodScale(k, p) * hidingShare(k, p)
         val m = g[p.i]
-        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) PREY_SUPPORT else SMALL_HUNTER_SUPPORT
+        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) tuning.gameSupport else SMALL_HUNTER_SUPPORT
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
     }
     /**
@@ -256,7 +256,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     internal fun hidingShare(k: Int, p: Place): Float {
         val reach = tuning.coverReach; val s = kinds[k]
-        if (reach <= 0f || s.carnivore || (Niches.Shelter.THICKET !in s.shelters && Niches.Shelter.CRAG !in s.shelters)) return 1f
+        if (s.carnivore || reach <= 0f || Niches.Shelter.THICKET !in s.shelters && Niches.Shelter.CRAG !in s.shelters) return 1f
         return (reach * preyShelter(s, p)).coerceIn(HIDING_LEAST, 1f)
     }
     /** Reckons [foodRef] from [foodMean] ([foodScale]). */
@@ -573,9 +573,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val sleeping = Array(kinds.size) { k -> if (kinds[k].hibernates) BooleanArray(n) else null }
 
     /** For a kind's liking for rough ground [rugged] (see [Habitat]): how well each place's ground suits it on that alone, the mean over its ground. */
-    @Transient internal var ruggedFits: ConcurrentHashMap<Float, FloatArray>? = ConcurrentHashMap()
-    /** [ruggedFit] by kind ([Species.index]), as first asked for. */
-    @Transient internal var ruggedFitOf: Array<FloatArray?>? = null
+    @Volatile @Transient internal var ruggedFits: ConcurrentHashMap<Float, FloatArray>? = ConcurrentHashMap()
+    /** [ruggedFit] by kind ([Species.index]), as first asked for. (Filled from the parallel place loops: the slots are published safely.) */
+    @Volatile @Transient internal var ruggedFitOf: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>? = null
+    /** [ruggedFits], made once (a loaded world has none until first asked). */
+    @Synchronized internal fun ruggedFitMap(): ConcurrentHashMap<Float, FloatArray> = ruggedFits ?: ConcurrentHashMap<Float, FloatArray>().also { ruggedFits = it }
+    /** [ruggedFitOf], made once. */
+    @Synchronized internal fun ruggedFitTable(): java.util.concurrent.atomic.AtomicReferenceArray<FloatArray> =
+        ruggedFitOf ?: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>(Catalogue.all.size).also { ruggedFitOf = it }
     /** Mean moonlight over this week's nights, 0 (new moon) to 1 (full): stalkers hunt by the dark. */
     var moon = 0.5f
 
@@ -718,6 +723,29 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val capG = FloatArray(nk); val capB = FloatArray(nk); val capF = FloatArray(nk); val capM = FloatArray(nk); val capR = FloatArray(nk)
         /** Each kind's edge on thin pickings in sharing short grass and browse ([Tuning.swardEdge]); scratch. */
         val edge = FloatArray(nk)
+        /** The place's patches ([splitPatches]): each one's food, kg/m² of the place; what is left of it after the shares; its area; scratch. */
+        val patchG = FloatArray(PATCHES); val patchB = FloatArray(PATCHES); val patchF = FloatArray(PATCHES); val patchM = FloatArray(PATCHES); val patchR = FloatArray(PATCHES)
+        val leftG = FloatArray(PATCHES); val leftB = FloatArray(PATCHES); val leftF = FloatArray(PATCHES); val leftM = FloatArray(PATCHES); val leftR = FloatArray(PATCHES)
+        val patchArea = FloatArray(PATCHES); val patchLike = FloatArray(PATCHES)
+        /** Each kind's share of its feeding in each patch, kind by kind ([weight]); and its want in the patch being shared out. */
+        val patchW = FloatArray(nk * PATCHES); val pneed = FloatArray(nk)
+        fun weight(k: Int, patch: Int) = patchW[k * PATCHES + patch]
+        /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
+        var roots0 = 0f
+        /** The spare food is patch [patch]'s. */
+        fun spareFromPatch(patch: Int) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
+        /** What is left of the spare food stays in patch [patch]. */
+        fun leaveInPatch(patch: Int) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
+        /** The spare food is what was left in patch [patch]. */
+        fun spareFromLeft(patch: Int) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
+        /** The spare food is what was left in all [np] patches but [skip], as one. */
+        fun spareFromLeftBut(np: Int, skip: Int) {
+            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f
+            for (q in 0 until np) { if (q == skip) continue
+                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]) }
+        }
+        /** No kind has asked for anything yet. */
+        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
             var t = min(kg, access * spare)
             when (mode) {
@@ -822,6 +850,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     internal class WeekFixed(n: Int) {
         val done = BooleanArray(n); val drinks = BooleanArray(n)
         val grown = FloatArray(n); val young = FloatArray(n); val huntedYoung = FloatArray(n); val protein = FloatArray(n)
+        /** The kind's inborn liking for the place's ground as it weighs places ([inflation.Tuning.groundLiking]): 1 for none. */
+        val liking = FloatArray(n)
     }
 
     /** One thread's working arrays for weighing places ([fillArrive], [flow]): every use fills what it reads first. */
@@ -974,14 +1004,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
          * crowded each other past the backstop at half their own numbers: a modest share, as their worms are mostly their own.) */
         const val SHARED_SICK = 0.1f
         /**
-         * [usualAt]: kg of a hunter its territories hold for each kg of prey of its size there ([preyBiomass]). Wolves some
-         * 3.3 to the 1000 km² for each deer-equivalent a km² (Fuller 1989), about 2 kg for 1000 of prey at a 35 kg wolf;
-         * lions in the same range (Hayward et al. 2007); both from memory. Reckoned once on the game it could catch (as
-         * defence, cover and shelter leave it), only a few hundred kg a km², the ground held a wolf a third of the record's.
-         */
-        const val PREY_SUPPORT = 0.002f
-        /**
-         * [usualAt]: the same for a hunter living on small prey and carrion (jackals, hyenas), on the game of its size and
+         * [usualAt]: as [inflation.Tuning.gameSupport] for a hunter living on small prey and carrion (jackals, hyenas), on the game of its size and
          * the small prey it reaches ([huntersFood]): some 90 kg of a carnivore kind for each 10,000 kg of its prey, whatever
          * its size (Carbone and Gittleman 2002, Science 295:2273), for want of a figure of its own. (Held instead to a fixed
          * usual density, jackals fought each other down to 0.2 a km² wherever they lived, well fed.)
@@ -1063,7 +1086,9 @@ enum class ResidentDeath(val cause: DeathCause) {
     AGE(DeathCause.AGE), HUNGER(DeathCause.HUNGER), COLD(DeathCause.COLD), HEAT(DeathCause.HEAT), DISEASE(DeathCause.DISEASE), EAGLES(DeathCause.EAGLES),
     FIRE(DeathCause.FIRE), FLOOD(DeathCause.FLOOD), SNOW(DeathCause.SNOW), CROCODILES(DeathCause.CROCODILES), THIRST(DeathCause.THIRST),
     SHORT_OF_PROTEIN(DeathCause.SHORT_OF_PROTEIN), RIVALS(DeathCause.RIVALS), YOUNG_KILLED_BY_RIVALS(DeathCause.YOUNG_KILLED_BY_RIVALS),
-    FOXES(DeathCause.FOXES)
+    FOXES(DeathCause.FOXES),
+    /** The young's deaths of causes not modelled ([Species.youngMortality]): not of age, as they were booked. */
+    YOUNG_LOST(DeathCause.OTHER)
 }
 @Suppress("NOTHING_TO_INLINE") internal inline operator fun DoubleArray.get(d: ResidentDeath) = this[d.ordinal]
 @Suppress("NOTHING_TO_INLINE") internal inline operator fun DoubleArray.set(d: ResidentDeath, v: Double) { this[d.ordinal] = v }

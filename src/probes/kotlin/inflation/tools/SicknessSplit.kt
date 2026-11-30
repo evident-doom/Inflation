@@ -10,9 +10,9 @@ import inflation.world.get
 
 /**
  * What the residents' sickness is made of, over the last year: for each plant-eating kind, head-weighted over the land
- * and the weeks, its own heads and those that share its parasites against the crowd the backstop starts at, the yearly
- * deaths the crowding backstop and the damp ground would take there, how damp the ground is, and how well fed; and the
- * share of its heads standing past the backstop's crowd.
+ * and the weeks, its own heads and those that share its parasites against its usual numbers, the yearly
+ * deaths the damp ground would take there ([wetSickness]), how damp the ground is, and how well fed; and the
+ * share of its heads standing past their usual numbers.
  *
  * Usage: sickness-split (--world NAME | --seed N [--width KM] [--height KM]) [--years N]  (the last year is reported)
  */
@@ -22,7 +22,7 @@ fun main(args: Array<String>) {
     val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
     val land = sim.land; val fauna = sim.fauna; val n = land.n
     val eaters = fauna.kinds.indices.filter { !fauna.kinds[it].carnivore }
-    // [kind][measure]: heads, own crowd, shared crowd, backstop a year, damp a year, damp, fed, heads past the crowd.
+    // [kind][measure]: heads, own crowd, shared crowd, (unused), damp a year, damp, fed, heads past the crowd.
     val acc = Array(fauna.kinds.size) { DoubleArray(8) }
     val perYear = sim.stepsPerYear
     for (s in 0 until years * perYear) {
@@ -37,12 +37,12 @@ fun main(args: Array<String>) {
                 val own = Hazards.crowding(heads, u); val crowd = Hazards.crowding(heads + others, u)
                 val fed = fauna.fed[k][p]
                 v[0] += w; v[1] += w * own; v[2] += w * crowd
-                v[3] += w * Hazards.crowdBackstop(crowd, fed, 1f); v[4] += w * fauna.wetSickness(sp, pl, fed)
+                v[4] += w * fauna.wetSickness(sp, pl, fed)
                 v[5] += w * fauna.damp[p]; v[6] += w * fed; if (crowd > 1f) v[7] += w
             }
         }
     }
-    println("kind: own crowd | with sharers | backstop deaths a year | damp deaths a year | damp | fed | heads past the crowd")
+    println("kind: own crowd | with sharers | damp deaths a year | damp | fed | heads past their usual numbers")
     for (k in eaters) { val v = acc[k]; val h = v[0].coerceAtLeast(1e-9)
-        println("%s: %.2f | %.2f | %.3f | %.3f | %.2f | %.2f | %.0f%%".format(fauna.kinds[k].name, v[1] / h, v[2] / h, v[3] / h, v[4] / h, v[5] / h, v[6] / h, 100 * v[7] / h)) }
+        println("%s: %.2f | %.2f | %.3f | %.2f | %.2f | %.0f%%".format(fauna.kinds[k].name, v[1] / h, v[2] / h, v[4] / h, v[5] / h, v[6] / h, 100 * v[7] / h)) }
 }

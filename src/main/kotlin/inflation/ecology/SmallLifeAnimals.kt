@@ -164,7 +164,7 @@ internal fun HexSmallLife.stepGame(p: Place, t: Float, month: Int, burnt: Float)
     val active = stepTortoises(p, t, month)
     smallGrazing(p, all, active)
     stepFoxesAndOwls(p, month)
-    if (eagleCrags[p] > 0f) stepEagles(p, month)
+    stepEagles(p, month)
     // Fire: tortoises die where it burns; the rest bolt and many young die.
     if (burnt > 0f) {
         smallDead[p] += tortoises[p] * 0.6f * burnt + hares[p] * HARES_BURNT * burnt + birds[p] * 0.3f * burnt
@@ -283,31 +283,17 @@ internal fun HexSmallLife.nest(p: Place, i: Nest, stock: Float, born: Float) {
 
 internal fun HexSmallLife.birdSum(p: Place): Float { var all = 0f; for (b in bird) all += b[p]; return all }
 
-/**
- * Small animals wander between neighbouring places: as many leave one as arrive in the other, the
- * density difference over the smaller place; [where] keeps a kind to the places it can live in.
- */
-internal fun HexSmallLife.spread(f: FloatArray, where: (Int) -> Boolean) {
-    val old = f.copyOf()
-    for (p in land.places) {
-        if (!where(p.i)) continue
-        val nb = land.neighbours[p.i]
-        val w = spreadWeight[p.i]
-        var delta = 0f
-        for (i in nb.indices) { val q = nb[i]; if (where(q)) delta += w[i] * (old[q] - old[p]) }
-        f[p] = max(0f, old[p] + delta)
-    }
-}
-
-/** The week's wandering of small animals to neighbouring places: the spreaders anywhere, eagles between crags, rodents and hares toward room. */
+/** The week's wandering of small animals to neighbouring places: the spreaders and the eagles anywhere, rodents and hares toward room. */
 @Part("small life: spreading to neighbours")
 internal fun HexSmallLife.spreadToNeighbours() {
-    spread(spreaders)
-    spread(eagles) { eagleCrags[it] > 0f }
+    spread(spreaders + eagles)
     spreadToward(rodents, rodentRoom); spreadToward(hares, hareRoom)
 }
 
-/** [spread] for kinds that can wander anywhere, all in one pass over the places. */
+/**
+ * Small animals wander between neighbouring places: as many leave one as arrive in the other, the density difference
+ * over the smaller place; each of [fs], kinds that can wander anywhere, all in one pass over the places.
+ */
 internal fun HexSmallLife.spread(fs: Array<FloatArray>) {
     val olds = Array(fs.size) { fs[it].copyOf() }
     Par.forEachPlace("small life: spread", n) { p ->

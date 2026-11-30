@@ -28,14 +28,6 @@ internal const val FAT_EFFICIENCY = 0.6f
 /** A newborn's weight against its mother's, paid from her reserves. */
 internal const val NEWBORN_SHARE = 0.08f
 /**
- * Eggs in a nest on the ground taken a year, as a share of them, for each kg/km² of nest robbers ([HexFauna.hatching],
- * each robbing kind by its small-prey share): set so that some three nests in four are lost over an ostrich's 42 days
- * where jackals, hyenas and foxes stand at their field numbers (some 10 kg/km² so weighed: jackals 10 kg/km² at half,
- * hyenas 2 at a quarter, foxes 5). Most ostrich nests are robbed before they hatch, by Egyptian vultures, hyenas and
- * jackals (Bertram 1992, The Ostrich Communal Nesting System; from memory, not checked).
- */
-internal const val NEST_ROB_RATE = 1.2f
-/**
  * The food a mother gives in milk to nurse a young to weaning, against her own weight: a quarter. A wild sow weans her
  * piglets at some 8-10 kg after three months, about a tenth of her weight each, out of milk worth some two to three times
  * the food that gain holds, the piglets rooting for part of their own from a few weeks (from memory of the record): a
@@ -69,16 +61,12 @@ fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int): Float
 }
 
 /**
- * The young a mother of [s] is due in a step, its [share] of her season ([seasonShare]), among [headsKm2] of her kind
- * per km² of the ground she ranges, fed [protein] of her need for it: mothers short of protein bear and suckle fewer, and
- * a mother needs a range of her own to bear and raise her young in (where they crowd beyond [spacing] times their
- * [usualKm2] numbers, only as many as there are ranges breed). How many she bears of them is [breeding]'s. The one rule
- * for residents and groups.
+ * The young a mother of [s] is due in a step, its [share] of her season ([seasonShare]), fed [protein] of her need for
+ * it: mothers short of protein bear and suckle fewer. How many she bears of them is [breeding]'s. The one rule for
+ * residents and groups. (Breeding ranges, only so many mothers breeding where they crowd past so many times their usual
+ * numbers, were off since nosick1128 and huntab1128 and are gone: food, the hunters and their own kind hold them.)
  */
-fun youngDue(s: Species, headsKm2: Float, usualKm2: Float, spacing: Float, protein: Float, share: Float): Float {
-    val ranges = min(1f, spacing * usualKm2 / headsKm2)
-    return ranges * s.youngPerFemale * protein * share
-}
+fun youngDue(s: Species, protein: Float, share: Float): Float = s.youngPerFemale * protein * share
 
 /**
  * The share of her season a mother of [s] whose season starts in month [start] bears in the step of [days] from [date]:
@@ -529,8 +517,6 @@ internal const val HIDING_KG = 70f
 internal const val HIDING = 0.8f
 /** How much dark or moonlit nights change a stalker's chances. */
 internal const val MOON_DARK = 0.3f
-/** Extra yearly deaths among packs without ground of their own. */
-internal const val DISPERSAL_DEATHS = 0.4f
 /** Young up to this weight now, kg, are taken by eagles: as the young of hoofed kinds up to some 80 kg grown were at three tenths of their weight; now the first weeks' piglets and calves of the bigger kinds too, as they are light ([HexFauna.youngShare]). */
 internal const val EAGLE_PREY_KG = 24f
 /** Young up to this weight now, kg, foxes and the small carnivores take ([foxesOnYoung]): the newborn of roe deer, gazelle, sheep and goats and piglets, in their first weeks. */
