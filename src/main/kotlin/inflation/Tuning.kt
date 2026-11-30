@@ -263,9 +263,10 @@ class Tuning(
      * the brown bear ([inflation.ecology.Species.holdsGround]). The usual numbers are the field's counts, holders and floaters
      * together, so the holders are about as many or more; past them the floaters fight. One value for all: before, 2 for
      * every kind (the resident hunters, the roaming packs' settled and the bear) with deaths growing with the square of
-     * the excess. Being set by A/B (strife805b).
+     * the excess. strife805b (50 y): 2 fits the field best; 1.5 put jackal under its forest floor in 5 of 6 runs
+     * and bear -22%, 1 halved bear and jackal and sent roe over its forest top.
      */
-    val strifeOnset = f("strifeOnset", 1.5f).also { require(it > 0f) { "t.strifeOnset is $it: it must be above 0" } }
+    val strifeOnset = f("strifeOnset", 2f).also { require(it > 0f) { "t.strifeOnset is $it: it must be above 0" } }
     /**
      * [inflation.ecology.HexFauna.strife]: deaths a year among a ground-holding kind for each floater to a holder, the young
      * [inflation.ecology.HexFauna.STRIFE_YOUNG] times as many. Intraspecific killing is some 40-65% of natural adult deaths in
