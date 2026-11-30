@@ -77,6 +77,7 @@ data class Date(val absoluteDay: Long) {
         const val DAYS_PER_MONTH = inflation.DAYS_PER_MONTH
         const val MONTHS_PER_YEAR = inflation.MONTHS_PER_YEAR
         const val DAYS_PER_YEAR = inflation.DAYS_PER_YEAR
+        const val DAYS_PER_WEEK = inflation.DAYS_PER_WEEK
         /** The spring equinox, day of the year a run starts on. */
         const val START_DAY = inflation.START_DAY
         /** Days from one new moon to the next. */

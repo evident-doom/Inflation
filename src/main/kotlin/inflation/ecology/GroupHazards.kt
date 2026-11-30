@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.DAYS_PER_WEEK
 import inflation.world.Hex
 import inflation.world.Place
 import inflation.world.get
@@ -24,8 +25,8 @@ internal fun HexGroups.woundsWeek(band: Band): Float {
     // [MISHAPS] a year of ranging and goes as it heals (a week's share of it, [HEAL_UNTENDED] to [HEAL_TENDED]) or festers,
     // hurt' = in - (heal + fester) hurt; the mended and the festered are those rates over the hurt the step carried.)
     val inflow = MISHAPS * band.gatherRange * years / days
-    val heal = (HEAL_UNTENDED + (HEAL_TENDED - HEAL_UNTENDED) * care) / 7f
-    val fester = FESTER * (1f - 0.8f * care) / 7f
+    val heal = (HEAL_UNTENDED + (HEAL_TENDED - HEAL_UNTENDED) * care) / DAYS_PER_WEEK
+    val fester = FESTER * (1f - 0.8f * care) / DAYS_PER_WEEK
     val k = heal + fester
     val settle = inflow / k; val fade = exp(-k * days)
     val carried = settle * days + (band.hurt - settle) * (1f - fade) / k

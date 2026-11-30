@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.weeksIn
 import inflation.compound
 import inflation.ecology.HexSmallLife.DeadPool
 import inflation.EnumFloats
@@ -100,7 +101,7 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     val sealed = band.sealedLetsThrough()
     if (home > 0f) {
         for (st in listOf(Store.FRUIT, Store.ROOTS)) {
-            val x = g.stores[st] * overWeeks(MICE * sealed * home, days / 7f)
+            val x = g.stores[st] * overWeeks(MICE * sealed * home, weeksIn(days))
             g.stores[st] -= x
             rotten += x * g.storeKgPer[st]
         }
@@ -108,7 +109,7 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     }
     // (Mice and rats get into the grain and nuts wherever they are kept: storage pits at home keep them out the better, sealed
     // the better still, [seedRodents].)
-    val gnawed = g.stores[Store.SEED] * overWeeks(SEED_RODENTS * seedRodents(home, sealed), days / 7f)
+    val gnawed = g.stores[Store.SEED] * overWeeks(SEED_RODENTS * seedRodents(home, sealed), weeksIn(days))
     g.stores[Store.SEED] -= gnawed; rotten += gnawed * g.storeKgPer[Store.SEED]
     rotten += infest(g, band, weather.temperature[g.place], 1f - home * (1f - sealed))
     band.larderMoved(g, LarderMove.SPOILT, g.larder - unspoilt)
@@ -187,7 +188,7 @@ internal fun GroupWorld.curedKeep(band: Band): Float {
  */
 internal fun GroupWorld.infest(g: HexGroup, band: Band, t: Float, seedKeep: Float): Float {
     if (g.stores[Store.DRIED] + g.stores[Store.SEED] <= 0f) { band.pests = 0f; return 0f }
-    val week = days / 7f
+    val week = weeksIn(days)
     if (t <= 0f) { band.pests *= exp(-PEST_FROST * week); return 0f }
     if (t <= PEST_MIN_T) return 0f
     val warm = min(2.8f, exp(0.069f * (t - 15f)))
@@ -243,7 +244,7 @@ internal fun GroupWorld.keepWorth(g: HexGroup, b: Band, home: Float): Float {
     val more = 1f - home
     if (more <= 0f) return 0f
     var kept = 0f
-    val weeks = days / 7f
+    val weeks = weeksIn(days)
     for (st in Store.entries) if (st != Store.FRESH) {
         val rate = st.lostWeekly * (if (st == Store.DRIED) driedKeep(b) else 1f)
         kept += g.stores[st] * (overWeeks(rate * (1f - PIT_KEEP * home), weeks) - overWeeks(rate * (1f - PIT_KEEP), weeks))
@@ -292,7 +293,7 @@ internal fun GroupWorld.spoil(stores: EnumFloats<Store>, t: Float, keep: Float =
     val warm = spoilWarmth(t)
     for (st in Store.entries) {
         val share = if (st == Store.FRESH) 1f - exp(-HexSmallLife.CARRION_ROT * warm * days) else
-            overWeeks(st.lostWeekly * keep * (if (st == Store.DRIED) driedKeep else 1f), days / 7f)
+            overWeeks(st.lostWeekly * keep * (if (st == Store.DRIED) driedKeep else 1f), weeksIn(days))
         val x = stores[st] * share
         stores[st] -= x; lost += x * (kgPer?.get(st) ?: 1f)
     }

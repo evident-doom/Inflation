@@ -1,5 +1,7 @@
 package inflation.world
 
+import inflation.DAYS_PER_MONTH
+import inflation.weeksIn
 import inflation.Books
 import inflation.Par
 import inflation.StockName
@@ -101,7 +103,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * always has (the oaks and pines of summer-dry country); they die back only of drought beyond it ([shortOfWater]).
      */
     @Transient val usualDryWeeks = FloatArray(n) { p -> mean(p) { i -> val c = world.climate
-        (0 until 12).count { m -> c.monthlyTemp[m][i] > 10f && c.monthlyPrecip[m][i] < 0.5f * c.monthlyPet[m][i] }.toFloat() } * 30f / 7f }
+        (0 until 12).count { m -> c.monthlyTemp[m][i] > 10f && c.monthlyPrecip[m][i] < 0.5f * c.monthlyPet[m][i] }.toFloat() } * weeksIn(DAYS_PER_MONTH) }
     /**
      * Ground stepped on at each place, m² (see [tread]): the seedlings of shrubs and trees it kills. Trodden in the week's grazing
      * and counted, then cleared, in the next week's plant step (the plants grow before the animals feed).
@@ -601,7 +603,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
                 ESTABLISH_TREE * sprouting * treeSeedHere * (1 - 0.9f * browsed)
             val treeShort = shortOfWater(droughtTree, p, trees, hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees, season, days, usualDryWeeks[p])
             grew += growBy(tree, p, gTree, TREE_RENEWAL * years)
-            tree[p] *= 1f - treeShort * DROUGHT_DEATH_TREE * days / 7f
+            tree[p] *= 1f - treeShort * DROUGHT_DEATH_TREE * weeksIn(days)
             closeGlades(p, crowns, treeLight(p), years, trodRate, browsed)
             val sGrow = shrub[p]
             // (What the browsers eat of a grown stand comes off it ([eatBrowse]), and with it the leaves it would have grown on.)
@@ -610,7 +612,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val shrubShort = shortOfWater(droughtShrub, p, shrubs, hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs, season, days)
             grew += growBy(shrub, p, gShrub, SHRUB_RENEWAL * years)
             shrubNote(if (shrub[p] >= sGrow) ShrubPart.GREW else ShrubPart.DIED_BACK, p, sGrow)
-            val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH_SHRUB * days / 7f; shrubNote(ShrubPart.DROUGHT, p, sDry)
+            val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH_SHRUB * weeksIn(days); shrubNote(ShrubPart.DROUGHT, p, sDry)
             // New shoots: what the woody plants grew (their new leaves and twigs, which the old ones are shed against).
             shrubShoots[p] = shrubShoots[p] * shootsKept + land.palatable[p] * SHRUB_IN_REACH * SHRUB_BROWSE * gShrub
             treeShoots[p] = treeShoots[p] * shootsKept + land.palatable[p] * TREE_IN_REACH * gTree
@@ -655,7 +657,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val cover = min(1f, herb[p] / 0.3f + shrub[p] + canopy(p))
             val bare = (1f - cover) * (1f - cover)
             // (On the rain a week, whatever the tick: [EROSION] is set against 50 mm a week.)
-            if (bare > 0.01f) fertility[p] *= 1f - min(0.5f, EROSION * bare * weather.precipitation[p] * 7f / days / 50f * land.slope[p] / 0.2f * years)
+            if (bare > 0.01f) fertility[p] *= 1f - min(0.5f, EROSION * bare * weather.precipitation[p] / weeksIn(days) / 50f * land.slope[p] / 0.2f * years)
             val sFire = shrub[p]
             val burned = if (fire.burning[p] > 0f) fire.burn(p, fire.burning[p]) else 0f
             shrubNote(ShrubPart.FIRE, p, sFire)
@@ -670,7 +672,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             }
             trample(p, years, perSet, fellBook)
             // The young growth matures as it grows, over [FLUSH_WEEKS] of full growth; the black scar itself fades over years.
-            if (fire.burnt[p] > 0f) fire.burnt[p] = max(0f, fire.burnt[p] * exp(-sprout * days / (7f * FLUSH_WEEKS)) - 0.4f * years)
+            if (fire.burnt[p] > 0f) fire.burnt[p] = max(0f, fire.burnt[p] * exp(-sprout * weeksIn(days) / FLUSH_WEEKS) - 0.4f * years)
         }
     }
 
@@ -714,7 +716,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
     private fun shortOfWater(weeks: FloatArray, p: Place, light: Float, got: Float, season: Float, days: Int, usual: Float = 0f): Float {
         val asked = hydro.demandMm[p] * light
         val short = season > 0f && asked > 1e-4f && got < DROUGHT_SUPPLY * asked
-        weeks[p] = if (short) weeks[p] + days / 7f else max(0f, weeks[p] - DROUGHT_RECOVERY * days / 7f)
+        weeks[p] = if (short) weeks[p] + weeksIn(days) else max(0f, weeks[p] - DROUGHT_RECOVERY * weeksIn(days))
         return if (weeks[p] > DROUGHT_WEEKS + usual) 1f else 0f
     }
 

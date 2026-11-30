@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.weeksIn
 import inflation.compound
 import inflation.Part
 import inflation.Kg
@@ -72,7 +73,7 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
     // needs no look at them.)
     // (Linear in the step's days, not compounded: a band sets out at most once a step, so this stands for the raids a week's
     // chance would bring over the step's weeks (lsf801: compounding took 60-day raids from 0.75 to 0.63 of weekly).)
-    val drive = RAID_PLOT * b.raidWill * days / 7f
+    val drive = RAID_PLOT * b.raidWill * weeksIn(days)
     val u = rnd.nextFloat()
     if (dialUse == null && u >= drive * Regard.MOST_WARY) return
     val them = ArrayList<Pair<HexGroup, Regard>>()
@@ -87,7 +88,7 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
     }
     if (them.isEmpty()) return
     val wariest = them.maxOf { it.second.wariness }
-    if (drawn(DialSite.RAIDS_PLOT, b.raidWill, u, drive * wariest) { RAID_PLOT * days / 7f * wariest }) {
+    if (drawn(DialSite.RAIDS_PLOT, b.raidWill, u, drive * wariest) { RAID_PLOT * weeksIn(days) * wariest }) {
         // Above all it keeps alive: it falls on the home where it would lose fewest of its own (the defenders as it
         // knows them, at home behind their works; see [raidStrengths]); of homes about as safe (within a step of its
         // score, see [survivalSteps]), the one it is warier of, then the nearest.
