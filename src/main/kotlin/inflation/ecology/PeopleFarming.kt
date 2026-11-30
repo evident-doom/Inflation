@@ -66,8 +66,8 @@ internal fun cropReturn(b: Band) = if (b.cropDaysSeen > 0f && b.cropWorthSeen > 
  * A day of band [b]'s own crop against a day of its foraging in its leanest month ([Band.forageReturn]), as it has seen them;
  * below 0 where it has not seen both. Grain is food kept for the lean months, eaten when a day's foraging brings least, so it
  * is weighed against those days, as a herd is ([herdWorth]); against the foraging of the sowing months, when it is sown, the
- * crop was worth 0.58-0.77 of a day (learn744 2026-11-12) and bands learned to sow less. Over 1, its crop has paid it better
- * than the foraging it saves.
+ * crop was worth 0.58-0.77 of a day (learn744 2026-11-12). Over 1, its crop has paid it better than the foraging it saves.
+ * For the sowing census only: learning sowing from it (t.learnDays) cost people 1-3% (lean744) and was dropped 2026-11-30.
  */
 internal fun cropAgainstForage(b: Band): Float {
     val crop = cropReturn(b); val forage = b.forageReturn.filter { it >= 0f }.minOrNull() ?: -1f
@@ -85,8 +85,6 @@ internal fun GroupWorld.fadeCropSeen(b: Band) {
  * is sown one autumn and brought in the next summer).
  */
 internal const val CROP_RETURN_YEARS = 2f
-/** The most a band weighs its sowing against its other chores for its crop paying better than foraging ([cropAgainstForage]): 4, a guess. */
-internal const val SOW_WEIGHT_MOST = 4f
 
 /** Whether [g]'s band [b] is one the sowing census counts at [p] now: one that grows grain, at home or long at its camp, in its sowing window, where a crop can grow. */
 private fun HexGroups.inSowingWindow(g: HexGroup, b: Band, p: Place, date: Date) =

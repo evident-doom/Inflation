@@ -418,9 +418,7 @@ internal fun HexGroups.foulGround() {
  * normal case for foragers, a move of a few kilometres: it clears the hex's fouling (the refuse, flies and fouled water,
  * and the flux that comes of them, [catching]) and nothing else. The band keeps its stores, shelters, goods and cache,
  * and its weeks in the hex go on ([Band.campWeeks], [Band.stayWeeks]: the time it has held this country, which houses and
- * sowing wait on). Worn ground and firewood need nothing: a light band's take already counts against its whole place
- * ([WornGround]), and only a band tied to a spot wears the ground about it. (Bands tied to a spot stay on it, and their
- * ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
+ * sowing wait on). (Bands tied to a spot stay on it, and their ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
  */
 private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: BooleanArray, ticks: Int) {
     // ([people]: those of a camp at each hex, as [foulGround] has them.)
@@ -508,3 +506,9 @@ val TRADED = listOf(Material.STONE, Material.SALT, Material.OCHRE, Material.GROU
 /** (Grinding stone is not used up a little a year but made into a set at once: what a person's share of a set takes.) */
 val YEAR_NEED = enumFloats<Material> { when (it) { Material.STONE -> 1f; Material.SALT -> 4f; Material.OCHRE -> 0.2f; Material.GROUND_STONE -> 15f; Material.OBSIDIAN -> 0.2f; else -> 0f } }
 internal const val KEEP_YEARS = 1f
+
+/**
+ * Whether band [b] lives fixed to its camp: in its houses, with a crop sown in the year, or behind a palisade. Such a band
+ * cannot shift its camp about its place.
+ */
+internal fun Band.livesFixed() = atHome || (sownKg > 0f && sinceSowed < 1f) || palisade > 0f

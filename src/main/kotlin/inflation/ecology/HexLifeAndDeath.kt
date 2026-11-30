@@ -183,7 +183,6 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
     // (Bands driven from their homes in the raids leave the hex: [scatterBeaten].)
     groups += scatterBeaten(date, weather)
     tallyVillages()
-    wornWeek(days)
     tendParties(date, weather)
     mergeAndPair(date, weather)
 }
