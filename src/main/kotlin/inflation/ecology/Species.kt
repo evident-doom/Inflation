@@ -289,7 +289,7 @@ class Species(
     val nestDays: Float = 0f,
     /** It finds and eats the eggs of birds nesting on the ground ([nestDays]), as the small life's foxes do: jackals, hyenas, wild boar, bears. */
     val robsNests: Boolean = false,
-    /** The days its dispersers take to settle where there is room enough ([disperse]); an estimate. */
+    /** The days its dispersers take to settle where there is room but its kind holds the ground about (to win a place among them, [disperse]); on ground none hold they take [inflation.Tuning.dispersalSearchDays]. An estimate. */
     val dispersalDays: Float = 90f,
     /**
      * The share of its dispersers that die a day on the way, all causes ([disperse]): by default about a third lost over a

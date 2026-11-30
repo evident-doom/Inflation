@@ -247,6 +247,13 @@ class Tuning(
      */
     val dispersalRanges = f("dispersalRanges", 7f)
     /**
+     * Dispersing hunters ([inflation.ecology.disperse]): the days they take to settle on ground none of their kind hold, the
+     * time to look over the ground they go about; where their kind holds it, they take their [inflation.ecology.Species.dispersalDays]
+     * (a lion's year or so to win a pride), in between by the share of it empty. 30: an estimate, a few weeks' search.
+     * (days1129: lions at 300 days everywhere lost a quarter of their dead homeless, on 20% of their land.)
+     */
+    val dispersalSearchDays = f("dispersalSearchDays", 30f)
+    /**
      * Resident hunters: the big scavengers' kg a km² about a kill (each by its share of carrion in its diet and its weight
      * against the hunter's, [inflation.ecology.scavengedShare]) at which they take half their most of it. At 2 the boar of
      * any wood (some 9 a km², a twentieth carrion) took near half of every leopard's and lion's kill; leopards lose some
