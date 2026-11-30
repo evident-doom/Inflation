@@ -291,11 +291,11 @@ internal fun HexFauna.reckonShared() {
 
 /**
  * Deaths a year of [s] at place [p], fed [fed], of the sickness of damp ground: flukes, lungworm and foot rot, as damp as
- * the ground has been ([HexFauna.damp]), for a kind as far as it does not bear it ([Species.dampTolerance]); far more
+ * the ground it grazes has been ([dampFor], of [HexFauna.damp]), for a kind as far as it does not bear it ([Species.dampTolerance]); far more
  * among the underfed, as crowding's.
  */
 internal fun HexFauna.wetSickness(s: Species, p: Place, fed: Float): Float {
-    val d = damp[p.i]; if (!(d > 0f)) return 0f
+    val d = dampFor(s, p); if (!(d > 0f)) return 0f
     return HexFauna.WET_SICK * d * (1f - s.dampTolerance).coerceIn(0f, 1f) * (1f + HexFauna.MALNOURISHED * (1f - fed).coerceIn(0f, 1f))
 }
 

@@ -179,16 +179,25 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * grows, so that slow spring growth read as stale forage and plant-eaters picked forage of 0.64-0.80 of fresh in
      * April-June: birth-limits, 2026-11-19.)
      */
-    fun leafy(p: Place) = max(green[p], inLeaf(p)) * (1f - maturity(p))
+    fun leafy(p: Place) = leafyAt(p, green[p])
+    /** [leafy] for a sward as green as [g]: the part of it a grazer keeping to some of the place's grounds feeds on ([wetGround]). */
+    fun leafyAt(p: Place, g: Float) = max(g, inLeaf(p)) * (1f - maturity(p))
+    /** [nourishment] of forage as green as [g] ([leafyAt]). */
+    fun nourishmentAt(p: Place, g: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafyAt(p, g) }
+    /** The share of place [p] that is wet ground, its seeps and its wet valley floor, where the turf greens on ground water. */
+    fun wetGround(p: Place) = HexHydrology.SEEP_SHARE + hydro.wetFloor(p)
+    /** How green the wet ground's turf is ([wetGround]): the seeps' and the wet floor's together. */
+    fun greenWetGround(p: Place): Float {
+        val wf = hydro.wetFloor(p); return (HexHydrology.SEEP_SHARE * greenSeep[p] + wf * greenWet[p]) / (HexHydrology.SEEP_SHARE + wf)
+    }
+    /** How green the dry ground's grass is, the sunny and the shaded slopes' together ([green] is it and [greenWetGround] by their shares). */
+    fun greenDryGround(p: Place): Float { val s = land.slopeShade[p]; return (1 - s) * greenOpen[p] + s * greenShade[p] }
 
     /**
      * Nourishment per kg of forage in place [p] this week, against fresh growth: about two thirds when just dry, dormant or
      * ripe, falling toward straw's as the cured grass weathers ([hayFresh]): the lean end of a dry season or a winter.
      */
-    fun nourishment(p: Place): Float {
-        val dry = dryNourishment(p)
-        return dry + (1f - dry) * leafy(p)
-    }
+    fun nourishment(p: Place): Float = nourishmentAt(p, green[p])
     /** [nourishment] with no leafy growth in it: the cured forage's, by how weathered it is ([hayFresh]). */
     fun dryNourishment(p: Place) = tuning.strawValue + (tuning.dryValue - tuning.strawValue) * hayFresh[p]
 

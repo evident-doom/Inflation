@@ -168,6 +168,12 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     val damp = FloatArray(n) { Float.NaN }
     /**
+     * The share of each plant-eating kind's grazing at each place on its wet ground ([inflation.world.HexPlants.wetGround]),
+     * as it weighs that ground against the dry for what it would feed on there and the sickness and floods it would meet
+     * ([chooseGrounds]); NaN until the first step reckons it, the wet ground's share of the place meanwhile.
+     */
+    @Transient internal val wetGrazed = Array(kinds.size) { FloatArray(n) { Float.NaN } }
+    /**
      * Each kind's crowding by the others that share its parasites at each place, heads per km² as so many of its own
      * ([sharersKm2]): reckoned once a step before births and deaths ([reckonShared]), from the numbers as they were then,
      * so that the kinds, each on its own core, read the same crowd whatever order they run in.
@@ -604,7 +610,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         Phase("residents: new month") { newWeek(it, it.date) },
         Phase("food stocks") { food.step(it) },
         Phase("water life") { water.step(it) },
-        Phase("residents: grazing") { graze(it) },
+        // (Each kind's grounds within its places first, from the state the step began with: [chooseGrounds].)
+        Phase("residents: grazing") { chooseGrounds(); graze(it) },
         Phase("residents: births, deaths") { breedAndDie(it, it.date) },
         Phase("residents: moving") {
             noteHunted()
@@ -668,6 +675,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     internal class Grazing(nk: Int) : Pantry {
         // How much each kind eats of poor forage depends on its gut (see [gutFill]).
         val need = FloatArray(nk); val each = FloatArray(nk)
+        // (Each kind's forage worth and its grass's protein, on the grounds it keeps to: [forageQuality], [grassProtein].)
+        val quality = FloatArray(nk); val grassP = FloatArray(nk)
         // How much of the place's food each kind can get at: cliffs keep all but climbers off some of
         // it, and far from water a kind that must drink often uses only the ground within reach of it.
         val avail = FloatArray(nk)
