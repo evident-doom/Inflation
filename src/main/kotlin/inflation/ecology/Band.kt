@@ -476,7 +476,7 @@ class Band(kinds: Int, totems: Int = kinds) {
      * Of its ornaments, how many are of wood, hide and fibre ([OrnamentKind.soft]), which wear out faster ([SOFT_WEAR]); and
      * in whose style its ornaments were made ([artMix], trait x [STYLE_VARIANTS] + variant: each trait's share of their worth in
      * each variant, summing to 1, or all 0 for none yet), from which their strangeness to another band is read ([artStrangeness];
-     * [inflation.Tuning.art]). Pieces keep their makers' style as they are given on; a band's own work is in its own style.
+     * [Art.kt]). Pieces keep their makers' style as they are given on; a band's own work is in its own style.
      */
     var soft = 0f
     /**

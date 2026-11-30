@@ -429,41 +429,15 @@ class Tuning(
      */
     val saltForeseen = f("saltForeseen", 1f)
     /**
-     * Salt by its season and its making (1; 0 the old rule): a pan's crust is scraped only in a month that dries more than it
-     * rains, and sea salt is made in such a month at [inflation.ecology.SEA_SALT_A_DAY], not picked up all year at the pan's rate.
-     */
-    val saltSeasons = f("saltSeasons", 1f)
-    /**
      * Goods given at meetings make favours by the days they spared the taker (1; 0 the old rule: only food does), as
      * [inflation.ecology.gaveGoods] reckons them.
      */
     val goodsFavours = f("goodsFavours", 1f)
-    /** Bands short of good stone, salt or ochre go to ask a band they know holds more than it needs (1; 0 none: they wait for meetings), as [inflation.ecology.askForGoods] has it. */
-    val askForGoods = f("askForGoods", 1f)
     /**
      * Years of need of good stone, salt and ochre a band takes in beyond its own keep, to give on to bands further from the
      * source (1; 0 the old rule: only its own keep), as [inflation.ecology.lackGoods] reckons it.
      */
     val passOnYears = f("passOnYears", 1f)
-    /** Obsidian is got where it crops out and knapped before flint (1; 0 none is got, the old rule), as [inflation.ecology.gatherMaterials] has it. */
-    val obsidian = f("obsidian", 1f)
-    /** A band that owes favours to a band lacking goods gives it no less than it owes, of what it can spare (1; 0 the old rule: favours returned in food only), as [inflation.ecology.goodsRepaid] has it. */
-    val callInFavours = f("callInFavours", 1f)
-    /** The favours a gift earns are logarithmic in its worth, small gifts adding little (1; 0 the old rule: its weeks of need), as [inflation.ecology.favoursOfGift] has it. */
-    val logFavours = f("logFavours", 1f)
-    /** Ornaments are made of finer kinds by skilled hands, worth their days, and count by worth in standing and gifts (1; 0 the old rule: all alike), as [inflation.ecology.makeOrnaments] has it. */
-    val craftWorth = f("craftWorth", 1f)
-    /** Finery: the fine ornaments need a master's hands, are made for worth beyond the plain ones of leisure only, and wear out (1; 0 made up to a count, as by any hands skilled enough), as [inflation.ecology.fineryLeft] has it. */
-    val finery = f("finery", 1f)
-    /**
-     * Art as goods of perceived worth: fine crafts of wood, hide, fibre and bone from leisure, a piece worth more to a taker the
-     * stranger its style, and debts paid in ornaments (1; 0 none of it), as [inflation.ecology.perceivedWorth] has it.
-     */
-    val art = f("art", 1f)
-    /** A band short of days for its houses and hall calls on the bands near it that owe it, to build for it, fed at its feast (1; 0 none), as [inflation.ecology.callInLabour] has it. */
-    val labourFavours = f("labourFavours", 1f)
-    /** Ceremonial work of leisure and lent days: a monument at holy home ground, else the houses adorned (1; 0 none), as [inflation.ecology.ceremonialWork] has it. */
-    val ceremony = f("ceremony", 1f)
     /** How much less salted meat and fish spoil. */
     val saltKeep = f("saltKeep", 0.7f)
 

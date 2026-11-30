@@ -62,12 +62,12 @@ internal fun HexGroups.taskTrips(g: HexGroup, b: Band, time: BandTime?, weather:
 
 /**
  * The kg a person gathers of rare material [m] in a day at place [p] (in hex [h]) in [month], as [gatherMaterials] has it: good
- * stone where flint or obsidian crops out, salt from a pan (in a month that dries, with [inflation.Tuning.saltSeasons]),
+ * stone where flint or obsidian crops out, salt from a pan (in a month that dries),
  * ochre where it crops out, shell on the shore; 0 where there is none.
  */
 internal fun GroupWorld.taskRate(m: Material, p: Place, h: Hex, month: Int): Float = when (m) {
     Material.STONE -> STONE_A_DAY * min(1f, 5f * land.stone[p])
-    Material.SALT -> if (tuning.saltSeasons > 0f && !land.dryMonth(p, month)) 0f else SALT_A_DAY * min(1f, 5f * land.salt[p])
+    Material.SALT -> if (!land.dryMonth(p, month)) 0f else SALT_A_DAY * min(1f, 5f * land.salt[p])
     Material.OCHRE -> OCHRE_A_DAY * min(1f, 5f * land.ochre[p])
     Material.SHELL -> if (hw.coast[h]) SHELL_A_DAY else 0f
     else -> 0f

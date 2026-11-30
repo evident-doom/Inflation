@@ -605,7 +605,7 @@ internal fun HexGroups.bandsMeet(a: HexGroup, b: HexGroup, weather: Weather, rit
             if (stats.census) kg * worthDaysPerKg(giver, gb, m, weather) else 0f) }
         // (What the giver owes the taker, in the taker's days, called in in goods it lacks as it gives: [goodsRepaid].)
         val owed = floatArrayOf(goodsOwedDays(gb, taker, tb, weather))
-        for (m in tradedNow()) {
+        for (m in TRADED) {
             // (Grinding stone only to a band that makes grinding stones.)
             if (m == Material.GROUND_STONE && !tb.knows[Tool.GRINDER]) continue
             val need = YEAR_NEED[m]
@@ -690,18 +690,17 @@ internal fun HexGroups.bandsMeet(a: HexGroup, b: HexGroup, weather: Weather, rit
 
 /**
  * Gifts at a meeting of [a] and [b], [fresh] as new ([meetingFresh]): bands close to each other give each other ornaments, which
- * travel on along the ties; with art a band also gives them to the band it owes, to settle the debt.
+ * travel on along the ties; a band also gives them to the band it owes, to settle the debt.
  */
 private fun HexGroups.giveOrnaments(a: HexGroup, b: HexGroup, weather: Weather, fresh: Float) {
-    // (With art ([inflation.Tuning.art]) a band that owes the other also gives ornaments to settle the debt, as far as their
-    // worth to the other meets it ([artRepaid]); and a gift makes favours by its worth to the taker, the stranger the more: [perceivedWorth].)
-    val art = tuning.art > 0f && tuning.craftWorth > 0f
+    // (A band that owes the other also gives ornaments to settle the debt, as far as their worth to the other meets it
+    // ([artRepaid]); and a gift makes favours by its worth to the taker, the stranger the more: [perceivedWorth].)
     for ((giver, taker) in listOf(a to b, b to a)) {
         val gb = giver.band ?: continue; val tb = taker.band ?: continue
         if (gb.ornaments < 1f) continue
         val r = Regard(gb, taker.id, tb, map = hex)
         val friend = r.friend
-        val owedDays = if (art && r.tie >= FEUD_GIFT) goodsOwedDays(gb, taker, tb, weather) else 0f
+        val owedDays = if (r.tie >= FEUD_GIFT) goodsOwedDays(gb, taker, tb, weather) else 0f
         if (!friend && owedDays <= 0f) continue
         val gift = if (friend) min(1f, ORNAMENT_GIFT * gb.giveWill) * gb.ornaments else 0f
         if (friend) dialUse?.amount(DialSite.GIVE_ORNAMENTS, gb.giveWill, gift, min(1f, ORNAMENT_GIFT) * gb.ornaments, cut = ORNAMENT_GIFT * gb.giveWill > 1f)
@@ -710,20 +709,20 @@ private fun HexGroups.giveOrnaments(a: HexGroup, b: HexGroup, weather: Weather, 
         val given = max(gift * fresh, repaid)
         if (given <= 0f) continue
         val worth = gb.ornamentWorthOf(given)
-        val seen = if (art) perceivedWorth(worth, gb, tb) else worth
-        if (art) { gb.ensureArt(); tb.blendArt(gb.artMix, tb.ornamentWorth, worth) }
+        val seen = perceivedWorth(worth, gb, tb)
+        gb.ensureArt(); tb.blendArt(gb.artMix, tb.ornamentWorth, worth)
         val softShare = if (gb.ornaments > 0f) gb.soft / gb.ornaments else 0f
         val shell = gb.takeOrnaments(given)
         tb.ornaments += given; tb.exotic += shell; tb.soft += given * softShare; tb.ornamentWorth += worth; noteOrnaments(OrnamentFlow.GIVEN, worth)
-        if (art) { noteOrnaments(OrnamentFlow.PERCEIVED, seen - worth); if (repaid > gift * fresh) noteOrnaments(OrnamentFlow.REPAID, worth) }
+        noteOrnaments(OrnamentFlow.PERCEIVED, seen - worth); if (repaid > gift * fresh) noteOrnaments(OrnamentFlow.REPAID, worth)
         tb.befriend(giver.id, 0.5f * TIE_GIFT)
-        // (With crafted goods worth their days, a gift of them makes favours by its worth, on the log scale: [favoursOfGift]. With
-        // art, a gift to friends binds them and makes none, as hxaro gifts keep a bond open rather than make a claim: made, the
+        // (Crafted goods are worth their days, and a gift of them makes favours by its worth, on the log scale: [favoursOfGift]. A
+        // gift to friends binds them and makes none, as hxaro gifts keep a bond open rather than make a claim: made, the
         // creditors gave on the art they were repaid in as new debts, a ratchet that gathered credit (art790b, 2026-11-21). Only
         // ornaments that repay a debt make favours, at their worth to the taker.)
         val repaying = repaid > gift * fresh
-        if (tuning.craftWorth > 0f && worth > 0f && (!art || repaying)) helpedBy(giver, taker,
-            favoursOfGift(favoursOfDays(seen, tb.recentYield(weather.date, days), taker.adults, taker.size), tuning.logFavours > 0f),
+        if (worth > 0f && repaying) helpedBy(giver, taker,
+            favoursOfGift(favoursOfDays(seen, tb.recentYield(weather.date, days), taker.adults, taker.size)),
             if (repaying) FavourKind.ORNAMENTS_REPAYING else FavourKind.ORNAMENTS)
         stats.meeting(if (repaid > gift * fresh) Met.ORNAMENTS_GIVEN_TO_REPAY else Met.ORNAMENTS_GIVEN); dealt(Dealing.Kind.ORNAMENTS, giver, taker)
     }

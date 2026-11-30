@@ -3,7 +3,7 @@ package inflation.ecology
 import kotlin.math.max
 import kotlin.math.min
 
-// Art as goods of perceived worth ([inflation.Tuning.art]; doc: Art and goods of perceived value, step 2): what a piece is worth
+// Art as goods of perceived worth (doc: Art and goods of perceived value, step 2): what a piece is worth
 // to the band that takes it is its days of skilled work, more the stranger its style is to that band ([perceivedWorth]). Things
 // from far away carry worth because they are far (Helms 1988), and ornament styles mark who people are, read by strangers
 // (Vanhaeren and d'Errico 2006; Kuhn and Stiner 2007). So a band with no rare stone, whose free days go into carving wood,
