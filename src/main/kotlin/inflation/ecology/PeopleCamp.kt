@@ -195,11 +195,10 @@ internal val CARRY_ORDER = EAT_ORDER.reversed()
 internal fun carryKg(g: HexGroup, b: Band) = CARRY_KG * max(1, g.adults) * (1f + BASKET_GAIN * b.has(Tool.BASKET))
 
 /**
- * Loads of [carryKg] each of [b]'s adults takes on a camp move, its choice ([BandWay.CARRY_LOADS]; a [Mind.PLANS] band's as
- * it reckoned them for this move, [relayLoads]): under one, a lighter load and a faster walk; above one, they carry a load
+ * Loads of [carryKg] each of [b]'s adults takes on a camp move, its choice ([BandWay.CARRY_LOADS]): under one, a lighter load and a faster walk; above one, they carry a load
  * ahead, go back for the next and so on (relays).
  */
-internal fun carryLoads(b: Band) = if (b.mind.gate == MoveGate.RECKONED && !b.planLoads.isNaN()) b.planLoads else b.will[BandWay.CARRY_LOADS]
+internal fun carryLoads(b: Band) = b.will[BandWay.CARRY_LOADS]
 
 /** Times [b]'s adults walk the way of a camp move: once, and there and back again for each load past the first. */
 internal fun relayWalks(b: Band) = 1f + 2f * max(0f, carryLoads(b) - 1f)
@@ -418,9 +417,7 @@ internal fun HexGroups.foulGround() {
  * normal case for foragers, a move of a few kilometres: it clears the hex's fouling (the refuse, flies and fouled water,
  * and the flux that comes of them, [catching]) and nothing else. The band keeps its stores, shelters, goods and cache,
  * and its weeks in the hex go on ([Band.campWeeks], [Band.stayWeeks]: the time it has held this country, which houses and
- * sowing wait on). Worn ground and firewood need nothing: a light band's take already counts against its whole place
- * ([WornGround]), and only a band tied to a spot wears the ground about it. (Bands tied to a spot stay on it, and their
- * ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
+ * sowing wait on). (Bands tied to a spot stay on it, and their ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
  */
 private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: BooleanArray, ticks: Int) {
     // ([people]: those of a camp at each hex, as [foulGround] has them.)
@@ -508,3 +505,9 @@ val TRADED = listOf(Material.STONE, Material.SALT, Material.OCHRE, Material.GROU
 /** (Grinding stone is not used up a little a year but made into a set at once: what a person's share of a set takes.) */
 val YEAR_NEED = enumFloats<Material> { when (it) { Material.STONE -> 1f; Material.SALT -> 4f; Material.OCHRE -> 0.2f; Material.GROUND_STONE -> 15f; Material.OBSIDIAN -> 0.2f; else -> 0f } }
 internal const val KEEP_YEARS = 1f
+
+/**
+ * Whether band [b] lives fixed to its camp: in its houses, with a crop sown in the year, or behind a palisade. Such a band
+ * cannot shift its camp about its place.
+ */
+internal fun Band.livesFixed() = atHome || (sownKg > 0f && sinceSowed < 1f) || palisade > 0f

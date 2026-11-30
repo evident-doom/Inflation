@@ -244,7 +244,7 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
     fun suitAt(s: Species, h: Hex): Float { if (suit[h.i].isNaN()) suit[h.i] = hexFood(h); return suit[h.i] }
     for (g in groups.toList()) {
         val b = g.band ?: continue
-        if (!g.alive || !staysHome(g) || inParty(g)) continue
+        if (!g.alive || !staysHome(g)) continue
         if (splitByFortune(g, bandsIn, made)) continue
         if (discord(g, date, weather, people, wanting, bandsIn, made)) continue
         if (g.adults < SMALL_BAND + SEEP_ADULTS) continue
@@ -300,7 +300,7 @@ internal fun HexGroups.moveCamps(weather: Weather) {
     val food = FloatArray(hex.size) { Float.NaN }
     for (g in groups) {
         val b = g.band ?: continue
-        if (!g.alive || !staysHome(g) || inParty(g) || b.livesFixed()) continue
+        if (!g.alive || !staysHome(g) || b.livesFixed()) continue
         // (Houses first: a band not living in houses goes to standing houses free for it in a hex beside, if they would roof
         // [HOUSES_TAKEN_UP] of its grown people, its own home's first. Olli, 13 Nov 2026: bands left houses standing empty
         // a hex away, as nothing here looked at them.)
@@ -410,7 +410,7 @@ private fun HexGroups.discord(g: HexGroup, date: Date, weather: Weather, people:
         if (q.none || wanting[q.i] || bandsIn[q.i].isNullOrEmpty() || (q != h && wayKm(g, h, q, weather) == null)) continue
         for (o in bandsIn[q.i].orEmpty()) {
             val ob = o.band ?: continue
-            if (o === g || !o.alive || ob.mind != b.mind || inParty(o) || !staysHome(o)) continue
+            if (o === g || !o.alive || ob.mind != b.mind || !staysHome(o)) continue
             val r = easySize(o) - o.size
             if (r > room) { room = r; into = o }
         }
@@ -495,7 +495,7 @@ internal fun HexGroups.scatterBeaten(date: Date, weather: Weather): List<HexGrou
     val list = beaten.toList(); beaten.clear()
     for ((o, byHex) in list) {
         val ob = o.band ?: continue
-        if (!o.alive || !staysHome(o) || inParty(o)) continue
+        if (!o.alive || !staysHome(o)) continue
         val people = bandPeopleByHex(made)
         val h = hw.placeHex[o.place]
         // (The kin band to take refuge with: the nearest of most kinship, not of the raiders' line, with room for them.)
@@ -506,7 +506,7 @@ internal fun HexGroups.scatterBeaten(date: Date, weather: Weather): List<HexGrou
         val near = HashMap<Hex, Float>()
         for (i in 0 until reach.hexes.size) if (reach.dist[i] <= most) near[reach.hexes[i]] = reach.dist[i]
         for (k in groups) {
-            if (k === o || !k.alive || inParty(k)) continue
+            if (k === o || !k.alive) continue
             val km = near[hw.placeHex[k.place]] ?: continue
             val kb = k.band ?: continue
             if (kb.mainLineage() == raiders || kb.mind != ob.mind || k.size + SEEP_ADULTS > maxSize(k)) continue

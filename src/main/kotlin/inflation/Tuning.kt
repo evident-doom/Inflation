@@ -115,24 +115,8 @@ class Tuning(
      * (domestic): 1 fully domesticated, lower for the cultivation of wild cereals before domestication.
      */
     val startDomestic = f("startDomestic", 1f).also { require(it in 0f..1f) { "t.startDomestic is $it: a share, 0-1" } }
-    /**
-     * The share of people's founding bands that start with the planning kind's mind ([inflation.ecology.Mind.PLANS]): they
-     * choose from the week's menu of activities, and their camp and days follow from what they hold; 0, none.
-     */
-    val planners = f("planners", 0f).also { require(it in 0f..1f) { "t.planners is $it: a share of the bands, 0-1" } }
-    /**
-     * How far bands share their days out by the returns they have seen ([inflation.ecology.cropAgainstForage]): what a day of
-     * their own crop brought them against a day's foraging in their leanest month; 0, not at all (the ways' dials alone), 1 wholly.
-     */
-    val learnDays = f("learnDays", 0f).also { require(it in 0f..1f) { "t.learnDays is $it: 0-1" } }
-    /** Diagnostic: the planning kind's slots over its own, for the slot-by-slot A/B (as text; [inflation.ecology.Mind] reads and checks it). */
-    val plannerSlots: String? = read("t.plannerSlots")
-    /** Diagnostic: the nets' bands' slots over their own, as [plannerSlots] (as text; [inflation.ecology.Mind] reads and checks it). */
+    /** Diagnostic: the nets' bands' gate over their own, `gate:draw|best|surplus` (as text; [inflation.ecology.Mind] reads and checks it). */
     val foragerSlots: String? = read("t.foragerSlots")
-    /** Scouting parties ([inflation.ecology.tendParties]): bands with food to spare send some of their people out to scout and come back; off unless set (under test). */
-    val parties = read("t.parties")?.toBooleanStrict() ?: false
-    /** Worn ground ([inflation.ecology.WornGround]): what bands take near where they live makes the next kilo and load of wood dearer; off unless set (under test). */
-    val wornGround = read("t.wornGround")?.toBooleanStrict() ?: false
     /**
      * Bands hold their home hex ([inflation.ecology.staysHome]): a band chooses no place, it camps on its hex's low ground; a
      * band tied to no spot shifts its camp within the hex when the ground would foul; it meets its neighbours, and its
@@ -219,13 +203,6 @@ class Tuning(
      * it lives in ([inflation.ecology.HexFauna.foodScale]), as a power: 0 the same everywhere (Damuth's rule by its size alone), 1 in proportion.
      */
     val usualByFood = f("usualByFood", 1f)
-    /**
-     * Residents: the plant food a place grows a year, kg/m² ([inflation.ecology.HexFauna.madeFor]), at which a plant-eater
-     * has its usual numbers (Damuth's rule by its size): one yardstick for every kind, so poor country holds fewer of
-     * every kind ([inflation.ecology.HexFauna.foodScale], as far as [usualByFood]). 0: against the food over the kind's
-     * own country instead, so a dry-country kind averages Damuth's numbers however little grows there.
-     */
-    val usualMade = f("usualMade", 0f)
     /**
      * Residents: the share of a year's growth of grass and browse eaten at which plant-eaters have picked off half the
      * leafy part of a place's forage ([inflation.ecology.foragedQuality]): the more of them feed there, the poorer what each

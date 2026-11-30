@@ -53,7 +53,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
             if (today - b.houseKgDay >= inflation.world.Date.DAYS_PER_MONTH) { b.houseKgYear = houseFoodAYear(g, b, g.place, weather); b.houseKgDay = today }
             val target = FloatArray(SPREAD_SIZE)
             target[SPREAD_HOME] = 1f
-            if (!inParty(g) && !pinnedHome(b)) {
+            if (!pinnedHome(b)) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
                 val cost = ln(1f + spreadCost(g, b))
                 for (d in 0 until 6) {
@@ -121,7 +121,7 @@ internal fun houseSaves(b: Band) = max(b.houseFood, b.houseKgYear.takeIf { it.is
  * (docs/design/band-flow.md, step 3).
  */
 internal fun GroupWorld.housePays(g: HexGroup, b: Band, will: Float): Boolean {
-    // (As the planning kind weighs them ([planDays]): the food a whole house would have saved it a person a year as it lived
+    // (The food a whole house would have saved it a person a year as it lived
     // its weeks ([Band.houseFood]), or at the place's usual cold if more ([Band.houseKgYear]).)
     val saved = houseSaves(b)
     if (!(saved > 0f)) return false

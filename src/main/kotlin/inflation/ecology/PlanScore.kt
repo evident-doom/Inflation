@@ -127,7 +127,6 @@ internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTe
         val sown = cropHarvestWeeks(g, b, h); f[Feature.SOWN_HERE] = sown / (1f + sown)
         val lost = herdLoss(g, b, p); f[Feature.HERD_LOSS] = lost / (1f + lost)
         if (h == b.unluckyHex) f[Feature.UNLUCKY_CAMP] = 1f
-        if (b.leavingHouse > 0f && h != b.houseHex) f[Feature.HOUSE_LEFT] = b.leavingHouse / (1f + b.leavingHouse)
         f[Feature.FEAST_DRAW] = feastDraw(g, b, p, h, c.sensed)
     }
     // What it remembers of this hex: in this season, or failing that in any.

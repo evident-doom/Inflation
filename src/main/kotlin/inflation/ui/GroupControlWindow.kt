@@ -12,9 +12,6 @@ import inflation.ecology.HexFeatures
 import inflation.ecology.HexGroup
 import inflation.ecology.HexSim
 import inflation.ecology.MoveDecision
-import inflation.ecology.DaySplit
-import inflation.ecology.PlanItem
-import inflation.ecology.PlanPick
 import inflation.ecology.Store
 import inflation.ecology.Tool
 import inflation.ecology.WAYS_OUT
@@ -141,11 +138,6 @@ class GroupControlWindow internal constructor(
     private val tableModel = Choices()
     private val waysPanel = JPanel(GridBagLayout())
     private var wayRows = emptyList<WayRow>()
-    /** A planning band's week, as a game's turn: its choice of camp and its days, with the numbers behind them ([PlanPanel]). */
-    private val plan = PlanPanel(where = { where(it) }, pickPlace = { p -> decision?.let { d -> d.places.indexOf(p).takeIf { it >= 0 }?.let { choose(it) } } },
-        picks = { planPicks }, setPick = { item, p -> planPicks = planPicks.copyOf().also { it[item.ordinal] = p }; refresh() })
-    /** The player's picks for a planning band's week ([PlanPanel]), by [PlanItem]: held to from the next week it plans, until changed. */
-    @Volatile private var planPicks = Array(PlanItem.entries.size) { PlanPick.MODEL }
     /** Candidate indices in the table's order (best by the model first). */
     private var order = IntArray(0)
     private var updating = false
@@ -160,8 +152,7 @@ class GroupControlWindow internal constructor(
         next.addActionListener { nextStep() }
         handsOff.addActionListener { if (handsOff.isSelected) release() else startIfIdle(); refresh() }
         reset.toolTipText = "Drop your changes this week: back to the model's place and ways"
-        reset.addActionListener { decision?.let { pick = it.model }; pins = FloatArray(pins.size) { Float.NaN }
-            planPicks = Array(PlanItem.entries.size) { PlanPick.MODEL }; refresh() }
+        reset.addActionListener { decision?.let { pick = it.model }; pins = FloatArray(pins.size) { Float.NaN }; refresh() }
 
         table.model = tableModel
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION)
@@ -176,7 +167,6 @@ class GroupControlWindow internal constructor(
         val tabs = JTabbedPane()
         tabs.addTab("Status", JScrollPane(status))
         tabs.addTab("Band", JScrollPane(card))
-        tabs.addTab("Plan", plan.component)
         tabs.addTab("Where to go", choices)
         tabs.addTab("Ways", JScrollPane(waysPanel))
         tabs.addTab("What it knows", JScrollPane(knows))
@@ -249,9 +239,9 @@ class GroupControlWindow internal constructor(
     fun followChanged() {
         startNext = false
         release()
-        decision = null; pins = FloatArray(0); pinsFor = -1; planPicks = Array(PlanItem.entries.size) { PlanPick.MODEL }
+        decision = null; pins = FloatArray(0); pinsFor = -1
         synchronized(trail) { trail.clear() }; seenBefore = emptySet()
-        SwingUtilities.invokeLater { plan.clear(); refresh(); startIfIdle() }
+        SwingUtilities.invokeLater { refresh(); startIfIdle() }
     }
 
     /** A week has run (on the simulation's thread). */
@@ -260,8 +250,7 @@ class GroupControlWindow internal constructor(
             synchronized(trail) { trail.addLast(g.path.copyOf()); while (trail.size > TRAIL_WEEKS) trail.removeFirst() }
         }
         val log = groups.watchLog.joinToString("\n")
-        val looks = planLooks()
-        SwingUtilities.invokeLater { lastWeek.text = log; looks(); refresh() }
+        SwingUtilities.invokeLater { lastWeek.text = log; refresh() }
         playerWeek = false
         if (startNext && isOpen && !running() && groups.watched >= 0 && !handsOff.isSelected) { startNext = false; stepHere() }
         else startNext = false
@@ -301,8 +290,6 @@ class GroupControlWindow internal constructor(
         // (The groups it saw last time it chose, so that those that left can be shown going.)
         decision?.let { old -> if (old.group.id == d.group.id) seenBefore = nearIds(hw.placeHex[old.group.place]) }
         decision = d
-        val looks = planLooks()
-        SwingUtilities.invokeLater(looks)
         val f = if (handsOff.isSelected || !isOpen || !playerWeek || running()) null else CompletableFuture<Int>()
         waiting = f
         SwingUtilities.invokeLater { refresh() }
@@ -315,22 +302,11 @@ class GroupControlWindow internal constructor(
         for (k in 0 until min(p.size, out.size)) if (!p[k].isNaN()) out[k] = toOutput(p[k])
     }
 
-    override fun planPick(g: HexGroup, item: PlanItem): PlanPick = planPicks[item.ordinal]
-
     /** A way's strength (0..2, 1 the hand-written way) as a network output, and back. */
     private fun toOutput(v: Float): Float { val x = (v / 2f).coerceIn(0.005f, 0.995f); return -ln(1f / x - 1f) }
     private fun toWay(out: Float) = 2f / (1f + exp(-out))
 
     // ---- What the window shows ----
-
-    /** The followed band's latest plan as the sim kept it (read now, on the simulation's thread), to show on Swing's. */
-    private fun planLooks(): () -> Unit {
-        val id = groups.watched
-        val g = groups.groups.firstOrNull { it.id == id && it.alive }
-        val planner = g?.band?.mind?.days == DaySplit.TIERED
-        val m = groups.moveLook; val d = groups.daysLook
-        return { plan.update(id, planner, m, d) }
-    }
 
     private fun refresh() = world.whileStill { refreshNow() }
 
@@ -339,7 +315,7 @@ class GroupControlWindow internal constructor(
         val g = groups.groups.firstOrNull { it.id == groups.watched && it.alive }
         val w = waiting != null
         next.text = if (w) "Next step" else if (handsOff.isSelected) "Next step" else "Start the week"
-        reset.isEnabled = (d != null && (pick != d.model || pins.any { !it.isNaN() })) || planPicks.any { it != PlanPick.MODEL }
+        reset.isEnabled = (d != null && (pick != d.model || pins.any { !it.isNaN() }))
         note.text = when {
             groups.watched < 0 -> "  Follow a group in the overview (tick Follow, or pick a band in the list) to take its controls."
             g == null -> "  The group followed is gone (died out or joined another). Pick another in the overview and press Follow…."

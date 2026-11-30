@@ -191,10 +191,6 @@ enum class Met(val label: String) {
     BANDS_MADE_AN_APPOINTMENT("bands made an appointment"),
     BANDS_MAULED_AT_A_CARCASS("bands mauled at a carcass"),
     BANDS_MET("bands met"),
-    PARTIES_SENT("bands sent out a scouting party"),
-    PARTIES_BACK("scouting parties came back to their band"),
-    PARTIES_LOST("scouting parties lost"),
-    PARTIES_STAYED_AWAY("scouting parties stayed away as bands of their own"),
     BANDS_AT_A_RECRUITER("bands that ended a move at a recruiter (the hurricane test's), recruited or not"),
     BANDS_RECRUITED("bands took recruits (the hurricane test's recruiters)"),
     PEOPLE_RECRUITED("people recruited (the hurricane test's recruiters)"),
@@ -558,8 +554,6 @@ object Tally {
     fun hungryCohort(c: HungryCohort, what: HungryFollowed) = TallyKey.raw("hungry bands ${c.label}:${what.label}")
     /** People-weeks of bands of mind [mind] within a month of a camp move. */
     fun movedWeeks(mind: Mind) = TallyKey.raw("people-weeks after a move ${mind.label}")
-    /** A planning band's days in each tier of its week beyond its essentials ([planDays]), tenths of a day. */
-    fun planTier(t: PlanTier) = TallyKey.raw("plans:${t.label}")
     /** Bands' deaths of [cause] by how they choose; [bandsMindDied] (mind) starts all of them. */
     fun bandsMindDied(mind: Mind, cause: DeathReason) = ofCause(bandsMindDied(mind), cause)
     fun bandsMindDied(mind: Mind) = TallyKey.raw("bands of mind ${mind.label}:$DIED_OF")

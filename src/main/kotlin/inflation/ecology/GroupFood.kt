@@ -50,7 +50,6 @@ internal fun HexGroups.hunt(weather: Weather) {
     // their herds, see [herdOdds].)
     where.build(this, WhoIsWhere.Moment.MOVED)
     // (Without a ways network the bands keep the scaffold's ways, not those a saved world's bands last had from theirs.)
-    // (A planning band reads no ways: it keeps the scaffold's, [planDays].)
     // (Bands' time over their ground follows their food first, for their foraging: [flowSpreads].)
     flowSpreads(weather)
     if (ways != null) setBandWays(hunters, weather, ways, inputs, out)
@@ -147,21 +146,21 @@ private fun HexGroups.forageGround(g: HexGroup): Set<Hex> {
 }
 
 /**
- * Every band among [hunters] sets its ways for the week: a planning band keeps the scaffold's, the others have [ways] choose
+ * Every band among [hunters] sets its ways for the week: [ways] chooses
  * (setWays), each from its own state alone, so on all cores when [BandWays.parallel] says they may, each with arrays of its
  * own. The band followed under the player's hand ([watched]) is set after, on this thread: its ways go through the player's pins.
  */
 private fun HexGroups.setBandWays(hunters: List<HexGroup>, weather: Weather, ways: BandWays, inputs: FloatArray, out: FloatArray) {
     if (!ways.parallel) {
-        for (g in hunters) g.band?.let { b -> if (b.mind.dials == DialSource.SCAFFOLD) b.scaffoldWays() else setWays(g, weather, ways, inputs, out) }
+        for (g in hunters) if (g.band != null) setWays(g, weather, ways, inputs, out)
         return
     }
     val bands = hunters.filter { it.band != null }
     Par.forEach("people: set ways", bands.size) { k ->
-        val g = bands[k]; val b = g.band ?: return@forEach
-        if (b.mind.dials == DialSource.SCAFFOLD) b.scaffoldWays() else if (g.id != watched) setWays(g, weather, ways, FloatArray(WAYS_IN), FloatArray(WAYS_OUT))
+        val g = bands[k]
+        if (g.id != watched) setWays(g, weather, ways, FloatArray(WAYS_IN), FloatArray(WAYS_OUT))
     }
-    for (g in bands) if (g.id == watched && g.band?.mind?.dials != DialSource.SCAFFOLD) setWays(g, weather, ways, inputs, out)
+    for (g in bands) if (g.id == watched) setWays(g, weather, ways, inputs, out)
 }
 
 /**
@@ -459,28 +458,8 @@ internal fun HexGroups.planWeek(w: ForageWeek, needDays: Float, storeDays: Float
     val asks = enumFloats<Activity>()
     asks[Activity.FOOD] = storeDays * hands
     choreAsks(g, b, w.weather.date, asks, warm, w.weather)
-    // (A band whose own crop has paid it better a day than its leanest month's foraging holds its sowing before the week's food as
-    // far as it learns from that, [Tuning.learnDays]: the week left short it bridges from its stores and fat; and weighs the
-    // rest of its sowing by the same returns. [cropAgainstForage].)
-    val learn = tuning.learnDays
-    val sowRatio = if (learn > 0f) cropAgainstForage(b) else -1f
-    if (sowRatio > 1f && asks[Activity.SOWING] > 0f) {
-        val first = asks[Activity.SOWING] * min(1f, sowRatio - 1f) * learn
-        warm[Activity.SOWING] += first; asks[Activity.SOWING] -= first
-    }
-    // (The band weighs the rest of the asks against each other by its ways: see [timeWay]. A planning band holds its days by
-    // its customs, the lives they save and what is left: [planDays].)
-    if (b.mind.days == DaySplit.TIERED) {
-        time.plan(needs, planDays(g, b, w.weather, time, needs, asks, warm, kept, perDay), null, warm, kept)
-        // (The viewer's Plan tab: what the plan held of the essentials, not what they asked, [DaysLook.essentialsHeld].)
-        if (looked(g)) daysLook?.takeIf { it.group == g.id && it.date == w.weather.date }?.let { l ->
-            for (a in Activity.entries) l.essentialsHeld[a.ordinal] = time.heldFirstFor(a)
-            l.planned = true
-        }
-        // (What each chore asked, not what it was given, for the census of the week's squeeze: [countSqueeze].)
-        for (a in Activity.entries) if (a != Activity.LEISURE) time.asked[a] = needs[a] + asks[a] + warm[a] + kept[a]
-    } else time.plan(needs, asks, enumFloats<Activity> { a -> (timeWay(a)?.let { b.will[it] } ?: 1f).let { will ->
-        if (a == Activity.SOWING && sowRatio >= 0f) will * (1f - learn) + learn * min(sowRatio, SOW_WEIGHT_MOST) else will } }, warm, kept)
+    // (The band weighs the rest of the asks against each other by its ways: see [timeWay].)
+    time.plan(needs, asks, enumFloats<Activity> { a -> timeWay(a)?.let { b.will[it] } ?: 1f }, warm, kept)
     for (a in Activity.entries) b.heldShare[a] = if (time.total > 0f) time.heldFor(a) / time.total else 0f
     w.room = time.leftFor(Activity.FOOD) / time.pace(Activity.FOOD)
     // (What its fire, shelters and food leave of the week, kept month by month as a mean over the years: what its
@@ -666,10 +645,6 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // [weirAsk].)
     var fishPull = 0f
     var weirProbe = 0f; var weirPull = 0f
-    // (A whole weir there this week: what it would take, kg of its need, and the days its traps would want: for [Band.weirFood].)
-    var weirFood = 0f; var weirTend = 0f
-    // (The band's days at gathering plant food this week, and of them at seed and grain: what its tools speed, for [Band.toolWork].)
-    var plantWorkDays = 0f; var seedWorkDays = 0f
     // (A band's grease rendered from bones, kg, and what it feeds.)
     var grease = 0f; var greaseFed = 0f
     var fed = g.meatMet * feeds(Food.BIG_GAME)
@@ -842,14 +817,6 @@ internal fun GroupWorld.recordFood(g: HexGroup, band: Band, w: ForageWeek) {
     band.fishPull += k * (w.fishPull - band.fishPull)
     // (Whether a weir would pay goes with the season's fish, so it is this week's, not a running worth.)
     band.weirPull = w.weirPull
-    // (And what a whole weir by its camps would have taken and wanted tended as it lived its weeks, a year: [Band.weirFood].)
-    band.weirFood += k * (w.weirFood * stepsPerYear - band.weirFood)
-    band.weirTend += k * (w.weirTend * stepsPerYear - band.weirTend)
-    // (And what its tools served, a year as it lived its weeks: [Band.toolWork].)
-    fun work(t: ToolWork, v: Float) { band.toolWork[t] += k * (v * stepsPerYear - band.toolWork[t]) }
-    // (Days a hand, as the week's busy days are: the band's are its hands'.)
-    work(ToolWork.PLANT_DAYS, w.plantWorkDays * w.hands); work(ToolWork.SEED_DAYS, w.seedWorkDays * w.hands)
-    work(ToolWork.SEED_FOOD, w.plantFrom[PlantFrom.SEED] + w.plantFrom[PlantFrom.GRAIN])
 }
 
 /**
