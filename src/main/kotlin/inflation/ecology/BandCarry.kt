@@ -75,7 +75,7 @@ internal fun carryRules(): Map<String, Pair<OnSplit, OnJoin>> {
     rule(OnSplit.COPIED, OnJoin.MAX, "ties")
     // (Favours stay with the band that was helped or helped: the new band owes and is owed nothing.)
     rule(OnSplit.FRESH, OnJoin.SUM, "favours", "labourFrom")
-    rule(OnSplit.FRESH, OnJoin.LOST, "buildShort", "labourUsed")
+    rule(OnSplit.FRESH, OnJoin.LOST, "buildShort", "labourUsed", "leavingDying", "leavingHouse")
     // Wealth and animals.
     rule(OnSplit.SHARED, OnJoin.SUM, "ornaments", "exotic", "ornamentWorth", "soft")
     // (In whose style its ornaments were made: the offshoot takes pieces in the same mix; joined, blended by their worth.)

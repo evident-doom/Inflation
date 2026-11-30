@@ -28,7 +28,7 @@ internal const val TEACH = 0.2f
  * What [g]'s band gathers of its materials in a week, into its goods: what the country gives along the way, as far as the
  * band lacks it (up to what it carries, [carried]) and as far as the [time] it has to spare goes, each material at its
  * own rate of gathering. With no [time] it gathers nothing, and returns the person-days it would have liked (else 0).
- * Salt by its season ([inflation.Tuning.saltSeasons]) goes by the [month].
+ * Salt by its season goes by the [month].
  */
 @IgnorableReturnValue
 @Part("people: gather materials")
@@ -55,28 +55,20 @@ internal fun GroupWorld.gatherMaterials(g: HexGroup, b: Band, p: Place, h: Hex, 
     // (Only good stone is kept: whatever stone is at hand makes poorer tools, see [TRADED]. It takes as much as it wants
     // and has the time for, slower where little crops out.)
     if (stone > 0f) gather(Material.STONE, Float.MAX_VALUE, STONE_A_DAY * min(1f, 5f * stone))
-    // Obsidian where it crops out along the way, as flint is got ([inflation.Tuning.obsidian]; 0: none is got).
-    if (tuning.obsidian > 0f) { val glass = alongTheWay(land.obsidian); if (glass > 0f) gather(Material.OBSIDIAN, Float.MAX_VALUE, STONE_A_DAY * min(1f, 5f * glass)) }
+    // Obsidian where it crops out along the way, as flint is got.
+    val glass = alongTheWay(land.obsidian); if (glass > 0f) gather(Material.OBSIDIAN, Float.MAX_VALUE, STONE_A_DAY * min(1f, 5f * glass))
     // Rock for grinding stones, where it lies bare along the way: only by a band that knows grinding stones, as much as it
     // can keep, so that beyond a set for its own people ([YEAR_NEED]) it has some to give on.
     val grinding = alongTheWay(land.groundStone)
     if (grinding > 0f && b.knows[Tool.GRINDER]) gather(Material.GROUND_STONE, Float.MAX_VALUE, STONE_A_DAY * min(1f, 5f * grinding))
     // Salt scraped from a dry lake bed or pan along the way, and a little from the shore; ochre dug where it crops out.
-    // (By its season, [inflation.Tuning.saltSeasons]: a pan's crust lies bare to scrape only in a month that dries more than
-    // it rains, and sea salt is made, not picked up: sea water or brine leached from salty shore earth dried in the sun, in
-    // a dry month, at [SEA_SALT_A_DAY]. Without, both are to be had all year and the shore's at the pan's rate.)
+    // (By its season: a pan's crust lies bare to scrape only in a month that dries more than it rains, and sea salt is made,
+    // not picked up: sea water or brine leached from salty shore earth dried in the sun, in a dry month, at [SEA_SALT_A_DAY].)
     val dry = land.dryMonth(p, month)
-    if (tuning.saltSeasons > 0f) {
-        val pan = if (dry) gather(Material.SALT, people * SALT_A_WEEK * min(1f, 5f * alongTheWay(land.salt)), SALT_A_DAY) else 0f
-        val shore = if (dry && hw.coast[h]) gather(Material.SALT, people * SEA_SALT_A_WEEK, SEA_SALT_A_DAY) else 0f
-        // (For the salt census: what came from where, and the days it took.)
-        b.noteSalt(SaltFlow.PAN, pan); b.noteSalt(SaltFlow.SHORE, shore); b.saltDays += pan / SALT_A_DAY + shore / SEA_SALT_A_DAY
-    } else {
-        val pan = SALT_A_WEEK * min(1f, 5f * alongTheWay(land.salt)); val shore = if (hw.coast[h]) SEA_SALT_A_WEEK else 0f
-        val salt = gather(Material.SALT, people * (pan + shore), SALT_A_DAY)
-        // (For the salt census: what came from where, by each's share of what was to be had, and the days it took.)
-        if (salt > 0f) { b.noteSalt(SaltFlow.PAN, salt * pan / (pan + shore)); b.noteSalt(SaltFlow.SHORE, salt * shore / (pan + shore)); b.saltDays += salt / SALT_A_DAY }
-    }
+    val pan = if (dry) gather(Material.SALT, people * SALT_A_WEEK * min(1f, 5f * alongTheWay(land.salt)), SALT_A_DAY) else 0f
+    val shore = if (dry && hw.coast[h]) gather(Material.SALT, people * SEA_SALT_A_WEEK, SEA_SALT_A_DAY) else 0f
+    // (For the salt census: what came from where, and the days it took.)
+    b.noteSalt(SaltFlow.PAN, pan); b.noteSalt(SaltFlow.SHORE, shore); b.saltDays += pan / SALT_A_DAY + shore / SEA_SALT_A_DAY
     gather(Material.OCHRE, people * OCHRE_A_WEEK * min(1f, 5f * alongTheWay(land.ochre)), OCHRE_A_DAY)
     // (Wood and fibre are what the plants give up: from the trees and the scrub, and the grass and scrub, each by its share.
     // Wood comes as slowly as firewood does, by how thick the trees and scrub stand, as much as it wants and has the time for.)
@@ -361,21 +353,9 @@ private fun clothesMade(want: Float, byTime: Float, can: Float) = when {
 /** Ornaments of shell and bone, made with the [time] days [b] has still to spare. */
 @Part("people: make ornaments")
 internal fun GroupWorld.makeOrnaments(b: Band, people: Float, time: BandTime, fed: Float = 1f) {
-    val gd = b.goods
     // (A band from a save made before worth was kept holds plain ones, made by middling hands.)
     if (b.ornamentWorth <= 0f && b.ornaments > 0f) b.ornamentWorth = b.ornaments * ORNAMENT_DAYS
-    if (tuning.craftWorth > 0f) { makeCrafted(b, people, time, fed); return }
-    val left = time.leftFor(Activity.ORNAMENTS)
-    if (left > 0f && people > 0f) {
-        val made = min(left / ORNAMENT_DAYS, ornamentsWanted(b, people))
-        if (made > 0f) {
-            val fromShell = min(made, gd[Material.SHELL] / SHELL_EACH)
-            gd[Material.SHELL] = max(0f, gd[Material.SHELL] - fromShell * SHELL_EACH)
-            gd[Material.BONE] = max(0f, gd[Material.BONE] - (made - fromShell) * BONE_EACH)
-            b.ornaments += made; b.exotic += fromShell; time.spend(Activity.ORNAMENTS, made * ORNAMENT_DAYS)
-            b.ornamentWorth += made * ORNAMENT_DAYS; noteOrnaments(OrnamentFlow.MADE, made * ORNAMENT_DAYS)
-        }
-    }
+    makeCrafted(b, people, time, fed)
 }
 
 /**
@@ -387,7 +367,7 @@ enum class OrnamentKind(val label: String, val days: Float, val material: Materi
                          val master: Float = least, val soft: Boolean = false) {
     FIGURINE("stone figurines", 8f, Material.GROUND_STONE, 0.3f, Domain.GROUND_STONE, 0.6f, master = 0.85f),
     STONE_BEAD("drilled stone beads", 6f, Material.GROUND_STONE, 0.03f, Domain.GROUND_STONE, 0.5f, master = 0.75f),
-    // (Art of common materials, made only with [inflation.Tuning.art]: carved and painted wood, painted and fringed hides, fine
+    // (Art of common materials: carved and painted wood, painted and fringed hides, fine
     // cordage and baskets, carved bone and antler. Soft ones rot and wear out faster ([SOFT_WEAR]). Days, kg and skills estimates.)
     PAINTED_HIDE("painted hides", 6f, Material.HIDE, 1f, Domain.HIDEWORK, 0.5f, master = 0.7f, soft = true),
     CARVED_WOOD("carved wood", 5f, Material.WOOD, 1f, Domain.WOODWORK, 0.5f, master = 0.7f, soft = true),
@@ -397,16 +377,14 @@ enum class OrnamentKind(val label: String, val days: Float, val material: Materi
     SHELL_BEAD("shell beads", ORNAMENT_DAYS, Material.SHELL, SHELL_EACH, Domain.BONEWORK, 0f),
     BONE_PENDANT("bone pendants", ORNAMENT_DAYS, Material.BONE, BONE_EACH, Domain.BONEWORK, 0f);
 
-    /** Whether it is art of a common material, made only with [inflation.Tuning.art]. */
+    /** Whether it is art of a common material (kept back from what its kit and clothes need: [artKeepKg]). */
     val common get() = material == Material.HIDE || material == Material.WOOD || material == Material.FIBRE || (material == Material.BONE && least > 0f)
-    /** Whether it is finery: a kind only skilled hands make ([master] above [least] or a least at all), made for worth with [inflation.Tuning.finery]. */
+    /** Whether it is finery: a kind only skilled hands make ([master] above [least] or a least at all), made for its worth. */
     val fine get() = least > 0f
-    /** The skill its makers need: [least], or with finery [master], a specialist's ([inflation.Tuning.finery]). */
-    fun needs(finery: Boolean) = if (finery) master else least
 }
 
 /**
- * Finery (docs/design/trade.md, "What would let crafted wealth part bands"; [inflation.Tuning.finery]): beyond its plain
+ * Finery (docs/design/trade.md, "What would let crafted wealth part bands"): beyond its plain
  * ornaments, a band with a master's hands and the material makes the fine kinds for their worth, up to [FINERY_WORTH]
  * person-days of them a person, at most [FINERY_DAYS_A_WEEK] person-days a person a week, and only of its leisure: of the
  * week's rest still unspent when its chores are done, no more than [FINERY_LEISURE] of it, and only when it ate at least
@@ -456,36 +434,33 @@ internal fun ornamentFlowKey(f: OrnamentFlow) = TallyKey.raw("ornament worth:${f
 internal fun GroupWorld.noteOrnaments(f: OrnamentFlow, days: Float) { if (days > 0f) stats.tally(ornamentFlowKey(f), Math.round(10f * days)) }
 
 /**
- * Crafted goods as stored labour ([inflation.Tuning.craftWorth]; docs/design/trade.md, "What flows back", 2): with its
+ * Crafted goods as stored labour (docs/design/trade.md, "What flows back", 2): with its
  * ornaments' time, [b] makes the finest kinds ([OrnamentKind]) its materials and hands allow, then the plainer, up to
  * [ORNAMENTS_PER_PERSON] a person; each worth its days times the skill of the hands that made it ([Band.ornamentWorth]). A
  * fine piece takes more days, so a skilled band makes fewer and worth more; rare materials only open the kinds (their worth
- * would ask searches of the ground, which change the run: see [tradedNow]).
+ * would ask searches of the ground, which change the run).
  */
 private fun GroupWorld.makeCrafted(b: Band, people: Float, time: BandTime, fed: Float) {
     val gd = b.goods
-    val finery = tuning.finery > 0f
     var left = time.leftFor(Activity.ORNAMENTS)
     // (Finery only of its leisure: [fineryLeft].)
-    var fineLeft = if (finery) fineryLeft(time, people, fed) else 0f
+    var fineLeft = fineryLeft(time, people, fed)
     var want = ORNAMENTS_PER_PERSON * people - b.ornaments
-    if (left <= 0f || people <= 0f || (want <= 0f && !finery)) return
-    val art = tuning.art > 0f
+    if (left <= 0f || people <= 0f) return
     for (k in OrnamentKind.entries) {
         if (left <= 0f) break
-        if (k.common && !art) continue
         val hands = b.skill(k.domain)
-        if (hands <= 0f || hands < k.needs(finery)) continue
-        // (With finery the fine kinds are made for their worth, up to [FINERY_WORTH] a person; the plain ones up to the count.)
-        val room = if (finery && k.fine) min((FINERY_WORTH * people - b.ornamentWorth) / (k.days * hands), fineLeft / k.days) else want
+        if (hands <= 0f || hands < k.master) continue
+        // (The fine kinds are made for their worth, up to [FINERY_WORTH] a person; the plain ones up to the count.)
+        val room = if (k.fine) min((FINERY_WORTH * people - b.ornamentWorth) / (k.days * hands), fineLeft / k.days) else want
         // (Art of common materials only of what its kit and clothes do not need: [artKeepKg].)
         val material = if (k.common) max(0f, gd[k.material] - artKeepKg(b, k.material, people)) else gd[k.material]
         val made = minOf(room, left / k.days, material / k.kgEach)
         if (made <= 0f) continue
-        if (finery && k.fine) fineLeft -= made * k.days
+        if (k.fine) fineLeft -= made * k.days
         gd[k.material] = max(0f, gd[k.material] - made * k.kgEach)
         // (Its own work, in its own style: [Band.artMix].)
-        if (art) b.addOwnArt(made * k.days * hands)
+        b.addOwnArt(made * k.days * hands)
         b.ornaments += made; if (k.material == Material.SHELL) b.exotic += made; if (k.soft) b.soft += made
         b.ornamentWorth += made * k.days * hands; b.ornamentsMadeWorth += made * k.days * hands
         noteOrnaments(OrnamentFlow.MADE, made * k.days * hands)
@@ -493,7 +468,7 @@ private fun GroupWorld.makeCrafted(b: Band, people: Float, time: BandTime, fed: 
         want -= made; left -= made * k.days
         stats.meeting(Met.Of.MADE, k.label, ceil(made).toInt())
         // (The making keeps the hands in practice: a master's skill is kept by making, and lost without.)
-        if (finery) Skill.of(k.domain).filter { b.knowsSkill[it] }.maxByOrNull { b.skill(it) * it.gain }?.let { b.practise(it) }
+        Skill.of(k.domain).filter { b.knowsSkill[it] }.maxByOrNull { b.skill(it) * it.gain }?.let { b.practise(it) }
     }
 }
 
@@ -702,7 +677,7 @@ internal const val STONE_A_DAY = 50f
 internal const val CACHE_KG_A_DAY = 100f
 internal const val SALT_A_DAY = 20f
 /**
- * Sea salt made, kg a person-day, in a dry month ([inflation.Tuning.saltSeasons]): salty shore earth dug, leached with sea
+ * Sea salt made, kg a person-day, in a dry month: salty shore earth dug, leached with sea
  * water and the brine dried in the sun. After Williams (2006, Araró and Simirao, Michoacán): a canoe of brine gives a 65 kg
  * bag every 15 days, about 4 kg a day, taken here as one worker's (the source gives no workers per canoe).
  */

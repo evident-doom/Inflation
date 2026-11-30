@@ -63,9 +63,9 @@ class Herd(kinds: Int) {
     var herdSows = FloatArray(kinds) { 0.5f }
     /**
      * Where it is kept this week ([placeHerd]): its band's camp, or a summer pasture; [Place.NONE] till its first keeping.
-     * Worked out afresh each week from where it was, so not saved: a loaded world's herds start at camp.
+     * Saved, so that a loaded world's herd at a summer pasture stays there and a drive back is charged as it would be.
      */
-    @Transient var at = Place.NONE
+    var at = Place.NONE
     /** Where it grazes by day this week, within a day's going of where it is kept ([bestGrazing]); [Place.NONE] till its first keeping. */
     @Transient var grazeAt = Place.NONE
     /**
@@ -147,6 +147,8 @@ class Herd(kinds: Int) {
                 put("herdFat", OnSplit.COPIED to OnJoin.BLENDED); put("herdSpent", OnSplit.COPIED to OnJoin.BLENDED)
                 put("herdGrew", OnSplit.COPIED to OnJoin.LOST)
                 put("herdTaken", OnSplit.FRESH to OnJoin.LOST)
+                // (Where it is kept: the offshoot's herd starts at its own camp, a joining herd goes where the keeper's is.)
+                put("at", OnSplit.FRESH to OnJoin.LOST)
             }
         }
     }

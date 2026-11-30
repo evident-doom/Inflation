@@ -11,7 +11,7 @@ import kotlin.math.min
  * on ground not yet holy enough adorns the houses it lives in (plaster and paint). Both are of leisure only, as finery is
  * ([fineryLeft]), and of the days debtors lend it ([callInLabour]), for a monument asks more hands than one band has: the
  * days it would give and cannot are its building's shortfall, and its debtors are called to build and fed at its feast. A
- * monument belongs to no one: its holiness is the place's and its fame the builders'. Off with `t.ceremony=0`.
+ * monument belongs to no one: its holiness is the place's and its fame the builders'.
  */
 
 /** How holy a band's home ground must be for it to raise a monument there ([HexLand.sanctity] summed over its places): a few years of its dead and rites. An estimate. */
@@ -56,7 +56,7 @@ internal fun HexGroups.holiness(h: Hex): Float { var s = 0f; for (pi in hw.place
  * cannot ([MONUMENT_WISH]) is returned, for its building's shortfall ([Band.buildShort]) and so its debtors' labour.
  */
 internal fun HexGroups.ceremonialWork(g: HexGroup, b: Band, h: Hex, people: Float, time: BandTime): Float {
-    if (tuning.ceremony <= 0f || !b.atHome || b.houseHex != h || people <= 0f) return 0f
+    if (!b.atHome || b.houseHex != h || people <= 0f) return 0f
     val own = fineryLeft(time, people, g.fed)
     val lent = time.lentLeft(Activity.HOUSES)
     val holy = holiness(h) >= MONUMENT_HOLY

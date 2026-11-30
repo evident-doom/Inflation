@@ -151,14 +151,15 @@ class Band(kinds: Int, totems: Int = kinds) {
      * The share of its people a camp move would cost through the year ahead by the food it cannot carry ([leftBehindShare]:
      * cached or left at the old camp), as [foreseenSurvival] foresaw at the end of last week: alive with its larder, less alive
      * with what it carries. (A cache it may come back to is counted lost: whether it will is not foreseen.) Worked out with the
-     * week's forecast, not afresh for each choice of place: afresh, it took a third more of a step (calib461h).
+     * week's forecast, not afresh for each choice of place: afresh, it took a third more of a step (calib461h). Saved, so the
+     * first week after a load does not see leaving as free.
      */
-    @Transient var leavingDying = 0f
+    var leavingDying = 0f
     /**
      * What a camp move would cost a [Mind.PLANS] band at its houses of them, weeks of its food a week it keeps a camp
      * ([houseLeft]), as [foreseenSurvival] reckoned it at the end of last week; 0 for any other band.
      */
-    @Transient var leavingHouse = 0f
+    var leavingHouse = 0f
     /** forecastTrace=true: its year ahead as foreseen, and what came, while it is followed ([traceForecast]); whether it has been. */
     @Transient internal var forecastTrace: ForecastTrace? = null
     @Transient var forecastTraced = false
@@ -476,7 +477,7 @@ class Band(kinds: Int, totems: Int = kinds) {
      * Of its ornaments, how many are of wood, hide and fibre ([OrnamentKind.soft]), which wear out faster ([SOFT_WEAR]); and
      * in whose style its ornaments were made ([artMix], trait x [STYLE_VARIANTS] + variant: each trait's share of their worth in
      * each variant, summing to 1, or all 0 for none yet), from which their strangeness to another band is read ([artStrangeness];
-     * [inflation.Tuning.art]). Pieces keep their makers' style as they are given on; a band's own work is in its own style.
+     * [Art.kt]). Pieces keep their makers' style as they are given on; a band's own work is in its own style.
      */
     var soft = 0f
     /**
@@ -724,7 +725,7 @@ class Band(kinds: Int, totems: Int = kinds) {
     @Transient val houseWeek = enumFloats<HouseWorth>()
     /** The share of its herd its herders kept this week, as its week's plan gave them days ([herdDays]; 1 till it plans). */
     @Transient var herded = 1f
-    /** What a day's foraging brings it, kg of its need, month by month: a mean over the years (below 0 till it has foraged then; [herdPays]). */
+    /** What a day's foraging brings it, kg of its need, month by month: a mean over the years (below 0 till it has foraged then; [herdWorth]). */
     val forageReturn = FloatArray(Date.MONTHS_PER_YEAR) { -1f }
     /**
      * What its own crop has brought it, kg of its need, and the person-days it took (sowing, reaping and threshing, and the

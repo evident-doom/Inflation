@@ -60,7 +60,8 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
                     val q = hex.neighbour(h, d)
                     if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
                     val there = foodAt(g, q) / (people[q.i] + g.size)
-                    target[1 + d] = if (there <= 0f) 0f else if (here <= 0f) 1f
+                    // (No food at home: any hex beside with food draws it as strongly as the spread allows, not just as much as home.)
+                    target[1 + d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)
                         else exp(min(30f, (ln(there / here) - cost) / SPREAD_SOFTNESS))
                 }
             }

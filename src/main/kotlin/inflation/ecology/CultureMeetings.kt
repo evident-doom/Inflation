@@ -80,7 +80,7 @@ internal fun HexGroups.meetingEndsInRaid(a: HexGroup, b: HexGroup, weather: Weat
     }
     // Ways are copied from the band that does better: more food in hand, more children.
     fun doing(g: HexGroup) = g.wellOff() + g.young.toFloat() / max(1, g.adults) +
-        STANDING * (g.band?.let { b -> if (tuning.craftWorth > 0f) b.ornamentWorth / ORNAMENT_DAYS else b.ornaments } ?: 0f) / max(1, g.size) +
+        STANDING * (g.band?.let { b -> b.ornamentWorth / ORNAMENT_DAYS } ?: 0f) / max(1, g.size) +
             RENOWN * (g.band?.renown ?: 0f)
     val (lo, hi) = if (doing(a) < doing(b)) bandA to bandB else bandB to bandA
     // Each sees what the other holds, as far as it understands it.
@@ -356,7 +356,7 @@ internal fun HexGroups.visitKin(weather: Weather) {
             for (o in byHex[reach.hexes[i]].orEmpty()) if (o !== g) {
                 // (What it can hope for there: an ordinary share of the larder, the more the closer the band holds it
                 // ([Regard.close], as at a meeting), or what the band owes it.)
-                val owed = min(0.9f * o.larder, weeksOfFavours(o.band!!.owesTo(g.id), tuning.logFavours > 0f) * FAVOUR_DAYS * g.dailyNeedKg)
+                val owed = min(0.9f * o.larder, weeksOfFavours(o.band!!.owesTo(g.id)) * FAVOUR_DAYS * g.dailyNeedKg)
                 val ob = o.band ?: continue
                 val score = max(BAND_GIFT * (1f + Regard(ob, g.id, gb, map = hex).close) * o.larder, owed) / (1f + reach.dist[i] / hex.hexKm.toFloat())
                 if (score > bestScore) {
@@ -407,7 +407,7 @@ internal const val FAVOUR_DAYS = 7f
  */
 internal fun HexGroups.helped(giver: HexGroup, taker: HexGroup, kg: Float, kind: FavourKind = FavourKind.FOOD) {
     if (kg <= 0f) return
-    helpedBy(giver, taker, favoursOfGift(kg / max(1e-3f, FAVOUR_DAYS * taker.dailyNeedKg), tuning.logFavours > 0f), kind)
+    helpedBy(giver, taker, favoursOfGift(kg / max(1e-3f, FAVOUR_DAYS * taker.dailyNeedKg)), kind)
 }
 
 /**
@@ -432,7 +432,7 @@ internal fun helpedBy(giver: HexGroup, taker: HexGroup, f: Float, kind: FavourKi
  */
 internal fun HexGroups.given(giver: HexGroup, taker: HexGroup, chosen: Float, need: Float): Float {
     val gb = giver.band ?: return chosen
-    val owed = weeksOfFavours(gb.owesTo(taker.id), tuning.logFavours > 0f) * FAVOUR_DAYS * taker.dailyNeedKg
+    val owed = weeksOfFavours(gb.owesTo(taker.id)) * FAVOUR_DAYS * taker.dailyNeedKg
     val room = min(0.9f * giver.larder, need)
     val due = min(owed, room)
     if (due <= 0f) return chosen

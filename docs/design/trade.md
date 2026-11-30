@@ -199,3 +199,9 @@ Olli (21 Nov): decoration and art as a general use of free time, so that bands f
 - **Who exchanges how**: the share of exchange as barter, as gift on favours and as plain giving, by tie and by whether the bands share speech and customs. Barter should sit at the edges.
 - **Balances**: how long favours stay open, and how many partners a band holds them with. Hxaro-like partnerships should be a few, long-lived and far apart; bands that lean on them should come through bad years better.
 - **Sources**: obsidian and shell travelling hundreds of km in small amounts; grinding stone rarely beyond a few tens of km.
+
+## Keys removed (2026-11-30)
+The on/off keys `t.saltSeasons`, `t.askForGoods`, `t.obsidian`, `t.callInFavours`, `t.logFavours`, `t.craftWorth`,
+`t.finery`, `t.art`, `t.labourFavours` and `t.ceremony` are gone with their old paths: each mechanic is simply on, as the
+project's rule for a mechanic that replaces an old way has it. The "with `t.X=0`" notes above describe A/Bs made while
+they existed. A config that still sets one stops with "config keys no longer read".
