@@ -42,7 +42,7 @@ class StrifeTest {
         val k = f.kinds.indices.first { f.kinds[it].carnivore && f.kinds[it].territories == null && f.gameMean[it].isNotEmpty() }
         f.gameMean[k][p.i] = 500f
         assertEquals(Territories.UNSOURCED_TIMES_USUAL * f.usualAt(k, p), f.holdersAt(k, p), 1e-7f)
-        val w = f.kinds.indices.first { f.kinds[it].territories != null && f.gameMean[it].isNotEmpty() }
+        val w = f.kinds.indices.first { f.kinds[it].territories?.onGame == false && f.gameMean[it].isNotEmpty() }
         f.gameMean[w][p.i] = 500f
         assertEquals(f.kinds[w].territories!!.holdersKm2(500f), f.holdersAt(w, p), 1e-7f)
     }

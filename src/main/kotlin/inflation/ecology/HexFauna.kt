@@ -180,6 +180,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     val gameMean: Array<FloatArray> = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }
     /**
+     * For each hunter whose territories go with the game of its size alone ([Territories.onGame]: the lynx), that game at
+     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], before
+     * the step's deaths read it ([holdersAt]): read live, the deaths raced the other kinds' numbers changing. Null until
+     * then (and in a save from before it).
+     */
+    var gameOnlyMean: Array<FloatArray>? = null
+    /**
      * For each plant-eater (each kind not holding ground by its prey, [gameMean], nor a hunter), its food at each place,
      * kg/m² as [foodFor] has it, a mean of about a year ([USUAL_FOOD_WEEK]); empty for every other kind. NaN until the
      * first step. What its usual numbers at a place go by ([usualAt]).
@@ -218,7 +225,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     internal fun holdersAt(k: Int, p: Place): Float {
         val t = kinds[k].territories; val g = gameMean[k]
         if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
-        val m = if (t.onGame) preyBiomass(kinds[k], p) else g[p.i]
+        val m = if (t.onGame) gameOnlyMean?.get(k)?.get(p.i) ?: Float.NaN else g[p.i]
         return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
     }
     /**

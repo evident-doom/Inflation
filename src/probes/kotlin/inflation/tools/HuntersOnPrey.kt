@@ -1,7 +1,6 @@
 package inflation.tools
 
 import inflation.ecology.Territories
-import inflation.ecology.preyBiomass
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 import inflation.world.Place
@@ -34,7 +33,7 @@ fun main(args: Array<String>) {
             val a = land.areaKm2[p].toDouble(); if (a <= 0.0) continue
             val d = (fauna.adults[k][p] + fauna.young[k][p]).toDouble()
             val b = sim.hw.placeBiome[p]; bArea[b] += a; bHeads[b] += d * a
-            val m = if (s.territories?.onGame == true) fauna.preyBiomass(s, Place(p)) else fauna.gameMean[k][p]; if (m.isNaN()) continue
+            val m = if (s.territories?.onGame == true) fauna.gameOnlyMean?.get(k)?.get(p) ?: Float.NaN else fauna.gameMean[k][p]; if (m.isNaN()) continue
             val i = (0 until nb).first { m < edges[it + 1] }
             area[i] += a; heads[i] += d * a; prey[i] += m * a; holders[i] += fauna.holdersAt(k, Place(p)) * a
         }
