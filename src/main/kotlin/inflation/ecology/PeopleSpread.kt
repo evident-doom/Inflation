@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * How people spread over the land when bands hold their home hex ([staysHome], t.bandsStay): not by treks, but as a band's
+ * How people spread over the land, bands holding their home hex ([staysHome]): not by treks, but as a band's
  * daughters settle where there is room within a few days' walk ([findHome]), as households drift year by year from a hex
  * crowded for what it offers to a roomier one beside it ([spreadYear]), and as a band tied to no spot moves to a hex
  * beside that gives more food a head now ([moveCamps]). One measure for all three: a hex's people against how well its ground suits
@@ -235,7 +235,6 @@ internal fun HexGroups.findHome(n: HexGroup, born: List<HexGroup>, weather: Weat
 @Part("people: spread")
 internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> {
     val made = ArrayList<HexGroup>()
-    if (!tuning.bandsStay) return made
     val people = bandPeopleByHex()
     val wanting = hexesWanting()
     val bandsIn = HashMap<Int, ArrayList<HexGroup>>()
@@ -295,7 +294,6 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
  */
 @Part("people: camps moved")
 internal fun HexGroups.moveCamps(weather: Weather) {
-    if (!tuning.bandsStay) return
     val people = bandPeopleByHex()
     val food = FloatArray(hex.size) { Float.NaN }
     for (g in groups) {

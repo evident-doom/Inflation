@@ -97,11 +97,10 @@ internal fun HexGroups.tripAlong(g: HexGroup, way: Way, people: Float, paid: Wal
 
 /**
  * [kg] of people went along [way], [times] over (and back, if [back]): each border wears as a group of that weight going
- * through wears it ([PATH_WEAR], [PATH_MASS_KG]), the goings compounded as one after another would. Only with bands that
- * hold their home hex ([inflation.Tuning.bandsStay]): roaming groups wear the ways they walk as they walk them ([PathWear.week]).
+ * through wears it ([PATH_WEAR], [PATH_MASS_KG]), the goings compounded as one after another would.
  */
 internal fun HexGroups.wearWay(way: Way, kg: Float, times: Int, back: Boolean) {
-    if (!tuning.bandsStay || way.hexes.size < 2 || times <= 0) return
+    if (way.hexes.size < 2 || times <= 0) return
     val w = PATH_WEAR * min(1f, kg / PATH_MASS_KG)
     wear.along(way.hexes, 1f - (1f - w).pow(times), back)
 }

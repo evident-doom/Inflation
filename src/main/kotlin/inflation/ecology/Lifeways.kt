@@ -31,11 +31,11 @@ internal fun GroupWorld.restless(g: HexGroup, weather: Weather, thirsty: Boolean
 }
 
 /**
- * Whether [g] holds its home hex this step ([inflation.Tuning.bandsStay]): a band that does never leaves its hex, whatever the
+ * Whether [g] holds its home hex this step: every band does (docs/design/band-movement-removal.md). It never leaves its hex, whatever the
  * step's length; it camps on its low ground ([GroupPlanner.stayPlan]), or, driven by a network, on its low or high ground as
  * the network weighs them; its day-to-day going is within the hex.
  */
-internal fun GroupWorld.staysHome(g: HexGroup) = tuning.bandsStay && g.band != null
+internal fun GroupWorld.staysHome(g: HexGroup) = g.band != null
 
 /**
  * Whether a band's week in the cold, as its clothes, fire, shelter and house leave it ([Band.warmth]), sets it looking for

@@ -384,18 +384,18 @@ internal fun HexGroups.foulGround() {
             if (g.alive) { val h = hw.placeHex[g.place]; weeks[h.i] = max(weeks[h.i], b.campWeeks.toFloat()) } }
     }
     val people = FloatArray(hex.size); val kept = FloatArray(hex.size); val camps = IntArray(hex.size)
-    // (With t.bandsStay, the hexes where some band is tied to its spot: a house it lives in, fresh sowing, a palisade.)
-    val tied = if (tuning.bandsStay) BooleanArray(hex.size) else null
+    // (The hexes where some band is tied to its spot: a house it lives in, fresh sowing, a palisade.)
+    val tied = BooleanArray(hex.size)
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive) continue
         val h = hw.placeHex[g.place].i
         people[h] += g.size.toFloat(); camps[h]++
         if (b.holds(Tradition.HYGIENE)) kept[h] += g.size * b.cleaned
-        if (tied != null && b.livesFixed()) tied[h] = true
+        if (b.livesFixed()) tied[h] = true
     }
     // (Light bands sharing a hex camp apart, kilometres from each other, each fouling its own ground: the fouling that
     // tells is a camp's, its people the hex's over its bands. Bands tied to a spot camp together, a village, and foul it all.)
-    val camp = FloatArray(hex.size) { h -> if (camps[h] > 1 && (tied == null || !tied[h])) people[h] / camps[h] else people[h] }
+    val camp = FloatArray(hex.size) { h -> if (camps[h] > 1 && !tied[h]) people[h] / camps[h] else people[h] }
     val most = fullyFouledWeeks()
     for (h in 0 until hex.size) {
         // (A step of several ticks fouls and clears as many weeks' worth.)
@@ -407,11 +407,11 @@ internal fun HexGroups.foulGround() {
         val tended = if (people[h] > 0f) kept[h] / people[h] else 0f
         midden[h] = max(tended, midden[h] * (1f - MIDDEN_WEAR * years))
     }
-    if (tied != null) shiftCamps(weeks, camp, tied, ticks)
+    shiftCamps(weeks, camp, tied, ticks)
 }
 
 /**
- * Camp shifts within the hex, for bands that hold their home hex ([inflation.Tuning.bandsStay]): where bands camp at a hex
+ * Camp shifts within the hex, for bands, which hold their home hex: where bands camp at a hex
  * ([people]) and none of them is tied to its spot ([tied]: [Band.livesFixed]), they move their camp to fresh ground within
  * the hex once its fouling ([weeks], this step's added) would begin to tell ([fouled]: two months' camping). That is the
  * normal case for foragers, a move of a few kilometres: it clears the hex's fouling (the refuse, flies and fouled water,

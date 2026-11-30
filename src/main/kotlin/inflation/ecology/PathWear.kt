@@ -85,8 +85,7 @@ class PathWear(private val hex: HexMap) {
 }
 
 /**
- * How band group [g]'s wear about its hex is shared over its six borders when bands hold their home hex
- * ([inflation.Tuning.bandsStay]): half of it evenly (its foragers and hunters going out and back all round), half toward
+ * How band group [g]'s wear about its hex is shared over its six borders, bands holding their home hex: half of it evenly (its foragers and hunters going out and back all round), half toward
  * the bands it is tied to within [NEIGHBOUR_RINGS] hexes, each by its tie, along the first step of the way to it ([firstStep]):
  * so the ways to the neighbours it deals with most wear into tracks. Six in all; null (even) for a band with no such ties.
  * [byId]: the living groups by id.
