@@ -211,6 +211,17 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
     }
     /**
+     * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
+     * past them the floaters fight ([strife]). By its family's field relation to the prey it lives on there lately
+     * ([Species.territories], [gameMean]), else [Territories.UNSOURCED_TIMES_USUAL] times its usual numbers ([usualAt]).
+     */
+    internal fun holdersAt(k: Int, p: Place): Float {
+        val t = kinds[k].territories; val g = gameMean[k]
+        if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
+        val m = g[p.i]
+        return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
+    }
+    /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
      * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
      * [USUAL_FOOD_MOST]. Damuth's densities are means over the country a kind lives in, rich and poor ground together;

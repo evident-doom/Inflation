@@ -224,7 +224,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground, and the plant-eaters that hold it as they do (the bear, [Species.holdsGround]): past the numbers
     // their territories hold, the floaters fight the holders and kill their young.
-    out[Danger.STRIFE] = if (s.carnivore || s.holdsGround) strife(heads, tuning.strifeOnset * u) else 0f
+    out[Danger.STRIFE] = if (s.carnivore || s.holdsGround) strife(heads, holdersAt(k.i, p)) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = calamities(s, p, weather, true)
     out[Danger.FIRE_A] = fireA; out[Danger.FLOOD_A] = floodA; out[Danger.SNOW_A] = if (sleeping) 0f else snowA
@@ -236,7 +236,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
 /**
  * The share of a ground-holding kind's grown animals among [heads] a km² killed in a step by their own kind
  * ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none while the territories there hold them all
- * ([holdersKm2]: [Tuning.strifeOnset] times [HexFauna.usualAt]); beyond, the floaters fight the holders for ground, each
+ * ([holdersKm2]: [HexFauna.holdersAt], by the family's field relation to its prey); beyond, the floaters fight the holders for ground, each
  * floater the more often the more floaters there are to each holder, so the kind loses [Tuning.floaterDeaths] a year for
  * each floater to a holder (Olli 2026-11-30: crowding raises strife; /mnt/project-files/design/2026-11-30-strife-from-territories.md).
  * Where it settles is where the floaters' deaths and departures balance the births. (Before: past 2 times the usual

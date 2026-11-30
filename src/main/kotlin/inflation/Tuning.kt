@@ -258,16 +258,6 @@ class Tuning(
     val roamerUsual = f("roamerUsual", 1f)
     val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
     /**
-     * Strife ([inflation.ecology.HexFauna.strife]; Olli 2026-11-30, crowding raises strife): the times its usual numbers at a place
-     * ([inflation.ecology.HexFauna.usualAt]) that the territories there hold of a kind that holds ground, the resident hunters and
-     * the brown bear ([inflation.ecology.Species.holdsGround]). The usual numbers are the field's counts, holders and floaters
-     * together, so the holders are about as many or more; past them the floaters fight. One value for all: before, 2 for
-     * every kind (the resident hunters, the roaming packs' settled and the bear) with deaths growing with the square of
-     * the excess. strife805b (50 y): 2 fits the field best; 1.5 put jackal under its forest floor in 5 of 6 runs
-     * and bear -22%, 1 halved bear and jackal and sent roe over its forest top.
-     */
-    val strifeOnset = f("strifeOnset", 2f).also { require(it > 0f) { "t.strifeOnset is $it: it must be above 0" } }
-    /**
      * [inflation.ecology.HexFauna.strife]: deaths a year among a ground-holding kind for each floater to a holder, the young
      * [inflation.ecology.HexFauna.STRIFE_YOUNG] times as many. Intraspecific killing is some 40-65% of natural adult deaths in
      * protected wolves (Yellowstone, Denali), natural deaths some 0.2-0.25 a year: from memory, not checked.
