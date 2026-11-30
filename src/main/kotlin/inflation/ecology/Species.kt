@@ -117,7 +117,7 @@ class Species(
     val defence: Float = 0f,
     /**
      * Holds ground against its own kind though it eats mostly plants: past the numbers its ranges hold it fights its own
-     * and kills their young, as the resident hunters do ([inflation.ecology.HexFauna.strife], [inflation.Tuning.holderStrifeCrowd]).
+     * and kills their young, as the resident hunters do ([inflation.ecology.HexFauna.strife], [inflation.ecology.HexFauna.holdersAt]).
      * Brown bear males kill cubs not their own, and cub losses rise with the bears' numbers (Swenson et al. 1997, Nature
      * 386:450, from memory).
      */
@@ -202,6 +202,11 @@ class Species(
      * for the rest.
      */
     val preySupport: Float? = null,
+    /**
+     * A ground-holding hunter's field relation between its prey and the holders of its territories ([Territories],
+     * [HexFauna.holdersAt]); null where none is sourced yet ([Territories.UNSOURCED_TIMES_USUAL]).
+     */
+    val territories: Territories? = null,
     /**
      * Weekly mean air temperatures it is comfortable in, °C. Outside them it needs more food and
      * the young and weak die; a [winterCoat] stretches the cold end as it grows in.

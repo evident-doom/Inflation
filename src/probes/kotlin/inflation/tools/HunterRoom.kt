@@ -1,6 +1,5 @@
 package inflation.tools
 
-import inflation.ecology.strifeCeiling
 import inflation.ecology.HexFauna
 import inflation.ecology.preyBiomass
 import inflation.tools.fauna.FaunaCheckOptions
@@ -10,7 +9,7 @@ import inflation.world.Place
  * Where each hunter (and each plant-eater that holds ground) stands against the room its territories give
  * ([inflation.ecology.HexFauna.usualAt]), over the last year, sampled every step: its heads; the room over the places it
  * holds and over every place with game of its size ([inflation.ecology.preyBiomass] > 0); the share of its heads past
- * [inflation.ecology.strifeCeiling] (fighting); and, heads-weighted, the game of its size and all plant-eaters' live weight where it
+ * [inflation.ecology.HexFauna.holdersAt] (fighting); and, heads-weighted, the game of its size and all plant-eaters' live weight where it
  * stands, kg/km². Says whether the hunters are held by the room their game gives or by not reaching the places with room.
  *
  * Usage: hunter-room (--world NAME | --load FILE | --seed N ...) [--years N]  (the last year is reported)
@@ -42,13 +41,13 @@ fun main(args: Array<String>) {
                 if (d <= 0.0) continue
                 val h = d * a
                 v[0] += h; v[1] += u * a; v[7] += a
-                if (d > fauna.strifeCeiling(s) * u) v[4] += h
+                if (d > fauna.holdersAt(k, Place(p))) v[4] += h
                 v[5] += h * game; v[6] += h * eaters
             }
         }
     }
     println("hunter-room: last of $years years, means over its steps. Per hunter: heads | room (usualAt x km²) where it stands | room over all places with game of its size | share of land with game it holds")
-    println("  | share of heads past its rivals' ceiling (fighting, strifeCeiling) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
+    println("  | share of heads past what its territories hold (fighting, holdersAt) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
     for (k in hunters) {
         val v = acc[k]; val h = v[0].coerceAtLeast(1e-9)
         println("%-14s %9.0f | %9.0f | %9.0f | %4.0f%% | %4.0f%% | %8.0f | %8.0f".format(kinds[k].name, v[0] / perYear, v[1] / perYear, v[2] / perYear,

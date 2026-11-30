@@ -310,6 +310,7 @@ object Catalogue {
         id = 15, name = "wolf", massKg = 22f,
         // (Field counts: Białowieża some 0.02-0.03, from memory.)
         fieldKm2 = 0.005f..0.06f,
+        territories = Territories.FULLER_WOLVES,
         fearOfPeople = 0.5f, boldShare = 0.15f,
         // (Eats carrion as old as carcasses some days old, winter-kills that kept in the cold: [Species.carrionAgeDays].)
         carrionAgeDays = 5f,
@@ -516,6 +517,7 @@ object Catalogue {
         // lynx, some 3 to the 100 km² on roe at 1-3 a km² and the hares and small game beside, come out near it. On the wolves'
         // figure lynx sat at 0.016 a km² fed and fought over their ground while roe stood at 7 a km² in the woods (roe1123).)
         preySupport = HexFauna.SMALL_HUNTER_SUPPORT,
+        territories = Territories.HERFINDAL_LYNX,
         fearOfPeople = 0.9f, boldShare = 0.01f,
         // (Eats carrion as old as its own kills and fresh ones: a cat passes up old meat: [Species.carrionAgeDays].)
         carrionAgeDays = 1f,
