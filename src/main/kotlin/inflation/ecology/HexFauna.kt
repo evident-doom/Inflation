@@ -197,20 +197,18 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     @Transient private var foodRefWeights: Array<FloatArray>? = null
     /**
-     * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: the territories' holders
-     * (docs/design strife proposal, /mnt/project-files/design/2026-11-30-strife-from-territories.md; Olli 2026-11-30). For a
-     * hunter, as many as the food it lives on there lately ([huntersFood], [gameMean]) feeds: each holder's ground is what
-     * yields its need a year ([Species.dailyIntakeKg]), at [preyYield] of the standing food a year. So a holder's range
-     * goes with its need over its food's supply, as home ranges do (mass^0.75 over productivity: Lindstedt et al. 1986, Jetz
-     * et al. 2004): territories shrink where game is rich and spread where it is thin, and a big hunter needs more ground than
-     * its weight alone says. For every other kind its [usual] density, by its food and cover.
+     * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: for a hunter, as many as the
+     * food it lives on there lately holds ([huntersFood], [gameMean]): at [PREY_SUPPORT] of its weight in hunters for a hunter
+     * of game (territories shrink where game is rich and spread where it is thin: wolves' numbers follow their prey's
+     * biomass, Fuller 1989, lions' theirs, Hayward et al. 2007), at [SMALL_HUNTER_SUPPORT] for one living on small prey
+     * and carrion; for every other kind its [usual] density, by its food and cover.
      */
     internal fun usualAt(k: Int, p: Place): Float {
         val g = gameMean[k]
         if (g.isEmpty()) return usual[k] * foodScale(k, p) * hidingShare(k, p)
         val m = g[p.i]
-        val s = kinds[k]
-        return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, preyYield(s) * m / (s.dailyIntakeKg * Date.DAYS_PER_YEAR))
+        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) PREY_SUPPORT else SMALL_HUNTER_SUPPORT
+        return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
     }
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
@@ -823,15 +821,9 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val HABITAT = 3f
         /** Density, as a multiple of a kind's usual, at which disease kills a [DISEASE] share a year; and at which crowding halves a place's appeal ([appeal]). */
         const val CROWDED = 4f
-        /**
-         * [strife]: deaths a year among the floaters (those beyond the holders, [usualAt]) for each floater to a holder:
-         * contests over ground, more often the more floaters press on the holders. At a fifth more animals than holders a
-         * floater dies at 0.6 a year and the kind as a whole loses some 0.1 a year to its own kind; intraspecific killing
-         * is some 40-65% of natural adult deaths in protected wolves (Yellowstone, Denali; natural deaths some 0.2-0.25
-         * a year). From memory, not checked.
-         */
-        const val FLOATER_DEATHS = 0.6f
-        /** [strife]: the young's odds of being killed by rivals against the grown's: infanticide by new holders (lions, bears, cats). */
+        /** [strife]: the times a resident hunter kind's usual numbers its territories hold; its deaths a year at twice that; its young's odds against the grown's. */
+        const val STRIFE_CROWD = 2f
+        const val STRIFE_DEATHS = 2f
         const val STRIFE_YOUNG = 2f
         /** [leaveShare]: of a kind that also roams, the more of its young growing up that leave on ground crowded to twice its usual numbers. */
         const val LEAVE_CROWD = 0.5f
@@ -966,20 +958,19 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
          * crowded each other past the backstop at half their own numbers: a modest share, as their worms are mostly their own.) */
         const val SHARED_SICK = 0.1f
         /**
-         * [usualAt]: the share of the standing big game of its size ([preyBiomass]) a hunter of game lives on in a year.
-         * Wolves stand at some 3.3 to the 1000 km² for each deer-equivalent a km² (Fuller 1989, from memory), about 2 kg of
-         * wolf for 1000 of prey; at a 35 kg wolf's need ([Allometry.dailyIntakeKg], some 2.9 kg a day) that is 0.06 of the
-         * prey a year. (Lions in the same range, Hayward et al. 2007.)
+         * [usualAt]: kg of a hunter its territories hold for each kg of prey of its size there ([preyBiomass]). Wolves some
+         * 3.3 to the 1000 km² for each deer-equivalent a km² (Fuller 1989), about 2 kg for 1000 of prey at a 35 kg wolf;
+         * lions in the same range (Hayward et al. 2007); both from memory. Reckoned once on the game it could catch (as
+         * defence, cover and shelter leave it), only a few hundred kg a km², the ground held a wolf a third of the record's.
          */
-        const val GAME_YIELD = 0.06f
+        const val PREY_SUPPORT = 0.002f
         /**
-         * [usualAt]: the same for a hunter living on small prey and carrion as well (jackals, hyenas, lynx), whose food
-         * turns over faster: some 90 kg of a carnivore kind for each 10,000 kg of its prey at a carnivore of some 22 kg
-         * (Carbone and Gittleman 2002, Science 295:2273), at its need some 0.3 of the prey a year.
+         * [usualAt]: the same for a hunter living on small prey and carrion (jackals, hyenas), on the game of its size and
+         * the small prey it reaches ([huntersFood]): some 90 kg of a carnivore kind for each 10,000 kg of its prey, whatever
+         * its size (Carbone and Gittleman 2002, Science 295:2273), for want of a figure of its own. (Held instead to a fixed
+         * usual density, jackals fought each other down to 0.2 a km² wherever they lived, well fed.)
          */
-        const val SMALL_YIELD = 0.3f
-        /** [usualAt]'s yield for hunter [s]: its own ([Species.preyYield]), else [GAME_YIELD] for a hunter of game, [SMALL_YIELD] for others. */
-        fun preyYield(s: Species) = s.preyYield ?: if (holdsByPrey(s)) GAME_YIELD else SMALL_YIELD
+        const val SMALL_HUNTER_SUPPORT = 0.009f
         /** [usualAt]'s least, heads per km², where there is next to no game: a territory of some 10,000 km². */
         const val TERRITORY_LEAST = 1e-4f
         /** [gameMean]: the share of the way to the week's game it goes a week, about half a year's memory. */
