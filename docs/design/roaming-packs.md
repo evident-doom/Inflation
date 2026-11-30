@@ -103,7 +103,7 @@ This puts jackals back among the kinds a band can take pups from, and wolves kee
 
 ### What holds numbers down
 
-- **Strife:** past `STRIFE_CROWD` times the usual numbers, settled hunters kill each other and each other's young. It already holds jackals, lynx and hyenas. As residents, leopards rose fivefold before strife existed.
+- **Strife:** past `t.strifeOnset` times the usual numbers (2 before 2026-11-30), settled hunters kill each other and each other's young. It already holds jackals, lynx and hyenas. As residents, leopards rose fivefold before strife existed.
 - **Leaving:** it moves the surplus young out of crowded ground.
 - **Roamers' deaths:** roamers die homeless, hungry or in fights, as homeless packs do now.
 

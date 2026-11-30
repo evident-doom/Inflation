@@ -821,9 +821,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val HABITAT = 3f
         /** Density, as a multiple of a kind's usual, at which disease kills a [DISEASE] share a year; and at which crowding halves a place's appeal ([appeal]). */
         const val CROWDED = 4f
-        /** [strife]: the times a resident hunter kind's usual numbers its territories hold; its deaths a year at twice that; its young's odds against the grown's. */
-        const val STRIFE_CROWD = 2f
-        const val STRIFE_DEATHS = 2f
+        /** [strife]: the young's odds of being killed by rivals against the grown's: infanticide by new holders (lions, bears, cats). */
         const val STRIFE_YOUNG = 2f
         /** [leaveShare]: of a kind that also roams, the more of its young growing up that leave on ground crowded to twice its usual numbers. */
         const val LEAVE_CROWD = 0.5f

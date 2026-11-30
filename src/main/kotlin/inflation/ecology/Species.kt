@@ -117,7 +117,7 @@ class Species(
     val defence: Float = 0f,
     /**
      * Holds ground against its own kind though it eats mostly plants: past the numbers its ranges hold it fights its own
-     * and kills their young, as the resident hunters do ([inflation.ecology.HexFauna.strife], [inflation.Tuning.holderStrifeCrowd]).
+     * and kills their young, as the resident hunters do ([inflation.ecology.HexFauna.strife], [inflation.Tuning.strifeOnset]).
      * Brown bear males kill cubs not their own, and cub losses rise with the bears' numbers (Swenson et al. 1997, Nature
      * 386:450, from memory).
      */
