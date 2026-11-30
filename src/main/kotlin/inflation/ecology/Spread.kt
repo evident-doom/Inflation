@@ -35,7 +35,6 @@ internal const val SPREAD_SOFTNESS = 0.1f
  */
 @Part("people: spread over the ground")
 internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
-    if (!tuning.bandsStay) return
     val people = bandPeopleByHex()
     // (Each hex's food now for people, worked out once a step, when first wanted: bands' reads of one hex race only to write the same number.)
     val food = FloatArray(hex.size) { Float.NaN }

@@ -32,8 +32,10 @@ class PathWear(private val hex: HexMap) {
     fun week(groups: List<HexGroup>, hw: HexWorld, land: HexLand, days: Int, toward: ((HexGroup) -> FloatArray?)? = null) {
         for (h in hex.all) {
             val p = hw.firstPlaceIn(h)
-            val regrow = PATH_FADE * (0.3f + (if (!p.none) land.plants.green[p] else 0f)) * days / 7f
-            for (d in 0 until 6) { val i = hex.edge(h, d); if (paths[i] > 0f) paths[i] = max(0f, paths[i] - regrow * paths[i] - 1e-4f) }
+            // (A week's regrowth compounded over the step's weeks, as weeks one after another would: [overWeeks].)
+            val regrow = overWeeks(PATH_FADE * (0.3f + (if (!p.none) land.plants.green[p] else 0f)), days / 7f)
+            val floor = 1e-4f * days / 7f
+            for (d in 0 until 6) { val i = hex.edge(h, d); if (paths[i] > 0f) paths[i] = max(0f, paths[i] - regrow * paths[i] - floor) }
         }
         // Only going through country wears a way: a week's shift to the next hex is ranging over ground a
         // group grazes or forages anyway (a hex is wider than a day's going about), spread over it, not one line.
@@ -47,12 +49,13 @@ class PathWear(private val hex: HexMap) {
             if (!g.alive || g.band == null) continue
             val h = hw.placeHex[g.place]
             if (hex.heart[h] < 0) continue
-            val w0 = min(1f, g.size * g.species.massKg / PATH_MASS_KG) * CAMP_WEAR * days / 7f
+            val w7 = min(1f, g.size * g.species.massKg / PATH_MASS_KG) * CAMP_WEAR
             val share = toward?.invoke(g)
             for (d in 0 until 6) {
                 val nb = hex.neighbour(h, d); if (nb.none || hex.heart[nb] < 0) continue
                 val back = (d + 3) % 6
-                val w = min(1f, w0 * (share?.get(d) ?: 1f))
+                // (A week's wear compounded over the step's weeks, as on a way gone along week after week: [overWeeks].)
+                val w = overWeeks(w7 * (share?.get(d) ?: 1f), days / 7f)
                 paths[hex.edge(h, d)] += w * (1f - paths[hex.edge(h, d)])
                 paths[hex.edge(nb, back)] += w * (1f - paths[hex.edge(nb, back)])
             }
@@ -85,8 +88,7 @@ class PathWear(private val hex: HexMap) {
 }
 
 /**
- * How band group [g]'s wear about its hex is shared over its six borders when bands hold their home hex
- * ([inflation.Tuning.bandsStay]): half of it evenly (its foragers and hunters going out and back all round), half toward
+ * How band group [g]'s wear about its hex is shared over its six borders, bands holding their home hex: half of it evenly (its foragers and hunters going out and back all round), half toward
  * the bands it is tied to within [NEIGHBOUR_RINGS] hexes, each by its tie, along the first step of the way to it ([firstStep]):
  * so the ways to the neighbours it deals with most wear into tracks. Six in all; null (even) for a band with no such ties.
  * [byId]: the living groups by id.

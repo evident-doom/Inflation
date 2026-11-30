@@ -134,7 +134,7 @@ internal fun GroupWorld.timetable(s: Species, path: HexArray): FloatArray {
 internal fun HexGroups.meet(weather: Weather) {
     meetSettle(weather)
     // (Bands that hold their home hex also meet their neighbours, wherever their timetables are, and keep their appointments.)
-    if (tuning.bandsStay) { neighboursMeet(weather); keepAppointments(weather) }
+    neighboursMeet(weather); keepAppointments(weather)
 }
 
 /**

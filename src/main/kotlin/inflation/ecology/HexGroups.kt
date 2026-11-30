@@ -104,8 +104,8 @@ class HexGroups(
             // Hunters that live on the water in their prey (cheetahs, leopards) care less how far it is.
             val w = land.drink.waterKm[p] / (2f * s.dailyTravelKm) * (if (s.waterFromFood >= 0.8f) 0.3f else 1f)
             prey / (prey + PREY_HALF) * fit / (1f + w * w)
-        // (People that hold their home hex have no sense of better country to work out: they never trek, t.bandsStay.)
-        }, { s -> !(s.human && tuning.bandsStay) && groups.any { it.alive && it.species == s } }, tuning)
+        // (People hold their home hex and have no sense of better country to work out: they never trek.)
+        }, { s -> !s.human && groups.any { it.alive && it.species == s } }, tuning)
     }
     /** Game each hunting kind can catch in each place, kg/km² weighed by catchability, worked out once a month for the bearings. */
     internal val huntable by lazy { Array(kinds.size) { FloatArray(n) } }
@@ -177,7 +177,7 @@ class HexGroups(
                 else if (s in Catalogue.roamingResidents) 0 else usual
             // (Bands that hold their home hex start where the food is, as many to a hex as its food draws, rich and poor
             // ground alike held in proportion: [startFood].)
-            val byFood = s.human && tuning.bandsStay && !uniformStart
+            val byFood = s.human && !uniformStart
             val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else if (byFood) startFood() else startWeights(s).also { w -> s.keepsOff?.let { o -> keepOffKind(o, w) } }
             val total = weights.sum()
             // (A kind with no ground that suits it starts with none, even where its settled density would give it one group:
@@ -386,7 +386,7 @@ class HexGroups(
         Phase("groups: meetings") { val t0 = System.nanoTime(); meet(it); meetNs += System.nanoTime() - t0 },
         // (Bands that hold their home hex wear the ways about it toward the neighbours they deal with, [wearToward].)
         Phase("groups: wearing paths") {
-            val toward = if (tuning.bandsStay) groups.filter { it.alive }.associateBy { it.id }.let { byId -> { g: HexGroup -> wearToward(g, byId, it) } } else null
+            val toward = groups.filter { it.alive }.associateBy { it.id }.let { byId -> { g: HexGroup -> wearToward(g, byId, it) } }
             wear.week(groups, hw, land, days, toward); routes.week() },
         Phase("groups: hunting and foraging") { hunt(it) },
         Phase("people: feasting on kills") { feastOnKills(it) },

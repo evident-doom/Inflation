@@ -118,21 +118,13 @@ class Tuning(
     /** Diagnostic: the nets' bands' gate over their own, `gate:draw|best|surplus` (as text; [inflation.ecology.Mind] reads and checks it). */
     val foragerSlots: String? = read("t.foragerSlots")
     /**
-     * Bands hold their home hex ([inflation.ecology.staysHome]): a band chooses no place, it camps on its hex's low ground; a
-     * band tied to no spot shifts its camp within the hex when the ground would foul; it meets its neighbours, and its
-     * dealings with them wear the ways; a raid is fought at the target's home without the band walking there; a band that
-     * splits off takes a free hex beside its parent's; a world starts with one band to a hex, the best country first
-     * (docs/design/band-movement-removal.md). On by default; off is the old roaming model.
-     */
-    val bandsStay = read("t.bandsStay")?.toBooleanStrict() ?: true
-    /**
-     * With [bandsStay]: weeks over which a band's spread over its ground ([inflation.ecology.flowSpreads]) closes on where
+     * Weeks over which a band's spread over its ground ([inflation.ecology.flowSpreads]) closes on where
      * food a head now draws it, the time constant of the flow (docs/design/band-flow.md): about the weeks foragers kept a
      * camp, some 4 near the middle of 5 to 60 moves a year (Kelly 1995, from memory). To become a ways dial.
      */
     val bandFlowWeeks = f("bandFlowWeeks", 4f).also { require(it > 0f) { "t.bandFlowWeeks is $it: it must be above 0" } }
     /**
-     * With [bandsStay]: how many times a year two bands in hexes side by side meet ([inflation.ecology.neighboursMeet]: friends
+     * How many times a year two bands in hexes side by side meet ([inflation.ecology.neighboursMeet]: friends
      * and kin, news of the country, gifts, words, customs), half as often for each hex further apart, out to five. Weekly
      * between neighbours, a week of the model's calendar (6 days: 60 a year; Olli, 8 Nov 2026).
      */
