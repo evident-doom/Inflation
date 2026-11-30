@@ -57,7 +57,6 @@ import inflation.ecology.FaunaKind
 import inflation.ecology.PlaceMemory
 import inflation.ecology.FRIEND_TIE
 import inflation.ecology.Mind
-import inflation.ecology.PlanTier
 import inflation.ecology.ForeseenBin
 import inflation.ecology.Warn
 import inflation.ecology.WarnBin
@@ -80,10 +79,6 @@ import inflation.ecology.HexFauna
 import inflation.ecology.TallyKey
 import inflation.ecology.MoveTerm
 import inflation.ecology.MOVE_TRACE_WEEKS
-import inflation.ecology.RECKON_JUDGED
-import inflation.ecology.RECKON_SUMS
-import inflation.ecology.Reckoned
-import inflation.ecology.ReckonTerm
 import inflation.ecology.MOVE_TRACE_MOVES
 import inflation.ecology.MOVE_TRACE_SUMS
 import inflation.ecology.MOVE_TRACE_LEADS
@@ -552,17 +547,6 @@ class Census(private val sim: HexSim) {
                 val all = c[0].coerceAtLeast(1)
                 "%s %.1f/%.1f/%.1f%%".format(s.name, 100.0 * c[1] / all, 100.0 * c[2] / all, 100.0 * c[3] / all)
             })
-        // (planTrace=true only: [bookReckoned].)
-        val rc = groups.planner.reckonCounts
-        if ((0 until Reckoned.entries.size).any { rc[it] > 0 }) {
-            val r = LongArray(rc.length()) { rc.getAndSet(it, 0) }
-            val weeks = Reckoned.entries.sumOf { r[it.ordinal] }.coerceAtLeast(1).toDouble()
-            val judged = r[RECKON_JUDGED].coerceAtLeast(1).toDouble()
-            println("     planning bands' camp moves, since the last census (share of their weighed weeks by why they went or stayed; " +
-                "where they judged a case for leaving, %.0f%% of weeks, its parts' mean in shares of a week): ".format(100.0 * r[RECKON_JUDGED] / weeks) +
-                Reckoned.entries.joinToString(", ") { "%s %.1f%%".format(it.label, 100.0 * r[it.ordinal] / weeks) } + "; " +
-                ReckonTerm.entries.joinToString(", ") { "%s %+.3f".format(it.label, r[RECKON_SUMS + it.ordinal] / 1e4 / judged) })
-        }
         // (moveTrace=true only: [GroupPlanner.bookMove].)
         val mc = groups.planner.moveCounts
         if (mc[MOVE_TRACE_WEEKS] > 0) {
@@ -873,7 +857,7 @@ class Census(private val sim: HexSim) {
             "%s %.0f%%, %.1f a band: %.1f / %.1f (%s)".format(w.label, 100 * pw / all, pw / (lastYear[Tally.bandsLiving(w, Tally.Bands.BAND_WEEKS)] ?: 0).toDouble().coerceAtLeast(1.0),
                 1000 * (lastYear[Tally.bandsLiving(w, Tally.Bands.BORN)] ?: 0) / years, 1000 * died.values.sum() / years,
                 died.entries.sortedByDescending { it.value }.joinToString(" ") { "%s %.1f".format(it.key, 1000 * it.value / years) }) })
-        println("bands by mind, last year (nets: today's choosing; plans: the planning kind, t.planners; share of people-weeks and of band-weeks; people a band; share of band-weeks at a new camp; births / deaths per 1000 people a year; deaths per 1000 a year by cause, largest first): " + Mind.entries.joinToString(", ") { m ->
+        println("bands by mind, last year (nets: today's choosing; share of people-weeks and of band-weeks; people a band; share of band-weeks at a new camp; births / deaths per 1000 people a year; deaths per 1000 a year by cause, largest first): " + Mind.entries.joinToString(", ") { m ->
             val pw = (lastYear[Tally.bandsMind(m, Tally.Bands.PEOPLE_WEEKS)] ?: 0).toDouble()
             val all = Mind.entries.sumOf { (lastYear[Tally.bandsMind(it, Tally.Bands.PEOPLE_WEEKS)] ?: 0).toDouble() }.coerceAtLeast(1.0)
             val bw = (lastYear[Tally.bandsMind(m, Tally.Bands.BAND_WEEKS)] ?: 0).toDouble().coerceAtLeast(1.0)
@@ -1026,23 +1010,6 @@ class Census(private val sim: HexSim) {
                 if (pw <= 0.0) "%s %.0f: -".format(c.label, v(Tally.HungryFollowed.ENTERED)) else "%s %.0f: %.2f; %.1f, %.1f".format(c.label, v(Tally.HungryFollowed.ENTERED), v(Tally.HungryFollowed.FED) / 1000 / pw.coerceAtLeast(1.0),
                     1000 * v(Tally.HungryFollowed.STARVED) / years, 1000 * v(Tally.HungryFollowed.DIED) / years)
             })
-        run {
-            // A planning band's days beyond its essentials, by tier ([planDays]).
-            val pw = (lastYear[Tally.bandsMind(Mind.PLANS, Tally.Bands.PEOPLE_WEEKS)] ?: 0).toDouble()
-            if (pw > 0.0) {
-                fun v(t: PlanTier) = (lastYear[Tally.planTier(t)] ?: 0).toDouble()
-                val all = listOf(PlanTier.OBLIGED, PlanTier.SCORED, PlanTier.GENERATIONS, PlanTier.UNRECKONED, PlanTier.LEISURE).sumOf { v(it) }.coerceAtLeast(1.0)
-                println("planning bands' days beyond their essentials, last year (share of those days by tier; unreckoned asks not given, as a share of those days; lives the days held by lives were reckoned to save, per 1000 people a year; the stores', houses', weirs' and tools' days held as a share of their asks, and their asks as a share of those days): " +
-                    listOf(PlanTier.OBLIGED, PlanTier.SCORED, PlanTier.GENERATIONS, PlanTier.UNRECKONED, PlanTier.LEISURE).joinToString(", ") { "%s %.0f%%".format(it.label, 100 * v(it) / all) } +
-                    "; %s %.0f%%; %.1f".format(PlanTier.ASKED_BEYOND.label, 100 * v(PlanTier.ASKED_BEYOND) / all, 1000 * v(PlanTier.LIVES) / 1e4 / (pw / stepsPerYear).coerceAtLeast(1e-9)) +
-                    "; stores held %.0f%% of asked (asked %.0f%% of those days), houses %.0f%% (%.0f%%), weirs %.0f%% (%.0f%%), tools %.0f%% (%.0f%%), sowing %.0f%% (%.0f%%); reaping %.1f%% of those days".format(
-                        100 * v(PlanTier.STORES_HELD) / v(PlanTier.STORES_ASKED).coerceAtLeast(1.0), 100 * v(PlanTier.STORES_ASKED) / all,
-                        100 * v(PlanTier.HOUSES_HELD) / v(PlanTier.HOUSES_ASKED).coerceAtLeast(1.0), 100 * v(PlanTier.HOUSES_ASKED) / all,
-                        100 * v(PlanTier.WEIRS_HELD) / v(PlanTier.WEIRS_ASKED).coerceAtLeast(1.0), 100 * v(PlanTier.WEIRS_ASKED) / all,
-                        100 * v(PlanTier.TOOLS_HELD) / v(PlanTier.TOOLS_ASKED).coerceAtLeast(1.0), 100 * v(PlanTier.TOOLS_ASKED) / all,
-                        100 * v(PlanTier.SOWING_HELD) / v(PlanTier.SOWING_ASKED).coerceAtLeast(1.0), 100 * v(PlanTier.SOWING_ASKED) / all, 100 * v(PlanTier.REAPING_HELD) / all))
-            }
-        }
         run {
             // Villages: hexes where two or more bands live settled, or one band at home larger than a camp ([villages]).
             val f = groups.bands.villageFlows

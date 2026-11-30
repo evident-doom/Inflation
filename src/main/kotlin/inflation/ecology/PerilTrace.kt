@@ -38,7 +38,7 @@ internal val PERIL_TRACE = Config.flag(Config.Key.PERIL_TRACE, false)
  * - chose: its peril, the effort there (or stays), survival steps and hand-written score;
  * - weighed: the places weighed, the least survival steps among them; the places free of the peril weighed, and of them
  *   the best by hand-written score that is open (no deadlier than the safest by a step, as the draw and the planner
- *   allow, [exploreDraw], [plannedMove]): its steps and score; how many free places were not open, or had no score;
+ *   allow, [exploreDraw]): its steps and score; how many free places were not open, or had no score;
  * - way out: the effort from its camp to the nearest free ground within [WAY_OUT_WEEKS] weeks' reach ([searchWayOut]).
  */
 internal fun GroupPlanner.tracePeril(c: PlanContext, best: Place, byNet: Boolean): Boolean {
