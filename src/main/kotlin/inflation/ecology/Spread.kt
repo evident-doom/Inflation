@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.DAYS_PER_WEEK
 import inflation.Par
 import inflation.Part
 import kotlin.math.exp
@@ -39,7 +40,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
     // (Each hex's food now for people, worked out once a step, when first wanted: bands' reads of one hex race only to write the same number.)
     val food = FloatArray(hex.size) { Float.NaN }
     fun foodAt(g: HexGroup, h: inflation.world.Hex): Float { var f = food[h.i]; if (f.isNaN()) { f = hexFoodNow(g.species, h); food[h.i] = f }; return f }
-    val closes = 1f - exp(-days / (7f * tuning.bandFlowWeeks))
+    val closes = 1f - exp(-days / (DAYS_PER_WEEK * tuning.bandFlowWeeks))
     val year = 1f - exp(-days / inflation.world.Date.DAYS_PER_YEAR.toFloat())
     val today = weather.date.absoluteDay
     val gs = groups
@@ -80,7 +81,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
  * and comes and goes (Olli 2026-11-23: a hard loss on leaving belongs to the discrete model).
  */
 internal fun GroupWorld.spreadCost(g: HexGroup, b: Band) =
-    2f * moveDays(g, hex.hexKm.toFloat()) / (7f * tuning.bandFlowWeeks) + storesFetched(g, b) +
+    2f * moveDays(g, hex.hexKm.toFloat()) / (DAYS_PER_WEEK * tuning.bandFlowWeeks) + storesFetched(g, b) +
         (if (b.atHome) b.house * houseSaves(b) / (g.species.dailyIntakeKg * inflation.world.Date.DAYS_PER_YEAR) else 0f)
 
 /**
@@ -91,7 +92,7 @@ internal fun GroupWorld.spreadCost(g: HexGroup, b: Band) =
  * hand to mouth is not. (In place of losing what it could not carry, the discrete model's rule.)
  */
 internal fun GroupWorld.storesFetched(g: HexGroup, b: Band): Float {
-    val stay = 7f * tuning.bandFlowWeeks
+    val stay = DAYS_PER_WEEK * tuning.bandFlowWeeks
     val share = min(1f, g.larder / (g.dailyNeedKg * stay).coerceAtLeast(1e-3f))
     if (share <= 0f) return 0f
     val daysPerKg = 2f * hex.hexKm.toFloat() / (DAY_WALK_KM * GATHER_LOAD_KG * (1f + BASKET_GAIN * b.has(Tool.BASKET)))

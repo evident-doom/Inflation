@@ -1,5 +1,6 @@
 package inflation.tools.fauna
 
+import inflation.weeksIn
 import inflation.ecology.Famine
 import inflation.ecology.PackHunger
 import inflation.EnumFloats
@@ -902,7 +903,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         println("     illness this year (sick share of people, bouts a 1000 people a year): " + inflation.ecology.Illness.entries.joinToString(", ") { il ->
             val heads = bandHeads.coerceAtLeast(1.0)
             val share = sickWeeks[il.ordinal] / heads
-            "%s %.1f%% (%.0f)".format(il.label, 100.0 * share, 1000.0 * share * 365.25 / 7.0 / il.weeks) } +
+            "%s %.1f%% (%.0f)".format(il.label, 100.0 * share, 1000.0 * share * weeksIn(inflation.DAYS_PER_YEAR) / il.weeks) } +
             " [shigellosis 0.6-107 bouts a 1000 a year]")
         run {
             // (What the flux comes of, as each census week finds the bands, by heads: the step-length check, gap813.)

@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.compound
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.ln
@@ -94,7 +95,7 @@ object BodyHeat {
             h * house.debt + (1f - h) * open.debt, h * house.pace + (1f - h) * open.pace, h * house.campPace + (1f - h) * open.campPace), days)
     }
 
-    private fun week(d: DayHeat, days: Int) = Warmth(d.extra, 1f - (1f - d.share).pow(days), d.debt, d.pace, d.campPace)
+    private fun week(d: DayHeat, days: Int) = Warmth(d.extra, compound(d.share, days.toFloat()), d.debt, d.pace, d.campPace)
 
     /** One day's heat: the extra food a share of the day's need, the share that die of it, the worst debt, and the share of the working hours worked out and at camp. */
     private class DayHeat(val extra: Float, val share: Float, val debt: Float, val pace: Float, val campPace: Float)

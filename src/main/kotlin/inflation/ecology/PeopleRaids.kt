@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.weeksIn
+import inflation.compound
 import inflation.Part
 import inflation.Kg
 import inflation.ecology.HexSmallLife.DeadPool
@@ -71,7 +73,7 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
     // needs no look at them.)
     // (Linear in the step's days, not compounded: a band sets out at most once a step, so this stands for the raids a week's
     // chance would bring over the step's weeks (lsf801: compounding took 60-day raids from 0.75 to 0.63 of weekly).)
-    val drive = RAID_PLOT * b.raidWill * days / 7f
+    val drive = RAID_PLOT * b.raidWill * weeksIn(days)
     val u = rnd.nextFloat()
     if (dialUse == null && u >= drive * Regard.MOST_WARY) return
     val them = ArrayList<Pair<HexGroup, Regard>>()
@@ -86,7 +88,7 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
     }
     if (them.isEmpty()) return
     val wariest = them.maxOf { it.second.wariness }
-    if (drawn(DialSite.RAIDS_PLOT, b.raidWill, u, drive * wariest) { RAID_PLOT * days / 7f * wariest }) {
+    if (drawn(DialSite.RAIDS_PLOT, b.raidWill, u, drive * wariest) { RAID_PLOT * weeksIn(days) * wariest }) {
         // Above all it keeps alive: it falls on the home where it would lose fewest of its own (the defenders as it
         // knows them, at home behind their works; see [raidStrengths]); of homes about as safe (within a step of its
         // score, see [survivalSteps]), the one it is warier of, then the nearest.
@@ -146,7 +148,7 @@ internal const val RAID_HUNGER = 0.6f
  * A way's [will] as a share of a whole: [atOne] at the scaffold's 1, and each further unit of will taking the same share of
  * what is left, so more of the same buys ever less and the whole is never reached (no cap: the band finds its own balance).
  */
-internal fun shareOfWill(will: Float, atOne: Float) = 1f - (1f - atOne).pow(max(0f, will))
+internal fun shareOfWill(will: Float, atOne: Float) = compound(atOne, max(0f, will))
 
 /** A way's [will] as an effect that each further unit adds less to: 1 at the scaffold's 1, about 1.37 at 2, never above 1.58. */
 internal fun moreOfWill(will: Float) = (1f - exp(-max(0f, will))) / (1f - exp(-1f))

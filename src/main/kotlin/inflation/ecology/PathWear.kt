@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.weeksIn
 import inflation.world.Hex
 import inflation.world.get
 import inflation.world.set
@@ -33,8 +34,8 @@ class PathWear(private val hex: HexMap) {
         for (h in hex.all) {
             val p = hw.firstPlaceIn(h)
             // (A week's regrowth compounded over the step's weeks, as weeks one after another would: [overWeeks].)
-            val regrow = overWeeks(PATH_FADE * (0.3f + (if (!p.none) land.plants.green[p] else 0f)), days / 7f)
-            val floor = 1e-4f * days / 7f
+            val regrow = overWeeks(PATH_FADE * (0.3f + (if (!p.none) land.plants.green[p] else 0f)), weeksIn(days))
+            val floor = 1e-4f * weeksIn(days)
             for (d in 0 until 6) { val i = hex.edge(h, d); if (paths[i] > 0f) paths[i] = max(0f, paths[i] - regrow * paths[i] - floor) }
         }
         // Only going through country wears a way: a week's shift to the next hex is ranging over ground a
@@ -55,7 +56,7 @@ class PathWear(private val hex: HexMap) {
                 val nb = hex.neighbour(h, d); if (nb.none || hex.heart[nb] < 0) continue
                 val back = (d + 3) % 6
                 // (A week's wear compounded over the step's weeks, as on a way gone along week after week: [overWeeks].)
-                val w = overWeeks(w7 * (share?.get(d) ?: 1f), days / 7f)
+                val w = overWeeks(w7 * (share?.get(d) ?: 1f), weeksIn(days))
                 paths[hex.edge(h, d)] += w * (1f - paths[hex.edge(h, d)])
                 paths[hex.edge(nb, back)] += w * (1f - paths[hex.edge(nb, back)])
             }

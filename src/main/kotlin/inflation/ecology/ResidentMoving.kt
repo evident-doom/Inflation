@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.compound
 import inflation.ecology.HexFauna.Carry
 import inflation.ecology.HexFauna.Companion.BAND_SHIFT
 import inflation.ecology.HexFauna.Companion.BEARING_SPILL
@@ -272,7 +273,7 @@ internal fun HexFauna.shiftBands(weather: Weather) {
                 if (!(arrive[k][to] <= (if (to == hi.i) ol else oh))) continue
                 gain = (max(al, ah) - min(al, ah)) / max(al, ah)
             }
-            val share = (BAND_SHIFT * gain).let { if (weeks == 1) it else 1f - (1f - it).pow(weeks) }
+            val share = (BAND_SHIFT * gain).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
             if (!(share > 0f)) continue
             val ma = a[from] * share * land.areaKm2[from]; val my = y[from] * share * land.areaKm2[from]
             a[from] -= ma / land.areaKm2[from]; y[from] -= my / land.areaKm2[from]
@@ -413,7 +414,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         if (total <= 0f) continue
         // (And the more so the better the country next door is than here.)
         val better = if (best > 0f) ((best - here) / best).coerceIn(0f, 1f) else 0f
-        val go = min(0.5f, leave + (if (settled) 0f else SPILL_BETTER * better)).let { if (weeks == 1) it else 1f - (1f - it).pow(weeks) }
+        val go = min(0.5f, leave + (if (settled) 0f else SPILL_BETTER * better)).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
         val goA = a[p] * go * land.areaKm2[p]; val goY = y[p] * go * land.areaKm2[p]
         if (seaTo >= 0) {
             val share = seaW / (total + seaW)
