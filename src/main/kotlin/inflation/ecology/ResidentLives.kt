@@ -2,8 +2,7 @@ package inflation.ecology
 
 import inflation.ecology.HexFauna.Companion.EXTINCT
 import inflation.ecology.HexFauna.Companion.OUTBREAK_START
-import inflation.ecology.HexFauna.Companion.STRIFE_CROWD
-import inflation.ecology.HexFauna.Companion.STRIFE_DEATHS
+import inflation.ecology.HexFauna.Companion.FLOATER_DEATHS
 import inflation.ecology.HexFauna.Companion.STRIFE_YOUNG
 import inflation.ecology.HexFauna.Companion.YOUNG_WEIGHT
 import inflation.Par
@@ -224,10 +223,9 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
         else Hazards.fallingOver(heads, clock.ticks, years / clock.ticks) { n -> Hazards.crowdBackstop(Hazards.crowding(n + others, u), sound, 1f, wellFed) }) +
         wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
-    // Hunters hold ground: past the numbers their territories hold, they fight their own kind and kill its young.
-    out[Danger.STRIFE] = if (s.carnivore) strife(heads, u, if (s in Catalogue.roamingResidents) tuning.roamerStrifeCrowd else STRIFE_CROWD)
-        // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround].)
-        else if (s.holdsGround && tuning.holderStrifeCrowd > 0f) strife(heads, u, tuning.holderStrifeCrowd) else 0f
+    // Hunters hold ground: past the numbers their territories hold, the floaters fight the holders and kill their young.
+    // (And the plant-eaters that hold ground as they do: the bear, [Species.holdsGround], its holders its usual numbers by its food.)
+    out[Danger.STRIFE] = if (s.carnivore || s.holdsGround) strife(heads, u) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = calamities(s, p, weather, true)
     out[Danger.FIRE_A] = fireA; out[Danger.FLOOD_A] = floodA; out[Danger.SNOW_A] = if (sleeping) 0f else snowA
@@ -237,20 +235,19 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
 }
 
 /**
- * The share of a resident hunter kind's grown animals among [heads] a km² killed in a week by their own kind fighting
- * over ground ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none up to [crowd] times its usual ([STRIFE_CROWD],
- * for wolves and lions settled with roaming packs [Tuning.roamerStrifeCrowd])
- * numbers ([usualKm2]), the territories there are, and growing with the square of the excess beyond, [STRIFE_DEATHS] a
- * year at twice the territories' numbers. As packs, rivals, the homeless and lions killing their young hold them;
- * as residents nothing else would but the breeding spacing (leopards rose fivefold in ten years: ab-residents, 2026-10-31).
+ * The share of a kind's grown animals that hold ground among [heads] a km² killed in a step by their own kind
+ * ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none while the territories there are hold them all
+ * ([holdersKm2], [HexFauna.usualAt]); beyond, the floaters fight the holders for ground, each floater the more often the
+ * more floaters there are to each holder, so the kind loses [FLOATER_DEATHS] a year for each floater to a holder (proposal
+ * 2026-11-30, /mnt/project-files/design/2026-11-30-strife-from-territories.md). Where it settles is where the floaters'
+ * deaths and departures balance the births, and that moves with the food the holders' ground yields: no ceiling of its
+ * own. (Before, a fixed multiple of the usual numbers, 2, past which deaths grew with the square of the excess.)
  */
-internal fun HexFauna.strife(heads: Float, usualKm2: Float, crowd: Float): Float {
-    if (clock.ticks == 1) {
-        val over = heads / (crowd * usualKm2) - 1f
-        return if (over > 0f) STRIFE_DEATHS * over * over * years else 0f
-    }
-    // (Over a step of several ticks they fight down to the territories there are, the heads falling tick by tick: [Hazards.fallingOver].)
-    return Hazards.fallingOver(heads, clock.ticks, years / clock.ticks) { n -> val over = n / (crowd * usualKm2) - 1f; if (over > 0f) STRIFE_DEATHS * over * over else 0f }
+internal fun HexFauna.strife(heads: Float, holdersKm2: Float): Float {
+    fun rate(n: Float) = if (holdersKm2 > 0f && n > holdersKm2) FLOATER_DEATHS * (n / holdersKm2 - 1f) else 0f
+    if (clock.ticks == 1) return rate(heads) * years
+    // (Over a step of several ticks they fight down toward the territories there are, the heads falling tick by tick: [Hazards.fallingOver].)
+    return Hazards.fallingOver(heads, clock.ticks, years / clock.ticks) { n -> rate(n) }
 }
 
 /**

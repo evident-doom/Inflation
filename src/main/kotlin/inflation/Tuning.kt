@@ -252,19 +252,12 @@ class Tuning(
     val rootingM2PerDay = f("rootingM2PerDay", 100f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
      * Wolves and lions settled with roaming packs (docs/design/roaming-packs.md, [inflation.ecology.Catalogue.roamingResidents]):
-     * their settled's usual numbers, in packs of their usual size a hex; the times those numbers past which they fight their own
-     * kind ([inflation.ecology.HexFauna.STRIFE_CROWD] for other resident hunters); and the share of their young growing up that
-     * leave wherever they are born ([inflation.ecology.HexFauna.leaveShare]). For calibrating them against packs.
+     * their settled's usual numbers, in packs of their usual size a hex; and the share of their young growing up that
+     * leave wherever they are born ([inflation.ecology.HexFauna.leaveShare]). For calibrating them against packs. (They fight
+     * their own kind past their territories' holders as every resident hunter does: [inflation.ecology.strife].)
      */
     val roamerUsual = f("roamerUsual", 1f)
-    val roamerStrifeCrowd = f("roamerStrifeCrowd", 2f)
     val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
-    /**
-     * The times its usual numbers past which a plant-eating kind that holds ground ([inflation.ecology.Species.holdsGround]:
-     * the brown bear) fights its own kind and kills its young, as the resident hunters do past [inflation.ecology.HexFauna.STRIFE_CROWD];
-     * 0, none. At 2 the bears stand at some 0.4 of their numbers before and the plant-eaters they held down rise (bearab1126).
-     */
-    val holderStrifeCrowd = f("holderStrifeCrowd", 2f)
     /**
      * Protein in cured grass and in straw, against fresh growth (see [inflation.ecology.HexFauna.PROTEIN_NEED]): cured grass
      * and straw keep some of their energy but lose most of their protein (about 4% crude protein against 16% green, though grazers
