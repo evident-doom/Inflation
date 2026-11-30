@@ -97,7 +97,7 @@ class TradeWorthTest {
         assertEquals(min(FINERY_DAYS_A_WEEK * 20f, FINERY_LEISURE * 10f), fineryLeft(BandTime(10f), 20f, fed = 1f), 1e-5f)
         assertEquals(0f, fineryLeft(BandTime(10f), 20f, fed = 0.5f), "a band that went short makes no finery")
         assertTrue(OrnamentKind.entries.filter { it.fine }.all { it.master > it.least }, "finery asks more of the hands than plain making")
-        assertTrue(OrnamentKind.entries.filter { !it.fine }.all { it.needs(true) == 0f })
+        assertTrue(OrnamentKind.entries.filter { !it.fine }.all { it.master == 0f })
     }
 
     @Test
