@@ -66,7 +66,7 @@ internal fun GroupPlanner.tracePeril(c: PlanContext, best: Place, byNet: Boolean
     val bestHex = gs.hw.placeHex[best]
     System.err.println(("peril #%d %s: %d people, mind %s, by %s%s; camp peril %.2f (%s); reach %.0f km (%d hexes, %d free, nearest free at %s); " +
         "chose peril %.2f%s, %s; weighed %d, safest steps %.1f; free weighed %d (not open %d, no score %d), best open free: %s; way out %s").format(
-        g.id, c.date, g.size, b.mind.label, if (byNet) "net" else "hand", if (c.restless) ", restless" else ""
+        g.id, c.date, g.size, b.mind.label, if (byNet) "net" else "hand", if (c.restless) ", restless" else "",
         camp, place(kStay), c.reach, reached.size, freeHexes, if (nearestFree.isNaN()) "none" else "%.0f".format(nearestFree),
         gs.perilAhead(bestHex), if (best == g.place) " (stays)" else " at %.0f".format(dist[bestHex]), place(kChose),
         n, safest, freeWeighed, freeShut, freeUnscored, if (kFree < 0) "none" else place(kFree),
