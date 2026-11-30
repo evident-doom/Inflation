@@ -148,9 +148,3 @@ internal fun upstreamOf(down: HexArray, hex: HexMap): Array<HexArray> {
     return Array(hex.size) { ups[it].toHexArray() }
 }
 
-/** What fish boats would bring in more, as the planners weigh a whole kit against what it has ([PlanDays] toolRates): [fishKg] a year with [k] of a kit. */
-internal fun boatFishMore(fishKg: Float, k: Float, paddling: Float, perDay: Float): Float {
-    if (perDay <= 0f || fishKg <= 0f) return 0f
-    val now = 1f + BOAT_FISH_GAIN * min(1f, k) * paddling; val whole = 1f + BOAT_FISH_GAIN * paddling
-    return fishKg * (whole / now - 1f) / perDay
-}

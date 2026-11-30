@@ -146,8 +146,10 @@ internal fun GroupWorld.illnessAhead(b: Band, p: Place, t: Float, crowd: Float, 
     var dying = 0f
     for (d in Illness.entries) {
         val open = (1f - b.sick[d] - b.immune[d]).coerceAtLeast(0f)
-        val c = catching(d, b, p, t, crowd, campWeeks, hygiene) * (if (d == Illness.COUGH) COUGH_FIRST else 1f)
-        dying += c * open * days / 7f * d.deadly * healed * (if (young) d.young else 1f)
+        // (The cough's [catching] is already its chance over the step; the rest are weekly rates, over the step's weeks.)
+        val c = if (d == Illness.COUGH) catching(d, b, p, t, crowd, campWeeks, hygiene) * COUGH_FIRST
+            else catching(d, b, p, t, crowd, campWeeks, hygiene) * days / 7f
+        dying += c * open * d.deadly * healed * (if (young) d.young else 1f)
     }
     return dying
 }

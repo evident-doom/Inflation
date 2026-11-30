@@ -87,7 +87,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
      */
     internal fun stayPlan(g: HexGroup): Plan {
         val h = gs.hw.placeHex[g.place]
-        g.safestPeril = Float.NaN; g.drawn = false; g.weighed = false; g.plan = null; g.band?.planLoads = Float.NaN
+        g.safestPeril = Float.NaN; g.drawn = false; g.weighed = false; g.plan = null
         planCounts.incrementAndGet(g.species.index * 3)
         return Plan(gs.hw.firstPlaceIn(h), hexArray(1) { h })
     }
@@ -111,12 +111,10 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // (A band whose appointment falls this month or next, and is not there, sets off: it is restless.)
         val dueSoon = g.band?.let { b -> b.appointment.let { ap -> ap != null && ap.hex != here && monthsFrom(month, ap.month) <= 1 } ||
             b.unluckyHex == here || b.raid != null } ?: false
-        val party = if (g.band != null) gs.parties[g.id] else null
-        // (A party out to scout is on a trek.)
         // (And any group that foresees a deadly peril where it is flees as far as it can: [Peril]. Facing sure death, anything
         // living grasps the slightest chance (Olli 2026-11-05); stormwhy679: 85% of the band-weeks warned of a storm at camp had
         // no place free of it within a content week's reach.)
-        val restless = party != null || gs.restless(g, weather, thirsty, astray, dueSoon) || gs.perilAhead(here) > 0f
+        val restless = gs.restless(g, weather, thirsty, astray, dueSoon) || gs.perilAhead(here) > 0f
         // (Every group weighs its places every week.)
         val capture = gs.control != null && g.id == gs.watched
         // (A band goes at the pace of its slowest: the old, the sick and the lamed hold it back.)
@@ -192,20 +190,15 @@ internal class GroupPlanner(internal val gs: HexGroups) {
                 if (q > lackedQ) { lackedQ = q; lackedHex = mem.hex[i] }
             } }
         // (A band leaving its camp's hex caches or leaves what it cannot carry: the lives that costs it through the year ahead
-        // count with each place it would move camp to, [Band.leavingDying]. A [Mind.PLANS] band pays for them once, in its
-        // walk, as days of its need over the weeks it keeps the new camp ([reckonedWalk]), with the loads that move would
-        // take ([relayLoads]): counted again here, a year's deaths against a week's chance spread, they kept it from every
-        // other place it could reach (followed band 10244, 2026-11-03: 25-39 survival steps, every other hazard 0.01-0.03).)
+        // count with each place it would move camp to, [Band.leavingDying].)
         val campHex = g.band?.campPlace?.takeIf { !it.none }?.let { gs.hw.placeHex[it] } ?: Hex.NONE
         // (Nor does a band warned of a deadly peril at its camp weigh what leaving costs: facing sure death it drops everything
         // (Olli 2026-11-07, stacked minds); parts689: 5 of the 33 bands killed with free ground in reach stayed for it.)
         val leaving = leavingCost(g.band, campHex, here)
         fun leavingAt(h: Hex) = if (leaving > 0f && h != campHex) leaving else 0f
         // (And the week's food it would go without for the days a camp move takes from its work, where its larder cannot
-        // cover them: hunger it foresees at each place it would move camp to, [moveShort]. A band whose gate reckons its moves
-        // ([MoveGate.RECKONED]) pays for the walk in its reckoning instead, as for what it leaves: keyed on the gate, as the
-        // leaving is, so that a slot setting ([Slots]) never counts the walk twice or not at all.)
-        fun fedThere(h: Hex, fed: Float, km: Float) = if (g.band?.mind?.gate == MoveGate.RECKONED) fed else max(0f, fed - moveShort(g, h, campHex, km))
+        // cover them: hunger it foresees at each place it would move camp to, [moveShort].)
+        fun fedThere(h: Hex, fed: Float, km: Float) = max(0f, fed - moveShort(g, h, campHex, km))
         val c = PlanContext(g, kind, here, sensed, month, goal, goalQ, fromHere, reach, thirsty, restless, season, keepOff,
             weather, date, goalHex, predatorKg, buf, lacked, lackedHex, lackedQ, if (!lackedHex.none) gs.goalKm(g, lackedHex, here, weather) else 0.0)
         val at = c.at
@@ -314,9 +307,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // (A choice the policy drew by chance to learn from stands; every other band draws by its will to explore, in training worlds as outside them.)
         val chosen = best
         if (traced) bookMove(chosen != g.place, buf)
-        g.band?.planLoads = Float.NaN
-        if (party != null && g.weighed) best = partyPlace(g, party, here, buf, best, gs.stepOf(date), weather)
-        else if (explores && !g.drawn) best = if (g.band?.mind?.gate == MoveGate.RECKONED) planned(g, policy, buf, best, dueSoon, here, date) else if (g.weighed) explored(g, policy, buf, best, date) else best
+        if (explores && !g.drawn) best = if (g.weighed) explored(g, policy, buf, best, date) else best
         // (A band that holds its home hex camps on its low ground by the hand-written rule, as one with no network does ([stayPlan]):
         // since people's net major 11 no network chooses its camp; the planner ran, held to the hex, for its camp's terms, which its
         // ways read (below). docs/design/band-movement-removal.md, Phase 6.)
@@ -590,12 +581,6 @@ internal class GroupPlanner(internal val gs: HexGroups) {
      * part did the most for ([MOVE_TRACE_LEADS]). Not saved: the census's, cleared as it prints.
      */
     @Transient val moveCounts = java.util.concurrent.atomic.AtomicLongArray(2 + 2 * MoveTerm.entries.size)
-
-    /**
-     * planTrace: planning bands' weeks by why they went or stayed ([Reckoned]), the weeks they judged a case for leaving
-     * ([RECKON_JUDGED]), and its parts summed, 1/10000 of a week ([RECKON_SUMS], [ReckonTerm]). Not saved: the census's, cleared as it prints.
-     */
-    @Transient val reckonCounts = java.util.concurrent.atomic.AtomicLongArray(Reckoned.entries.size + 1 + ReckonTerm.entries.size)
 
 }
 

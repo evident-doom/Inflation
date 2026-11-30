@@ -163,7 +163,7 @@ internal fun HexGroups.bandWeek(g: HexGroup, weather: Weather, date: Date) {
     time.release(Activity.TOOLS)
     b.renown *= 1f - RENOWN_FADE * years
     ledgerOnScale(b)
-    if (tuning.finery > 0f && tuning.craftWorth > 0f) noteOrnaments(OrnamentFlow.BROKEN, wearOrnaments(b, years))
+    noteOrnaments(OrnamentFlow.BROKEN, wearOrnaments(b, years))
     // (Its weeks are ticks: a step of several ticks uses up as many, so the mark lasts the same days at any step length.)
     b.unlucky?.let { u -> b.unlucky = if (u.weeks > ticks) Unlucky(u.hex, u.weeks - ticks) else null }
     b.sinceRaided += ticks
@@ -529,7 +529,7 @@ internal fun HexGroups.bandInputs(g: HexGroup, weather: Weather, into: FloatArra
     into[x.SPARE_DAYS] = b.spareDays / max(1f, g.adults * days.toFloat())
     // Its camp's ground: how long it has gone short of water, the wood for its fire, the cover about it, the snow.
     into[x.DAYS_DRY] = min(1f, g.dry / g.species.daysWithoutWater)
-    into[x.FIREWOOD] = bandWoodCover(g)
+    into[x.FIREWOOD] = woodCover(g.place)
     into[x.COVER] = land.plants.cover(g.place)
     into[x.SNOW] = min(1f, weather.snowpack[g.place] / g.species.snowLimitMm)
     // Its health: the sick with each illness, the wounded and lamed, its old; and those beasts took lately.

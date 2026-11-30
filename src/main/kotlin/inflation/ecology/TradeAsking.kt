@@ -17,13 +17,6 @@ import kotlin.math.min
 /** How far a band goes to ask another for goods, km of easy going: as far as it looks for any goal, six days' walk ([GOAL_GOING_KM]). */
 internal const val ASK_REACH_KM = GOAL_GOING_KM
 
-/**
- * The traded goods ([TRADED]) in play: obsidian only where it is got at all ([inflation.Tuning.obsidian]). With it off none is
- * held, but reckoning its worth for every band would still search the ground where nothing else asks it, and those searches
- * changed the run (bisected 2026-11-16: off, with obsidian in [TRADED], a year on m7-1 went another way from the first months).
- */
-internal fun HexGroups.tradedNow(): List<Material> = if (tuning.obsidian > 0f) TRADED else TRADED_WITHOUT_OBSIDIAN
-private val TRADED_WITHOUT_OBSIDIAN = TRADED - Material.OBSIDIAN
 
 /** What band [b] of [adults] grown holds of [m] ([TRADED]) beyond its own year's keep ([KEEP_YEARS], [YEAR_NEED]), kg: what it can give. */
 internal fun spareGoods(b: Band, adults: Int, m: Material): Float = b.goods[m] - KEEP_YEARS * YEAR_NEED[m] * adults
@@ -75,16 +68,13 @@ internal fun carriersFor(kg: Float, adults: Int): Float = min(adults.toFloat(), 
  * [ASK_REACH_KM] by the ground that they can hope to be given the most of, in their own days ([worthDaysPerKg]), beyond the
  * walk of the people who carry it home ([carriersFor], [visitDays]); not to a band at feud with them ([FEUD_GIFT]). The
  * carriers walk there and back by the ground from the band's next step's days ([tripAlong]); the taker owes favours for what
- * it was given ([gaveGoods]) and holds the giver the dearer for it, and the giver's name goes about, as at a meeting. Off with
- * `t.askForGoods=0`.
+ * it was given ([gaveGoods]) and holds the giver the dearer for it, and the giver's name goes about, as at a meeting.
  */
 @Part("people: ask for goods")
 internal fun HexGroups.askForGoods(weather: Weather) {
-    if (tuning.askForGoods <= 0f) return
     val today = weather.date.absoluteDay
     val passOn = tuning.passOnYears
-    val traded = tradedNow()
-    val callIn = tuning.callInFavours > 0f
+    val traded = TRADED
     val bandsNow = groups.filter { it.alive && it.band != null }
     val short = bandsNow.filter { g -> val b = g.band; b != null && g.adults > 0 && traded.any { lackGoods(b, g.adults, it, passOn) > 0f } }
         .sortedBy { tieBreak(seedBase, it.id, 1, today) }
@@ -102,7 +92,7 @@ internal fun HexGroups.askForGoods(weather: Weather) {
             ob != null && o.alive && o !== g && hexKm(h0, hw.placeHex[o.place]) <= ASK_REACH_KM &&
                 (traded.any { m -> goodsGiven(ob, o.adults, gb, g.adults, m, passOn) > 0f } ||
                     // (Or a band that owes it, and can spare what it lacks: [goodsDue].)
-                    (callIn && ob.owesTo(g.id) > 0f && traded.any { m -> spareGoods(ob, o.adults, m) > 0f && lackGoods(gb, g.adults, m, passOn) > 0f }))
+                    (ob.owesTo(g.id) > 0f && traded.any { m -> spareGoods(ob, o.adults, m) > 0f && lackGoods(gb, g.adults, m, passOn) > 0f }))
         }.sortedBy { it.id }
         if (known.isEmpty()) continue
         for ((j, m) in traded.withIndex()) worth[j] = if (lackGoods(gb, g.adults, m, passOn) > 0f) worthDaysPerKg(g, gb, m, weather) else 0f

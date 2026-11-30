@@ -104,8 +104,8 @@ class HexGroups(
             // Hunters that live on the water in their prey (cheetahs, leopards) care less how far it is.
             val w = land.drink.waterKm[p] / (2f * s.dailyTravelKm) * (if (s.waterFromFood >= 0.8f) 0.3f else 1f)
             prey / (prey + PREY_HALF) * fit / (1f + w * w)
-        // (People that hold their home hex have no sense of better country to work out: they never trek, t.bandsStay.)
-        }, { s -> !(s.human && tuning.bandsStay) && groups.any { it.alive && it.species == s } }, tuning)
+        // (People hold their home hex and have no sense of better country to work out: they never trek.)
+        }, { s -> !s.human && groups.any { it.alive && it.species == s } }, tuning)
     }
     /** Game each hunting kind can catch in each place, kg/km² weighed by catchability, worked out once a month for the bearings. */
     internal val huntable by lazy { Array(kinds.size) { FloatArray(n) } }
@@ -138,15 +138,6 @@ class HexGroups(
     @field:MovedInto("marks", "markers") internal val scent = Scent()
     /** Learned choosers by kind; kinds without one use the hand-written score. */
     val policies = HashMap<Species, HexPolicy>()
-    /**
-     * Learned choosers for the bands of one mind ([Band.mind]) where it has its own network, by kind; bands of a mind
-     * without one choose by their kind's ([policies]). See [policyFor]. Not saved: the config sets what drives a run.
-     */
-    @Transient val mindPolicies = HashMap<Mind, HashMap<Species, HexPolicy>>()
-    /** Scouting parties out ([tendParties]): each party's contract by its id; each band with a party out, its party's id; the week each band's last party came back or was lost. (Not saved: a party in a saved world is a band of its own.) */
-    @Transient val parties = HashMap<Int, Party>()
-    @Transient val partyOut = HashMap<Int, Int>()
-    @Transient val rested = HashMap<Int, Int>()
     /** How bands set their ways each week; null for the scaffold's. Not saved: what drives a run is set by the config (ways=), not carried in a save. */
     @Transient var ways: BandWays? = null
     /** Counts how the bands' ways act (dialUse=FILE, see [DialUse]); null: not counted. Not saved. */
@@ -186,7 +177,7 @@ class HexGroups(
                 else if (s in Catalogue.roamingResidents) 0 else usual
             // (Bands that hold their home hex start where the food is, as many to a hex as its food draws, rich and poor
             // ground alike held in proportion: [startFood].)
-            val byFood = s.human && tuning.bandsStay && !uniformStart
+            val byFood = s.human && !uniformStart
             val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else if (byFood) startFood() else startWeights(s).also { w -> s.keepsOff?.let { o -> keepOffKind(o, w) } }
             val total = weights.sum()
             // (A kind with no ground that suits it starts with none, even where its settled density would give it one group:
@@ -224,8 +215,6 @@ class HexGroups(
         startKnowledge()
         if (tuning.startSettled > 0f) startVillages()
         if (tuning.startHerders > 0f) startHerders()
-        // (Some founding bands start with the planning kind's mind, t.planners.)
-        foundMinds()
     }
 
     /**
@@ -348,9 +337,6 @@ class HexGroups(
     internal fun dealt(kind: Dealing.Kind, from: HexGroup, to: HexGroup) { if (keepDealings) dealings += Dealing(kind, from.id, to.id) }
     /** The player's hand on the followed group (the viewer's group controls), null for none: see [GroupControl]. */
     @Transient @Volatile var control: GroupControl? = null
-    /** The followed planning band's latest reckonings, for the viewer's Plan tab ([looked]): where to camp, and its week's days. */
-    @Transient @Volatile var moveLook: MoveLook? = null
-    @Transient @Volatile var daysLook: DaysLook? = null
 
     /**
      * Names the groups' stocks in [books]: the animals of each kind in packs and bands (the young at a
@@ -400,7 +386,7 @@ class HexGroups(
         Phase("groups: meetings") { val t0 = System.nanoTime(); meet(it); meetNs += System.nanoTime() - t0 },
         // (Bands that hold their home hex wear the ways about it toward the neighbours they deal with, [wearToward].)
         Phase("groups: wearing paths") {
-            val toward = if (tuning.bandsStay) groups.filter { it.alive }.associateBy { it.id }.let { byId -> { g: HexGroup -> wearToward(g, byId, it) } } else null
+            val toward = groups.filter { it.alive }.associateBy { it.id }.let { byId -> { g: HexGroup -> wearToward(g, byId, it) } }
             wear.week(groups, hw, land, days, toward); routes.week() },
         Phase("groups: hunting and foraging") { hunt(it) },
         Phase("people: feasting on kills") { feastOnKills(it) },
@@ -869,7 +855,7 @@ class HexGroups(
     internal fun fireAt(g: HexGroup, b: Band, p: Place): Float {
         if (p == g.place) return b.fire
         val lit = if (b.hearthWood > 0f) min(1f, b.fire / b.hearthWood) else 1f
-        val here = bandWoodCover(g); val there = woodCover(p)
+        val here = woodCover(g.place); val there = woodCover(p)
         val same = if (here > 0f) b.hearthWood * there / here else 0f
         return lit * max(same, hearthShare(there, g.size.toFloat() / forageHands(g)))
     }

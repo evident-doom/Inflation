@@ -18,8 +18,7 @@ import inflation.world.get
  * through the season once there; grazing by day the place with the most forage within [HERD_DAY_KM] of going of where it is
  * kept ([bestGrazing]), where it is kept if none has more. When it is kept in another hex than last week, its herders drive
  * it there by the ground ([findWay]): the way wears for the herd and its herders, and the herders give the walk's days from
- * the band's next step ([Band.raidWalkOwed]). Worked out afresh each week from where it was, so nothing of it is saved: a
- * loaded world's herds start the week at camp.
+ * the band's next step ([Band.raidWalkOwed]). Worked out afresh each week from where it was ([Herd.at], saved).
  */
 internal fun HexGroups.placeHerd(g: HexGroup, b: Band, date: Date, weather: Weather) {
     val camp = g.place

@@ -18,7 +18,7 @@ import kotlin.math.sqrt
 /**
  * One band's reach beyond its camp, drawn over the map: the country it knows (faint), the ground its hunters searched and
  * its gatherers worked in its last week, and the places it holds in mind: its houses, cache, the place its dead mostly lie,
- * its meeting place and month, its rite sites by month, the places it keeps to by month, where it was driven from; a raid it set out on and a scouting party it has out. Read from the world as it stands; call
+ * its meeting place and month, its rite sites by month, the places it keeps to by month, where it was driven from; a raid it set out on. Read from the world as it stands; call
  * only while it stands still (see [WorldLock]).
  */
 internal class BandGroundPainter(private val sim: HexSim) {
@@ -101,15 +101,9 @@ internal class BandGroundPainter(private val sim: HexSim) {
             g.stroke = BasicStroke(1f); label(dead, "its dead", DEAD, 12)
         }
         if (!b.drivenFrom.none && b.keptFrom(b.drivenFrom)) label(b.drivenFrom, "driven out", RAID, 24)
-        // Its meeting place, a raid under way, a scouting party out.
+        // Its meeting place, a raid under way.
         b.appointment?.let { a -> line(a.hex, MEET, true); label(a.hex, "meets month ${a.month + 1}", MEET, 24) }
         b.raid?.let { r -> line(r.hex, RAID, false); label(r.hex, "raid", RAID, -18) }
-        groups.partyOut[grp.id]?.let { pid ->
-            val p = groups.parties[pid]
-            val party = groups.groups.firstOrNull { it.id == pid && it.alive }
-            if (party != null) { val h = hw.placeHex[party.place]; line(h, PARTY, true); label(h, "its scouts", PARTY, -18) }
-            if (p != null && !p.target.none) label(p.target, "scouts' goal", PARTY, -30)
-        }
         g.stroke = stroke; g.font = font
     }
 
@@ -124,14 +118,13 @@ internal class BandGroundPainter(private val sim: HexSim) {
         private val DEAD = Color(0.85f, 0.85f, 0.85f)
         private val MEET = Color(0.4f, 0.9f, 1f)
         private val RAID = Color(1f, 0.25f, 0.2f)
-        private val PARTY = Color(1f, 0.6f, 0.9f)
 
         val legend = MapLegend("Band's ground", "The ground of the band picked in the list (or the one followed): the country it knows as a faint " +
             "wash; green, the hexes it walked through last week and, fainter, the hexes round its camp its gatherers worked, as far as they " +
             "did; red outlines, the ground its hunters searched, the fuller the more of the hex. Labels: the places it keeps to by month (m1-m12), " +
             "its rite sites (triangles), its houses, cache and the place most of its dead lie (cross), its meeting place and month, a raid it set " +
-            "out on, its scouting party and the party's goal, where raiders drove it from while the feud lasts.", swatches = listOf(MapLegend.Swatch(GATHER, "gathered"), MapLegend.Swatch(HUNT, "hunted"),
+            "out on, where raiders drove it from while the feud lasts.", swatches = listOf(MapLegend.Swatch(GATHER, "gathered"), MapLegend.Swatch(HUNT, "hunted"),
                 MapLegend.Swatch(SEASON, "places by month"), MapLegend.Swatch(RITE, "rite site", triangle = true),
-                MapLegend.Swatch(MEET, "meeting place"), MapLegend.Swatch(RAID, "raid"), MapLegend.Swatch(PARTY, "scouting party")))
+                MapLegend.Swatch(MEET, "meeting place"), MapLegend.Swatch(RAID, "raid")))
     }
 }

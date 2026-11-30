@@ -213,10 +213,6 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
     // can take there is their own pay, not weighed against the grown gatherers' (whose time is worth more), nor out of their days.
     if (band != null && w.childHands > 0f) { val p = g.place
         offer(w, o, Food.SMALL_GAME, 0, p, small.smallPreyKg(p) * min(land.areaKm2[p], w.childSmallSweep * smallSeen(p)) * w.smallCatch / days, 1f, w.childSmallDays, child = true) }
-    // (What a band has taken near where it lives, t.wornGround: a light band finds each next kilo of a place the slower, a
-    // settled one walks the farther from its fixed spot for it, [WornGround].)
-    val wornLand = if (band != null && w.eatsPlants) worn() else null
-    val spot = if (wornLand != null) settledSpot(g) else null
     // (The ground it walked, then the country round its camp, which holds none of it.)
     if (w.eatsPlants) for (qi in 0 until w.gatherAt.size + w.roundCamp.size) {
         val q = if (qi < w.gatherAt.size) w.gatherAt[qi] else w.roundCamp[qi - w.gatherAt.size]
@@ -248,8 +244,7 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
         // party-days a kg takes out there, finding and taking it (seed and grain: all their handling, threshing and grinding
         // with it, an over-count). Hadza women walk some 5.8 km a day, Pontzer et al. 2012.)
         val dayWalk = if (band != null) 2f / DAY_WALK_KM else 0f
-        // (Food too thin to find in any time, [field] infinite, is walked to as before: it is not taken up, and Inf - Inf
-        // in [plant]'s worn-ground reckoning would make its days NaN.)
+        // (Food too thin to find in any time, [field] infinite, is walked to as before: it is not taken up.)
         fun walked(t: Food, km: Float, field: Float) = km * max(w.walkDaysPerKm / dryShare(t),
             (field - w.eats).let { f -> if (f.isFinite()) dayWalk * max(0f, f) else 0f })
         // (A band's gatherers must find fruit before they pick it, as they must roots: the thinner it grows, the longer a
@@ -257,20 +252,7 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
         val food = fauna.food
         // (A plant food on offer at [q]: [share] of the ground reached, of [density] kg a km², for [workDays] a kg.)
         fun plant(f: Food, kind: Int, share: Float, density: Float, workDays: Float, seek: Float = 0f, walked: Float = 0f, rich: Float = 1f) {
-            var h = workDays; var sk = seek; var wk = walked
-            val k = wornKind(f, kind)
-            if (wornLand != null && k >= 0 && density > 0f) {
-                val left = land.total(Place(q), KgM2(density)).v
-                if (spot == null) {
-                    // (A light band: the best of the place went first.)
-                    val pace = wornPaceAt(wornLand.takenShare(k, Place(q), left))
-                    h = wk + (h - wk) / pace; sk /= pace
-                } else if (spot.place == q) {
-                    // (A settled band: the ground near its spot is gone over.)
-                    val farther = wornWalkAt(wornLand.spotTakenShare(spot, k, Place(q), share, left))
-                    h += wk * (farther - 1f); wk *= farther
-                }
-            }
+            val h = workDays; val sk = seek; val wk = walked
             // (A band strips its share of what is left each tick: over a step of several, the more of it, [overTicks].)
             val got = if (band != null) overTicks(share) else share
             offer(w, o, f, kind, Place(q), land.total(Place(q), KgM2(got * density)).v / days, 1f, h, rich = rich, seek = sk, walk = wk)
@@ -339,7 +321,6 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
         val wholeKg = if (whole > 0f) fauna.water.weirWouldTake(h, whole / width) else 0f
         w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
             w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
-        if (wholeKg > 0f) { w.weirFood = wholeKg * w.worth(Food.FISH); w.weirTend = weirDays(whole, wholeKg) * wholeKg }
     }
 }
 
@@ -355,11 +336,6 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
         if (o.type[i] != Food.BIG_GAME) { val d = expected * w.party[o.who[i]]; w.busy += d * o.time[i]; if (band == null) g.stepOtherDays += d * o.time[i]
             if (band != null) { w.gatherHandle += d * o.time[i]; w.plantSeek += d * o.seek[i]; w.plantWalk += d * o.walk[i]
                 if (o.type[i] == Food.GRAIN) { if (o.kind[i] == FIELD_KIND) w.fieldDays += d * o.time[i] else w.wildDays += d * o.time[i] } } }
-        when (o.type[i]) {
-            Food.FRUIT, Food.ROOTS, Food.FINDS -> w.plantWorkDays += expected * o.time[i] * w.party[o.who[i]]
-            Food.SEED, Food.GRAIN -> { val d = expected * o.time[i] * w.party[o.who[i]]; w.plantWorkDays += d; w.seedWorkDays += d }
-            else -> {}
-        }
         val fedBefore = w.fed
         when (o.type[i]) {
             Food.BIG_GAME -> {
@@ -559,7 +535,6 @@ internal fun GroupWorld.gather(g: HexGroup, t: Food, kind: Int, p: Place, expect
             }
         }
     }
-    if (band != null) wornTook(g, wornKind(t, kind), p, mass)
     out.kg = took; out.mass = mass
 }
 

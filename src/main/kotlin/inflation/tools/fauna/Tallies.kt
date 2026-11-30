@@ -31,7 +31,7 @@ import inflation.ecology.Species
 import inflation.ecology.Tool
 import inflation.ecology.Material
 import inflation.ecology.Structure
-import inflation.ecology.tradedNow
+import inflation.ecology.TRADED
 import inflation.ecology.SOURCE_RINGS_KM
 import inflation.ecology.nearestSourceKm
 import inflation.ecology.worthDaysPerKg
@@ -347,7 +347,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
             worked.getOrPut(g.id) { HashSet() }.let { w -> w += h; for (q in g.path) w += q
                 for (d in 0 until 6) { val n = sim.hex.neighbour(h, d); if (!n.none && !hw.placeNear(g.place, n).none) w += n } }
             lastCamp.put(g.id, h)?.let { if (it != h) moves++ }
-            // (A camp shifted within its hex is a camp move too, as foragers' moves of a few km mostly are: t.bandsStay.)
+            // (A camp shifted within its hex is a camp move too, as foragers' moves of a few km mostly are.)
             g.band?.let { b ->
                 // (Its time away from its home hex, as its spread has it: [inflation.ecology.flowSpreads].)
                 if (b.spreadHex == h.i) { val r = rainClass(h); spreadHeads[r] += g.size.toDouble(); spreadAway[r] += g.size * (1.0 - b.spread[inflation.ecology.SPREAD_HOME]) }
@@ -660,7 +660,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         val groups = sim.groups; val hw = sim.hw; val fauna = sim.fauna
         val inUse = HashMap<Int, ArrayList<Structure>>()
         for (st in groups.bands.built) if (st.user >= 0) inUse.getOrPut(st.user) { ArrayList() } += st
-        val traded = groups.tradedNow().filter { it == Material.STONE || it == Material.SALT || it == Material.OBSIDIAN }
+        val traded = TRADED.filter { it == Material.STONE || it == Material.SALT || it == Material.OBSIDIAN }
         class W(val g: HexGroup, val people: Double, val v: DoubleArray, val atSource: Boolean)
         val names = listOf("food, days", "goods kg", "herds kg", "dogs", "ornaments", "ornament worth, days", "sheltered", "halls", "weirs m", "wells m", "pens",
             "renown", "credit", "fame")
@@ -714,7 +714,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
      */
     private fun creditors(bands: List<HexGroup>): String {
         val groups = sim.groups; val hw = sim.hw
-        val traded = groups.tradedNow().filter { it == Material.STONE || it == Material.SALT || it == Material.OBSIDIAN }
+        val traded = TRADED.filter { it == Material.STONE || it == Material.SALT || it == Material.OBSIDIAN }
         val ranked = bands.filter { it.band != null }.sortedByDescending { g -> g.band?.favours?.values?.sumOf { it.toDouble() } ?: 0.0 }
         val tenth = (ranked.size / 10).coerceAtLeast(1)
         val parts = listOf("most owed" to ranked.take(tenth), "middle" to ranked.drop(tenth).dropLast(tenth), "most owing" to ranked.takeLast(tenth))
@@ -758,7 +758,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         val groups = sim.groups; val hw = sim.hw; val weather = sim.weather
         val rings = SOURCE_RINGS_KM
         fun ringName(i: Int) = if (i < rings.size) "<%.0f".format(rings[i]) else ">%.0f".format(rings.last())
-        return groups.tradedNow().joinToString(" | ") { m ->
+        return TRADED.joinToString(" | ") { m ->
             val n = IntArray(rings.size + 1); val adults = DoubleArray(rings.size + 1); val kg = DoubleArray(rings.size + 1); val worth = DoubleArray(rings.size + 1)
             for (g in bands) {
                 val b = g.band ?: continue

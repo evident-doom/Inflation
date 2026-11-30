@@ -10,7 +10,7 @@ import kotlin.math.min
  * sources, and the favours they make come back as work: a band whose building ran short of days last week calls on the
  * bands near it that owe it, and they send people to build its houses and hall; it feeds them while they work (a work
  * feast, the food going to their band), and their debt shrinks by the days' worth to it. What they build is its only while
- * it stays (possession, not property). Off with `t.labourFavours=0`.
+ * it stays (possession, not property).
  */
 
 /** The person-days an adult of a band that owes may work for its creditor a week, at most: a day a week. An estimate. */
@@ -37,13 +37,11 @@ internal fun labourKey(c: LabourCount) = TallyKey.raw("labour for favours:${c.la
  */
 @Part("people: labour for favours")
 internal fun HexGroups.callInLabour(weather: Weather) {
-    if (tuning.labourFavours <= 0f) return
     val today = weather.date.absoluteDay
     val bandsNow = groups.filter { it.alive && it.band != null }
     val byId = bandsNow.associateBy { it.id }
-    val log = tuning.logFavours > 0f
     // (First what was pledged last week: paid, fed and counted as far as it was built with.)
-    for (c in bandsNow.sortedBy { it.id }) { val cb = c.band ?: continue; if (cb.labourFrom.isNotEmpty()) settleLabour(c, cb, byId, weather, log) }
+    for (c in bandsNow.sortedBy { it.id }) { val cb = c.band ?: continue; if (cb.labourFrom.isNotEmpty()) settleLabour(c, cb, byId, weather) }
     val creditors = bandsNow.filter { c -> val b = c.band; b != null && b.buildShort > 0f && c.larder > 0f && b.favours.values.any { it > 0f } }
         .sortedBy { tieBreak(seedBase, it.id, 2, today) }
     if (creditors.isEmpty()) return
@@ -61,7 +59,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
             val db = d.band ?: continue
             val owes = db.owesTo(c.id)
             if (owes <= 0f) continue
-            val owedDays = daysOfFavours(weeksOfFavours(owes, log), y, c.adults, c.size)
+            val owedDays = daysOfFavours(weeksOfFavours(owes), y, c.adults, c.size)
             // (Of its leisure only, as finery is: no more than [FINERY_LEISURE] of the rest its week left it, [Band.spareDays].
             // From its working days, labour for monuments cost people 4% on m7-1, A/B 2026-11-17.)
             val work = minOf(short, owedDays * max(0f, db.repayWill), LABOUR_DAYS_A_WEEK * d.adults * ticks, c.larder / max(1e-3f, perPerson),
@@ -86,7 +84,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
  * is fed for them at the creditor's feast as far as its larder goes (the food to that band), and its debt shrinks by their
  * worth to the creditor ([helpedBy], on the log scale). The pledges are then done.
  */
-private fun HexGroups.settleLabour(c: HexGroup, cb: Band, byId: Map<Int, HexGroup>, weather: Weather, log: Boolean) {
+private fun HexGroups.settleLabour(c: HexGroup, cb: Band, byId: Map<Int, HexGroup>, weather: Weather) {
     val used = cb.labourUsed.takeIf { !it.isNaN() } ?: 0f
     val perPerson = c.dailyNeedKg / max(1, c.size)
     val y = cb.recentYield(weather.date, days)
@@ -98,7 +96,7 @@ private fun HexGroups.settleLabour(c: HexGroup, cb: Band, byId: Map<Int, HexGrou
         db.labourOwed += work
         val fed = min(work * perPerson, c.larder)
         moveFood(c, d, fed, LarderMove.FEAST)
-        helpedBy(d, c, favoursOfGift(favoursOfDays(work, y, c.adults, c.size), log), FavourKind.LABOUR)
+        helpedBy(d, c, favoursOfGift(favoursOfDays(work, y, c.adults, c.size)), FavourKind.LABOUR)
         stats.tally(labourKey(LabourCount.USED), Math.round(10f * work)); stats.tally(labourKey(LabourCount.FED), Math.round(10f * fed))
         note(c) { "band #%d, which owed it, built for it %.1f person-days, fed at its feast".format(d.id, work) }
     }

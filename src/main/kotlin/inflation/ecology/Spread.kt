@@ -35,7 +35,6 @@ internal const val SPREAD_SOFTNESS = 0.1f
  */
 @Part("people: spread over the ground")
 internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
-    if (!tuning.bandsStay) return
     val people = bandPeopleByHex()
     // (Each hex's food now for people, worked out once a step, when first wanted: bands' reads of one hex race only to write the same number.)
     val food = FloatArray(hex.size) { Float.NaN }
@@ -53,14 +52,15 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
             if (today - b.houseKgDay >= inflation.world.Date.DAYS_PER_MONTH) { b.houseKgYear = houseFoodAYear(g, b, g.place, weather); b.houseKgDay = today }
             val target = FloatArray(SPREAD_SIZE)
             target[SPREAD_HOME] = 1f
-            if (!inParty(g) && !pinnedHome(b)) {
+            if (!pinnedHome(b)) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
                 val cost = ln(1f + spreadCost(g, b))
                 for (d in 0 until 6) {
                     val q = hex.neighbour(h, d)
                     if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
                     val there = foodAt(g, q) / (people[q.i] + g.size)
-                    target[1 + d] = if (there <= 0f) 0f else if (here <= 0f) 1f
+                    // (No food at home: any hex beside with food draws it as strongly as the spread allows, not just as much as home.)
+                    target[1 + d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)
                         else exp(min(30f, (ln(there / here) - cost) / SPREAD_SOFTNESS))
                 }
             }
@@ -120,7 +120,7 @@ internal fun houseSaves(b: Band) = max(b.houseFood, b.houseKgYear.takeIf { it.is
  * (docs/design/band-flow.md, step 3).
  */
 internal fun GroupWorld.housePays(g: HexGroup, b: Band, will: Float): Boolean {
-    // (As the planning kind weighs them ([planDays]): the food a whole house would have saved it a person a year as it lived
+    // (The food a whole house would have saved it a person a year as it lived
     // its weeks ([Band.houseFood]), or at the place's usual cold if more ([Band.houseKgYear]).)
     val saved = houseSaves(b)
     if (!(saved > 0f)) return false

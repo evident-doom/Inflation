@@ -66,8 +66,8 @@ internal fun cropReturn(b: Band) = if (b.cropDaysSeen > 0f && b.cropWorthSeen > 
  * A day of band [b]'s own crop against a day of its foraging in its leanest month ([Band.forageReturn]), as it has seen them;
  * below 0 where it has not seen both. Grain is food kept for the lean months, eaten when a day's foraging brings least, so it
  * is weighed against those days, as a herd is ([herdWorth]); against the foraging of the sowing months, when it is sown, the
- * crop was worth 0.58-0.77 of a day (learn744 2026-11-12) and bands learned to sow less. Over 1, its crop has paid it better
- * than the foraging it saves.
+ * crop was worth 0.58-0.77 of a day (learn744 2026-11-12). Over 1, its crop has paid it better than the foraging it saves.
+ * For the sowing census only: learning sowing from it (t.learnDays) cost people 1-3% (lean744) and was dropped 2026-11-30.
  */
 internal fun cropAgainstForage(b: Band): Float {
     val crop = cropReturn(b); val forage = b.forageReturn.filter { it >= 0f }.minOrNull() ?: -1f
@@ -85,8 +85,6 @@ internal fun GroupWorld.fadeCropSeen(b: Band) {
  * is sown one autumn and brought in the next summer).
  */
 internal const val CROP_RETURN_YEARS = 2f
-/** The most a band weighs its sowing against its other chores for its crop paying better than foraging ([cropAgainstForage]): 4, a guess. */
-internal const val SOW_WEIGHT_MOST = 4f
 
 /** Whether [g]'s band [b] is one the sowing census counts at [p] now: one that grows grain, at home or long at its camp, in its sowing window, where a crop can grow. */
 private fun HexGroups.inSowingWindow(g: HexGroup, b: Band, p: Place, date: Date) =
@@ -618,7 +616,7 @@ internal fun HexGroups.keepHerds(g: HexGroup, b: Band, date: Date, time: BandTim
         // (The herded stray as wild as they are ([straying]); those nobody went out with this week graze by the camp, and the
         // wilder of them do not come home ([unherdedStrays]).)
         // (Penned at night ([Built.PEN]), they cannot wander off in the dark: [PEN_KEEPS] of the strays are kept.)
-        val unwatched = (1f - tended) * (1f - PEN_KEEPS * pen) * min(1f, unherdedStrays(s, tame) * b.lapse(Skill.TENDING) * days / 7f)
+        val unwatched = (1f - tended) * (1f - PEN_KEEPS * pen) * overWeeks(unherdedStrays(s, tame) * b.lapse(Skill.TENDING), days / 7f)
         val running = straying(s, tame) * b.lapse(Skill.TENDING) * years + unwatched
         val lost = n * min(Hazards.MAX_GROWN_ODDS, dying + running); val lostY = y * min(Hazards.MAX_YOUNG_ODDS, dyingY + running)
         // (The dead lie by the camp; those that run off or stray go wild among their kind.)
@@ -698,7 +696,7 @@ internal fun HexGroups.keepHerds(g: HexGroup, b: Band, date: Date, time: BandTim
 
 /**
  * What became of bands' kept animals, for the census ([HexGroups.herdFlows]): heads born, dead, run off while herded, taken by beasts of prey ([raidHerd]), strayed
- * from the camp with nobody out with them ([unherdedStrays]), eaten of the herd's increase, eaten down for not paying ([herdPays]), eaten for the band's hunger, and gone wild with a band that
+ * from the camp with nobody out with them ([unherdedStrays]), eaten of the herd's increase, eaten down for not paying ([herdWorth] under 1), eaten for the band's hunger, and gone wild with a band that
  * died out ([leaveDead]); milk, kg; and kg on the hoof weighed by the share herded, by the share fed, in herds that pay their
  * herders, and in all (week by week), and by what a herder's day brings against a lean month's foraging day ([herdWorth]:
  * under half, under 1, under 2, more); and herds that came to an end, as they paid, did not, or went wild with their band. By
@@ -762,9 +760,6 @@ internal fun GroupWorld.herdDays(b: Band): Float {
  * weight to the power [HERD_MASS_EXP] (more weight on the hoof a herder in big beasts than in small).
  */
 internal fun headsAHerder(s: Species) = HERD_GOATS_A_HERDER * (s.massKg / GOAT_KG).pow(-HERD_MASS_EXP)
-
-/** Whether a herder's day with [g]'s band [b]'s herd of kind [k] brings it at least what a day's foraging does in its leanest month ([herdWorth]). */
-internal fun GroupWorld.herdPays(g: HexGroup, b: Band, k: Int) = herdWorth(g, b, k) >= 1f
 
 /**
  * What a herder's day with [g]'s band [b]'s herd of kind [k] brings it against what a day's foraging does in its leanest

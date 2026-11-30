@@ -105,40 +105,16 @@ class Tuning(
      * (domestic): 1 fully domesticated, lower for the cultivation of wild cereals before domestication.
      */
     val startDomestic = f("startDomestic", 1f).also { require(it in 0f..1f) { "t.startDomestic is $it: a share, 0-1" } }
-    /**
-     * The share of people's founding bands that start with the planning kind's mind ([inflation.ecology.Mind.PLANS]): they
-     * choose from the week's menu of activities, and their camp and days follow from what they hold; 0, none.
-     */
-    val planners = f("planners", 0f).also { require(it in 0f..1f) { "t.planners is $it: a share of the bands, 0-1" } }
-    /**
-     * How far bands share their days out by the returns they have seen ([inflation.ecology.cropAgainstForage]): what a day of
-     * their own crop brought them against a day's foraging in their leanest month; 0, not at all (the ways' dials alone), 1 wholly.
-     */
-    val learnDays = f("learnDays", 0f).also { require(it in 0f..1f) { "t.learnDays is $it: 0-1" } }
-    /** Diagnostic: the planning kind's slots over its own, for the slot-by-slot A/B (as text; [inflation.ecology.Mind] reads and checks it). */
-    val plannerSlots: String? = read("t.plannerSlots")
-    /** Diagnostic: the nets' bands' slots over their own, as [plannerSlots] (as text; [inflation.ecology.Mind] reads and checks it). */
+    /** Diagnostic: the nets' bands' gate over their own, `gate:draw|best|surplus` (as text; [inflation.ecology.Mind] reads and checks it). */
     val foragerSlots: String? = read("t.foragerSlots")
-    /** Scouting parties ([inflation.ecology.tendParties]): bands with food to spare send some of their people out to scout and come back; off unless set (under test). */
-    val parties = read("t.parties")?.toBooleanStrict() ?: false
-    /** Worn ground ([inflation.ecology.WornGround]): what bands take near where they live makes the next kilo and load of wood dearer; off unless set (under test). */
-    val wornGround = read("t.wornGround")?.toBooleanStrict() ?: false
     /**
-     * Bands hold their home hex ([inflation.ecology.staysHome]): a band chooses no place, it camps on its hex's low ground; a
-     * band tied to no spot shifts its camp within the hex when the ground would foul; it meets its neighbours, and its
-     * dealings with them wear the ways; a raid is fought at the target's home without the band walking there; a band that
-     * splits off takes a free hex beside its parent's; a world starts with one band to a hex, the best country first
-     * (docs/design/band-movement-removal.md). Off unless set (under test).
-     */
-    val bandsStay = read("t.bandsStay")?.toBooleanStrict() ?: true
-    /**
-     * With [bandsStay]: weeks over which a band's spread over its ground ([inflation.ecology.flowSpreads]) closes on where
+     * Weeks over which a band's spread over its ground ([inflation.ecology.flowSpreads]) closes on where
      * food a head now draws it, the time constant of the flow (docs/design/band-flow.md): about the weeks foragers kept a
      * camp, some 4 near the middle of 5 to 60 moves a year (Kelly 1995, from memory). To become a ways dial.
      */
     val bandFlowWeeks = f("bandFlowWeeks", 4f).also { require(it > 0f) { "t.bandFlowWeeks is $it: it must be above 0" } }
     /**
-     * With [bandsStay]: how many times a year two bands in hexes side by side meet ([inflation.ecology.neighboursMeet]: friends
+     * How many times a year two bands in hexes side by side meet ([inflation.ecology.neighboursMeet]: friends
      * and kin, news of the country, gifts, words, customs), half as often for each hex further apart, out to five. Weekly
      * between neighbours, a week of the model's calendar (6 days: 60 a year; Olli, 8 Nov 2026).
      */
@@ -208,13 +184,6 @@ class Tuning(
      * it lives in ([inflation.ecology.HexFauna.foodScale]), as a power: 0 the same everywhere (Damuth's rule by its size alone), 1 in proportion.
      */
     val usualByFood = f("usualByFood", 1f)
-    /**
-     * Residents: the plant food a place grows a year, kg/m² ([inflation.ecology.HexFauna.madeFor]), at which a plant-eater
-     * has its usual numbers (Damuth's rule by its size): one yardstick for every kind, so poor country holds fewer of
-     * every kind ([inflation.ecology.HexFauna.foodScale], as far as [usualByFood]). 0: against the food over the kind's
-     * own country instead, so a dry-country kind averages Damuth's numbers however little grows there.
-     */
-    val usualMade = f("usualMade", 0f)
     /**
      * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
      * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
@@ -496,41 +465,15 @@ class Tuning(
      */
     val saltForeseen = f("saltForeseen", 1f)
     /**
-     * Salt by its season and its making (1; 0 the old rule): a pan's crust is scraped only in a month that dries more than it
-     * rains, and sea salt is made in such a month at [inflation.ecology.SEA_SALT_A_DAY], not picked up all year at the pan's rate.
-     */
-    val saltSeasons = f("saltSeasons", 1f)
-    /**
      * Goods given at meetings make favours by the days they spared the taker (1; 0 the old rule: only food does), as
      * [inflation.ecology.gaveGoods] reckons them.
      */
     val goodsFavours = f("goodsFavours", 1f)
-    /** Bands short of good stone, salt or ochre go to ask a band they know holds more than it needs (1; 0 none: they wait for meetings), as [inflation.ecology.askForGoods] has it. */
-    val askForGoods = f("askForGoods", 1f)
     /**
      * Years of need of good stone, salt and ochre a band takes in beyond its own keep, to give on to bands further from the
      * source (1; 0 the old rule: only its own keep), as [inflation.ecology.lackGoods] reckons it.
      */
     val passOnYears = f("passOnYears", 1f)
-    /** Obsidian is got where it crops out and knapped before flint (1; 0 none is got, the old rule), as [inflation.ecology.gatherMaterials] has it. */
-    val obsidian = f("obsidian", 1f)
-    /** A band that owes favours to a band lacking goods gives it no less than it owes, of what it can spare (1; 0 the old rule: favours returned in food only), as [inflation.ecology.goodsRepaid] has it. */
-    val callInFavours = f("callInFavours", 1f)
-    /** The favours a gift earns are logarithmic in its worth, small gifts adding little (1; 0 the old rule: its weeks of need), as [inflation.ecology.favoursOfGift] has it. */
-    val logFavours = f("logFavours", 1f)
-    /** Ornaments are made of finer kinds by skilled hands, worth their days, and count by worth in standing and gifts (1; 0 the old rule: all alike), as [inflation.ecology.makeOrnaments] has it. */
-    val craftWorth = f("craftWorth", 1f)
-    /** Finery: the fine ornaments need a master's hands, are made for worth beyond the plain ones of leisure only, and wear out (1; 0 made up to a count, as by any hands skilled enough), as [inflation.ecology.fineryLeft] has it. */
-    val finery = f("finery", 1f)
-    /**
-     * Art as goods of perceived worth: fine crafts of wood, hide, fibre and bone from leisure, a piece worth more to a taker the
-     * stranger its style, and debts paid in ornaments (1; 0 none of it), as [inflation.ecology.perceivedWorth] has it.
-     */
-    val art = f("art", 1f)
-    /** A band short of days for its houses and hall calls on the bands near it that owe it, to build for it, fed at its feast (1; 0 none), as [inflation.ecology.callInLabour] has it. */
-    val labourFavours = f("labourFavours", 1f)
-    /** Ceremonial work of leisure and lent days: a monument at holy home ground, else the houses adorned (1; 0 none), as [inflation.ecology.ceremonialWork] has it. */
-    val ceremony = f("ceremony", 1f)
     /** How much less salted meat and fish spoil. */
     val saltKeep = f("saltKeep", 0.7f)
 

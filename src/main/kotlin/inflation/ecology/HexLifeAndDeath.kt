@@ -183,8 +183,6 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
     // (Bands driven from their homes in the raids leave the hex: [scatterBeaten].)
     groups += scatterBeaten(date, weather)
     tallyVillages()
-    wornWeek(days)
-    tendParties(date, weather)
     mergeAndPair(date, weather)
 }
 
@@ -774,7 +772,7 @@ internal fun HexGroups.mergeAndPair(date: Date, weather: Weather) {
     where.build(this, WhoIsWhere.Moment.MERGING)
     for (g in groups) {
         val b = g.band ?: continue
-        if (!g.alive || g.adults >= SMALL_BAND || inParty(g)) continue
+        if (!g.alive || g.adults >= SMALL_BAND) continue
         var best: HexGroup? = null; var bestKin = -1f
         val h0 = hw.placeHex[g.place]
         // (Among the bands it can walk to ([kinReachKm], by the ground), the nearest of most kinship: the nearer by the going.)
@@ -784,7 +782,7 @@ internal fun HexGroups.mergeAndPair(date: Date, weather: Weather) {
             for (o in where.bandsIn(reach.hexes[i])) {
                 // (A band joins only one of its own mind: the two kinds of choosing stay apart.)
                 val ob = o.band ?: continue
-                if (o === g || !o.alive || o.size + g.size > maxSize(o) || ob.mind != b.mind || inParty(o)) continue
+                if (o === g || !o.alive || o.size + g.size > maxSize(o) || ob.mind != b.mind) continue
                 val k = kinPull(b, ob, reach.dist[i])
                 if (k > bestKin) { bestKin = k; best = o }
             }
@@ -838,7 +836,7 @@ private fun HexGroups.becomeOne(date: Date, weather: Weather) {
         for (i in bands.indices) for (j in i + 1 until bands.size) {
             val a = bands[i]; val c = bands[j]
             val ab = a.band ?: continue; val cb = c.band ?: continue
-            if (!a.alive || !c.alive || inParty(a) || inParty(c)) continue
+            if (!a.alive || !c.alive) continue
             if (a.size + c.size > min(easySize(a), easySize(c))) continue
             if (alike(Regard(ab, c.id, cb, map = hex)) < ONE_GROUP || alike(Regard(cb, a.id, ab, map = hex)) < ONE_GROUP) continue
             // (Bands whose food kept a head lies far apart do not feel one group: richer and poorer stay apart, [WEALTH_APART].)
