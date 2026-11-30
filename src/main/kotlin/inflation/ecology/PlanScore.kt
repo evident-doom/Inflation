@@ -285,7 +285,7 @@ private fun GroupPlanner.killedByStronger(c: PlanContext, p: Place, h: Hex): Flo
     val g = c.g; val s = g.species
     val mine = max(1f, gs.strength(g))
     val sheltered = gs.shelteredFromKilling(s, p)
-    val young = if (g.young > 0) INTRAGUILD_KILL_YOUNG * gs.tuning.intraguildYoung * sheltered else 0f
+    val young = if (g.young > 0) INTRAGUILD_KILL_YOUNG * gs.tuning.intraguildYoung * cubShare(s) * sheltered else 0f
     val grownOnly = if (g.adults > 0) INTRAGUILD_KILL * sheltered else 0f
     if (young + grownOnly <= 0f) return 0f
     var killed = 0f
