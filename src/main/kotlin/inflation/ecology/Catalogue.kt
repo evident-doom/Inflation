@@ -408,8 +408,12 @@ object Catalogue {
         habitat = Habitat(cover = 0.7f, rugged = 0.6f),
         stalking = 1f,
         ferocity = 1.1f,
-        // (Leopards prefer prey of 10-40 kg (Hayward et al. 2006) and avoid any over 45 (Clements et al. 2014).)
-        preyPreferredUpTo = 0.9f, preyUpTo = 1f,
+        // (Leopards prefer prey of 10-40 kg (Hayward et al. 2006) and take those over 45 less than they meet them (Clements
+        // et al. 2014), but take them: Persian leopards live much on wild boar, wild goats and red deer (from memory, not
+        // checked). Up to its own weight only, the boar and deer of the wooded and broken ground it suits best were no game
+        // to it but their young: its land held 94-167 kg/km² of game it took against 900 on the steppe it lived on, and it
+        // held some 10% of it; at 2.5 times its weight leopards doubled onto that ground (prey1130; 3.5 cut deer and gazelle).)
+        preyPreferredUpTo = 0.9f, preyUpTo = 2.5f,
         startKm2PerAnimal = 50f,
         activity = floatArrayOf(0.2f, 0.05f, 0.25f, 0.5f),
         shelters = setOf(Niches.Shelter.CRAG, Niches.Shelter.DEN, Niches.Shelter.THICKET, Niches.Shelter.TREE),
