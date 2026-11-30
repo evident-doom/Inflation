@@ -124,8 +124,6 @@ class Tuning(
     val plannerSlots: String? = read("t.plannerSlots")
     /** Diagnostic: the nets' bands' slots over their own, as [plannerSlots] (as text; [inflation.ecology.Mind] reads and checks it). */
     val foragerSlots: String? = read("t.foragerSlots")
-    /** Scouting parties ([inflation.ecology.tendParties]): bands with food to spare send some of their people out to scout and come back; off unless set (under test). */
-    val parties = read("t.parties")?.toBooleanStrict() ?: false
     /**
      * Bands hold their home hex ([inflation.ecology.staysHome]): a band chooses no place, it camps on its hex's low ground; a
      * band tied to no spot shifts its camp within the hex when the ground would foul; it meets its neighbours, and its

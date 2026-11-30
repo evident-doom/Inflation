@@ -53,7 +53,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
             if (today - b.houseKgDay >= inflation.world.Date.DAYS_PER_MONTH) { b.houseKgYear = houseFoodAYear(g, b, g.place, weather); b.houseKgDay = today }
             val target = FloatArray(SPREAD_SIZE)
             target[SPREAD_HOME] = 1f
-            if (!inParty(g) && !pinnedHome(b)) {
+            if (!pinnedHome(b)) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
                 val cost = ln(1f + spreadCost(g, b))
                 for (d in 0 until 6) {

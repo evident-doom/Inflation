@@ -21,8 +21,8 @@ internal const val EXPLORE_STAY = 1f
 
 /**
  * How much deadlier than the safest place weighed, in survival steps ([survivalSteps]), a place may be and still be chosen:
- * the one survival filter every way of choosing keeps, the draw ([exploreChoice]), the best ([exploreBest]), the reckoned move
- * ([plannedMove]) and a party's way ([partyPlace]). Above all a band keeps alive.
+ * the one survival filter every way of choosing keeps, the draw ([exploreChoice]), the best ([exploreBest]), and the reckoned move
+ * ([plannedMove]). Above all a band keeps alive.
  */
 internal const val SAFE_STEPS = 1f
 

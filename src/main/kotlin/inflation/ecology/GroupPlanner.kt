@@ -111,12 +111,10 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // (A band whose appointment falls this month or next, and is not there, sets off: it is restless.)
         val dueSoon = g.band?.let { b -> b.appointment.let { ap -> ap != null && ap.hex != here && monthsFrom(month, ap.month) <= 1 } ||
             b.unluckyHex == here || b.raid != null } ?: false
-        val party = if (g.band != null) gs.parties[g.id] else null
-        // (A party out to scout is on a trek.)
         // (And any group that foresees a deadly peril where it is flees as far as it can: [Peril]. Facing sure death, anything
         // living grasps the slightest chance (Olli 2026-11-05); stormwhy679: 85% of the band-weeks warned of a storm at camp had
         // no place free of it within a content week's reach.)
-        val restless = party != null || gs.restless(g, weather, thirsty, astray, dueSoon) || gs.perilAhead(here) > 0f
+        val restless = gs.restless(g, weather, thirsty, astray, dueSoon) || gs.perilAhead(here) > 0f
         // (Every group weighs its places every week.)
         val capture = gs.control != null && g.id == gs.watched
         // (A band goes at the pace of its slowest: the old, the sick and the lamed hold it back.)
@@ -315,8 +313,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val chosen = best
         if (traced) bookMove(chosen != g.place, buf)
         g.band?.planLoads = Float.NaN
-        if (party != null && g.weighed) best = partyPlace(g, party, here, buf, best, gs.stepOf(date), weather)
-        else if (explores && !g.drawn) best = if (g.band?.mind?.gate == MoveGate.RECKONED) planned(g, policy, buf, best, dueSoon, here, date) else if (g.weighed) explored(g, policy, buf, best, date) else best
+        if (explores && !g.drawn) best = if (g.band?.mind?.gate == MoveGate.RECKONED) planned(g, policy, buf, best, dueSoon, here, date) else if (g.weighed) explored(g, policy, buf, best, date) else best
         // (A band that holds its home hex camps on its low ground by the hand-written rule, as one with no network does ([stayPlan]):
         // since people's net major 11 no network chooses its camp; the planner ran, held to the hex, for its camp's terms, which its
         // ways read (below). docs/design/band-movement-removal.md, Phase 6.)
