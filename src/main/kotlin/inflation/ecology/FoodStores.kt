@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.compound
 import inflation.ecology.HexSmallLife.DeadPool
 import inflation.EnumFloats
 import inflation.Kg
@@ -229,7 +230,7 @@ internal fun pestsOver(p0: Float, weeks: Float): Pair<Float, Float> {
 }
 
 /** The share lost over [weeks] weeks at [weekly] a week, compounding: 1 - (1 - weekly)^weeks. */
-internal fun overWeeks(weekly: Float, weeks: Float): Float = 1f - (1f - weekly.coerceIn(0f, 1f)).pow(weeks)
+internal fun overWeeks(weekly: Float, weeks: Float): Float = compound(weekly.coerceIn(0f, 1f), weeks)
 internal const val PEST_GROWTH = 0.1f
 internal const val PEST_MIN_T = 12f
 internal const val PEST_FROST = 0.1f

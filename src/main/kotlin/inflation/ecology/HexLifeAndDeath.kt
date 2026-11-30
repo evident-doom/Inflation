@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.compound
 import inflation.Part
 import inflation.Par
 import inflation.Profile
@@ -476,7 +477,7 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
     // leave its dead, so it puts them in the ground ([SETTLED_BURY], each death).
     if (s.human && o.deaths > 0) g.band?.let { b ->
         if (!b.holds(Tradition.BURIAL) && bandLiving(b) == Tally.Living.SETTLED &&
-            drawUnit(seedBase, Stream.CUSTOMS, g.id.toLong(), stepOf(date).toLong(), SETTLED_BURY_DRAW) < 1f - (1f - SETTLED_BURY).pow(o.deaths)) {
+            drawUnit(seedBase, Stream.CUSTOMS, g.id.toLong(), stepOf(date).toLong(), SETTLED_BURY_DRAW) < compound(SETTLED_BURY, o.deaths.toFloat())) {
             b.traditions[Tradition.BURIAL] = true
             stats.meeting(Met.Of.TOOK_UP, Tradition.BURIAL.name.lowercase())
             note(g) { "settled, it came to bury its dead" }
