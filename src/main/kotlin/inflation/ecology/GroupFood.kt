@@ -326,7 +326,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
     if (w.band != null && w.time == null) planWeek(w, 0f, 0f, 0f)
     if (w.band == null) { g.stepWorkDays = w.workDays; g.stepBusy = w.busy; g.stepSearch = w.searchUsed }
     // (What a day's foraging brought it this week, kg of its need, kept month by month as a mean over the years: what a
-    // herder's day must bring to be worth it, [herdPays]. Its days foraging only: not the water dug for nor the grain
+    // herder's day must bring to be worth it, [herdWorth]. Its days foraging only: not the water dug for nor the grain
     // ground, which go in the food's time too. With them, a week of hardly any foraging, the band living on its stores,
     // read as a day's foraging bringing next to nothing, and every herd paid millions of times over: herd726 2026-11-12.)
     w.band?.let { b -> w.time?.spentOn(Activity.FOOD)?.let { it - w.digDays - w.grindOwedDays }?.takeIf { it > 0.5f * w.hands }?.let { d ->

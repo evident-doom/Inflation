@@ -512,8 +512,6 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         private var ox = 0.0; private var oy = 0.0
         private var drag: Point? = null
 
-        /** Puts the point ([x], [y]) km in the middle of the view. */
-        fun centreOn(x: Double, y: Double) { val kmPx = px * scale; ox = width / 2.0 - x * kmPx; oy = height / 2.0 - y * kmPx; repaint() }
         init {
             preferredSize = Dimension(1200, 900)
             background = Color(0x30506e)

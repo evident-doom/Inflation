@@ -138,7 +138,7 @@ class Tuning(
      * band tied to no spot shifts its camp within the hex when the ground would foul; it meets its neighbours, and its
      * dealings with them wear the ways; a raid is fought at the target's home without the band walking there; a band that
      * splits off takes a free hex beside its parent's; a world starts with one band to a hex, the best country first
-     * (docs/design/band-movement-removal.md). Off unless set (under test).
+     * (docs/design/band-movement-removal.md). On by default; off is the old roaming model.
      */
     val bandsStay = read("t.bandsStay")?.toBooleanStrict() ?: true
     /**

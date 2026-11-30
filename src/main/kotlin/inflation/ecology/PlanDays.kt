@@ -322,7 +322,7 @@ private fun HexGroups.sowRate(g: HexGroup, b: Band, perDay: Float, ask: Float, w
     val reap = raw * yieldPerKg * reapDaysPerKg(b, tuning, yieldPerKg * HexFood.SEED_RATE)
     val against = if (b.heldLivelihood != Livelihood.FARMING) livingAgainstDays(g, b) else 0f
     // (Grain is a store, eaten when foraging is poor: its food as days of foraging in the month a day's foraging brought it
-    // least, as a herd's is ([herdPays], [Band.forageReturn]); this week's with no month on record yet.)
+    // least, as a herd's is ([herdWorth], [Band.forageReturn]); this week's with no month on record yet.)
     val leanDay = min(perDay, b.forageReturn.filter { it >= 0f }.minOrNull()?.takeIf { it > 0f } ?: perDay)
     val rate = (food / leanDay - reap - against) / ask
     if (SOW_TRACE.wants(g.id.toLong(), weather.date.absoluteDay))
