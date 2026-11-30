@@ -234,6 +234,9 @@ object Catalogue {
         id = 5, name = "hippo", massKg = 1400f,
         fearOfPeople = 0.3f, boldShare = 0.05f,
         diet = Diet(grass = 0.95f, browse = 0.05f),
+        // (At its size alone it cropped 0.65 of its want on the 0.02-0.03 kg/m² sward of its reaches and was fed 0.61,
+        // hunger 35-70% of its deaths, down to 1-5 head (tip1130): its broad lips crop the short lawns it keeps.)
+        muzzle = 2f,
         groupSize = 10, maxGroupSize = 30,
         dailyTravelKm = 4f, maxDailyTravelKm = 10f, senseKm = 1f,
         daysWithoutWater = 1, waterFromFood = 0f,

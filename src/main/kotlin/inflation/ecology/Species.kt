@@ -140,6 +140,13 @@ class Species(
      */
     val hindgut: Boolean = false,
     /**
+     * How broad its mouth is against a grazer's of its size, 1 the usual: a bite holds as much as the lips and incisors
+     * span, so a broad-mouthed kind crops a short sward as well as a narrow-mouthed one of its size crops one [muzzle]
+     * times as thick ([cropHalfKgM2]; incisor breadth sets bite size, Gordon and Illius 1988, from memory). Hippos crop
+     * with lips half a metre wide and keep their grazing lawns a few cm short (from memory).
+     */
+    val muzzle: Float = 1f,
+    /**
      * The kinds it shares its worms, flukes and plagues with ([Kin]): crowding by any of them breeds its sickness, as far
      * as they feed on the same ground ([HexFauna.sharers]). The hoofed cud-chewers share the stomach worms and the
      * cattle plague, horses and asses theirs, pigs theirs.
@@ -345,9 +352,9 @@ class Species(
      * sward to fill it) and falling with the square root of its day's going (it searches more ground for the scattered
      * good bites). A gazelle 0.007, an onager 0.008, an aurochs 0.016. (The exponents are a reading of the bite-size and
      * search-rate rules, not measured. At the square root of its mass the aurochs, hippo and wild horse could not live on
-     * the plant model's sward once they no longer made up their grass with browse, eval 2026-11-19.)
+     * the plant model's sward once they no longer made up their grass with browse, eval 2026-11-19.) Over its [muzzle].
      */
-    val cropHalfKgM2: Float get() = CROP_HALF * (massKg / 100f).pow(0.25f) * (5f / dailyTravelKm.coerceAtLeast(1f)).pow(0.5f)
+    val cropHalfKgM2: Float get() = CROP_HALF * (massKg / 100f).pow(0.25f) * (5f / dailyTravelKm.coerceAtLeast(1f)).pow(0.5f) / muzzle
 
     /**
      * How far its coat stretches the cold end in [month] (from the winter solstice), °C: a winter coat
