@@ -331,8 +331,11 @@ object Catalogue {
         packLitter = 4,
         stalking = 0.3f,
         // (Packs take mostly red deer hinds and calves, some 100 kg, at 25-40 kg a wolf (Nowak et al. 2005), and in
-        // Yellowstone elk of five or six times their weight, bison seldom: ranges inferred, not stated by the sources.)
-        preyPreferredUpTo = 3f, preyUpTo = 6f,
+        // Yellowstone elk of five or six times their weight, bison seldom: ranges inferred, not stated by the sources.
+        // Packs also kill moose of 350-450 kg (from memory). At 6 and 3 times a 22 kg wolf, 130 and 65 kg, no wolf took an
+        // elk, a horse or an onager, and the packs stood at 0.4-0.8 of the ground their game held, a sixth to a third where it
+        // was richest (fresh1201, hunters-on-prey at 120 years).)
+        preyPreferredUpTo = 6f, preyUpTo = 20f,
         startKm2PerAnimal = 50f,
         followsPeople = true,
         activity = floatArrayOf(0.3f, 0.1f, 0.3f, 0.3f),
@@ -367,8 +370,11 @@ object Catalogue {
         stalking = 0.7f,
         ferocity = 1.2f,
         // (Prides prefer prey of 190-550 kg, most of all some 350 (Hayward and Kerley 2005), and take up to some
-        // 630 (Clements et al. 2014).)
-        preyPreferredUpTo = 3.7f, preyUpTo = 4.2f,
+        // 630 (Clements et al. 2014); but prides take Cape buffalo of 500-800 kg as a mainstay, and coalitions of males the
+        // bulls (from memory). At 630 no lion took a grown aurochs (750): aurochs died 5% to all hunters, grew to a million
+        // under their crowding sickness, and the lions, their game counted plenty, stood at a quarter to a half of their
+        // territories on a third of their fat (fresh1201 at 120 years).)
+        preyPreferredUpTo = 3.7f, preyUpTo = 6f,
         startKm2PerAnimal = 50f,
         activity = floatArrayOf(0.25f, 0.05f, 0.3f, 0.4f),
         takesPeople = 1f,
