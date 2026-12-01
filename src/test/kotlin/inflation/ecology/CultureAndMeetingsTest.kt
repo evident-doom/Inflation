@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Tuning
 import kotlin.test.Test
 import kotlin.test.assertEquals

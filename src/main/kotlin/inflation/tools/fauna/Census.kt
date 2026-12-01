@@ -76,7 +76,7 @@ import inflation.ecology.VillageFlow
 import inflation.ecology.HexGeography
 import inflation.ecology.Fed
 import inflation.ecology.HexFauna
-import inflation.ecology.TallyKey
+import inflation.ecology.trace.TallyKey
 import inflation.ecology.MoveTerm
 import inflation.ecology.MOVE_TRACE_WEEKS
 import inflation.ecology.MOVE_TRACE_MOVES

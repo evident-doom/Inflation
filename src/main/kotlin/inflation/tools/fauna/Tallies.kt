@@ -16,7 +16,7 @@ import inflation.ecology.hygieneAt
 import inflation.ecology.catching
 import inflation.ecology.ByBeast
 import inflation.ecology.Catalogue
-import inflation.ecology.TallyKey
+import inflation.ecology.trace.TallyKey
 import inflation.ecology.Thresholds
 import inflation.ecology.DeathCause
 import inflation.ecology.trace.WeekStats
