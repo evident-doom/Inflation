@@ -74,13 +74,10 @@ class StringKeysTest {
 
     @Test
     fun `no new non-null assertions`() = check("""!!""", mapOf(
-        "ecology/CultureMeetings.kt" to (5 to "a band of a people group: the caller has chosen people"),
         "Profile.kt" to (1 to "the jar's own profile.jfc resource, which ships with the code"),
         "ecology/ResidentFeeding.kt" to (4 to "audit books set when the audit is on and tested just before"),
         "ecology/HexGeography.kt" to (1 to "the cover of a core, set while building"),
         "ecology/HexGroups.kt" to (3 to "the path and time of a group that chose to move"),
-        "ecology/HexLifeAndDeath.kt" to (1 to "a band of a people group: the caller has chosen people"),
-        "ecology/HexPeople.kt" to (2 to "a band of a people group: the caller has chosen people"),
         "ecology/HexSmallLife.kt" to (1 to "the months a bird is present: set for the kinds that follow insects"),
         "learning/PpoTrainer.kt" to (1 to "a player is made for every world before the round"),
         "run/Nominal.kt" to (3 to "the kind or way of a series key already tested as that sort of key"),
