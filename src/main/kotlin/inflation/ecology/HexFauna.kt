@@ -475,10 +475,25 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val youngShare = FloatArray(kinds.size) { YOUNG_WEIGHT }
     /** The month (0 from midwinter) [youngShare] was last brought to ([stepYoungShare]): the newborn's age by it ([newbornShare]). */
     @Transient internal var youngMonth = 0
+    /** The matter the residents' hunters make or lose as they kill young at their own weight ([newbornOf]) while the young are kept at their mean ([youngKg]): known, as the pool cannot hold the young left heavier or lighter. */
+    @Transient internal var youngPoolLeak: java.util.concurrent.atomic.DoubleAdder? = null
     /** A young of kind [k]'s weight now, kg ([youngShare]). */
     internal fun youngKg(k: Int) = youngShare[k] * kinds[k].massKg
     /** A young of [s]'s weight now, kg, for a kind kept as residents; the groups' fixed [YOUNG_WEIGHT] for any other. */
     internal fun youngKgOf(s: Species): Float { val k = slots[s.index]; return if (k >= 0) youngKg(k) else YOUNG_WEIGHT * s.massKg }
+    /**
+     * Of kind [k]'s young, this year's newborn: their share of the young ([newbornOfYoung], the cohorts alike), and their
+     * weight now, kg ([newbornShare]); and the older young's ([olderYoungKg]). The hunters and eagles take each at its own
+     * weight, as the foxes do ([foxesOnYoung]): pooled, an ostrich's 1.5 kg chicks stood as 38 kg birds beside the yearlings,
+     * out of the jackals' and eagles' reach, and a boar's piglets as 31 kg (young1201).
+     */
+    internal fun newbornOf(k: Int) = newbornOfYoung(kinds[k], youngMonth)
+    internal fun newbornKg(k: Int): Float = if (newbornOf(k) >= 1f) youngKg(k) else min(newbornShare(kinds[k], youngMonth) * kinds[k].massKg, youngKg(k))
+    /** [newbornOf]: the weight of kind [k]'s young but this year's newborn, kg, so the two weigh as the young do ([youngKg]). */
+    internal fun olderYoungKg(k: Int): Float {
+        val f = newbornOf(k); if (f <= 0f || f >= 1f) return youngKg(k)
+        return ((youngKg(k) - f * newbornKg(k)) / (1f - f)).coerceIn(newbornKg(k), kinds[k].massKg)
+    }
     internal val fedByMonth = Array(kinds.size) { FloatArray(n * 12) { 0.7f } }
     /**
      * The share of the year's season of births the mothers of each kind in each place have had (0..1): it goes with them
@@ -657,6 +672,9 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     private fun newWeek(weather: Weather, date: Date) {
         val books = land.books
         ateBook = books?.adder(Books.Stuff.MATTER, "eaten"); droppedBook = books?.adder(Books.Stuff.MATTER, "dung and frass")
+        youngPoolLeak = books?.leakAdder(Books.Stuff.MATTER, "young killed at their own weight, the young kept at their mean")
+        // (The month the young are reckoned by from the step's start, so a world loaded hunts their newborn as one run on: [newbornOf].)
+        youngMonth = date.month
         // (A tick's fading a tick: over a step of several, compounded, as the step's kills add theirs.)
         val fearKeep = clock.keep(FEAR_KEEP)
         for (p in land.places) fear[p] *= fearKeep

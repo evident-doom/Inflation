@@ -45,11 +45,11 @@ internal fun HexFauna.keptKm2(k: FaunaKind, p: Place): Float {
  */
 fun HexFauna.huntedOdds(k: FaunaKind, p: Place, young: Boolean): Float {
     val s = kinds[k]
-    val kg = if (young) youngKg(k.i) else s.massKg
     val own = tuning.ownDanger
-    val bySize = if (own < 1f) residentKillOdds(kg, p, young) else 0f
-    val byKind = if (own > 0f) ownKillOdds(s, kg, p) else 0f
-    return (1f - own) * bySize + own * byKind + groupKilled[k][p]
+    fun at(kg: Float) = (1f - own) * (if (own < 1f) residentKillOdds(kg, p, young) else 0f) + own * (if (own > 0f) ownKillOdds(s, kg, p) else 0f)
+    // (A young one: this year's newborn at their weight, the older young at theirs, by their shares: [HexFauna.newbornOf].)
+    val hunted = if (!young) at(s.massKg) else { val f = newbornOf(k.i); f * at(newbornKg(k.i)) + (1f - f) * at(olderYoungKg(k.i)) }
+    return hunted + groupKilled[k][p]
 }
 
 /**
@@ -121,7 +121,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // The game on offer: each kind's grown (part 0), young (1) and packs' grown (2), and each camp's kept herds, grown
     // (3) and young (4); heads per km², each one's weight, its kills a party-day of searching, and the days each takes.
     val camps = keptAt?.get(p.i)
-    val cap = 3 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0)
+    val cap = 4 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0)
     val kindOf = IntArray(cap); val part = IntArray(cap); val campOf = IntArray(cap)
     val dens = FloatArray(cap); val mass = FloatArray(cap); val rate = FloatArray(cap); val time = FloatArray(cap); val eat = FloatArray(cap)
     // (What the eaten share of each kill is worth, in kg of its meat as the whole carcass is: [bestFirst].)
@@ -153,11 +153,13 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         // (Not other beasts of prey: hunters kill their rivals and their young, [Danger.STRIFE] and the lions' killing, but
         // do not live on them as game. As game, wolves and hyenas ate each other: a quarter of each's deaths.)
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
-        val ym = youngKg(j.i)
+        // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf]. Only the newborn lie out.)
+        val nb = newbornOf(j.i)
         // (Its shelter there once for its grown, young and packs: the ground does not change while one hunts.)
         val sh = preyShelter(s, p)
         offer(j.i, 0, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, 1, -1, young[j][p], ym, s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
+        offer(j.i, 1, -1, nb * young[j][p], newbornKg(j.i), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
+        offer(j.i, 1, -1, (1f - nb) * young[j][p], olderYoungKg(j.i), s, 1f, s.groupSize.toFloat(), sh)
         offer(j.i, 2, -1, packAt(j.i, p), s.massKg, s, 1f, s.groupSize.toFloat(), sh)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
@@ -197,7 +199,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         val perKm2 = kills / area
         when (part[i]) {
             0 -> { adults[j][p] = max(0f, adults[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j)].add(kills.toDouble()) }
-            1 -> { young[j][p] = max(0f, young[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j) + 1].add(kills.toDouble()) }
+            // (Its young killed at their own weight, newborn or older, while the young are kept at their mean: the difference a known leak.)
+            1 -> { youngPoolLeak?.add((kills * (kg - youngKg(j))).toDouble()); young[j][p] = max(0f, young[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j) + 1].add(kills.toDouble()) }
             2 -> { packKills += PackKill(p.i, j, kills, -1L - k.i); packGrown[j]?.let { it[p.i] = max(0f, it[p.i] - perKm2) } }
             else -> { val b = camps?.get(campOf[i]) ?: continue
                 // (What it takes of the herds comes out of the bands' herds, the band to learn of it as it keeps them: [Herd.herdTaken].)
@@ -240,8 +243,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
 fun HexFauna.afraid(p: Place) = fear[p] / (fear[p] + FEAR_HALF)
 
 /**
- * The resident game hunter [s] sees at place [p], kg per km²: every other kind there but the beasts of prey, grown and young (at
- * [YOUNG_WEIGHT]), by its weight and how catchable it is ([catchable]). Resident hunters and the groups count it alike.
+ * The resident game hunter [s] sees at place [p], kg per km²: every other kind there but the beasts of prey, grown and young (this year's newborn and the older at their own
+ * weights, [HexFauna.newbornOf]), by its weight and how catchable it is ([catchable]). Resident hunters and the groups count it alike.
  */
 fun HexFauna.game(s: Species, p: Place): Float {
     var v = 0f
@@ -250,8 +253,10 @@ fun HexFauna.game(s: Species, p: Place): Float {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
-        val ym = youngKg(j.i); val sh = preyShelter(ps, p)
-        v += a * ps.massKg * catchable(s, ps, ps.massKg, p, sh, cover) + y * ym * catchable(s, ps, ym, p, sh, cover)
+        // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf].)
+        val sh = preyShelter(ps, p); val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        v += a * ps.massKg * catchable(s, ps, ps.massKg, p, sh, cover) +
+            y * (nb * nKg * catchable(s, ps, nKg, p, sh, cover) + (1f - nb) * oKg * catchable(s, ps, oKg, p, sh, cover))
     }
     return v
 }
@@ -279,7 +284,7 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
 
 /**
  * The prey of a size hunter [s] takes standing at place [p], kg per km²: every other kind there but the beasts of prey,
- * grown and young (at [YOUNG_WEIGHT]), by its weight as far as it is of a size [s] takes ([Species.preySize]), however
+ * grown and young (newborn and older at their own weights, [HexFauna.newbornOf]), by its weight as far as it is of a size [s] takes ([Species.preySize]), however
  * well it defends or hides itself. What hunters' numbers follow ([HexFauna.usualAt]), as the record measures it.
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
@@ -288,8 +293,8 @@ fun HexFauna.preyBiomass(s: Species, p: Place): Float {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
-        val ym = youngKg(j.i)
-        v += a * ps.massKg * s.preySize(ps.massKg) + y * ym * s.preySize(ym, young = true)
+        val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        v += a * ps.massKg * s.preySize(ps.massKg) + y * (nb * nKg * s.preySize(nKg, young = true) + (1f - nb) * oKg * s.preySize(oKg, young = true))
     }
     return v
 }
