@@ -25,7 +25,7 @@ internal fun GroupWorld.weirDays(lengthM: Float, kgWeek: Float) =
  */
 private fun HexGroups.weirLack(g: HexGroup, h: Hex): Float {
     val lack = max(0f, weirLengthM(h) - weirAt(g, h) * fauna.water.riverWidthM(h))
-    val begun = weirBegunAt(g, h) ?: return lack
+    val begun = weirBegunAt(bands.built, g, h) ?: return lack
     return min(lack, (1f - begun.built) * begun.size)
 }
 
@@ -50,7 +50,7 @@ internal fun HexGroups.buildWeir(g: HexGroup, b: Band, h: Hex, time: BandTime) {
     val m = minOf(weirLack(g, h), left / perM, gd[Material.WOOD] / WEIR_WOOD_KG_PER_M)
     if (m <= 0f) return
     // (On the weir not standing whole there that stands furthest, or a new one.)
-    val s = weirBegunAt(g, h)?.also { it.user = g.id } ?: buildingAt(g, Built.WEIR, h, -1, weirLengthM(h))
+    val s = weirBegunAt(bands.built, g, h)?.also { it.user = g.id } ?: buildingAt(g, Built.WEIR, h, -1, weirLengthM(h))
     val add = min(1f - s.built, m / s.size)
     if (add <= 0f) return
     gd[Material.WOOD] -= add * s.size * WEIR_WOOD_KG_PER_M; buildOn(s, add); time.spend(Activity.WEIRS, add * s.size * perM)

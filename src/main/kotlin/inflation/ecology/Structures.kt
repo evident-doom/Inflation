@@ -170,10 +170,13 @@ internal fun HexGroups.weirAt(g: HexGroup, h: Hex): Float {
     return min(1f, m / width)
 }
 
-/** The weir at hex [h] that does not stand whole (begun, or worn) that [g] may use and that stands furthest, if any: the one it builds on or mends ([buildWeir]). */
-internal fun HexGroups.weirBegunAt(g: HexGroup, h: Hex): Structure? {
+/**
+ * Of [built] (the run's structures, [HexGroups.built]), the weir at hex [h] that does not stand whole (begun, or worn) that [g]
+ * may use and that stands furthest, if any (the first of equals): the one it builds on or mends ([buildWeir]).
+ */
+internal fun weirBegunAt(built: List<Structure>, g: HexGroup, h: Hex): Structure? {
     var best: Structure? = null; var most = -1f
-    structuresAt(h) { s -> if (s.kind == Built.WEIR && s.built < 1f && usable(s, g) && s.built * s.size > most) { best = s; most = s.built * s.size } }
+    for (s in built) if (s.hex == h && s.kind == Built.WEIR && s.built < 1f && usable(s, g) && s.built * s.size > most) { best = s; most = s.built * s.size }
     return best
 }
 
