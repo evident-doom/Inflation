@@ -813,7 +813,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient var seaLinks: Lazy<Array<HexArray>>? = null
     @Transient var seaGaps: Lazy<Array<FloatArray>>? = null
 
-    /** The ways from each place for [flowPlaces]: those of place `p` are at `from[p] until from[p.i + 1]` of the rest. */
+    /** The ways from each place for [flow]: those of place `p` are at `from[p] until from[p.i + 1]` of the rest. */
     internal class FlowWays(val from: IntArray, val to: IntArray, val ease: FloatArray, val km: FloatArray, val keep: FloatArray) {
         /** The place each way leaves from. */
         val src = IntArray(to.size).also { for (p in 0 until from.size - 1) for (i in from[p] until from[p + 1]) it[i] = p }

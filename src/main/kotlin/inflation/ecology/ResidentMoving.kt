@@ -890,14 +890,6 @@ internal fun HexFauna.flow(k: FaunaKind, weather: Weather, arrived: FloatArray, 
 /** How much better a place worth [there] is than one worth [here], against its worth, eased by the border between ([flow]): none where it is no better. */
 private fun HexFauna.gapTo(here: Float, there: Float, ease: Float) = if (there > here) ease * (there - here) / there else 0f
 
-/**
- * The places a kind's residents at place [p] can flow to by its ways [w] ([flow], [flowWays]), each with how easy it is to cross to (1 at best),
- * the km of the crossing and the share that would live through it ([flowWays]).
- */
-internal inline fun HexFauna.flowPlaces(w: FlowWays, p: Place, f: (q: Int, ease: Float, km: Float, keep: Float) -> Unit) {
-    for (i in w.from[p] until w.from[p.i + 1]) f(w.to[i], w.ease[i], w.km[i], w.keep[i])
-}
-
 /** Whether some border of place [p]'s hex is closed to kind [k] (the map's edge, or one it cannot cross): for [stuck]. */
 private fun HexFauna.atClosedBorder(k: FaunaKind, p: Place): Boolean {
     val h = hw.placeHex[p]; val cross = hex.crossings[travel[k].ordinal]

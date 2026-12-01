@@ -95,15 +95,14 @@ internal fun HexGroups.yearAhead(g: HexGroup, b: Band, weather: Weather, shelter
  * ([saltPace]): its food leaves them short of sodium as last week ([Band.sodiumWant]), and the salt it holds covers that
  * for so many steps ([Band.saltWantStep]); beyond them they work the slower. So salt held, laid by or traded for, shows in
  * what it foresees, and what training judges a band by ([HexGroup.foreseen], `ppo.foreseenShape`): lost strength costs
- * food, and food lives, by the sim's own rules. Weighed by [inflation.Tuning.saltForeseen] (0: not foreseen).
+ * food, and food lives, by the sim's own rules.
  */
 internal fun GroupWorld.foreseenSaltPace(b: Band, k: Int): Float {
-    val weigh = tuning.saltForeseen
-    if (weigh <= 0f || b.sodiumWant <= 0f) return 1f
+    if (b.sodiumWant <= 0f) return 1f
     val perMonth = stepsPerYear / Date.MONTHS_PER_YEAR
     val covered = if (b.saltWantStep > 0f) b.goods[Material.SALT] / b.saltWantStep else Float.POSITIVE_INFINITY
     val uncovered = ((k * perMonth - covered) / perMonth).coerceIn(0f, 1f)
-    return 1f - weigh * uncovered * (1f - saltPace(b.sodiumWant, 1f, tuning.saltLack))
+    return 1f - uncovered * (1f - saltPace(b.sodiumWant, 1f, tuning.saltLack))
 }
 
 /**
@@ -228,7 +227,7 @@ internal fun HexGroups.foresee(weather: Weather) {
             val got = (g.fed - b.fatFed) * g.warmth + laid
             // (Into its months as it would have got it at full strength, for the salt it lacked this week: its forecast foresees
             // the salt it will lack on its own, [foreseenSaltPace].)
-            val supply = if (tuning.saltForeseen > 0f && got > 0f) got / b.saltPace.coerceAtLeast(0.1f) else got
+            val supply = if (got > 0f) got / b.saltPace.coerceAtLeast(0.1f) else got
             for (j in 0 until months) b.addSupply((m + j) % Date.MONTHS_PER_YEAR, supply)
             b.recordWeek(weather.date, days, got, g.warmth, b.movedCamp)
             moveCensus(g, b, b.movedCamp, larder, weather.date.season)

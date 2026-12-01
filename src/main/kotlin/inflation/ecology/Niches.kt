@@ -67,6 +67,9 @@ object Niches {
         return best
     }
 
+    /** The share of its kills kind [s] can haul up a tree at place [p], out of reach of thieves: the canopy there, for a kind that climbs ([Shelter.TREE]). */
+    fun killCached(s: Species, p: Place, land: HexLand): Float = if (Shelter.TREE in s.shelters) land.plants.canopy(p) else 0f
+
     /** Kinds that crack bones and live on what others leave long after the meat is gone. */
     fun cracksBones(s: Species) = s.cracksBones
 }
