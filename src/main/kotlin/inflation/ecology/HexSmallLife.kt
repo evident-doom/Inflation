@@ -360,7 +360,8 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
             val t = weather.temperature[p]
             val soilWater = land.hydro.soil[p]
             stepSoil(p, t, soilWater, carcassKg)
-            val food = land.plants.herb[p] + 0.3f * land.plants.shrub[p]
+            // (The plant food the rodents live on, kg/m²: the herbs and the shrubs' new shoots, not the shrubs' wood: [stepRodents].)
+            val food = land.plants.herb[p] + land.plants.shrubShoots[p]
             val snow = weather.snowpack[p]
             val active = stepInsects(p, t)
             stepBiting(p, active, soilWater, weather)
