@@ -127,18 +127,8 @@ class Species(
      * runs prey down in the open) to 1 (a stalker like the leopard, which needs cover to strike).
      */
     val stalking: Float = 0f,
-    /**
-     * How well it digests coarse fibre (straw, twigs) relative to a ruminant or horse of its size:
-     * pigs, with a simple stomach, get far less from it.
-     */
-    val fibreDigestion: Float = 1f,
-    /**
-     * A hindgut fermenter (horses, asses): it passes poor forage fast and eats as much of it as of good, where ruminants
-     * and the rest eat less of it, as it fills the gut before it nourishes. Not more of it: Przewalski's horses ate least
-     * in late winter, on their most fibrous food, some 40% less than at the autumn peak, and lost 17-22% of their
-     * weight over the winter (Kuntz et al. 2006, J Exp Biol 209:4557).
-     */
-    val hindgut: Boolean = false,
+    /** Its gut ([Gut]): how it digests coarse forage and how much of poor forage it eats. */
+    val gut: Gut = Gut.FOREGUT,
     /**
      * How broad its mouth is against a grazer's of its size, 1 the usual: a bite holds as much as the lips and incisors
      * span, so a broad-mouthed kind crops a short sward as well as a narrow-mouthed one of its size crops one [muzzle]
@@ -347,9 +337,16 @@ class Species(
 
     /**
      * Its gut's room against its need, against a 100 kg kind's: (M/100)^0.25, as gut capacity grows with M and need with
-     * M^0.75 ([gutFill]). A gazelle 0.67, an aurochs 1.65.
+     * M^0.75 ([gutFill]). A gazelle 0.67, an aurochs 1.65. To the power [inflation.Tuning.gutBySize]: at 0 the same for all
+     * (Clauss et al. 2013 found no digestive advantage of size).
      */
-    val gutSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
+    val gutSize: Float get() = (massKg / 100f).pow(0.25f * inflation.Tuning.config.gutBySize).coerceIn(0.6f, 2f)
+    /** [gutSize] by its size alone, (M/100)^0.25: how finely it picks its forage over ([selected]), its mouth's against a 100 kg kind's. */
+    val pickSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
+    /** How well it digests coarse fibre (straw, twigs) against a cud-chewer's, by its [gut] ([Gut.fibre]). */
+    val fibreDigestion: Float get() = gut.fibre
+    /** It ferments in the hindgut and eats its fill of poor forage, by its [gut] ([Gut.eatsItsFill]). */
+    val hindgut: Boolean get() = gut.eatsItsFill
 
     /**
      * Standing food, kg/m², at which it crops all but 1/e of its want in its feeding day ([cropRate]): [CROP_HALF] for a
@@ -431,7 +428,8 @@ fun gutFill(s: Species, quality: Float): Float {
  * kind's: a gazelle about a sixth, a goat a tenth, a deer none.
  */
 fun Species.selected(q: Float): Float {
-    val picked = q + (1f - q) * SELECTION * (1f - gutSize).coerceIn(0f, 1f)
+    // (By its size alone, whatever [inflation.Tuning.gutBySize]: how finely it picks is its mouth's, not its gut's.)
+    val picked = q + (1f - q) * SELECTION * (1f - pickSize).coerceIn(0f, 1f)
     // (A hindgut fermenter passes its food fast and gets less of the fibre out of it than a cud-chewer: as much of fresh
     // growth, some 70% of straw ([HINDGUT_LOSS]). It makes up by eating its fill of poor forage, [gutFill]; with as much
     // from each kilo as well, horses and onagers had the best of both in every lean season and crowded the cud-chewers out.)
@@ -493,3 +491,23 @@ enum class Kin { NONE, RUMINANTS, EQUIDS, PIGS }
 
 /** The kinds of group a species lives in (see [Species.lifeway]); not the learning [inflation.learning.Role]. */
 enum class Lifeway { PACK, BAND }
+
+/**
+ * A plant-eater's gut: how well it digests coarse fibre (straw, twigs) against a cud-chewer's ([fibre]), and whether it eats
+ * its fill of poor forage ([eatsItsFill]) or less of it as the forage fills its gut before it nourishes (as ruminants do). The
+ * hunters keep the default; they eat little or no forage.
+ */
+enum class Gut(val fibre: Float, val eatsItsFill: Boolean) {
+    /** Fermenting in a foregut and chewing the cud: deer, cattle, antelopes, goats and sheep. */
+    FOREGUT(1f, false),
+    /** A long foregut that keeps coarse food longer and gets more from it than cattle do: camels. */
+    LONG_FOREGUT(1.5f, false),
+    /**
+     * Fermenting in the hindgut (horses, asses, elephants, ostriches): it passes poor forage fast and eats as much of it as of
+     * good. Not more of it: Przewalski's horses ate least in late winter, on their most fibrous food, some 40% less than at the
+     * autumn peak, and lost 17-22% of their weight over the winter (Kuntz et al. 2006, J Exp Biol 209:4557).
+     */
+    HINDGUT(1f, true),
+    /** A simple stomach that gets far less from fibre: pigs, and bears (captive grizzlies on high-fibre feed). */
+    SIMPLE(0.5f, false),
+}
