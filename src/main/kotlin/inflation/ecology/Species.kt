@@ -347,9 +347,10 @@ class Species(
 
     /**
      * Its gut's room against its need, against a 100 kg kind's: (M/100)^0.25, as gut capacity grows with M and need with
-     * M^0.75 ([gutFill]). A gazelle 0.67, an aurochs 1.65.
+     * M^0.75 ([gutFill]). A gazelle 0.67, an aurochs 1.65. To the power [inflation.Tuning.gutBySize]: at 0 the same for all
+     * (Clauss et al. 2013 found no digestive advantage of size).
      */
-    val gutSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
+    val gutSize: Float get() = (massKg / 100f).pow(0.25f * inflation.Tuning.config.gutBySize).coerceIn(0.6f, 2f)
 
     /**
      * Standing food, kg/m², at which it crops all but 1/e of its want in its feeding day ([cropRate]): [CROP_HALF] for a
@@ -431,7 +432,9 @@ fun gutFill(s: Species, quality: Float): Float {
  * kind's: a gazelle about a sixth, a goat a tenth, a deer none.
  */
 fun Species.selected(q: Float): Float {
-    val picked = q + (1f - q) * SELECTION * (1f - gutSize).coerceIn(0f, 1f)
+    // (With the leaf a stock of its own, [inflation.Tuning.leafPick], the picking is what each takes of it, [leafPicking]: not here as well.)
+    val selection = if (inflation.Tuning.config.leafPick > 0f) 0f else SELECTION
+    val picked = q + (1f - q) * selection * (1f - gutSize).coerceIn(0f, 1f)
     // (A hindgut fermenter passes its food fast and gets less of the fibre out of it than a cud-chewer: as much of fresh
     // growth, some 70% of straw ([HINDGUT_LOSS]). It makes up by eating its fill of poor forage, [gutFill]; with as much
     // from each kilo as well, horses and onagers had the best of both in every lean season and crowded the cud-chewers out.)
@@ -445,6 +448,17 @@ fun Species.selected(q: Float): Float {
  * half that, as they also lose out on gut and crop.
  */
 const val HINDGUT_LOSS = 0.25f
+
+/**
+ * How much more of the leaf than the grass as it stands kind [s] picks, 0..1 ([inflation.Tuning.leafPick]): the leaf's share of what
+ * it eats of the grass is the sward's own leaf share and this much of the rest. Falling with the square root of its weight from
+ * [LEAF_PICK_KG] and under: a gazelle, roe or goat all it can, a red deer some half, a horse a third, an aurochs a fifth, an
+ * elephant a tenth (selectivity falls with size, Clauss et al. 2013; the square root is an estimate, not measured).
+ */
+fun leafPicking(s: Species): Float = (inflation.Tuning.config.leafPick * kotlin.math.sqrt(LEAF_PICK_KG / s.massKg)).coerceIn(0f, 1f)
+
+/** [leafPicking]: the weight at and under which a plant-eater picks all the leaf it can; an estimate. */
+const val LEAF_PICK_KG = 30f
 
 /** [selected]: how far a small kind's picking closes the gap to fresh growth, at a gut none at all against a 100 kg kind's; an estimate. */
 const val SELECTION = 0.5f

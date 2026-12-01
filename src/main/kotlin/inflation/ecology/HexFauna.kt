@@ -703,6 +703,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         // little; see [proteinMet]. What it ate to fatten is left out.)
         val ateKg = FloatArray(nk); val proteinKg = FloatArray(nk)
         var spareG = 0f; var spareB = 0f; var spareF = 0f; var spareM = 0f; var spareR = 0f
+        /** The grass's leaf, a stock of its own where [inflation.Tuning.leafPick] is on (then [spareG] is the rest); 0 otherwise. */
+        var spareL = 0f
+        /** The worth of the grass but its leaf where [inflation.Tuning.leafPick] is on ([HexPlants.dryNourishment]); 0 otherwise ([forage]'s stemQ). */
+        var stemQ = 0f
         // (The share of the food the kind eating now can get at.)
         var access = 0f
         var eatG = 0f; var eatB = 0f; var eatF = 0f; var eatM = 0f; var eatR = 0f
@@ -713,7 +717,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         fun clear() {
             need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
             eatG = 0f; eatB = 0f; eatF = 0f; eatM = 0f; eatR = 0f; eatMRooting = 0f
-            askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); mode = FREE
+            askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); askL.fill(0f); mode = FREE; spareL = 0f; stemQ = 0f
         }
         // (The feeding is shared out in turns, [eatPlants]: first each kind asks what it would eat of the food there
         // ([ASKING]: noted in [askG] and the rest, nothing eaten), then each eats its share of what was asked of each food
@@ -721,11 +725,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         var mode = FREE; var kind = 0
         val askG = FloatArray(nk); val askB = FloatArray(nk); val askF = FloatArray(nk); val askM = FloatArray(nk); val askR = FloatArray(nk)
         val capG = FloatArray(nk); val capB = FloatArray(nk); val capF = FloatArray(nk); val capM = FloatArray(nk); val capR = FloatArray(nk)
+        val askL = FloatArray(nk); val capL = FloatArray(nk)
         /** Each kind's edge on thin pickings in sharing short grass and browse ([Tuning.swardEdge]); scratch. */
         val edge = FloatArray(nk)
         /** The place's patches ([splitPatches]): each one's food, kg/m² of the place; what is left of it after the shares; its area; scratch. */
         val patchG = FloatArray(PATCHES); val patchB = FloatArray(PATCHES); val patchF = FloatArray(PATCHES); val patchM = FloatArray(PATCHES); val patchR = FloatArray(PATCHES)
         val leftG = FloatArray(PATCHES); val leftB = FloatArray(PATCHES); val leftF = FloatArray(PATCHES); val leftM = FloatArray(PATCHES); val leftR = FloatArray(PATCHES)
+        val patchL = FloatArray(PATCHES); val leftL = FloatArray(PATCHES)
         val patchArea = FloatArray(PATCHES); val patchLike = FloatArray(PATCHES)
         /** Each kind's share of its feeding in each patch, kind by kind ([weight]); and its want in the patch being shared out. */
         val patchW = FloatArray(nk * PATCHES); val pneed = FloatArray(nk)
@@ -733,19 +739,19 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
         var roots0 = 0f
         /** The spare food is patch [patch]'s. */
-        fun spareFromPatch(patch: Int) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
+        fun spareFromPatch(patch: Int) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch]; spareL = patchL[patch] }
         /** What is left of the spare food stays in patch [patch]. */
-        fun leaveInPatch(patch: Int) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
+        fun leaveInPatch(patch: Int) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR; leftL[patch] = spareL }
         /** The spare food is what was left in patch [patch]. */
-        fun spareFromLeft(patch: Int) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
+        fun spareFromLeft(patch: Int) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch]; spareL = leftL[patch] }
         /** The spare food is what was left in all [np] patches but [skip], as one. */
         fun spareFromLeftBut(np: Int, skip: Int) {
-            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f
+            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f; spareL = 0f
             for (q in 0 until np) { if (q == skip) continue
-                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]) }
+                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]); spareL += max(0f, leftL[q]) }
         }
         /** No kind has asked for anything yet. */
-        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
+        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); askL.fill(0f) }
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
             var t = min(kg, access * spare)
             when (mode) {
@@ -759,6 +765,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         override fun fruit(kg: Float): Float = take(kg, spareF, askF, capF) { spareF -= it }
         override fun mast(kg: Float): Float = take(kg, spareM, askM, capM) { spareM -= it }
         override fun roots(kg: Float): Float = take(kg, spareR, askR, capR) { spareR -= it }
+        override fun leaf(kg: Float): Float = take(kg, spareL, askL, capL) { spareL -= it }
+        override fun leafShare(): Float { val all = spareL + spareG; return if (all > 0f) spareL / all else 0f }
         companion object { const val ASKING = 0; const val SHARES = 1; const val FREE = 2 }
     }
 

@@ -204,6 +204,13 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     // (Fruit off the shrubs, the fallen mast picked up off the ground, and the roots dug: three stocks, each shared by those
     // that eat it. The place's food is shared out patch by patch, [splitPatches]: all of it as one with [Tuning.patches] at 0.)
     val np = splitPatches(p, grass, browse, z)
+    // (The grass's leaf a stock of its own, [Tuning.leafPick]: its share of the grass is the sward's leafy share ([HexPlants.leafy]),
+    // at the worth of fresh growth, the rest at the cured grass's ([HexPlants.dryNourishment]); [HexPlants.nourishment] is their mix.)
+    if (tuning.leafPick > 0f) {
+        val leafy = land.plants.leafy(p).coerceIn(0f, 1f)
+        for (q in 0 until np) { z.patchL[q] = leafy * z.patchG[q]; z.patchG[q] -= z.patchL[q] }
+        z.stemQ = max(1e-3f, land.plants.dryNourishment(p))
+    } else for (q in 0 until np) z.patchL[q] = 0f
     val gp = grassProtein(p); val bp = browseProtein(p)
     // (Each kind's crop of the grass and browse as they stand, and its depth of snow, the same in every turn.)
     val snow = weather.snowpack[p]
@@ -221,7 +228,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     // first call of those it suits, not a fence.
     var highG = 0f; var highB = 0f; var highF = 0f; var highM = 0f; var highR = 0f
     if (np > 1) {
-        highG = z.leftG[PATCH_CANOPY]; highB = z.leftB[PATCH_CANOPY]; highF = z.leftF[PATCH_CANOPY]; highM = z.leftM[PATCH_CANOPY]; highR = z.leftR[PATCH_CANOPY]
+        highG = z.leftG[PATCH_CANOPY] + z.leftL[PATCH_CANOPY]; highB = z.leftB[PATCH_CANOPY]; highF = z.leftF[PATCH_CANOPY]; highM = z.leftM[PATCH_CANOPY]; highR = z.leftR[PATCH_CANOPY]
         z.spareFromLeftBut(np, PATCH_CANOPY)
         for (k in byMass) pneed[k] = if (need[k] > 0f) need[k] * max(0f, 1f - z.got[k]) else 0f
         shareRound(p, z, quality, snow, gp, bp) { if (need[it] > 0f) pneed[it] / need[it] else 0f }
@@ -229,7 +236,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     // Then the fed lay on fat from what is left.
     fatten(p, z, quality, snow)
     // What is left, for [roomFor] (how well a band coming here would be fed on it) to reckon on when they move.
-    spareGrass[p] = highG + max(0f, z.spareG); spareBrowse[p] = highB + max(0f, z.spareB); spareFruit[p] = highF + max(0f, z.spareF)
+    spareGrass[p] = highG + max(0f, z.spareG) + (if (z.stemQ > 0f) max(0f, z.spareL) else 0f); spareBrowse[p] = highB + max(0f, z.spareB); spareFruit[p] = highF + max(0f, z.spareF)
     spareMast[p] = highM + max(0f, z.spareM); spareRoots[p] = highR + max(0f, z.spareR)
 }
 
@@ -258,7 +265,8 @@ private fun HexFauna.forageIn(k: Int, p: Place, want: Float, w: Float, z: Grazin
     val s = kinds[k]
     z.kind = k; z.access = z.avail[k]
     val dig = if (s.diet.roots > 0f) rootingMost(s, w * (adults[k][p] + young[k][p]), z.avail[k] * z.roots0, days, tuning.rootingM2PerDay) else Float.POSITIVE_INFINITY
-    forage(s, leanDiet(s, p), quality, want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig)
+    forage(s, leanDiet(s, p), quality, want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig,
+        if (z.stemQ > 0f) leafPicking(s) else 0f, z.stemQ)
 }
 
 /** [eatPlants]: a food of which the kinds [asked] so much, [spare] of it there, shared by what each asked, into [cap]. */
@@ -300,6 +308,7 @@ private inline fun HexFauna.shareRound(p: Place, z: Grazing, quality: Float, sno
     z.mode = Grazing.ASKING
     for (k in byMass) if (pneed[k] > 0f) forageIn(k, p, pneed[k], w(k), z, quality, snow)
     shareByEdge(z.askG, z.capG, z.spareG, z); shareByEdge(z.askB, z.capB, z.spareB, z)
+    if (z.stemQ > 0f) shareByEdge(z.askL, z.capL, z.spareL, z)
     shareFood(z.askF, z.capF, z.spareF); shareFood(z.askM, z.capM, z.spareM); shareFood(z.askR, z.capR, z.spareR)
     z.mode = Grazing.SHARES
     for (k in byMass) {

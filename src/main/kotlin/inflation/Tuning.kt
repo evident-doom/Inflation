@@ -256,6 +256,24 @@ class Tuning(
      * leafiest weeks fill it, and plant-eaters stood about 0.75 fed the year round at any numbers (2026-11-25).
      */
     val gutQRef = f("gutQRef", 0.8f)
+    /**
+     * Residents: how far a plant-eater's gut room against its need grows with its size ([inflation.ecology.Species.gutSize],
+     * (M/100)^(0.25 x this)), so that a big one eats more of poor forage for its need ([inflation.ecology.gutFill]) and a small
+     * one picks it over the more ([inflation.ecology.selected]). 1: as Demment and Van Soest 1985 reasoned it. 0: no gain with
+     * size, as Clauss et al. 2013 (PLoS ONE 8: e68714) found across the measured herbivores: "a digestive advantage of larger
+     * BM is not corroborated by conceptual or empirical approaches"; size then acts on feeding only (biting, picking, [leafPick]).
+     */
+    val gutBySize = f("gutBySize", 1f)
+    /**
+     * Residents: how selectively plant-eaters pick the leaf out of the grass, a shared stock of its own each week
+     * ([inflation.ecology.HexFauna.eatPlants]): the place's grass splits into its leafy part, nourishing as fresh growth, and the
+     * rest, nourishing as cured grass ([inflation.world.HexPlants.nourishment] is their mix). A kind asks its grass from the
+     * leaf as its picking ([inflation.ecology.leafPicking]: this times (30 kg / its weight)^0.5, at most 1) and the kinds share
+     * the leaf as they share any food; what leaf is short it eats of the rest. So the small take the leaf first and leave
+     * the big the coarse bulk (Clauss et al. 2013: selectivity falls with size; Hofmann 1989). 0: the grass one stock of the
+     * place's mean worth, picked over by [inflation.ecology.selected] as before.
+     */
+    val leafPick = f("leafPick", 0f)
     /** Residents: the feeding time a runner of the open plains loses in full cover, watching for stalkers ([inflation.ecology.inSight]); an estimate. */
     val coverWatch = f("coverWatch", 0.8f)
     /**
