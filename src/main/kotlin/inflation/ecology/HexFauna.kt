@@ -48,6 +48,7 @@ import kotlin.math.sqrt
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.DoubleAdder
+import inflation.world.Height
 
 /**
  * The resident plant-eaters on the hexes, as densities: adults and young per km² of each place
@@ -365,7 +366,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     @Transient internal val arrive = Array(kinds.size) { FloatArray(n) }
     /** Whether each place is one of the two of a split hex ([arrive]). */
-    @delegate:Transient internal val splitPlace by lazy { BooleanArray(n) { p -> val h = hw.placeHex[p]; hw.placeIn(HexWorld.LOW, h) != hw.placeIn(HexWorld.HIGH, h) } }
+    @delegate:Transient internal val splitPlace by lazy { BooleanArray(n) { p -> val h = hw.placeHex[p]; hw.placeIn(Height.LOW, h) != hw.placeIn(Height.HIGH, h) } }
     /**
      * What each place is worth to each kind for moving there, worked out in the weeks the residents move: for the
      * plant-eaters, the rate those there would grow at over a year by the rules they are born and die by, as their [flow]

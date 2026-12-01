@@ -20,7 +20,7 @@ class ReachAndIllnessTest {
         sim.step()
         val gs = sim.groups
         val g = gs.groups.first { it.alive && it.band != null }
-        val from = gs.hw.placeHex[g.place]; val band = gs.hw.placeBand[g.place.i]
+        val from = gs.hw.placeHex[g.place]; val band = gs.hw.placeHeight[g.place.i]
         gs.planner.reachCache.clear()
         val near = gs.reachOf(g.species, band, from, 40f, sim.weather)
         gs.planner.reachCache.clear()

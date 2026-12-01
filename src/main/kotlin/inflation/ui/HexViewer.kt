@@ -18,7 +18,6 @@ import inflation.ecology.PlaceRecord
 import inflation.ui.ViewLayers.Measure
 import inflation.world.Date
 import inflation.world.HexMap
-import inflation.world.HexWorld
 import inflation.world.World
 import inflation.world.WorldConfig
 import java.awt.BorderLayout
@@ -82,6 +81,7 @@ import java.awt.Point
 import java.awt.BasicStroke
 import inflation.world.get
 import inflation.world.set
+import inflation.world.Height
 
 /**
  * Watches the hex world: the fine terrain with its hex borders (see [HexPicture]) as the ground,
@@ -1076,7 +1076,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         sb.appendLine("Hex %d at (%.0f, %.0f) km%s".format(h.i, cx, cy, if (hex.water[h]) " - water" else ""))
         for (p in hw.placesOf(h)) {
             sb.appendLine("%s (%.0f m, %.0f km²): %.1f °C, snow %.0f mm, soil water %.0f mm".format(
-                if (hw.placeBand[p] == HexWorld.HIGH) "high ground" else if (hw.placesOf(h).size > 1) "low ground" else "the hex", hw.placeElevationM[p], land.areaKm2[p], weather.temperature[p], weather.snowpack[p], land.hydro.soil[p]))
+                if (hw.placeHeight[p] == Height.HIGH) "high ground" else if (hw.placesOf(h).size > 1) "low ground" else "the hex", hw.placeElevationM[p], land.areaKm2[p], weather.temperature[p], weather.snowpack[p], land.hydro.soil[p]))
             sb.appendLine("   herbs %.2f shrubs %.2f trees %.1f kg/m², green %.0f%%, rugged %.2f, refuge %.2f, lookout %.0f km".format(
                 land.plants.herb[p], land.plants.shrub[p], land.plants.tree[p], 100 * land.plants.green[p],
                 land.ruggedness[p], land.bestDefence[p], land.bestViewKm[p]))
@@ -1165,7 +1165,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         val sb = StringBuilder()
         sb.appendLine("%s #%d".format(s.name, g.id))
         sb.appendLine("%d adults, %d young; fed %.0f%% last week, reserves %.0f of %.0f days".format(g.adults, g.young, 100 * g.fed, g.fat, s.maxFatDays))
-        sb.appendLine("stands on %s at %.0f m".format(if (hw.placeBand[g.place] == HexWorld.HIGH) "high ground" else "low ground", hw.placeElevationM[g.place]))
+        sb.appendLine("stands on %s at %.0f m".format(if (hw.placeHeight[g.place] == Height.HIGH) "high ground" else "low ground", hw.placeElevationM[g.place]))
         sb.appendLine("this week it walked %d hexes: %s".format(max(0, g.path.size - 1), g.path.joinToString(" > ")))
         if (g.days.isNotEmpty()) sb.appendLine("entering them on days: " + g.days.joinToString(" ") { "%.1f".format(it) })
         g.band?.let { b ->

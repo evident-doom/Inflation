@@ -21,6 +21,7 @@ import inflation.learning.LearnedModel
 import inflation.run.TestWorlds
 import inflation.world.WorldCache
 import inflation.world.WorldConfig
+import inflation.world.Height
 
 /**
  * Where residents pile up and what drew them there, month by month: of each kind named, the places that end a week as
@@ -79,7 +80,7 @@ fun main(args: Array<String>) {
                 if (fauna.stayOdds(FaunaKind(k), Place(p), sim.weather, out).isNaN()) continue
                 val pile = out[Danger.CROWD] >= 2f
                 if (pile) piles[i][m]++
-                val v = doubleArrayOf(h, h / before[i][p].coerceAtLeast(1e-3f), land.areaKm2[p].toDouble(), hw.placeBand[p].toDouble(),
+                val v = doubleArrayOf(h, h / before[i][p].coerceAtLeast(1e-3f), land.areaKm2[p].toDouble(), hw.placeHeight[p].ordinal.toDouble(),
                     fauna.fed[k][p].toDouble(), fauna.fedAt(FaunaKind(k), Place(p), sim.weather).toDouble(), fauna.protein[k][p].toDouble(), fauna.worth[k][p].toDouble(),
                     born[i][p].toDouble(), die[i][p].toDouble(), out.disease().toDouble(), fauna.outbreakDeaths(s, Place(p)).toDouble())
                 for (g in if (pile) intArrayOf(0, 1) else intArrayOf(1)) {
