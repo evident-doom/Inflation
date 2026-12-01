@@ -1,15 +1,15 @@
 package inflation.tools.fauna
 
 import inflation.weeksIn
-import inflation.ecology.Famine
-import inflation.ecology.PackHunger
+import inflation.ecology.trace.Famine
+import inflation.ecology.trace.PackHunger
 import inflation.EnumFloats
 import inflation.enumFloats
 import inflation.world.Hex
 import inflation.ecology.set
 import inflation.ecology.get
 import inflation.ecology.ADULT_YEARS
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.ecology.campWeeksAt
 import inflation.ecology.peopleCrowding
 import inflation.ecology.hygieneAt
@@ -19,7 +19,7 @@ import inflation.ecology.Catalogue
 import inflation.ecology.TallyKey
 import inflation.ecology.Thresholds
 import inflation.ecology.DeathCause
-import inflation.ecology.WeekStats
+import inflation.ecology.trace.WeekStats
 import inflation.ecology.Band
 import inflation.ecology.FavourKind
 import inflation.ecology.Built
@@ -108,7 +108,7 @@ class DeathTally(private val sim: HexSim) {
 class HuntTally(private val sim: HexSim) {
     /** This year's tallies, and the hunters' fed sums and group-weeks, by kind. */
     val year = TreeMap<TallyKey, Int>()
-    /** This year's meeting and culture tallies ([inflation.ecology.Met]), summed over its weeks. */
+    /** This year's meeting and culture tallies ([inflation.ecology.trace.Met]), summed over its weeks. */
     val meetingsYear = TreeMap<TallyKey, Int>()
     private val fedSum = HashMap<String, Double>()
     private val groupWeeks = HashMap<String, Int>()

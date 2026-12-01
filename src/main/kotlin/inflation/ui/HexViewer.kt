@@ -49,7 +49,7 @@ import javax.swing.Timer
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.ecology.HexSnapshot
 import inflation.ecology.HexWater
 import inflation.ecology.Material

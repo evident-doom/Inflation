@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.ecology.HexFauna.Companion.EXTINCT
 import inflation.ecology.HexFauna.Companion.OUTBREAK_START
 import inflation.ecology.HexFauna.Companion.STRIFE_YOUNG

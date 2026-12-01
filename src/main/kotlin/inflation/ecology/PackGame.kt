@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Stream
 import inflation.stream
 import inflation.world.get

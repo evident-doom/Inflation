@@ -3,7 +3,7 @@ package inflation.run
 import inflation.inflationHome
 import inflation.Config
 import inflation.StockName
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.ecology.HexSim
 import inflation.ecology.HexSnapshot
 import inflation.world.WorldConfig

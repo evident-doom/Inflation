@@ -6,9 +6,9 @@ import inflation.world.get
 import inflation.world.set
 
 import inflation.ecology.DeathCause
-import inflation.ecology.HuntStep
-import inflation.ecology.Met
-import inflation.ecology.Tally
+import inflation.ecology.trace.HuntStep
+import inflation.ecology.trace.Met
+import inflation.ecology.trace.Tally
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +52,7 @@ class StringKeysTest {
         "ecology/Contracts.kt" to (4 to "Herd and Dogs fields by name, checked by BandCarryTest"),
         "Profile.kt" to (5 to "phase timings by phase name, time by part and kind, and the slowest jobs by what they were"),
         "tools/ProfileReport.kt" to (16 to "a recording's phases, loops, labels, frames, the lines the samples fell on by label, waits, time by part and kind, and slowest jobs by name, for printing; labels by class and method name, read from the @Part annotations"),
-        "ecology/HexHistory.kt" to (5 to "history series: the CSV columns are text"),
+        "ecology/trace/HexHistory.kt" to (5 to "history series: the CSV columns are text"),
         "tools/StepSplit.kt" to (8 to "history series by name and the arms by label, as HexHistory keys them: printed, never read back"),
         "run/TestWorlds.kt" to (1 to "runs by test-world name, user input"),
         "run/Nominal.kt" to (1 to "history series grouped by kind name, as the CSV columns name them"),
@@ -63,9 +63,9 @@ class StringKeysTest {
 
     @Test
     fun `the model matches no keys by their text`() = check("""\.(?:startsWith|endsWith|substringAfter|substringBefore|removePrefix|removeSuffix)\(""", mapOf(
-        "ecology/HexHistory.kt" to (20 to "history series by prefix: the CSV columns are text (reports only)"),
-        "ecology/WeekStats.kt" to (8 to "the Tally builders' own parsing"),
-        "ecology/HuntDiag.kt" to (2 to "the hunt steps' own prefix"),
+        "ecology/trace/HexHistory.kt" to (20 to "history series by prefix: the CSV columns are text (reports only)"),
+        "ecology/trace/WeekStats.kt" to (8 to "the Tally builders' own parsing"),
+        "ecology/trace/HuntDiag.kt" to (2 to "the hunt steps' own prefix"),
         "ecology/HexSnapshot.kt" to (3 to "class names when saving; the nanWatch diagnostic walks only the model's own classes"),
         "ecology/HexGeography.kt" to (1 to "a name for a landmark"),
         "world/FreeAir.kt" to (1 to "comment lines of a data file"),
@@ -130,7 +130,7 @@ class StringKeysTest {
         "ecology/HexFauna.kt" to (1 to "the resident flow tables are Int arrays: a neighbour's index and one way of a flow"),
         "ecology/ResidentMoving.kt" to (1 to "the resident flow tables are Int arrays: a neighbour's index and one way of a flow"),
         "ecology/GroupPlanner.kt" to (1 to "pathTo takes a candidate place from an Int list"),
-        "ecology/PlanTrace.kt" to (1 to "where() is a debug text"),
+        "ecology/trace/PlanTrace.kt" to (1 to "where() is a debug text"),
         "ecology/Kills.kt" to (2 to "the places a group swept, kept in an Int array of the week's sweep"),
         "world/Weather.kt" to (2 to "the weather serves the fine grid and the places: one index type would be wrong"),
         "world/HexHydrology.kt" to (2 to "the glacier flow's places in a hex's Int list"),

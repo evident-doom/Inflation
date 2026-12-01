@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.compound
 import inflation.ecology.HexFauna.Carry
 import inflation.ecology.HexFauna.Companion.BAND_SHIFT

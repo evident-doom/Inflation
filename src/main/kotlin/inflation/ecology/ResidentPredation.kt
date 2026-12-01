@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.ecology.HexFauna.Companion.FEAR_HALF
 import inflation.ecology.HexFauna.Companion.YOUNG_WEIGHT
 import inflation.world.Place

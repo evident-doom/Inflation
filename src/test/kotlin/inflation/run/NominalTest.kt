@@ -3,8 +3,8 @@ package inflation.run
 import inflation.StockName
 import inflation.ecology.ByBeast
 import inflation.ecology.Catalogue
-import inflation.ecology.HexHistory
-import inflation.ecology.HexHistory.Key
+import inflation.ecology.trace.HexHistory
+import inflation.ecology.trace.HexHistory.Key
 import inflation.ecology.HexSim
 import inflation.world.World
 import inflation.world.WorldConfig

@@ -4,7 +4,7 @@ import inflation.ecology.set
 import inflation.ecology.get
 import inflation.ecology.tether
 import inflation.ecology.Thresholds
-import inflation.ecology.DialUse
+import inflation.ecology.trace.DialUse
 import inflation.ecology.WAYS_OUT_NAMES
 import inflation.Config
 import inflation.ecology.HexFood

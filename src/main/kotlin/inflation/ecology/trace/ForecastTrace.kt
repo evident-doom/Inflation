@@ -1,5 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
 
+import inflation.ecology.*
 import inflation.Config
 import inflation.Trace
 import inflation.world.Date

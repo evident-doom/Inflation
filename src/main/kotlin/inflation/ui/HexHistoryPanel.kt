@@ -1,7 +1,7 @@
 package inflation.ui
 
 import inflation.Args
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import java.awt.BasicStroke
 import java.awt.BorderLayout
 import java.awt.Color

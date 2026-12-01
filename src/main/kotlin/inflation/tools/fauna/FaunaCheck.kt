@@ -2,7 +2,7 @@ package inflation.tools.fauna
 
 import inflation.ecology.Catalogue
 import inflation.ecology.FaunaKind
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.ecology.HexSim
 import inflation.ecology.HexSnapshot
 import inflation.Profile

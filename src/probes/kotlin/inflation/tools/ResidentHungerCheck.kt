@@ -10,7 +10,7 @@ import inflation.Args
 import inflation.ecology.DeathCause
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.world.Date
 import inflation.world.WorldConfig
 import inflation.ecology.HexSnapshot
