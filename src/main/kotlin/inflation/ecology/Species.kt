@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.EnumFloats
+
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.min
@@ -267,7 +269,7 @@ class Species(
      */
     val boldShare: Float = 0.03f,
     /** Share of its active hours spent at dawn, day, dusk and night; null: about at all hours alike. */
-    val activity: FloatArray? = null,
+    val activity: EnumFloats<Niches.DayPart>? = null,
     /** The shelters it uses ([Niches.shelter]). */
     val shelters: Set<Niches.Shelter> = emptySet(),
     /** How far it will swim open water, km; negative: as its way of travel gives ([Catalogue.swimKm]). */
