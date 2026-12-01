@@ -886,7 +886,7 @@ internal fun HexGroups.enemiesClash(enc: Encounter, sa: Float, sb: Float) {
 /** [strong] drives [weak] off its kill, if it made one this week, and takes most of the meat ([leavesKill]); a leopard hauls its kill up a tree where there are trees. */
 private fun HexGroups.stealKill(strong: HexGroup, weak: HexGroup) {
     // A leopard hauls its kill up a tree where there are trees; others guard it where they can.
-    val cached = if (Niches.Shelter.TREE in Niches.shelters(weak.species)) land.plants.canopy(weak.place) else 0f
+    val cached = Niches.killCached(weak.species, weak.place, land)
     if (weak.meatMet > 0f && rnd.nextFloat() < THEFT * strong.will[AnimalWay.STEAL] * (1f - cached)) {
         val taken = 0.7f * weak.meatMet
         weak.meatMet -= taken; strong.meatMet += taken

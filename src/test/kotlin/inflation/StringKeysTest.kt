@@ -125,7 +125,6 @@ class StringKeysTest {
     @Test
     fun `places are passed as Place, not as Int`() = check("""[(, ][pq]: Int\b""", mapOf(
         "ecology/HexFauna.kt" to (1 to "the resident flow tables are Int arrays: a neighbour's index and one way of a flow"),
-        "ecology/ResidentMoving.kt" to (1 to "the resident flow tables are Int arrays: a neighbour's index and one way of a flow"),
         "ecology/GroupPlanner.kt" to (1 to "pathTo takes a candidate place from an Int list"),
         "ecology/trace/PlanTrace.kt" to (1 to "where() is a debug text"),
         "ecology/Kills.kt" to (2 to "the places a group swept, kept in an Int array of the week's sweep"),

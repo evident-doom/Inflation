@@ -253,7 +253,7 @@ internal fun HexGroups.scavengedAtKill(g: HexGroup, p: Place, kills: Int, haul: 
     if (rate <= 0f) { if (HUNT_DIAG) { diag(s, if (each >= 100f) HuntStep.SCENT_KILLS_LARGE else HuntStep.SCENT_KILLS_SMALL, kills.toFloat()); diag(s, HuntStep.SCENT_KG, haul.kg) }; return 0f }
     val eatsADay = EATING_RATE * s.massKg * (g.adults + 0.5f * g.young).coerceAtLeast(1f)
     val lies = min(days.toFloat(), each / eatsADay)
-    val cached = if (Niches.Shelter.TREE in Niches.shelters(s)) land.plants.canopy(p) else 0f
+    val cached = Niches.killCached(s, p, land)
     val found = (1f - exp(-rate * lies)) * (1f - cached)
     val won = binomial(binomial(kills, found, rnd), wins / rate, rnd)
     val kg = haul.kg

@@ -32,8 +32,7 @@ fun main(args: Array<String>) {
     val n = hw.placeCells.size
     val land = HexLand(hw, cfg.seed)
     val weather = Weather(hw.weatherPlaces(cfg), cfg)
-    fun mean(p: Int, f: (Int) -> Float): Float { val cs = hw.placeCells[p]; var s = 0.0; for (i in cs) s += f(i); return (s / cs.size).toFloat() }
-    val arid = FloatArray(n) { p -> mean(p) { world.climate.aridity(it) } }
+    val arid = FloatArray(n) { p -> land.mean(p) { world.climate.aridity(it) } }
     val classes = listOf("hyperarid <0.2" to 0f..0.2f, "arid 0.2-0.5" to 0.2f..0.5f, "semiarid 0.5-0.65" to 0.5f..0.65f,
         "dry-subhumid 0.65-1" to 0.65f..1f, "humid >1" to 1f..1e9f)
     val cls = IntArray(n) { p -> classes.indexOfFirst { arid[p] in it.second } }
