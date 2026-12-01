@@ -634,7 +634,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
      */
     private fun herdLosses(bs: List<Band>): String {
         val by = sim.fauna.keptTakenBy.entries.map { it.key to it.value.sumThenReset() }.filter { it.second > 0.0 }
-            .sortedByDescending { it.second }.joinToString(", ") { (s, v) -> "%s %.0f".format(s.name, v) }.ifEmpty { "none" }
+            .sortedWith(compareByDescending<Pair<Species, Double>> { it.second }.thenBy { it.first.id }).joinToString(", ") { (s, v) -> "%s %.0f".format(s.name, v) }.ifEmpty { "none" }
         val keepers = bs.filter { it.herds.heldSince > 0f }
         val rates = keepers.map { 100.0 * it.herds.takenSince / it.herds.heldSince }.sorted()
         val lost = keepers.map { it.herds.takenSince.toDouble() }.sortedDescending()
