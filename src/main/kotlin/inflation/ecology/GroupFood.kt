@@ -238,7 +238,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         if (w.band == null) g.stepPasses++
         offerFoods(w, o); w.carrionNoted = true
         o.takeUp()
-        if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} searchUsed ${w.searchUsed} killLuck ${w.killLuck} gain ${o.gain.toList()} spent ${o.spent.toList()} used ${o.used}; " +
+        if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} searchUsed ${w.searchUsed} killLuck ${w.killLuck} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} used ${o.used}; " +
             (0 until o.m).joinToString("; ") { i -> "${o.type[i].label} k${o.kind[i]} p${o.place[i]} r=${o.rate[i]} e=${o.kg[i]} v=${o.value[i]} w=${o.weight[i]} h=${o.time[i]}" })
         if (pass == 0 && w.band != null) noteUnused(w, o)
         if (HUNT_DIAG && pass == 0 && w.band == null && w.herds.isNotEmpty()) {
@@ -304,7 +304,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         if (pass == 0) w.searched = f
         if (HUNT_DIAG && w.band == null) { w.passes++; w.searchDays += f * w.workDays }
         if (FORAGE_PASS_TRACE.wants(g.id.toLong(), weather.date.absoluteDay, w.s.name)) System.err.println(
-            "forage ${w.s.name} id ${g.id} adults ${g.adults} want ${w.wantAll} left $left offers ${o.m} used ${o.used} gain ${o.gain.toList()} spent ${o.spent.toList()} f $f: " +
+            "forage ${w.s.name} id ${g.id} adults ${g.adults} want ${w.wantAll} left $left offers ${o.m} used ${o.used} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} f $f: " +
             o.order.take(min(6, o.m)).joinToString("; ") { "t${o.type[it].ordinal} k${o.kind[it]} r=${o.rate[it]} e=${o.kg[it]} h=${o.time[it]}" })
         takeFoods(w, o, f)
         // (A band's parties each work [f] of the week: what they handled, and the rest searching, in which they came on
