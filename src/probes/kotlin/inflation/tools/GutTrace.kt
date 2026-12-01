@@ -40,12 +40,12 @@ fun main(args: Array<String>) {
     val qs = floatArrayOf(0.3f, 0.45f, 0.6f, 0.75f, 0.9f)
     val swards = floatArrayOf(0.005f, 0.01f, 0.02f, 0.05f, 0.1f)
     println("gut-trace, the rule alone (gutQRef $ref): need met where forage of the place's worth Q stands in plenty | share of its want cropped at a sward of kg/m²")
-    println("  kind (kg, gut size, hindgut, fibre)        | Q " + qs.joinToString("  ") { "%.2f".format(it) } + " | sward " + swards.joinToString(" ") { "%.3f".format(it) })
+    println("  kind (kg, pick size, hindgut, fibre)       | Q " + qs.joinToString("  ") { "%.2f".format(it) } + " | sward " + swards.joinToString(" ") { "%.3f".format(it) })
     for (k in eaters) {
         val s = kinds[k]
         val met = qs.map { q -> val p = s.selected(q); minOf(1f, gutFill(s, p) * p / ref) }
         val crop = swards.map { cropRate(s, it) }
-        println("  %-12s %5.0f kg %.2f %-5s %.1f | %s | %s".format(s.name, s.massKg, s.gutSize, s.hindgut, s.fibreDigestion,
+        println("  %-12s %5.0f kg %.2f %-5s %.1f | %s | %s".format(s.name, s.massKg, s.pickSize, s.hindgut, s.fibreDigestion,
             met.joinToString("  ") { "%.2f".format(it) }, crop.joinToString("  ") { "%.2f".format(it) }))
     }
     val seasons = listOf("spring", "summer", "autumn", "winter")

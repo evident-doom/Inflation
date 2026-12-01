@@ -256,15 +256,6 @@ class Tuning(
      * leafiest weeks fill it, and plant-eaters stood about 0.75 fed the year round at any numbers (2026-11-25).
      */
     val gutQRef = f("gutQRef", 0.8f)
-    /**
-     * Residents: how far a plant-eater's gut room against its need grows with its size ([inflation.ecology.Species.gutSize],
-     * (M/100)^(0.25 x this)), so that a big one eats more of poor forage for its need ([inflation.ecology.gutFill]). 1: as
-     * Demment and Van Soest 1985 reasoned it. 0: no gain with size, as Clauss et al. 2013 (PLoS ONE 8: e68714) found across the
-     * measured herbivores ("a digestive advantage of larger BM is not corroborated by conceptual or empirical approaches");
-     * size then acts on feeding only (picking, [inflation.ecology.Species.pickSize]; cropping, [inflation.ecology.cropRate]).
-     * gutleaf-b-ab (2026-12-01, w1126, 30 y): at 0 the weight by country stays (0.95-1.14) but moves from big kinds to small.
-     */
-    val gutBySize = f("gutBySize", 1f)
     /** Residents: the feeding time a runner of the open plains loses in full cover, watching for stalkers ([inflation.ecology.inSight]); an estimate. */
     val coverWatch = f("coverWatch", 0.8f)
     /**
