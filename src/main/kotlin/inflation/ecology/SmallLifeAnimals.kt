@@ -66,11 +66,7 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val birth = 10f * years * fed * rich / (rich + 0.05f) // (half the most at 0.05 kg/m² of green forage, or 2 g/m² of seed)
     val death = tuning.rodentDeath * years + (if (snow > 30f || t < -5f) 3f * years else 0f)
     val starved = r * (1f - fed)
-    // (Room on what they eat: the herbs and shoots, the seed in herbs' worth, and the roots and bulbs they dig. With the
-    // shrubs' standing wood in it (0.3 of it, some 0.08 kg/m² in the woods against a big mast's 0.005-0.035), the room hardly
-    // moved with the mast, and the rodents of the whole map stayed within 5% from year to year while the mast swung tenfold
-    // (nest1201, years 240-300). Wood mice and voles boom after a mast and crash once it is eaten (Pucek et al. 1993).)
-    val room = food + seedWorth + (f?.diggable(p) ?: 0f)
+    val room = food + seedWorth
     val ceil = 600f * room / (room + 0.3f)
     // (What a place holds for rodents wandering in: room on its food, less what the cold and deep snow kill; fire, below.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
