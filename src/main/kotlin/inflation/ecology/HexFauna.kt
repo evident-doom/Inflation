@@ -926,15 +926,15 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
          * Of [s]'s young in [month], this year's newborn: their weight as a share of a grown one's, and their share of the young
          * (the young of the years to maturity alike: [youngShareIn]'s cohorts). 1 and 0 when this year's are grown already.
          */
-        fun newbornShare(s: Species, month: Int): Float {
+        fun newbornShare(s: Species, month: Int, birth: Int = s.birthMonth): Float {
             val born = (NEWBORN_SHARE / max(1f, s.youngPerFemale)).coerceAtMost(1f)
             val grow = 12f * s.yearsToMaturity.coerceAtLeast(0.1f)
-            val since = (((month - s.birthMonth) % 12 + 12) % 12).toFloat()
+            val since = (((month - birth) % 12 + 12) % 12).toFloat()
             return if (since < grow) born + (1f - born) * (since / grow) else 1f
         }
-        fun newbornOfYoung(s: Species, month: Int): Float {
+        fun newbornOfYoung(s: Species, month: Int, birth: Int = s.birthMonth): Float {
             val grow = 12f * s.yearsToMaturity.coerceAtLeast(0.1f)
-            var age = (((month - s.birthMonth) % 12 + 12) % 12).toFloat()
+            var age = (((month - birth) % 12 + 12) % 12).toFloat()
             if (age >= grow) return 0f
             var cohorts = 0; while (age < grow) { cohorts++; age += 12f }
             return 1f / cohorts

@@ -91,7 +91,7 @@ internal const val CROP_RETURN_YEARS = 2f
 /** Whether [g]'s band [b] is one the sowing census counts at [p] now: one that grows grain, at home or long at its camp, in its sowing window, where a crop can grow. */
 private fun HexGroups.inSowingWindow(g: HexGroup, b: Band, p: Place, date: Date) =
     b.knowsSkill[Skill.CULTIVATION] && fauna.food.canCrop(p) && (b.atHome || b.campWeeks >= houseAfterWeeks(b)) &&
-        date.month in (if (fauna.food.springSown(p)) SPRING_SOW_MONTHS else SOW_MONTHS) && sowTarget(g, b, p, 1f) > 0f
+        inSowMonths(p, date) && sowTarget(g, b, p, 1f) > 0f
 
 /** Where the days of [g]'s band [b] went in its sowing window ([inSowingWindow]), tenths of person-days by work ([Tally.sowingTime]). Report only. */
 internal fun HexGroups.tallySowingTime(g: HexGroup, b: Band, p: Place, date: Date, time: BandTime) {
@@ -107,7 +107,7 @@ internal fun HexGroups.tallySowingTime(g: HexGroup, b: Band, p: Place, date: Dat
 private fun HexGroups.tallySowing(g: HexGroup, b: Band, p: Place, date: Date) {
     val food = fauna.food
     if (!stats.census || !b.knowsSkill[Skill.CULTIVATION] || !food.canCrop(p) || !(b.atHome || b.campWeeks >= houseAfterWeeks(b))) return
-    if (date.month != (if (food.springSown(p)) SPRING_SOW_MONTHS else SOW_MONTHS).last) return
+    if (sowMonth(p, date) != (if (food.springSown(p)) SPRING_SOW_MONTHS else SOW_MONTHS).last) return
     val per = g.storeKgPer[Store.SEED]
     val full = sowTarget(g, b, p, 1f) * per
     if (full <= 0f) return
@@ -251,7 +251,7 @@ internal fun Band.seedCornIn(g: HexGroup) = min(seedCorn, g.stores[Store.SEED])
  */
 internal fun GroupWorld.canSow(g: HexGroup, b: Band, p: Place, date: Date) =
     b.knowsSkill[Skill.CULTIVATION] && b.seedCornIn(g) > 0f &&
-        (b.atHome || b.campWeeks >= houseAfterWeeks(b)) && date.month in (if (fauna.food.springSown(p)) SPRING_SOW_MONTHS else SOW_MONTHS) &&
+        (b.atHome || b.campWeeks >= houseAfterWeeks(b)) && inSowMonths(p, date) &&
         fauna.food.canCrop(p)
 
 /**
@@ -494,6 +494,17 @@ internal const val DOG_GUARD = 0.5f
 val SOW_MONTHS = 9..11
 /** Where winters are too cold for an autumn-sown crop ([HexFood.springSown]): sown as the ground thaws, March and April. */
 val SPRING_SOW_MONTHS = 2..3
+
+/**
+ * The month of the sowing calendar at [p] now: by the place's own autumn for an autumn-sown crop ([HexLand.localAutumnMonth]:
+ * where the growing season ends a month early, sowing comes a month early) and by its own spring for a spring-sown one
+ * ([HexLand.localMonth]: where the warmth comes late, so does the thaw).
+ */
+internal fun GroupWorld.sowMonth(p: Place, date: Date) =
+    if (fauna.food.springSown(p)) land.localMonth(p, date.month) else land.localAutumnMonth(p, date.month)
+
+/** Whether it is the sowing window at [p] ([SOW_MONTHS] or [SPRING_SOW_MONTHS], by the place's own seasons: [sowMonth]). */
+internal fun GroupWorld.inSowMonths(p: Place, date: Date) = sowMonth(p, date) in (if (fauna.food.springSown(p)) SPRING_SOW_MONTHS else SOW_MONTHS)
 /**
  * The share of its people's year's food a farming band sows for ([sowTarget]), at its ways' 1: Neolithic farmers' bones show
  * a diet mostly of plants, cereals and pulses the staple (from memory, unchecked); half, the rest from herds, hunting and gathering.

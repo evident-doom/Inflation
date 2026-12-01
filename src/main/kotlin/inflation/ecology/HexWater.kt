@@ -532,7 +532,16 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
     /** Run fish of each river mouth this spring, kg: taken from the sea off the mouth, given back at the end. */
     private val runStock = FloatArray(size)
     private val runWaiting = FloatArray(size)
-    private var running = false
+    /** Whether the run up each mouth's river is on ([spawningRun]). */
+    private val runningAt = BooleanArray(size)
+    /**
+     * The day of the year the run up each mouth's river begins: [RUN_START_DAY] moved by the months the seasons at its mouth
+     * run behind the land's usual ([HexLand.seasonLag]), so it comes later up cold coasts and earlier on warm ones.
+     */
+    @Transient private val runStartDay = IntArray(size) { m ->
+        val p = hw.firstPlaceIn(Hex(m))
+        RUN_START_DAY + (if (p.none) 0 else land.seasonLag[p.i].toInt()) * Date.DAYS_PER_MONTH
+    }
 
     /**
      * Spring spawning run: at its start the fish off each river mouth that spawn up it gather, as many as its spawning
@@ -544,12 +553,20 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
      */
     @Part("water: spawning runs")
     private fun spawningRun(date: Date) {
-        val day = date.dayOfYear - RUN_START_DAY
-        val on = day in 0 until RUN_DAYS
-        if (on && !running) {
-            // The run gathers off each mouth.
-            runStock.fill(0f)
-            for (m in hex.all) {
+        fun day(m: Hex) = Math.floorMod(date.dayOfYear - runStartDay[m.i], Date.DAYS_PER_YEAR)
+        fun on(m: Hex) = day(m) < RUN_DAYS
+        // What is left of each run in the rivers, after last week's catch, goes back into its mouth's stock.
+        // (Fish that found no water to swim up last week wait off the mouth.)
+        val back = FloatArray(size)
+        for (h in hex.all) if (!mouth[h].none && run[h] > 0f) back[mouth[h]] += run[h] * landKm2[h]
+        for (h in hex.all) if (penned[h] > 0f) back[mouth[h]] += penned[h]
+        for (m in hex.all) if (runningAt[m.i]) runStock[m] = runWaiting[m] + back[m]
+        run.fill(0f); penned.fill(0f); passing.fill(0f)
+        for (m in hex.all) {
+            val o = on(m)
+            if (o && !runningAt[m.i]) {
+                // The run gathers off the mouth.
+                runStock[m] = 0f; runWaiting[m] = 0f; runningAt[m.i] = true
                 if (spawningKm2[m] <= 0f) continue
                 var offshore = 0f
                 for (d in 0 until 6) { val q = hex.neighbour(m, d); if (!q.none && seaKm2[q] > 0f) offshore += fish[q] * waterKm2[q] }
@@ -561,34 +578,22 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
                     fish[q] -= taken; runStock[m] += taken * waterKm2[q]
                     fishFlows.merge(RUN_FLOW, taken * waterKm2[q] / 1000.0, Double::plus)
                 }
+            } else if (!o && runningAt[m.i]) {
+                // The run is over: the survivors go back to the sea off the mouth, the spent ones die.
+                runningAt[m.i] = false
+                if (runStock[m] > 0f) {
+                    val seas = (0 until 6).map { hex.neighbour(m, it) }.filter { !it.none && seaKm2[it] > 0f }
+                    val area = seas.sumOf { waterKm2[it].toDouble() }.toFloat()
+                    if (area > 0f) for (q in seas) { fish[q] += RUN_SURVIVAL * runStock[m] / area; dead[q] += (1f - RUN_SURVIVAL) * runStock[m] / area }
+                }
+                runStock[m] = 0f; runWaiting[m] = 0f
             }
-            running = true
-        } else if (running) {
-            // What is left of the run in the rivers, after this week's catch, goes back into each mouth's stock.
-            // (Fish that found no water to swim up last week wait off the mouth.)
-            runWaiting.copyInto(runStock)
-            for (h in hex.all) if (!mouth[h].none && run[h] > 0f) runStock[mouth[h]] += run[h] * landKm2[h]
-            for (h in hex.all) if (penned[h] > 0f) runStock[mouth[h]] += penned[h]
         }
-        run.fill(0f); penned.fill(0f); passing.fill(0f)
-        if (!running) return
-        if (!on) {
-            // The run is over: the survivors go back to the sea off the mouth, the spent ones die.
-            for (m in hex.all) {
-                if (runStock[m] <= 0f) continue
-                val seas = (0 until 6).map { hex.neighbour(m, it) }.filter { !it.none && seaKm2[it] > 0f }
-                val area = seas.sumOf { waterKm2[it].toDouble() }.toFloat()
-                if (area > 0f) for (q in seas) { fish[q] += RUN_SURVIVAL * runStock[m] / area; dead[q] += (1f - RUN_SURVIVAL) * runStock[m] / area }
-            }
-            runStock.fill(0f); runWaiting.fill(0f); running = false
-            return
-        }
-        // Up the rivers as far as the front has come.
-        val front = day * RUN_KM_PER_DAY
+        // Up the rivers as far as each run's front has come.
         val weight = FloatArray(size); val total = FloatArray(size)
         for (h in hex.all) {
             val m = mouth[h]
-            if (m.none || cascade[h] || upKm[h] > front || landKm2[h] <= 0f) continue
+            if (m.none || !runningAt[m.i] || cascade[h] || upKm[h] > day(m) * RUN_KM_PER_DAY || landKm2[h] <= 0f) continue
             if (land.hydro.flow[h] / max(land.hydro.meanFlow[h], 1e-3f) < 0.2f) continue // too little water to swim up
             weight[h] = min(1f, land.hydro.meanFlow[h] / 30f) * exp(-upKm[h] / 150f); total[m] += weight[h]
         }
@@ -604,7 +609,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
             penned[h] = WEIR_RUN_SHARE * weirBlock[h] * passing[h]
             if (bound[h] > 0f) run[h] = bound[h] * through[h] / landKm2[h]
         }
-        for (m in hex.all) runWaiting[m] = if (total[m] > 0f) 0f else runStock[m]
+        for (m in hex.all) runWaiting[m] = if (runningAt[m.i] && total[m] <= 0f) runStock[m] else 0f
     }
 
     /** Sea-bird colonies fish the sea within reach; a colony grows when they eat well and shrinks when not. */

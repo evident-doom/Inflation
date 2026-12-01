@@ -349,9 +349,11 @@ internal fun HexFauna.eaglesOnYoung(s: Species, p: Place) = if (youngKgOf(s) <= 
  */
 internal fun HexFauna.foxesOnYoung(s: Species, p: Place): Float {
     // (By the newborn's own weight, not the mean of the young of all the years they take to grow: a roe's fawn weighs a kilo
-    // or two, the yearlings beside it a dozen. Of the young, only the newborn's share is at risk.)
-    if (s.massKg * HexFauna.newbornShare(s, youngMonth) > FOX_PREY_KG) return 0f
-    return small.foxRisk(p) * (1f - s.defence).coerceAtLeast(0f) * HexFauna.newbornOfYoung(s, youngMonth) * years
+    // or two, the yearlings beside it a dozen. Of the young, only the newborn's share is at risk. Their age is from the
+    // births where they are ([birthStart], moved by [shiftBreeding]), not the kind's usual birth month.)
+    val birth = birthMonthAt(s, p)
+    if (s.massKg * HexFauna.newbornShare(s, youngMonth, birth) > FOX_PREY_KG) return 0f
+    return small.foxRisk(p) * (1f - s.defence).coerceAtLeast(0f) * HexFauna.newbornOfYoung(s, youngMonth, birth) * years
 }
 
 /**
@@ -366,6 +368,12 @@ internal fun HexFauna.stepYoungShare(date: Date, book: java.util.concurrent.atom
         if (book != null) { var heads = 0.0; for (p in land.places) heads += young[k][p] * land.areaKm2[p]; book.add(heads * d * s.massKg) }
         youngShare[k.i] = now
     }
+}
+
+/** The month [s]'s young are born in at [p]: its residents' own there ([birthStart]), or its usual one for a kind not kept as residents. */
+private fun HexFauna.birthMonthAt(s: Species, p: Place): Int {
+    val k = slots[s.index]
+    return if (k >= 0) birthStart[k][p.i].toInt() else s.birthMonth
 }
 
 /** Crocodiles take the young that come down to warm rivers and lakes to drink: the share at [p] they take in a step. */
