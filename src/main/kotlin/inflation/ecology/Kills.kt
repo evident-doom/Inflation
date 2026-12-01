@@ -123,7 +123,7 @@ internal fun HexGroups.herdOdds(w: ForageWeek) {
                     if (!(success > 0f)) continue
                     if (!looked) { openness(s, p, w.weather, view); looked = true }
                     val image = w.g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-                    val odds = success * (0.5f + 0.5f * Niches.overlap(s, ps)) * (1f - seenFirst(view[0], view[1], null, ps)) / all * image
+                    val odds = success * Niches.meets(s, ps) * (1f - seenFirst(view[0], view[1], null, ps)) / all * image
                     if (odds > 0f) w.herds += HerdGame(c, k, j, odds, 1f / success.coerceIn(1e-3f, 1f), y == 1)
                     if (HUNT_DIAG) { val swept = w.ground.km2[j] / land.areaKm2[p]
                         diag(s, HuntStep.HERDS_MET, swept); diag(s, HuntStep.HERD_KILLS_ON_OFFER, n * swept * odds); diag(s, HuntStep.HERD_GUARD, guard) }
@@ -153,7 +153,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
         val ps = fauna.kinds[k]
         edge[k] = band?.huntEdge(ps, tuning) ?: 1f
         image[k] = g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-        meets[k] = 0.5f + 0.5f * Niches.overlap(s, ps)
+        meets[k] = Niches.meets(s, ps)
     }
     for (j in 0 until w.ground.size) {
         w.gameFrom[j] = w.games

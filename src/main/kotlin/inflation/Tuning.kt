@@ -261,10 +261,12 @@ class Tuning(
     /**
      * Residents: how each plant-eater reckons its danger at a place ([inflation.ecology.huntedOdds]). 0: by its weight
      * alone, as the hunters there take game of its size; 1: as they catch its own kind there ([inflation.ecology.catchable]:
-     * its shelter (crags, thickets, trees, water), its speed against theirs, how far it sees them coming), so that each
-     * kind knows which ground keeps it safe, and leaves the ground where its kind is killed (Olli 2026-11-28).
+     * its shelter (crags, thickets, trees, water), its speed against theirs, how far it sees them coming) and the hours
+     * they are both about ([inflation.ecology.Niches.meets]), so that each kind knows which ground keeps it safe, and
+     * leaves the ground where its kind is killed (Olli 2026-11-28). On by default since 2026-12-01: fear goes by the
+     * same terms as the kills.
      */
-    val ownDanger = f("ownDanger", 0f)
+    val ownDanger = f("ownDanger", 1f)
     /**
      * Residents: how far a plant-eater weighs places by its inborn liking for their ground ([inflation.ecology.suits]: the
      * crags for a wild goat, cover for roe, open ground for aurochs and the runners of the plains), as a power of it on
