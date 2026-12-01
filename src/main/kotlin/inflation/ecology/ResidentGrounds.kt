@@ -13,7 +13,7 @@ import kotlin.math.pow
 /**
  * Once a step, as the residents graze: each plant-eating kind's share of its grazing at each place on the wet ground
  * ([HexFauna.wetGrazed], [inflation.world.HexPlants.wetGround]) against the dry. Each ground is worth to it what its forage
- * there would meet of its need where it stands in plenty (the ground's greenness, [inflation.world.HexPlants.nourishmentAt],
+ * there would meet of its need where it stands in plenty (how leafy its turf is, [inflation.world.HexPlants.leafyOn],
  * as it picks it over, [Species.selected], and fills its gut, [gutFill]), times the share of it that would live a year
  * through the ground's sickness ([wetSickness]'s flukes and foot rot on the sodden ground) and floods ([calamities]); it
  * grazes each by its share of the place, times its worth against the better one's to the power [GROUND_CHOICE]. No sense
@@ -30,12 +30,12 @@ internal fun HexFauna.chooseGrounds() {
         Par.forEachPlace("residents: grounds", n) { p ->
             val w = pl.wetGround(p)
             if (!(w > 0f && w < 1f)) { v[p.i] = w.coerceIn(0f, 1f); return@forEachPlace }
-            fun met(g: Float): Float { val q = s.selected(pl.nourishmentAt(p, g)); return min(1f, gutFill(s, q) * q / gutQ) }
+            fun met(wet: Boolean): Float { val q = s.selected(pl.nourishmentOf(p, pl.leafyOn(p, wet))); return min(1f, gutFill(s, q) * q / gutQ) }
             // (Deaths a year on each ground: the sickness as wet as that ground is, the flood's step's toll over the year's steps.)
             val sick = HexFauna.WET_SICK * bear * (1f + HexFauna.MALNOURISHED * (1f - f[p.i]).coerceIn(0f, 1f))
             val flood = if (waterBound || land.hydro.flood[p.i] <= HexFauna.FLOOD_DROWN_M) 0f else HexFauna.FLOOD_ADULT / years
-            val worthDry = met(pl.greenDryGround(p)) * exp(-(sick * dampOn(p, w, false) + flood * floodOn(p, w, false)))
-            val worthWet = met(pl.greenWetGround(p)) * exp(-(sick * dampOn(p, w, true) + flood * floodOn(p, w, true)))
+            val worthDry = met(false) * exp(-(sick * dampOn(p, w, false) + flood * floodOn(p, w, false)))
+            val worthWet = met(true) * exp(-(sick * dampOn(p, w, true) + flood * floodOn(p, w, true)))
             val best = max(worthDry, worthWet)
             if (!(best > 0f)) { v[p.i] = w; return@forEachPlace }
             val a = (1f - w) * (worthDry / best).pow(GROUND_CHOICE); val b = w * (worthWet / best).pow(GROUND_CHOICE)
@@ -60,17 +60,16 @@ internal fun HexFauna.wetShareOf(s: Species, p: Place): Float {
 }
 
 /**
- * How green the sward kind [s] grazes at place [p] is: the place's ([inflation.world.HexPlants.green]), shifted as far as
- * it keeps to the wet ground ([wetShareOf]) more or less than its share of the place.
+ * How leafy the sward kind [s] grazes at place [p] is: the wet ground's and the dry's ([inflation.world.HexPlants.leafyOn]),
+ * by its share of its grazing on each ([wetShareOf]).
  */
-fun HexFauna.greenFor(s: Species, p: Place): Float {
-    val pl = land.plants; val w = pl.wetGround(p); val v = wetShareOf(s, p)
-    if (v == w) return pl.green[p.i]
-    return (pl.green[p.i] + (v - w) * (pl.greenWetGround(p) - pl.greenDryGround(p))).coerceIn(0f, 1f)
+fun HexFauna.leafyFor(s: Species, p: Place): Float {
+    val pl = land.plants; val v = wetShareOf(s, p)
+    return v * pl.leafyOn(p, true) + (1f - v) * pl.leafyOn(p, false)
 }
 
-/** What a kg of the forage kind [s] grazes at place [p] nourishes it, against fresh growth ([greenFor], [inflation.world.HexPlants.nourishmentAt]). */
-fun HexFauna.forageQuality(s: Species, p: Place) = land.plants.nourishmentAt(p, greenFor(s, p))
+/** What a kg of the forage kind [s] grazes at place [p] nourishes it, against fresh growth ([leafyFor], [inflation.world.HexPlants.nourishmentOf]). */
+fun HexFauna.forageQuality(s: Species, p: Place) = land.plants.nourishmentOf(p, leafyFor(s, p))
 
 /** How damp the ground kind [s] grazes at place [p] has been ([HexFauna.damp] on its grounds, [dampOn]), for [wetSickness]. */
 internal fun HexFauna.dampFor(s: Species, p: Place): Float {

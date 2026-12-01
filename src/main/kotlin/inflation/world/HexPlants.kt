@@ -181,11 +181,17 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * grows, so that slow spring growth read as stale forage and plant-eaters picked forage of 0.64-0.80 of fresh in
      * April-June: birth-limits, 2026-11-19.)
      */
-    fun leafy(p: Place) = leafyAt(p, green[p])
-    /** [leafy] for a sward as green as [g]: the part of it a grazer keeping to some of the place's grounds feeds on ([wetGround]). */
-    fun leafyAt(p: Place, g: Float) = max(g, inLeaf(p)) * (1f - maturity(p))
-    /** [nourishment] of forage as green as [g] ([leafyAt]). */
-    fun nourishmentAt(p: Place, g: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafyAt(p, g) }
+    fun leafy(p: Place): Float { val w = wetGround(p); return w * leafyOn(p, true) + (1f - w) * leafyOn(p, false) }
+    /**
+     * [leafy] on place [p]'s wet ground ([wetGround]), or else on its dry slopes: as green as that ground's turf, as ripe as
+     * the place's grass ([maturity]), but on the wet ground [WET_RIPENESS] as ripe.
+     */
+    fun leafyOn(p: Place, wet: Boolean): Float {
+        val g = if (wet) greenWetGround(p) else greenDryGround(p)
+        return max(g, inLeaf(p)) * (1f - maturity(p) * (if (wet) WET_RIPENESS else 1f))
+    }
+    /** [nourishment] of forage as leafy as [leafy] ([leafyOn]). */
+    fun nourishmentOf(p: Place, leafy: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafy }
     /** The share of place [p] that is wet ground, its seeps and its wet valley floor, where the turf greens on ground water. */
     fun wetGround(p: Place) = HexHydrology.SEEP_SHARE + hydro.wetFloor(p)
     /** How green the wet ground's turf is ([wetGround]): the seeps' and the wet floor's together. */
@@ -199,7 +205,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * Nourishment per kg of forage in place [p] this week, against fresh growth: about two thirds when just dry, dormant or
      * ripe, falling toward straw's as the cured grass weathers ([hayFresh]): the lean end of a dry season or a winter.
      */
-    fun nourishment(p: Place): Float = nourishmentAt(p, green[p])
+    fun nourishment(p: Place): Float = nourishmentOf(p, leafy(p))
     /** [nourishment] with no leafy growth in it: the cured forage's, by how weathered it is ([hayFresh]). */
     fun dryNourishment(p: Place) = tuning.strawValue + (tuning.dryValue - tuning.strawValue) * hayFresh[p]
 
@@ -895,6 +901,14 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
          */
         const val LEAFY_DD = 550f
         const val RIPE_DD = 1650f
+        /**
+         * How ripe the turf of the wet ground ([wetGround]: seeps, the wet valley floor) is against the place's grass
+         * ([maturity]): turf on ground water never dries off, and keeps putting up new leafy tillers after it has flowered, as
+         * the grazed lawns by water stay green and short through a dry summer. A rough estimate, one ripeness to the place
+         * (its slopes'). (At the full ripeness the wet floor's forage was worth what the slopes' was: hippos at 0.56-0.60 in
+         * autumn on turf 0.62-0.73 green against the slopes' 0.23-0.66, ground1130.)
+         */
+        const val WET_RIPENESS = 0.5f
         /** Weekly share by which greenness follows growth. */
         const val GREEN_RATE = 0.3f
         /** How green a fresh burn turns in growing weather, per share burnt. */

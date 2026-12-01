@@ -35,10 +35,10 @@ fun HexFauna.grassProtein(p: Place): Float {
     return dry + (1f - dry) * land.plants.leafy(p)
 }
 
-/** [grassProtein] of the grass kind [s] grazes at place [p], as green as it is on the grounds it keeps to ([greenFor]). */
+/** [grassProtein] of the grass kind [s] grazes at place [p], as leafy as it is on the grounds it keeps to ([leafyFor]). */
 fun HexFauna.grassProtein(s: Species, p: Place): Float {
     val dry = tuning.proteinStraw + (tuning.proteinDryGrass - tuning.proteinStraw) * land.plants.hayFresh[p]
-    return dry + (1f - dry) * land.plants.leafyAt(p, greenFor(s, p))
+    return dry + (1f - dry) * leafyFor(s, p)
 }
 
 fun HexFauna.browseProtein(p: Place) = PROTEIN_DRY_BROWSE + (1f - PROTEIN_DRY_BROWSE) * land.plants.green[p]
