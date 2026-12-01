@@ -538,9 +538,8 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
      * The day of the year the run up each mouth's river begins: [RUN_START_DAY] moved by the months the seasons at its mouth
      * run behind the land's usual ([HexLand.seasonLag]), so it comes later up cold coasts and earlier on warm ones.
      */
-    @Transient private val runStartDay = IntArray(size) { m ->
-        val p = hw.firstPlaceIn(Hex(m))
-        RUN_START_DAY + (if (p.none) 0 else land.seasonLag[p.i].toInt()) * Date.DAYS_PER_MONTH
+    @Transient private val runStartDay = IntArray(size).also { d ->
+        for (m in hex.all) { val p = hw.firstPlaceIn(m); d[m.i] = RUN_START_DAY + (if (p.none) 0 else land.seasonLag[p.i].toInt()) * Date.DAYS_PER_MONTH }
     }
 
     /**
