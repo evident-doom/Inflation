@@ -434,7 +434,8 @@ internal class GroupPlanner(internal val gs: HexGroups) {
 
     private fun valuePlaces(predatorKg: FloatArray, month: Int) {
         for (a in gs.headsHere) a.fill(0)
-        for (g in gs.groups) if (g.alive) gs.headsHere[gs.kindSlot[g.species.index]][g.place] += g.size
+        // (A kind not among the planner's, such as people when t.people is off but a save holds bands, has no slot.)
+        for (g in gs.groups) if (g.alive) { val k = gs.kindSlot[g.species.index]; if (k >= 0) gs.headsHere[k][g.place] += g.size }
         // (What may be expected changes slowly: it is reckoned once a month.)
         if (month != expectMonth) { expect(predatorKg); expectMonth = month }
         Par.forEach("choosing: value places", gs.n) { p -> for ((k, s) in gs.kinds.withIndex()) placeValue[k][p] = gs.lifewayValue(s, Place(p)) }
