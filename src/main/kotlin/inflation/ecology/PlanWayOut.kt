@@ -30,7 +30,7 @@ internal const val WAY_OUT_WEEKS = 6f
  * (timed691). The weeks are those of the least effort out from the camp; the way back keeps to the hexes so passed.
  */
 internal fun GroupPlanner.searchWayOut(g: HexGroup, here: Hex, reach: Float, weather: Weather, buf: Scratch) {
-    val effort = stepEffort(Catalogue.travel(g.species).ordinal, gs.hw.placeBand[g.place], weather)
+    val effort = stepEffort(Catalogue.travel(g.species).ordinal, gs.hw.placeHeight[g.place], weather)
     val wide = WAY_OUT_WEEKS * reach
     // (Out from the camp: every hex within the wide reach, and which of them are free.)
     val le = gs.hex.searcher(); le.start(here)

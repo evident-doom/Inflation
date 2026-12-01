@@ -36,7 +36,6 @@ import inflation.Tuning
 import inflation.Books
 import inflation.min
 import inflation.world.Date
-import inflation.world.HexWorld
 import inflation.world.Weather
 import kotlin.math.exp
 import kotlin.math.ln
@@ -45,6 +44,7 @@ import kotlin.math.min
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sqrt
+import inflation.world.Height
 
 // The residents' moving: what a place is worth to each kind, the shift between low and high ground, the plant-eaters' flow and the hunters' spill to neighbouring hexes.
 
@@ -251,7 +251,7 @@ internal fun HexFauna.shiftBands(weather: Weather) {
         val t = Profile.mark()
         val a = adults[k]; val y = young[k]
         for (h in hex.all) {
-            val lo = hw.placeIn(HexWorld.LOW, h); val hi = hw.placeIn(HexWorld.HIGH, h)
+            val lo = hw.placeIn(Height.LOW, h); val hi = hw.placeIn(Height.HIGH, h)
             if (lo.none || hi == lo) continue
             if (a[lo] + y[lo] <= 0f && a[hi] + y[hi] <= 0f) continue
             // (A place worth less than nothing, or past reckoning, counts as nothing: else the gain

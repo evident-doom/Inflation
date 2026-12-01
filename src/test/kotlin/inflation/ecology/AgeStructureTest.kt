@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 class AgeStructureTest {
     private fun band(adults: Int, elders: Int, second: Int, third: Int) =
-        HexGroup(1, Catalogue.HUMAN, Place(0), adults, 5).also { g -> g.band = Band(0).also { it.elders = elders; it.ageStage[0] = second; it.ageStage[1] = third } }
+        HexGroup(1, Catalogue.HUMAN, Place(0), adults, 5).also { g -> g.band = Band(0).also { it.elders = elders; it.ageStage.second = second; it.ageStage.third = third } }
 
     @Test
     fun `adults dying keep the age structure within the living`() {
@@ -22,8 +22,8 @@ class AgeStructureTest {
             adultsDied(g, r.nextInt(a + 3), r)
             val b = g.band!!
             assertTrue(g.adults >= 0)
-            assertTrue(b.elders >= 0 && b.ageStage.all { it >= 0 })
-            assertTrue(b.elders + b.ageStage.sum() <= g.adults, "elders ${b.elders} stages ${b.ageStage.toList()} of ${g.adults}")
+            assertTrue(b.elders >= 0 && b.ageStage.a.all { it >= 0 })
+            assertTrue(b.elders + b.ageStage.sum() <= g.adults, "elders ${b.elders} stages ${b.ageStage.a.toList()} of ${g.adults}")
         }
     }
 

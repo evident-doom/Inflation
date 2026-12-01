@@ -125,6 +125,7 @@ class PlaceListIter(private val a: IntArray) {
     operator fun next() = Place(a[j++])
 }
 @Suppress("NOTHING_TO_INLINE") inline fun HexWorld.placeList(h: Hex) = PlaceList(placesOf(h))
+@Suppress("NOTHING_TO_INLINE") inline operator fun <T> Array<T>.get(p: Place) = this[p.i]
 @Suppress("NOTHING_TO_INLINE") inline operator fun DoubleArray.get(p: Place) = this[p.i]
 @Suppress("NOTHING_TO_INLINE") inline operator fun DoubleArray.set(p: Place, v: Double) { this[p.i] = v }
 

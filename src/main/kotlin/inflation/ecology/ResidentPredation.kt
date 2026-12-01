@@ -118,11 +118,11 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // the sooner, and what they took lies as carrion for them.)
     val lost = scavengedShare(k, p)
     val most = max(partyHeads * hunter.dailyIntakeKg * days, partyKg * EATING_RATE * days)
-    // The game on offer: each kind's grown (part 0), young (1) and packs' grown (2), and each camp's kept herds, grown
-    // (3) and young (4); heads per km², each one's weight, its kills a party-day of searching, and the days each takes.
+    // The game on offer ([GameOffer]): each kind's grown, young and packs' grown, and each camp's kept herds, grown and
+    // young; heads per km², each one's weight, its kills a party-day of searching, and the days each takes.
     val camps = keptAt?.get(p.i)
     val cap = 3 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0)
-    val kindOf = IntArray(cap); val part = IntArray(cap); val campOf = IntArray(cap)
+    val kindOf = IntArray(cap); val part = Array(cap) { GameOffer.GROWN }; val campOf = IntArray(cap)
     val dens = FloatArray(cap); val mass = FloatArray(cap); val rate = FloatArray(cap); val time = FloatArray(cap); val eat = FloatArray(cap)
     // (What the eaten share of each kill is worth, in kg of its meat as the whole carcass is: [bestFirst].)
     val worth = FloatArray(cap)
@@ -130,7 +130,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     var game = 0f
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
     val month = weather.date.month
-    fun offer(j: Int, pt: Int, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float, alone: Boolean = false) {
+    fun offer(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float, alone: Boolean = false) {
         if (d <= 0f) return
         val catchKg = catchable(hunter, ps, kg, p, shelter, cover)
         game += d * kg * catchKg
@@ -156,9 +156,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         val ym = youngKg(j.i)
         // (Its shelter there once for its grown, young and packs: the ground does not change while one hunts.)
         val sh = preyShelter(s, p)
-        offer(j.i, 0, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, 1, -1, young[j][p], ym, s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
-        offer(j.i, 2, -1, packAt(j.i, p), s.massKg, s, 1f, s.groupSize.toFloat(), sh)
+        offer(j.i, GameOffer.GROWN, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
+        offer(j.i, GameOffer.YOUNG, -1, young[j][p], ym, s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
+        offer(j.i, GameOffer.PACK, -1, packAt(j.i, p), s.massKg, s, 1f, s.groupSize.toFloat(), sh)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
     // each band's guard against beasts: [stalkGuard], by night its fire, dogs, watch and palisade, by day its dogs.)
@@ -168,8 +168,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
             val all = b.herds.herd[j] + yh[j]
             if (j == k.i || all < 1f) continue
             val s = kinds[j]; val sh = preyShelter(s, p)
-            offer(j, 3, c, b.herds.herd[j] / area, s.massKg, s, guard, all, sh)
-            offer(j, 4, c, yh[j] / area, YOUNG_WEIGHT * s.massKg, s, guard, all, sh)
+            offer(j, GameOffer.KEPT_GROWN, c, b.herds.herd[j] / area, s.massKg, s, guard, all, sh)
+            offer(j, GameOffer.KEPT_YOUNG, c, yh[j] / area, YOUNG_WEIGHT * s.massKg, s, guard, all, sh)
         }
     }
     if (m == 0) return KgM2.ZERO
@@ -196,22 +196,22 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         val j = kindOf[i]; val s = kinds[j]; val kg = mass[i]
         val perKm2 = kills / area
         when (part[i]) {
-            0 -> { adults[j][p] = max(0f, adults[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j)].add(kills.toDouble()) }
-            1 -> { young[j][p] = max(0f, young[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j) + 1].add(kills.toDouble()) }
-            2 -> { packKills += PackKill(p.i, j, kills, -1L - k.i); packGrown[j]?.let { it[p.i] = max(0f, it[p.i] - perKm2) } }
-            else -> { val b = camps?.get(campOf[i]) ?: continue
+            GameOffer.GROWN -> { adults[j][p] = max(0f, adults[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j)].add(kills.toDouble()) }
+            GameOffer.YOUNG -> { young[j][p] = max(0f, young[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j) + 1].add(kills.toDouble()) }
+            GameOffer.PACK -> { packKills += PackKill(p.i, j, kills, -1L - k.i); packGrown[j]?.let { it[p.i] = max(0f, it[p.i] - perKm2) } }
+            GameOffer.KEPT_GROWN, GameOffer.KEPT_YOUNG -> { val b = camps?.get(campOf[i]) ?: continue
                 // (What it takes of the herds comes out of the bands' herds, the band to learn of it as it keeps them: [Herd.herdTaken].)
-                val from = if (part[i] == 4) b.herds.youngHerd() else b.herds.herd
+                val from = if (part[i] == GameOffer.KEPT_YOUNG) b.herds.youngHerd() else b.herds.herd
                 val heads = min(from[j], kills)
                 from[j] -= heads
-                if (HUNT_DIAG) campTaken[j][if (part[i] == 4) 0 else 1].add(heads.toDouble())
+                if (HUNT_DIAG) campTaken[j][if (part[i] == GameOffer.KEPT_YOUNG) 0 else 1].add(heads.toDouble())
                 if (b.herds.herdTaken.size != b.herds.herd.size) b.herds.herdTaken = FloatArray(b.herds.herd.size)
                 b.herds.herdTaken[j] += heads
                 retaliate(k.i, p, heads)
                 keptTakenBy.computeIfAbsent(hunter) { DoubleAdder() }.add(heads.toDouble())
             }
         }
-        if (HUNT_DIAG && camps != null && part[i] <= 1) campTaken[j][if (part[i] == 1) 2 else 3].add(kills.toDouble())
+        if (HUNT_DIAG && camps != null && (part[i] == GameOffer.GROWN || part[i] == GameOffer.YOUNG)) campTaken[j][if (part[i] == GameOffer.YOUNG) 2 else 3].add(kills.toDouble())
         fought += perKm2 * foughtBack(hunter, s, kg)
         killedKg += kills * kg
         val eaten = kills * eat[i]
@@ -414,3 +414,6 @@ internal fun bestFirst(share: Float): Float {
 /** [bestFirst]: the share of a carcass that is organs, gut fat and marrow, and what a kg of it is worth against a kg of muscle. Estimates. */
 internal const val BEST_SHARE = 0.15f
 internal const val BEST_WORTH = 2.5f
+
+/** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, packs' grown, and the herds kept at bands' camps, grown and young. */
+private enum class GameOffer { GROWN, YOUNG, PACK, KEPT_GROWN, KEPT_YOUNG }

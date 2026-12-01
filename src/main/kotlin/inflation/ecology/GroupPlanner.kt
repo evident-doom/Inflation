@@ -427,8 +427,8 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // whichever group asks first: that one held the others up while it worked, and they stood waiting in the planning.)
         val done = HashSet<Int>()
         for (g in gs.groups) if (g.alive) {
-            val travel = Catalogue.travel(g.species).ordinal; val band = gs.hw.placeBand[g.place]
-            if (done.add(travel * 64 + band)) stepEffort(travel, band, weather)
+            val travel = Catalogue.travel(g.species).ordinal; val height = gs.hw.placeHeight[g.place]
+            if (done.add(travel * 64 + height.ordinal)) stepEffort(travel, height, weather)
         }
     }
 

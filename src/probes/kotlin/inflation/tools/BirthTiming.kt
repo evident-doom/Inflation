@@ -10,6 +10,7 @@ import inflation.monthsFrom
 import inflation.run.TestWorlds
 import inflation.world.WorldCache
 import inflation.world.WorldConfig
+import inflation.world.Height
 
 /**
  * Whether the residents' births follow the mothers or the places: each place keeps its own birth season
@@ -40,7 +41,7 @@ fun main(args: Array<String>) {
     LearnedModel.fromConfig(sim.groups) { println(it) }
     val fauna = sim.fauna; val land = sim.land; val hw = sim.hw; val n = land.n
     val kinds = fauna.kinds.indices.filter { k -> !fauna.kinds[k].carnivore && (names == null || fauna.kinds[k].name in names) }
-    val bands = hw.placeBand.max() + 1
+    val bands = hw.placeHeight.maxOf { it.ordinal } + 1
 
     val inSeason = DoubleArray(kinds.size); val weeksRun = IntArray(kinds.size); val bornPerMother = DoubleArray(kinds.size)
     val cameIn = DoubleArray(kinds.size); val came = DoubleArray(kinds.size); val atIn = DoubleArray(kinds.size)
@@ -63,7 +64,7 @@ fun main(args: Array<String>) {
                 if (rise > 0.0) { came[i] += rise; if (season) cameIn[i] += rise }
                 if (season) atIn[i] += h
                 if (h > 0.0) {
-                    val b = hw.placeBand[p]; val ang = 2 * Math.PI * fauna.birthStart[k][p] / 12.0
+                    val b = hw.placeHeight[p].ordinal; val ang = 2 * Math.PI * fauna.birthStart[k][p] / 12.0
                     bandHeads[i][b] += h; bandSin[i][b] += h * Math.sin(ang); bandCos[i][b] += h * Math.cos(ang)
                 }
                 before[i][p] = h

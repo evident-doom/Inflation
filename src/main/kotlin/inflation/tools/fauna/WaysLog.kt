@@ -66,7 +66,7 @@ class WaysLog(private val sim: HexSim, file: File) {
         val here = hw.placeHex[place]
         val from = if (g.path.isEmpty()) here else g.path[0]
         val (x, y) = hex.centreKm(here)
-        row.append(',').append(here.i).append(',').append(place).append(',').append(hw.placeBand[place]).append(',').append(x).append(',').append(y)
+        row.append(',').append(here.i).append(',').append(place).append(',').append(hw.placeHeight[place].ordinal).append(',').append(x).append(',').append(y)
             .append(',').append(sim.cfg.northLatitude - y / WorldConfig.KM_PER_DEGREE).append(',').append(hw.placeElevationM[place])
             .append(',').append(Biome.entries[sim.land.country.kind[place]].name.lowercase())
             .append(',').append(sim.land.hydro.meanFlow[here]).append(',').append(riverKm[here]).append(',').append(coastKm[here])
@@ -81,7 +81,7 @@ class WaysLog(private val sim: HexSim, file: File) {
 
     companion object {
         /**
-         * The columns after the band's size: the hex it stands in and its place (the hex's low or high ground, [inflation.world.HexWorld.placeBand]:
+         * The columns after the band's size: the hex it stands in and its place (the hex's low or high ground, [inflation.world.HexWorld.placeHeight]:
          * 0 low, 1 high), the high-ground flag, the hex centre's x and y (km from the north-west corner) and latitude (degrees), the place's mean
          * elevation (m) and main kind of country, the mean flow of the river in the hex (m³/s, 0 where none), the km to the nearest hex with a river of
          * at least [RIVER_FLOW] and to the nearest sea hex, whether it moved to another hex this week, the hex it set out from and the km between hex centres.

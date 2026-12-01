@@ -351,7 +351,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
             // (A camp shifted within its hex is a camp move too, as foragers' moves of a few km mostly are.)
             g.band?.let { b ->
                 // (Its time away from its home hex, as its spread has it: [inflation.ecology.flowSpreads].)
-                if (b.spreadHex == h.i) { val r = rainClass(h); spreadHeads[r] += g.size.toDouble(); spreadAway[r] += g.size * (1.0 - b.spread[inflation.ecology.SPREAD_HOME]) }
+                if (b.spreadHex == h.i) { val r = rainClass(h); spreadHeads[r] += g.size.toDouble(); spreadAway[r] += g.size * (1.0 - b.spread.home) }
                 moves += b.shiftsUncounted
                 movesHouse[if (b.house >= Thresholds.HOUSE_STANDING) 1 else 0] += b.shiftsUncounted.toLong()
                 b.shiftsUncounted = 0
@@ -634,7 +634,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
      */
     private fun herdLosses(bs: List<Band>): String {
         val by = sim.fauna.keptTakenBy.entries.map { it.key to it.value.sumThenReset() }.filter { it.second > 0.0 }
-            .sortedByDescending { it.second }.joinToString(", ") { (s, v) -> "%s %.0f".format(s.name, v) }.ifEmpty { "none" }
+            .sortedWith(compareByDescending<Pair<Species, Double>> { it.second }.thenBy { it.first.id }).joinToString(", ") { (s, v) -> "%s %.0f".format(s.name, v) }.ifEmpty { "none" }
         val keepers = bs.filter { it.herds.heldSince > 0f }
         val rates = keepers.map { 100.0 * it.herds.takenSince / it.herds.heldSince }.sorted()
         val lost = keepers.map { it.herds.takenSince.toDouble() }.sortedDescending()

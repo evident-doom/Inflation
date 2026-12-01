@@ -7,7 +7,8 @@ import inflation.world.set
 import inflation.ecology.Catalogue
 import inflation.ecology.DeathClass
 import inflation.ecology.HexGroup
-import inflation.ecology.LOST_ALL
+import inflation.ecology.Lost
+import inflation.ecology.lostSlot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -83,22 +84,22 @@ class OutcomesTest {
         val band = HexGroup(1, Catalogue.HUMAN, inflation.world.Place(0), 20, 0)
         o.record(0, listOf(band), emptyList())
         // Week 1: 2 expected to die of the cold, 1 of hunger, 4 in all.
-        band.addLost(DeathClass.KIT.ordinal, 2f); band.addLost(DeathClass.FOOD.ordinal, 1f); band.addLost(LOST_ALL, 4f)
+        band.addLost(Lost.KIT, 2f); band.addLost(Lost.FOOD, 1f); band.addLost(Lost.ALL, 4f)
         o.record(1, listOf(band), emptyList())
         // Week 2: 5 more of the cold; 10 members leave as a new band that week.
-        band.addLost(DeathClass.KIT.ordinal, 5f); band.addLost(LOST_ALL, 5f)
+        band.addLost(Lost.KIT, 5f); band.addLost(Lost.ALL, 5f)
         band.adults -= 10
         val off = HexGroup(2, Catalogue.HUMAN, inflation.world.Place(0), 10, 0).also { it.parent = band.id }
         o.record(2, listOf(band, off), emptyList())
         val lost = FloatArray(6)
         val own = o.own(1, 0, 2, null, lost)
         assertEquals(20f, own[0], 1e-4f)
-        assertEquals(2f, lost[DeathClass.KIT.ordinal], 1e-4f)
-        assertEquals(1f, lost[DeathClass.FOOD.ordinal], 1e-4f)
-        assertEquals(4f, lost[LOST_ALL], 1e-4f)
+        assertEquals(2f, lost[lostSlot(0, Lost.KIT)], 1e-4f)
+        assertEquals(1f, lost[lostSlot(0, Lost.FOOD)], 1e-4f)
+        assertEquals(4f, lost[lostSlot(0, Lost.ALL)], 1e-4f)
         // (In week 2 the band's 20 members, all there at week 1, own the whole band's expected deaths of the week.)
-        assertEquals(5f, lost[3 + DeathClass.KIT.ordinal], 1e-4f)
-        assertEquals(0f, lost[3 + DeathClass.FOOD.ordinal], 1e-4f)
+        assertEquals(5f, lost[lostSlot(1, Lost.KIT)], 1e-4f)
+        assertEquals(0f, lost[lostSlot(1, Lost.FOOD)], 1e-4f)
     }
 
     @Test

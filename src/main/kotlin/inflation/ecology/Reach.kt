@@ -11,6 +11,7 @@ import inflation.world.set
 import inflation.world.toHexArray
 import kotlin.math.max
 import kotlin.math.min
+import inflation.world.Height
 
 // The ground's reach (docs/design/coherence-review.md, B): one least-effort search of the ground about a hex, shared by
 // everything a group does in person: the planner's choice of a place ([searchReach]), every trip and move ([findWay],
@@ -63,7 +64,7 @@ internal class Reach(val from: Hex, val reach: Float, val hexes: HexArray, val d
 }
 
 /**
- * The ground about hex [from] for a group of kind [s] on height band [band], out to at least [most] km of easy going (as
+ * The ground about hex [from] for a group of kind [s] on [height] of its hex, out to at least [most] km of easy going (as
  * far as the caller asks; no limit of its own): a search already made over the ground as it lies now, if one went as far,
  * else a new one (then kept, [GroupPlanner.reachCache], until the groups next choose and the ground's going is reckoned
  * afresh), taken as far as [most] only ([Reach.within]): so what a caller gets is the same whichever searches were made
@@ -71,25 +72,25 @@ internal class Reach(val from: Hex, val reach: Float, val hexes: HexArray, val d
  * Safe on all cores: two that search at once keep the one that went further, and their answers agree within the shorter.
  */
 @Part("reach: least-effort search")
-internal fun HexGroups.reachOf(s: Species, band: Int, from: Hex, most: Float, weather: Weather, craft: Int = 0): Reach =
-    searchedAtLeast(s, band, from, most, weather, craft).within(most)
+internal fun HexGroups.reachOf(s: Species, height: Height, from: Hex, most: Float, weather: Weather, craft: Int = 0): Reach =
+    searchedAtLeast(s, height, from, most, weather, craft).within(most)
 
 /**
  * A search of the ground about [from] that went at least [most] km ([reachOf]), perhaps further, as it is kept: for a caller
  * that reads it only within [most] itself ([Reach.km] and [Reach.wayTo] with [most], [Reach.forEachWithin]), sparing the
  * copy [Reach.within] makes. What it reads so is the same on every run.
  */
-internal fun HexGroups.searchedAtLeast(s: Species, band: Int, from: Hex, most: Float, weather: Weather, craft: Int = 0): Reach {
+internal fun HexGroups.searchedAtLeast(s: Species, height: Height, from: Hex, most: Float, weather: Weather, craft: Int = 0): Reach {
     val boats = if (s.human) craft.coerceIn(0, CRAFT_LEVELS) else 0
-    val key = ((s.index.toLong() * 8 + band) * (CRAFT_LEVELS + 1) + boats) * hex.size + from.i
+    val key = ((s.index.toLong() * 8 + height.ordinal) * (CRAFT_LEVELS + 1) + boats) * hex.size + from.i
     planner.reachCache[key]?.let { if (it.reach >= most) return it }
-    val mine = searchFrom(s, band, from, most, weather, boats)
+    val mine = searchFrom(s, height, from, most, weather, boats)
     return planner.reachCache.merge(key, mine) { a, b -> if (a.reach >= b.reach) a else b } ?: mine
 }
 
 /** As [searchedAtLeast], for group [g]: its kind, the height band of its place, and its band's going by water ([craftOf]). */
 internal fun HexGroups.searchedAtLeast(g: HexGroup, from: Hex, most: Float, weather: Weather): Reach =
-    searchedAtLeast(g.species, hw.placeBand[g.place], from, most, weather, craftOf(g))
+    searchedAtLeast(g.species, hw.placeHeight[g.place], from, most, weather, craftOf(g))
 
 /** The km of easy going from [from] to [to] for group [g], if within [most] ([reachOf]); else null. A point query: no copy is made. */
 internal fun HexGroups.goingKm(g: HexGroup, from: Hex, to: Hex, most: Float, weather: Weather): Float? =
@@ -136,16 +137,16 @@ internal fun GroupWorld.kinReachKm(): Float = DAY_WALK_KM
 
 /** [reachOf]'s reach for group [g] from hex [from]: its kind, the height band of its place, its band's going by water ([craftOf]). */
 internal fun HexGroups.reachOf(g: HexGroup, from: Hex, most: Float, weather: Weather): Reach =
-    reachOf(g.species, hw.placeBand[g.place], from, most, weather, craftOf(g))
+    reachOf(g.species, hw.placeHeight[g.place], from, most, weather, craftOf(g))
 
 /**
  * The search itself ([reachOf]): least effort first, of equals the lower hex, so it is the same on every run and every core.
  * People with boats ([craft] above 0) have the ways by water besides ([boatEdges]).
  */
-private fun HexGroups.searchFrom(s: Species, band: Int, from: Hex, most: Float, weather: Weather, craft: Int): Reach {
+private fun HexGroups.searchFrom(s: Species, height: Height, from: Hex, most: Float, weather: Weather, craft: Int): Reach {
     val le = hex.searcher(); le.start(from)
     val travel = Catalogue.travel(s).ordinal
-    val effort = planner.stepEffort(travel, band, weather)
+    val effort = planner.stepEffort(travel, height, weather)
     val swim = Catalogue.swimKm(s)
     while (true) {
         val h = le.next(); if (h.none) break

@@ -48,6 +48,7 @@ import kotlin.math.sqrt
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.DoubleAdder
+import inflation.world.Height
 
 /**
  * The resident plant-eaters on the hexes, as densities: adults and young per km² of each place
@@ -365,7 +366,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     @Transient internal val arrive = Array(kinds.size) { FloatArray(n) }
     /** Whether each place is one of the two of a split hex ([arrive]). */
-    @delegate:Transient internal val splitPlace by lazy { BooleanArray(n) { p -> val h = hw.placeHex[p]; hw.placeIn(HexWorld.LOW, h) != hw.placeIn(HexWorld.HIGH, h) } }
+    @delegate:Transient internal val splitPlace by lazy { BooleanArray(n) { p -> val h = hw.placeHex[p]; hw.placeIn(Height.LOW, h) != hw.placeIn(Height.HIGH, h) } }
     /**
      * What each place is worth to each kind for moving there, worked out in the weeks the residents move: for the
      * plant-eaters, the rate those there would grow at over a year by the rules they are born and die by, as their [flow]
@@ -734,24 +735,24 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** Each kind's edge on thin pickings in sharing short grass and browse ([Tuning.swardEdge]); scratch. */
         val edge = FloatArray(nk)
         /** The place's patches ([splitPatches]): each one's food, kg/m² of the place; what is left of it after the shares; its area; scratch. */
-        val patchG = FloatArray(PATCHES); val patchB = FloatArray(PATCHES); val patchF = FloatArray(PATCHES); val patchM = FloatArray(PATCHES); val patchR = FloatArray(PATCHES)
-        val leftG = FloatArray(PATCHES); val leftB = FloatArray(PATCHES); val leftF = FloatArray(PATCHES); val leftM = FloatArray(PATCHES); val leftR = FloatArray(PATCHES)
-        val patchArea = FloatArray(PATCHES); val patchLike = FloatArray(PATCHES)
+        val patchG = enumFloats<Patch>(); val patchB = enumFloats<Patch>(); val patchF = enumFloats<Patch>(); val patchM = enumFloats<Patch>(); val patchR = enumFloats<Patch>()
+        val leftG = enumFloats<Patch>(); val leftB = enumFloats<Patch>(); val leftF = enumFloats<Patch>(); val leftM = enumFloats<Patch>(); val leftR = enumFloats<Patch>()
+        val patchArea = enumFloats<Patch>(); val patchLike = enumFloats<Patch>()
         /** Each kind's share of its feeding in each patch, kind by kind ([weight]); and its want in the patch being shared out. */
-        val patchW = FloatArray(nk * PATCHES); val pneed = FloatArray(nk)
-        fun weight(k: Int, patch: Int) = patchW[k * PATCHES + patch]
+        val patchW = Array(nk) { enumFloats<Patch>() }; val pneed = FloatArray(nk)
+        fun weight(k: Int, patch: Patch) = patchW[k][patch]
         /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
         var roots0 = 0f
         /** The spare food is patch [patch]'s. */
-        fun spareFromPatch(patch: Int) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
+        fun spareFromPatch(patch: Patch) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
         /** What is left of the spare food stays in patch [patch]. */
-        fun leaveInPatch(patch: Int) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
+        fun leaveInPatch(patch: Patch) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
         /** The spare food is what was left in patch [patch]. */
-        fun spareFromLeft(patch: Int) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
-        /** The spare food is what was left in all [np] patches but [skip], as one. */
-        fun spareFromLeftBut(np: Int, skip: Int) {
+        fun spareFromLeft(patch: Patch) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
+        /** The spare food is what was left in all [patches] but [skip], as one. */
+        fun spareFromLeftBut(patches: List<Patch>, skip: Patch) {
             spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f
-            for (q in 0 until np) { if (q == skip) continue
+            for (q in patches) { if (q == skip) continue
                 spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]) }
         }
         /** No kind has asked for anything yet. */

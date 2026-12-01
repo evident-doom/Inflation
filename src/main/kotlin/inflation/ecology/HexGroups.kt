@@ -197,7 +197,7 @@ class HexGroups(
                         dressForCountry(b, Place(p))
                         b.elders = g.adults / 6
                         // The rest of the adults spread over the three spans of adult life.
-                        b.ageStage[0] = (g.adults - b.elders) / 3; b.ageStage[1] = (g.adults - b.elders) / 3
+                        b.ageStage.second = (g.adults - b.elders) / 3; b.ageStage.third = (g.adults - b.elders) / 3
                         // It knows the country within a few hexes of its first camp.
                         var ring = listOf(hw.placeHex[p]); val seen = hashSetOf(ring[0])
                         repeat(KNOWN_AT_START) { ring = hex.nextRing(ring, seen) }

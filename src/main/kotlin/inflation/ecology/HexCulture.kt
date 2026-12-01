@@ -146,8 +146,27 @@ internal const val ELDER_DEATHS = 0.03f
 /** Mothers one elder can help; most that grandmothers raise births and cut children's deaths, when there are enough of them. */
 internal const val ELDER_MOTHERS = 3f
 
+/** The three equal spans of adult life before an elder's (about 15-25, 25-35, 35-45 for people). */
+enum class AdultSpan { FIRST, SECOND, THIRD }
+
+/**
+ * A band's grown in the [second][AdultSpan.SECOND] and [third][AdultSpan.THIRD] spans of adult life ([Band.ageStage]; the
+ * rest of its adults not yet elders are in the first). A value class over the plain array: as a field it compiles to the
+ * array itself, so a saved [Band.ageStage] keeps its layout.
+ */
+@JvmInline value class AgeSpans(val a: IntArray) {
+    var second: Int
+        get() = a[0]
+        set(v) { a[0] = v }
+    var third: Int
+        get() = a[1]
+        set(v) { a[1] = v }
+    fun sum() = a.sum()
+    companion object { fun none() = AgeSpans(IntArray(2)) }
+}
+
 /** How many births a woman has in each third of her adult life (about 15-25, 25-35, 35-45) against her best years. */
-val FERTILE_BY_SPAN = floatArrayOf(0.75f, 1f, 0.5f)
+val FERTILE_BY_SPAN = enumFloats<AdultSpan> { when (it) { AdultSpan.FIRST -> 0.75f; AdultSpan.SECOND -> 1f; AdultSpan.THIRD -> 0.5f } }
 
 internal const val GRANDMOTHERS = 0.3f
 

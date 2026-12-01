@@ -18,6 +18,7 @@ import inflation.world.HexMap
 import inflation.world.WorldCache
 import inflation.world.WorldConfig
 import inflation.world.get
+import inflation.world.Height
 
 /**
  * Whether people can be shut in by the going: a band moves camp only as far as its week's reach, so a border that costs
@@ -135,11 +136,11 @@ fun main(args: Array<String>) {
         for ((i, g) in bands.withIndex()) {
             val reach = human.maxDailyTravelKm * SHIFT_DAYS * (1f - WEAK_SLOW * weakShare(g)) / (1f + COVER_GOING * gs.land.plants.cover(g.place))
             reachOf[i] = reach
-            val band = gs.hw.placeBand[g.place]
+            val band = gs.hw.placeHeight[g.place]
             val effort = gs.planner.stepEffort(travel.ordinal, band, sim.weather)
             val here = gs.hw.placeHex[g.place]
             if (cheapest(here, effort) > reach) { shut++; shutPeople += g.size }
-            val key = band.toLong() * 100_000 + reach.toInt()
+            val key = band.ordinal.toLong() * 100_000 + reach.toInt()
             val (comp, size) = areaCache.getOrPut(key) { val c = areas(reach.toInt().toFloat(), effort); val s = IntArray(c.max() + 1); for (h in land) s[c[h.i]]++; c to s }
             // (A camp in a hex the map counts as water, mostly lake or sea, belongs to no area: counted apart.)
             val c = comp[here.i]

@@ -31,7 +31,7 @@ class SplitPatchesTest {
         var withShoots = 0
         for (i in 0 until f.n) {
             val p = Place(i)
-            assertEquals(PATCHES, f.splitPatches(p, grass, browse, z))
+            assertEquals(Patch.entries, f.splitPatches(p, grass, browse, z))
             assertTrue(near(grass, z.patchG.sum()), "place $i: grass %.5f in the patches of %.5f".format(z.patchG.sum(), grass))
             val b = z.patchB.sum()
             assertTrue(near(browse, b) || b == 0f, "place $i: browse %.5f in the patches of %.5f".format(b, browse))
@@ -41,9 +41,9 @@ class SplitPatchesTest {
             assertTrue(near(f.food.diggable(p), z.patchR.sum()), "place $i: roots")
             for (k in f.kinds.indices) {
                 var w = 0f
-                for (q in 0 until PATCHES) { assertTrue(z.weight(k, q) >= 0f); w += z.weight(k, q) }
+                for (q in Patch.entries) { assertTrue(z.weight(k, q) >= 0f); w += z.weight(k, q) }
                 assertTrue(near(1f, w), "place $i, ${f.kinds[k].name}: its feeding over the patches sums to $w")
-                if (f.kinds[k].massKg < TALL_KG) assertEquals(0f, z.weight(k, PATCH_CANOPY), "${f.kinds[k].name} reaches the high browse")
+                if (f.kinds[k].massKg < TALL_KG) assertEquals(0f, z.weight(k, Patch.CANOPY), "${f.kinds[k].name} reaches the high browse")
             }
         }
         assertTrue(withShoots > 0, "no place has shoots to browse")
@@ -54,8 +54,8 @@ class SplitPatchesTest {
         val sim = HexSim(World.generate(cfg))
         val f = sim.fauna
         val z = HexFauna.Grazing(f.kinds.size)
-        assertEquals(1, f.splitPatches(Place(0), 0.3f, 0.2f, z))
-        assertEquals(0.3f, z.patchG[0]); assertEquals(0.2f, z.patchB[0])
-        for (k in f.kinds.indices) assertEquals(1f, z.weight(k, 0))
+        assertEquals(WHOLE_PLACE, f.splitPatches(Place(0), 0.3f, 0.2f, z))
+        assertEquals(0.3f, z.patchG[Patch.OPEN]); assertEquals(0.2f, z.patchB[Patch.OPEN])
+        for (k in f.kinds.indices) assertEquals(1f, z.weight(k, Patch.OPEN))
     }
 }

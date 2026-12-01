@@ -28,8 +28,8 @@ fun HexGroup.violations(): List<String> {
     for (i in Illness.entries) check("$i: sick ${b.sick[i]}, immune ${b.immune[i]}",
         b.sick[i] >= 0f && b.immune[i] >= 0f && b.sick[i] + b.immune[i] <= 1.0001f)
     check("spare days ${b.spareDays}", b.spareDays.isFinite() && b.spareDays >= 0f)
-    check("elders ${b.elders} and age spans ${b.ageStage.toList()} of $adults adults",
-        b.elders >= 0 && b.ageStage.all { it >= 0 } && b.elders + b.ageStage.sum() <= adults)
+    check("elders ${b.elders} and age spans ${b.ageStage.a.toList()} of $adults adults",
+        b.elders >= 0 && b.ageStage.a.all { it >= 0 } && b.elders + b.ageStage.sum() <= adults)
     check("rite places ${b.rite.toList()}", b.rite.all { it >= -1 })
     check("ties ${b.ties}", b.ties.values.all { it.isFinite() })
     check("grudges ${b.grudge.toList()}", b.grudge.allIn(0f, Float.MAX_VALUE))

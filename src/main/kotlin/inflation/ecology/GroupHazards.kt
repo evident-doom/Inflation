@@ -75,8 +75,8 @@ internal fun GroupWorld.thirstOdds(g: HexGroup, p: Place, before: Float, dry: Fl
 internal fun mothersIn(g: HexGroup): Float {
     val band = g.band
     return if (band != null) {
-        val first = max(0, g.adults - band.elders - band.ageStage[0] - band.ageStage[1])
-        (FERTILE_BY_SPAN[0] * first + FERTILE_BY_SPAN[1] * band.ageStage[0] + FERTILE_BY_SPAN[2] * band.ageStage[1]) / 2f
+        val first = max(0, g.adults - band.elders - band.ageStage.second - band.ageStage.third)
+        (FERTILE_BY_SPAN[AdultSpan.FIRST] * first + FERTILE_BY_SPAN[AdultSpan.SECOND] * band.ageStage.second + FERTILE_BY_SPAN[AdultSpan.THIRD] * band.ageStage.third) / 2f
     } else (g.adults / 2).toFloat()
 }
 

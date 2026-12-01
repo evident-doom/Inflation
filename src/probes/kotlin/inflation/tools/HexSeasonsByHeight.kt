@@ -11,9 +11,9 @@ import inflation.world.Date
 import inflation.world.HexHydrology
 import inflation.world.HexPlants
 import inflation.world.WorldConfig
-import inflation.world.HexWorld
 import kotlin.math.exp
 import kotlin.math.ln
+import inflation.world.Height
 
 /**
  * The seasons by height: for land in bands of height, month by month over the last year of a run,
@@ -49,7 +49,7 @@ fun main(args: Array<String>) {
         val m = run.weather.date.month
         val cured = land.plants.cured
         for (kk in run.fauna.kinds.indices) for (h in run.hex.all) {
-            val lo = hw.placeIn(HexWorld.LOW, h); val hi = hw.placeIn(HexWorld.HIGH, h); if (lo.none || hi == lo) continue
+            val lo = hw.placeIn(Height.LOW, h); val hi = hw.placeIn(Height.HIGH, h); if (lo.none || hi == lo) continue
             val al = run.fauna.worth[kk][lo.i]; val ah = run.fauna.worth[kk][hi.i]
             if (al > 0f && ah > 0f) { ratioSum[kk][m] += ln((ah / al).toDouble()); ratioN[kk][m]++ }
         }

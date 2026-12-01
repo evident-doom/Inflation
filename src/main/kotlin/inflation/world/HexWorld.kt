@@ -85,8 +85,8 @@ class HexWorld(val world: World, val hex: HexMap) {
      * height half its land lies below.
      */
     val placeHex: HexArray
-    /** Whether each place is its hex's low ground ([LOW], also a hex's only place) or its high ground ([HIGH]). */
-    val placeBand: IntArray
+    /** Whether each place is its hex's low ground ([Height.LOW], also a hex's only place) or its high ground ([Height.HIGH]). */
+    val placeHeight: Array<Height>
     /** The fine cells of each place. */
     val placeCells: Array<IntArray>
     /** Each hex's low and high place (the same place where the hex is not split; -1 where it has no land). */
@@ -120,22 +120,22 @@ class HexWorld(val world: World, val hex: HexMap) {
             val e = FloatArray(cs.size) { world.elevation[cs[it]] }.also { it.sort() }
             if (e[(e.size * 9) / 10] - e[e.size / 10] > SPLIT_RELIEF_M) splitM[h] = e[e.size / 2]
         }
-        val hexes = HexList(); val bands = ArrayList<Int>(); val cells = ArrayList<IntArray>()
+        val hexes = HexList(); val heights = ArrayList<Height>(); val cells = ArrayList<IntArray>()
         for (h in hex.all) {
             val cs = cellsOf[h]
             if (cs.isEmpty()) continue
-            var (hi, lo) = cs.partition { bandAt(it) == HIGH }
+            var (hi, lo) = cs.partition { heightAt(it) == Height.HIGH }
             if (lo.isEmpty()) { lo = hi; hi = emptyList(); splitM[h] = Float.POSITIVE_INFINITY }
-            low[h] = hexes.size; hexes += h; bands += LOW; cells += lo.toIntArray()
-            if (hi.isNotEmpty()) { high[h] = hexes.size; hexes += h; bands += HIGH; cells += hi.toIntArray() } else high[h] = low[h]
+            low[h] = hexes.size; hexes += h; heights += Height.LOW; cells += lo.toIntArray()
+            if (hi.isNotEmpty()) { high[h] = hexes.size; hexes += h; heights += Height.HIGH; cells += hi.toIntArray() } else high[h] = low[h]
         }
-        placeHex = hexes.toHexArray(); placeBand = bands.toIntArray(); placeCells = cells.toTypedArray()
+        placeHex = hexes.toHexArray(); placeHeight = heights.toTypedArray(); placeCells = cells.toTypedArray()
         placesIn = Array(size) { h -> when { low[h] < 0 -> IntArray(0); high[h] == low[h] -> intArrayOf(low[h]); else -> intArrayOf(low[h], high[h]) } }
         placeElevationM = FloatArray(placeCells.size) { p -> (placeCells[p].sumOf { world.elevation[it].toDouble() } / placeCells[p].size).toFloat() }
     }
 
     /** Whether fine cell [i] (land) lies on its hex's high ground. */
-    private fun bandAt(i: Int) = if (world.elevation[i] >= splitM[hex.owner[i]]) HIGH else LOW
+    private fun heightAt(i: Int) = if (world.elevation[i] >= splitM[hex.owner[i]]) Height.HIGH else Height.LOW
 
     /** Normal temperature of place [p] in month [m], °C: its hex's, corrected for the place's height. */
     fun placeTemp(p: Place, m: Int): Float = temp[m][placeHex[p]] - Climate.LAPSE_RATE.toFloat() * (placeElevationM[p] - elevationM[placeHex[p]])
@@ -166,8 +166,8 @@ class HexWorld(val world: World, val hex: HexMap) {
         return Place(if (abs(e - placeElevationM[lo]) <= abs(e - placeElevationM[hi])) lo else hi)
     }
 
-    /** Hex [h]'s low ([LOW]) or high ([HIGH]) ground; its only place where it is not split; -1 if it has no land. */
-    fun placeIn(band: Int, h: Hex): Place = Place(if (band == HIGH) high[h] else low[h])
+    /** Hex [h]'s low or high ground, as [height] says; its only place where it is not split; -1 if it has no land. */
+    fun placeIn(height: Height, h: Hex): Place = Place(if (height == Height.HIGH) high[h] else low[h])
 
     /** The places of hex [h], the low first. */
     fun placesOf(h: Hex): IntArray = placesIn[h]
@@ -179,10 +179,6 @@ class HexWorld(val world: World, val hex: HexMap) {
     fun mainBiome(h: Hex): Biome? = if (land[h] == 0f) null else Biome.entries.maxBy { biome[it.ordinal][h] }
 
     companion object {
-        /** A hex's low and high ground (see [placeBand]); how many places a hex can have. */
-        const val LOW = 0
-        const val HIGH = 1
-        const val BANDS = 2
         /**
          * Rise of a hex's land, from its lowest tenth to its highest, beyond which its low and high ground are kept
          * apart, m: about 2.6 °C by the lapse rate (not sourced; about the 90th percentile of the step in mean height
@@ -193,3 +189,6 @@ class HexWorld(val world: World, val hex: HexMap) {
         const val MIN_HALF_CELLS = 10
     }
 }
+
+/** A hex's low ground (also an unsplit hex's only place) and its high ground ([HexWorld.placeHeight]). */
+enum class Height { LOW, HIGH }
