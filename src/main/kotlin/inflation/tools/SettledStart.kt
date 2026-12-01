@@ -1,7 +1,7 @@
 package inflation.tools
 
 import inflation.Args
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.ecology.HexSim
 import inflation.world.Biome
 import inflation.world.World

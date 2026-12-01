@@ -203,11 +203,19 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
     val flood = FloatArray(n)
 
     /**
+     * Share of each place in seeps, where the ground water comes out in hollows and along the streams and keeps the turf wet
+     * while it flows ([seeping]): [SEEP_SHARE] where creeks run within [SEEP_REACH_KM] on the mean, as many times less as
+     * they lie farther ([HexDrinkingWater.streamKm]): much in wet hill country, little on a dry plain or a high place far
+     * from its valley's creek. (Was [SEEP_SHARE] in every place, wet or dry, high or low.)
+     */
+    @Transient val seepShare = FloatArray(n) { p -> SEEP_SHARE * min(1f, SEEP_REACH_KM / max(drink.streamKm[p], 1e-3f)) }
+
+    /**
      * Share of place [p] that is wet valley floor: the floodplain where the water table lies within reach
      * of roots, so that its turf and reeds grow on through a dry summer as long as it is growing weather
      * (the river meadows and marshes that stay green when the hills have cured).
      */
-    fun wetFloor(p: Place) = min(1f - SEEP_SHARE, land.floodShare[p] * (1f - floorTableM(p) / ROOT_REACH_M).coerceIn(0f, 1f))
+    fun wetFloor(p: Place) = min(1f - seepShare[p], land.floodShare[p] * (1f - floorTableM(p) / ROOT_REACH_M).coerceIn(0f, 1f))
     /** Share of place [p] that is valley floor with the water table so near the surface ([SATURATED_M]) that its soil is sodden. */
     fun saturatedFloor(p: Place) = min(wetFloor(p), land.floodShare[p] * (1f - floorTableM(p) / SATURATED_M).coerceIn(0f, 1f))
     /** Share of place [p] whose soil is sodden this week, without air in it: marsh and bog, a flooded floodplain, or a valley floor over a high water table. */
@@ -265,7 +273,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             val excess = (1 - land.slopeShade[p]) * sunnySurplus + land.slopeShade[p] * shadySurplus
             // The turf of the seeps draws what it evaporates from the ground water seeping out under it.
             val ground0 = groundwater[p]
-            if (t > 0f) groundwater[p] = max(0f, groundwater[p] - SEEP_SHARE * land.pet[m][p] * share * heat * seeping(p))
+            if (t > 0f) groundwater[p] = max(0f, groundwater[p] - seepShare[p] * land.pet[m][p] * share * heat * seeping(p))
             if (rainAt != null && airAt != null) {
                 val f = land.slopeShade[p]
                 rainAt[p.i] = (rain + (1 - f) * weather.meltSun[p] + f * weather.meltShade[p]) / 1000.0 * land.areaM2[p]
@@ -614,11 +622,18 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         /** How moist the water table keeps the ground round fresh lakes and springs, as a share of a full soil. */
         const val WATER_TABLE = 0.6f
         /**
-         * Share of the land in seeps: where the ground water comes out in hollows and along the streams. The
-         * streams run some 2.5 km to each km² of hill country (drainage density, about 2–4 in humid uplands)
-         * with a wet strip some 40 m wide along them (both banks), from memory.
+         * Share of the land in seeps where creeks run close ([seepShare]): where the ground water comes out in hollows and
+         * along the streams. The streams run some 2.5 km to each km² of hill country (drainage density, about 2–4 in humid
+         * uplands) with a wet strip some 40 m wide along them (both banks), from memory.
          */
         const val SEEP_SHARE = 2.5f * 0.04f
+        /**
+         * [seepShare]: the mean distance to a creek ([HexDrinkingWater.streamKm], the fine map's creeks of 0.1 m³/s and up)
+         * within which a place has its full [SEEP_SHARE]: the little channels and hollows under the map's grain feed creeks
+         * that close (a creek every 4 km or so). Farther from them the small channels are dry gullies, seepy as far as the
+         * creeks are near. An estimate.
+         */
+        const val SEEP_REACH_KM = 2f
         /**
          * Streams: the least usual flow of a creek counted as drinking water (as [HexDrinkingWater.nearRiver] is set), m³/s;
          * the flow that still keeps pools in its bed, m³/s (about 860 m³ a day, far more than any band and herd drink).

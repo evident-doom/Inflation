@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Part
 import inflation.world.Weather
 import kotlin.math.max
@@ -38,7 +39,7 @@ internal fun labourKey(c: LabourCount) = TallyKey.raw("labour for favours:${c.la
 @Part("people: labour for favours")
 internal fun HexGroups.callInLabour(weather: Weather) {
     val today = weather.date.absoluteDay
-    val bandsNow = groups.filter { it.alive && it.band != null }
+    val bandsNow = groups.liveBands()
     val byId = bandsNow.associateBy { it.id }
     // (First what was pledged last week: paid, fed and counted as far as it was built with.)
     for (c in bandsNow.sortedBy { it.id }) { val cb = c.band ?: continue; if (cb.labourFrom.isNotEmpty()) settleLabour(c, cb, byId, weather) }

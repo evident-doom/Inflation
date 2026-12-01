@@ -1,6 +1,6 @@
 package inflation.learning
 
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.Config
 import inflation.ecology.Catalogue
 import inflation.run.Nominal

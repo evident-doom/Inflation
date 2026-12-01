@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Config
 import inflation.ecology.HexSmallLife.DeadPool
 import inflation.enumFloats
@@ -56,7 +57,7 @@ internal fun HexGroups.hunt(weather: Weather) {
     else for (g in hunters) g.band?.scaffoldWays()
     dialUse?.let { u -> for (g in hunters) if (g.band != null) u.bandWeeks.increment() }
     // (A band followed under the player's hand sets its ways every week, so the player's pins hold.)
-    if (ways == null) controlledWays()?.let { w -> hunters.firstOrNull { it.id == watched && it.band != null }?.let { setWays(it, weather, w, inputs, out) } }
+    if (ways == null) controlledWays()?.let { w -> hunters.firstOrNull { it.id == watched && it.band != null }?.let { g -> g.band?.let { b -> setWays(g, b, weather, w, inputs, out) } } }
     // Then region by region on all cores: the map is cut into squares coloured in a 3 by 3 pattern of nine
     // colours, so that squares of one colour lie two squares apart; the squares of one colour are worked at
     // once. Parties whose week kept within a square of where they ended it are worked first in squares
@@ -152,15 +153,15 @@ private fun HexGroups.forageGround(g: HexGroup): Set<Hex> {
  */
 private fun HexGroups.setBandWays(hunters: List<HexGroup>, weather: Weather, ways: BandWays, inputs: FloatArray, out: FloatArray) {
     if (!ways.parallel) {
-        for (g in hunters) if (g.band != null) setWays(g, weather, ways, inputs, out)
+        for (g in hunters) { val b = g.band ?: continue; setWays(g, b, weather, ways, inputs, out) }
         return
     }
     val bands = hunters.filter { it.band != null }
     Par.forEach("people: set ways", bands.size) { k ->
-        val g = bands[k]
-        if (g.id != watched) setWays(g, weather, ways, FloatArray(WAYS_IN), FloatArray(WAYS_OUT))
+        val g = bands[k]; val b = g.band ?: return@forEach
+        if (g.id != watched) setWays(g, b, weather, ways, FloatArray(WAYS_IN), FloatArray(WAYS_OUT))
     }
-    for (g in bands) if (g.id == watched) setWays(g, weather, ways, inputs, out)
+    for (g in bands) { val b = g.band ?: continue; if (g.id == watched) setWays(g, b, weather, ways, inputs, out) }
 }
 
 /**

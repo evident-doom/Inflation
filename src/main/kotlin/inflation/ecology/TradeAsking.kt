@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Part
 import inflation.world.Weather
 import kotlin.math.ceil
@@ -75,7 +76,7 @@ internal fun HexGroups.askForGoods(weather: Weather) {
     val today = weather.date.absoluteDay
     val passOn = tuning.passOnYears
     val traded = TRADED
-    val bandsNow = groups.filter { it.alive && it.band != null }
+    val bandsNow = groups.liveBands()
     val short = bandsNow.filter { g -> val b = g.band; b != null && g.adults > 0 && traded.any { lackGoods(b, g.adults, it, passOn) > 0f } }
         .sortedBy { tieBreak(seedBase, it.id, 1, today) }
     if (short.isEmpty()) return

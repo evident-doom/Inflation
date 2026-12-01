@@ -1,4 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
+
+import inflation.ecology.*
 
 /**
  * The tallies every band books every week in the week's ledger ([WeekStats.hunting]: its days by chore, by whether it keeps

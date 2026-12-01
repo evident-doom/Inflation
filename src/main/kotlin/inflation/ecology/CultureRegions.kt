@@ -17,7 +17,7 @@ class CultureRegions(val bands: List<HexGroup>, val region: IntArray, val name: 
 
 /** The bands' cultural regions as they stand ([CultureRegions]). */
 fun GroupWorld.cultureRegions(all: List<HexGroup>): CultureRegions {
-    val bands = all.filter { it.alive && it.band != null }
+    val bands = all.liveBands()
     val n = bands.size
     val at = Array(n) { hw.placeHex[bands[it].place] }
     val parent = IntArray(n) { it }

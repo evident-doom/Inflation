@@ -1,5 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
 
+import inflation.ecology.*
 import kotlin.math.roundToInt
 
 /** Diagnostic (huntSteps): counts each step of the hunt by prey kind, into the history ("hunt diag/KIND/STEP"). */

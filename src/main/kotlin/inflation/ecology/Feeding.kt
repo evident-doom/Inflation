@@ -14,10 +14,6 @@ internal interface Pantry {
     fun fruit(kg: Float): Float
     fun mast(kg: Float): Float
     fun roots(kg: Float): Float
-    /** The leaf of the grass, a stock of its own where [inflation.Tuning.leafPick] is on ([HexFauna.eatPlants]); [grass] is then the rest. */
-    fun leaf(kg: Float): Float = 0f
-    /** The leaf's share of the grass as it stands now ([leaf] against [leaf] and [grass]). */
-    fun leafShare(): Float = 0f
 }
 
 /**
@@ -41,8 +37,6 @@ internal class Bites {
     var grass = 0f; var browse = 0f; var fruit = 0f; var mast = 0f; var roots = 0f
     var grass2 = 0f; var browse2 = 0f; var fruit2 = 0f; var mast2 = 0f; var roots2 = 0f
     var short = 0f; var room = 0f; var q = 0f; var got = 0f
-    /** Of [grass], the grass's leaf ([inflation.Tuning.leafPick]); 0 with the grass one stock. */
-    var leaf = 0f
     /** All it ate, kg per m². */
     val eaten get() = grass + grass2 + browse + browse2 + fruit + fruit2 + mast + mast2 + roots + roots2
 }
@@ -91,7 +85,7 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
  * and dig out in the week, kg per m² ([rootingMost]).
  */
 @IgnorableReturnValue internal fun forage(s: Species, d: Diet, placeQ: Float, need: Float, underSnow: Float, pantry: Pantry, out: Bites,
-    cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY, pick: Float = 0f, stemQ: Float = 0f): Bites {
+    cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY): Bites {
     // (The forage as it picks it over, [selected]: a small kind eats better than the place's mean.)
     val q = s.selected(placeQ)
     // (Worked in energy, [Nourishment]'s units: a kg of green forage feeds a unit.)
@@ -102,13 +96,7 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // (As the residents: what it cannot get at is a share of the place's food it cannot reach, not a share
     // of its need it goes without; where food is plenty it still eats its fill.)
     // (And as far as it can crop the grass and browse where they stand as thick as they do: [cropG] and [cropB], [cropRate].)
-    val grassAsk = cropG * underSnow * want * fill * d.grass / total
-    // (Where the leaf is a stock of its own, [inflation.Tuning.leafPick] ([stemQ] the rest's worth, else 0): of the grass it asks,
-    // the leaf's share as the sward stands and [pick] of the rest from the leaf, nourishing as fresh growth; what leaf is short
-    // and the rest from the grass left, nourishing as cured grass. [leafPicking].)
-    val leafMode = stemQ > 0f
-    val leaf = if (leafMode) pantry.leaf(pantry.leafShare().let { it + pick * (1f - it) } * grassAsk) else 0f
-    val grass = pantry.grass(grassAsk - leaf)
+    val grass = pantry.grass(cropG * underSnow * want * fill * d.grass / total)
     // (Browse at most (1 + SWITCH) times its share of the kind's own diet, however it leans for protein or makes up a
     // shortfall: a grazer on poor grass loses condition rather than turning browser. Without the bound the aurochs, a
     // grazer of 0.2 browse, met 0.53-0.63 of its need with shoots and ate 41-47% of all the residents' browse, and roe,
@@ -126,18 +114,17 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // Diet switching: a food that fell short is made up from the others: grass and browse as far as the gut holds,
     // fruit, mast and roots as far as the place has them (a hungry animal eats what of its foods it finds; an ostrich out of
     // fruit season picks more shoots and leaves).
-    val firstWorth = if (leafMode) leaf * s.digested(1f) + grass * s.digested(stemQ) + browse * q else (grass + browse) * q
-    var gap = want - (firstWorth + fruit * Nourishment.FRUIT + mast * Nourishment.MAST + roots * Nourishment.ROOTS)
+    var gap = want - ((grass + browse) * q + fruit * Nourishment.FRUIT + mast * Nourishment.MAST + roots * Nourishment.ROOTS)
     var grass2 = 0f; var browse2 = 0f; var fruit2 = 0f; var mast2 = 0f; var roots2 = 0f
     // But the gut holds only so much bulk a day: on poor forage a ruminant cannot make up by eating
     // more of it (switching shifts what it eats, not how much its gut takes).
     // (Its need is reckoned in forage of middling quality, [inflation.Tuning.gutQRef]: on that it fills its need exactly.)
-    var room = max(0f, want * fill / inflation.Tuning.config.gutQRef - (grass + leaf + browse))
+    var room = max(0f, want * fill / inflation.Tuning.config.gutQRef - (grass + browse))
     // (A kind that digests fibre poorly, a pig or a bear, makes up a shortfall with grass and browse only to (1 + SWITCH)
     // times their share of its diet: it cannot fill up on forage when its mast, roots and fruit fail, and goes hungry
     // with green forage about it, as wild boar do after a poor mast or under snow. Made up as far as the gut held, a
     // boar's quarter of forage rose to two fifths of its food and it never wanted.)
-    if (s.fibreDigestion < 1f) room = min(room, max(0f, (1f + SWITCH) * want * fill * (d.grass + d.browse) / total - (grass + leaf + browse)))
+    if (s.fibreDigestion < 1f) room = min(room, max(0f, (1f + SWITCH) * want * fill * (d.grass + d.browse) / total - (grass + browse)))
     // (What it switches to nourishes it as well as its gut digests fibre, [Species.fibreDigestion].)
     val qf = q * s.fibreDigestion
     // (But grass the snow buries is made up with browse to at most (1 + SWITCH) times its usual share. A
@@ -153,9 +140,7 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     fun makeBrowse() { if (gap > 0f && d.browse > 0f) {
         browse2 = pantry.browse(min(max(0f, browseMost - browse), cropB * min(min(gap / qf, room), max(0f, gap - buried) / qf + SWITCH * want * fill * d.browse / total)))
         gap -= browse2 * qf; room -= browse2 } }
-    // (Where the leaf is a stock of its own, the grass made up is of the rest, at its worth.)
-    val qg = if (leafMode) s.digested(stemQ) * s.fibreDigestion else qf
-    fun makeGrass() { if (gap > 0f && d.grass > 0f && underSnow > 0f) { grass2 = pantry.grass(cropG * underSnow * min(gap / qg, room)); gap -= grass2 * qg; room -= grass2 } }
+    fun makeGrass() { if (gap > 0f && d.grass > 0f && underSnow > 0f) { grass2 = pantry.grass(cropG * underSnow * min(gap / qf, room)); gap -= grass2 * qf; room -= grass2 } }
     if (d.grass >= d.browse) { makeGrass(); makeBrowse() } else { makeBrowse(); makeGrass() }
     if (gap > 0f && d.fruit > 0f) { fruit2 = pantry.fruit(gap / Nourishment.FRUIT); gap -= fruit2 * Nourishment.FRUIT }
     if (gap > 0f && d.mast > 0f && underSnow > 0f) { mast2 = pantry.mast(underSnow * gap / Nourishment.MAST); gap -= mast2 * Nourishment.MAST }
@@ -164,9 +149,9 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // Grass and browse nourish fully only when green; fruit, mast and roots keep their value. (What it switched to, as its gut
     // digests fibre, [qf], as the gap was reckoned: counted at [q], a boar's or a bear's switched forage fed it twice what
     // it was reckoned to, and a camel's two thirds.)
-    val got = (firstWorth + (if (leafMode) grass2 * qg + browse2 * qf else (grass2 + browse2) * qf) + (fruit + fruit2) * Nourishment.FRUIT + (mast + mast2) * Nourishment.MAST +
+    val got = ((grass + browse) * q + (grass2 + browse2) * qf + (fruit + fruit2) * Nourishment.FRUIT + (mast + mast2) * Nourishment.MAST +
         (roots + roots2) * Nourishment.ROOTS) * s.needScale
-    out.grass = grass + leaf; out.leaf = leaf; out.browse = browse; out.fruit = fruit; out.mast = mast; out.roots = roots
+    out.grass = grass; out.browse = browse; out.fruit = fruit; out.mast = mast; out.roots = roots
     out.grass2 = grass2; out.browse2 = browse2; out.fruit2 = fruit2; out.mast2 = mast2; out.roots2 = roots2
     out.short = short; out.room = room; out.q = q; out.got = got
     return out

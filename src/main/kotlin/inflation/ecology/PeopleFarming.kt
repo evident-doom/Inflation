@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.weeksIn
 import inflation.Part
 import inflation.enumFloats

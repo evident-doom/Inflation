@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Part
 import inflation.ecology.HexFeatures as Feature
 import inflation.ecology.GroupPlanner.PlaceTerms

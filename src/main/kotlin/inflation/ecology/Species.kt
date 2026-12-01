@@ -340,13 +340,13 @@ class Species(
      * M^0.75 ([gutFill]). A gazelle 0.67, an aurochs 1.65. To the power [inflation.Tuning.gutBySize]: at 0 the same for all
      * (Clauss et al. 2013 found no digestive advantage of size).
      */
+    val gutSize: Float get() = (massKg / 100f).pow(0.25f * inflation.Tuning.config.gutBySize).coerceIn(0.6f, 2f)
+    /** [gutSize] by its size alone, (M/100)^0.25: how finely it picks its forage over ([selected]), its mouth's against a 100 kg kind's. */
+    val pickSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
     /** How well it digests coarse fibre (straw, twigs) against a cud-chewer's, by its [gut] ([Gut.fibre]). */
     val fibreDigestion: Float get() = gut.fibre
     /** It ferments in the hindgut and eats its fill of poor forage, by its [gut] ([Gut.eatsItsFill]). */
     val hindgut: Boolean get() = gut.eatsItsFill
-    /** [gutSize] by its size alone, (M/100)^0.25: how finely it picks its forage over ([selected]), its mouth's against a 100 kg kind's. */
-    val pickSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
-    val gutSize: Float get() = (massKg / 100f).pow(0.25f * inflation.Tuning.config.gutBySize).coerceIn(0.6f, 2f)
 
     /**
      * Standing food, kg/m², at which it crops all but 1/e of its want in its feeding day ([cropRate]): [CROP_HALF] for a
@@ -428,18 +428,13 @@ fun gutFill(s: Species, quality: Float): Float {
  * kind's: a gazelle about a sixth, a goat a tenth, a deer none.
  */
 fun Species.selected(q: Float): Float {
-    // (By its size alone, whatever [inflation.Tuning.gutBySize]: how finely it picks is its mouth's, not its gut's. With the leaf
-    // a stock of its own, [inflation.Tuning.leafPick], the grass's picking is what each takes of the leaf, [leafPicking], and the
-    // grass then goes by [digested]; the browse is still picked over here.)
+    // (By its size alone, whatever [inflation.Tuning.gutBySize]: how finely it picks is its mouth's, not its gut's.)
     val picked = q + (1f - q) * SELECTION * (1f - pickSize).coerceIn(0f, 1f)
     // (A hindgut fermenter passes its food fast and gets less of the fibre out of it than a cud-chewer: as much of fresh
     // growth, some 70% of straw ([HINDGUT_LOSS]). It makes up by eating its fill of poor forage, [gutFill]; with as much
     // from each kilo as well, horses and onagers had the best of both in every lean season and crowded the cud-chewers out.)
-    return digested(picked)
+    return if (hindgut) picked * (1f - HINDGUT_LOSS * (1f - picked)) else picked
 }
-
-/** What forage of worth [q] (0..1, of fresh growth's) as it eats it gives kind [s] by its gut: a hindgut fermenter less of poor forage ([HINDGUT_LOSS]), see [selected]. */
-fun Species.digested(q: Float): Float = if (hindgut) q * (1f - HINDGUT_LOSS * (1f - q)) else q
 
 /**
  * [selected]: how much less than a cud-chewer a hindgut fermenter gets of forage worth nothing at all, falling to none at
@@ -448,17 +443,6 @@ fun Species.digested(q: Float): Float = if (hindgut) q * (1f - HINDGUT_LOSS * (1
  * half that, as they also lose out on gut and crop.
  */
 const val HINDGUT_LOSS = 0.25f
-
-/**
- * How much more of the leaf than the grass as it stands kind [s] picks, 0..1 ([inflation.Tuning.leafPick]): the leaf's share of what
- * it eats of the grass is the sward's own leaf share and this much of the rest. Falling with the square root of its weight from
- * [LEAF_PICK_KG] and under: a gazelle, roe or goat all it can, a red deer some half, a horse a third, an aurochs a fifth, an
- * elephant a tenth (selectivity falls with size, Clauss et al. 2013; the square root is an estimate, not measured).
- */
-fun leafPicking(s: Species): Float = (inflation.Tuning.config.leafPick * kotlin.math.sqrt(LEAF_PICK_KG / s.massKg)).coerceIn(0f, 1f)
-
-/** [leafPicking]: the weight at and under which a plant-eater picks all the leaf it can; an estimate. */
-const val LEAF_PICK_KG = 30f
 
 /** [selected]: how far a small kind's picking closes the gap to fresh growth, at a gut none at all against a 100 kg kind's; an estimate. */
 const val SELECTION = 0.5f

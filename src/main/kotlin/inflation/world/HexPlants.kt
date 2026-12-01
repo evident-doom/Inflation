@@ -155,7 +155,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
     /** The grass has dried out and cured this season (it waits for rain to sprout again). */
     val cured = BooleanArray(n)
     /**
-     * How green the open ground is, and the seeps: the hollows and stream sides ([HexHydrology.SEEP_SHARE] of each place)
+     * How green the open ground is, and the seeps: the hollows and stream sides ([HexHydrology.seepShare] of each place)
      * where the ground water comes out and keeps the turf wet while it flows, through a dry summer.
      * [green] is the two together.
      */
@@ -181,16 +181,31 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * grows, so that slow spring growth read as stale forage and plant-eaters picked forage of 0.64-0.80 of fresh in
      * April-June: birth-limits, 2026-11-19.)
      */
-    fun leafy(p: Place) = max(green[p], inLeaf(p)) * (1f - maturity(p))
+    fun leafy(p: Place): Float { val w = wetGround(p); return w * leafyOn(p, true) + (1f - w) * leafyOn(p, false) }
+    /**
+     * [leafy] on place [p]'s wet ground ([wetGround]), or else on its dry slopes: as green as that ground's turf, as ripe as
+     * the place's grass ([maturity]), but on the wet ground [WET_RIPENESS] as ripe.
+     */
+    fun leafyOn(p: Place, wet: Boolean): Float {
+        val g = if (wet) greenWetGround(p) else greenDryGround(p)
+        return max(g, inLeaf(p)) * (1f - maturity(p) * (if (wet) WET_RIPENESS else 1f))
+    }
+    /** [nourishment] of forage as leafy as [leafy] ([leafyOn]). */
+    fun nourishmentOf(p: Place, leafy: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafy }
+    /** The share of place [p] that is wet ground, its seeps and its wet valley floor, where the turf greens on ground water. */
+    fun wetGround(p: Place) = hydro.seepShare[p] + hydro.wetFloor(p)
+    /** How green the wet ground's turf is ([wetGround]): the seeps' and the wet floor's together. */
+    fun greenWetGround(p: Place): Float {
+        val wf = hydro.wetFloor(p); return (hydro.seepShare[p] * greenSeep[p] + wf * greenWet[p]) / (hydro.seepShare[p] + wf)
+    }
+    /** How green the dry ground's grass is, the sunny and the shaded slopes' together ([green] is it and [greenWetGround] by their shares). */
+    fun greenDryGround(p: Place): Float { val s = land.slopeShade[p]; return (1 - s) * greenOpen[p] + s * greenShade[p] }
 
     /**
      * Nourishment per kg of forage in place [p] this week, against fresh growth: about two thirds when just dry, dormant or
      * ripe, falling toward straw's as the cured grass weathers ([hayFresh]): the lean end of a dry season or a winter.
      */
-    fun nourishment(p: Place): Float {
-        val dry = dryNourishment(p)
-        return dry + (1f - dry) * leafy(p)
-    }
+    fun nourishment(p: Place): Float = nourishmentOf(p, leafy(p))
     /** [nourishment] with no leafy growth in it: the cured forage's, by how weathered it is ([hayFresh]). */
     fun dryNourishment(p: Place) = tuning.strawValue + (tuning.dryValue - tuning.strawValue) * hayFresh[p]
 
@@ -554,7 +569,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val seepGrowth = season * hydro.seeping(p)
             // So does the turf of the wet valley floor, as far as the water table under it lies within its roots' reach:
             // when the river falls in a drought, the table under the floodplain falls with it and the meadows brown.
-            val wetShare = hydro.wetFloor(p); val openShare = 1f - HexHydrology.SEEP_SHARE - wetShare
+            val wetShare = hydro.wetFloor(p); val openShare = 1f - hydro.seepShare[p] - wetShare
             val wetGrowth = season * (1f - hydro.floorTableM(p) / HexHydrology.TURF_REACH_M).coerceIn(0f, 1f)
             // Greenness follows growth, with a lag: a flush takes some weeks to come and to cure.
             // After a fire the burn greens up with young growth, rich forage, when the soil is moist enough to sprout
@@ -565,7 +580,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             greenShade[p] += (min(1f, shadyGrowth + FLUSH * fire.burnt[p] * sproutShade) - greenShade[p]) * GREEN_RATE
             greenSeep[p] += (seepGrowth - greenSeep[p]) * GREEN_RATE
             greenWet[p] += (wetGrowth - greenWet[p]) * GREEN_RATE
-            green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + HexHydrology.SEEP_SHARE * greenSeep[p] + wetShare * greenWet[p]
+            green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + hydro.seepShare[p] * greenSeep[p] + wetShare * greenWet[p]
             // The share of the shoots in reach the browsers take, of all that befalls them (eaten, or shed in their time,
             // [shootsKept]): where the browsers eat most of what grows, the saplings' leaders and the seedlings go with it;
             // where a lush wood grows more than they can eat, most come through. (It was a fixed kg/km² a day, saturated at
@@ -629,7 +644,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val sodden = min(wetShare, hydro.saturatedFloor(p))
             val meadow = 1f - exp(-LIGHT_K * max(herbLeaf(p, 1f), MEADOW_LAI))
             val herbWater = openShare * growing * active * hydro.transpired[LifeForm.HERB.ordinal][p] +
-                hydro.demandMm[p] * (meadow * (HexHydrology.SEEP_SHARE * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
+                hydro.demandMm[p] * (meadow * (hydro.seepShare[p] * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
             val gHerb = WUE_KG_PER_MM * soil(p) * herbWater * (1f - 0.2f * rooted)
             grassMade[p] += (land.palatable[p] * gHerb / years - grassMade[p]) * madeWeight
             // Green leaves are renewed as they grow, the old shed to the litter.
@@ -886,6 +901,14 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
          */
         const val LEAFY_DD = 550f
         const val RIPE_DD = 1650f
+        /**
+         * How ripe the turf of the wet ground ([wetGround]: seeps, the wet valley floor) is against the place's grass
+         * ([maturity]): turf on ground water never dries off, and keeps putting up new leafy tillers after it has flowered, as
+         * the grazed lawns by water stay green and short through a dry summer. A rough estimate, one ripeness to the place
+         * (its slopes'). (At the full ripeness the wet floor's forage was worth what the slopes' was: hippos at 0.56-0.60 in
+         * autumn on turf 0.62-0.73 green against the slopes' 0.23-0.66, ground1130.)
+         */
+        const val WET_RIPENESS = 0.5f
         /** Weekly share by which greenness follows growth. */
         const val GREEN_RATE = 0.3f
         /** How green a fresh burn turns in growing weather, per share burnt. */

@@ -138,7 +138,7 @@ internal fun HexFauna.shiftBreeding() {
 /**
  * Shares of [s]'s adults and young ([young]) that die this week in place [p] of fire, flood and
  * deep snow: fire catches the slow and the young on the share of the place that burns; a high
- * flood drowns some on the floodplain (not the kinds that live in the water); snow far deeper
+ * flood drowns some on the floodplain, as far as they graze it ([floodplainFor]; not the kinds that live in the water); snow far deeper
  * than a kind can dig through starves and exhausts it.
  */
 fun HexFauna.calamities(s: Species, p: Place, weather: Weather, young: Boolean): Calamities {
@@ -147,7 +147,7 @@ fun HexFauna.calamities(s: Species, p: Place, weather: Weather, young: Boolean):
     // to each fire it set to burn off the grass about its camp, 5-8 a 1000 a year: fire-ab2, glade-long, 2026-11-19.)
     val fire = land.fire.stepBurning[p] * (if (s.human) (if (young) FIRE_PEOPLE_YOUNG else FIRE_PEOPLE) else if (young) FIRE_YOUNG else FIRE_ADULT)
     val flood = if (s.maxWaterKm.isFinite() || land.hydro.flood[p] <= FLOOD_DROWN_M) 0f
-        else land.floodShare[p] * (if (young) FLOOD_YOUNG else FLOOD_ADULT)
+        else floodplainFor(s, p) * (if (young) FLOOD_YOUNG else FLOOD_ADULT)
     val over = weather.snowpack[p] / s.snowLimitMm
     val snow = if (over <= 2f) 0f else min(0.1f, SNOW_DEATHS * (over - 2f)) * (if (young) 3f else 1f)
     // Grazing in fresh ash wears teeth and poisons with fluorine: counted with the snow, as a smothered winter.

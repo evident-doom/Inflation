@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.drawKey
 import inflation.drawUnit
 import inflation.Part
@@ -685,8 +686,7 @@ internal class Regard(private val of: Band, private val toId: Int, private val t
  * Touches only the band's own state (and the week's tallies), so the bands' run side by side, each drawing from its own stream [rnd].
  */
 @Part("people: cultureWeek")
-internal fun HexGroups.cultureWeek(g: HexGroup, rnd: kotlin.random.Random, day: Long, weather: inflation.world.Weather) {
-    val b = g.band ?: return
+internal fun HexGroups.cultureWeek(g: HexGroup, b: Band, rnd: kotlin.random.Random, day: Long, weather: inflation.world.Weather) {
     // A home it knows of is forgotten: when it passed it this week and found no house standing (its people dead, or moved on,
     // or never quite where it was told); when no one has seen it standing for [HOMES_HEARD_YEARS]; and when it lies further
     // than it is worth knowing of from where the band now is ([homeReachKm], by the going: [homesReach]). It is no longer

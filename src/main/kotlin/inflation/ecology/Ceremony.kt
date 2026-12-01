@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.Hex
 import kotlin.math.max
 import kotlin.math.min

@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
+
 /**
  * One way the week's census splits bands (by country, clothing, way of living, mind, herd, food, spare days, warmth, hut):
  * the key of each [Tally.Bands] count of a split's value and the key of its deaths by cause. Counts only: nothing chooses by them.

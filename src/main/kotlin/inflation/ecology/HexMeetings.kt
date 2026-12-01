@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.drawKey
 import inflation.mix64
 import inflation.Par
