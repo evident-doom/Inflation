@@ -29,6 +29,13 @@ object Niches {
     /** Share of its active hours kind [s] spends in each part of the day ([Species.activity]). */
     fun activity(s: Species): EnumFloats<DayPart> = s.activity ?: ALL_HOURS
 
+    /**
+     * How often a hunter [a] comes on game [b] by the hours they are both about, as a share of the most: half of the
+     * meetings come whatever the hours, the other half as their hours overlap ([overlap]).
+     * Kills and the fear of them go by it alike.
+     */
+    fun meets(a: Species, b: Species): Float = 0.5f + 0.5f * overlap(a, b)
+
     /** How much two kinds are about at the same hours, 0..1 (1 for two kinds about at all hours alike). */
     fun overlap(a: Species, b: Species): Float {
         val x = activity(a); val y = activity(b)
