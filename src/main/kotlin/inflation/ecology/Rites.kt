@@ -62,9 +62,8 @@ fun riteStrengthAt(lineage: Int, tuning: Tuning) = tuning.riteFounderMax * Math.
  * not, to a month beside it the band eats better in ([riteToPlenty]): harvest feasts, not famine fasts.
  */
 @Part("people: riteWeek")
-internal fun HexGroups.riteWeek(g: HexGroup, weather: Weather) {
+internal fun HexGroups.riteWeek(g: HexGroup, b: Band, weather: Weather) {
     if (!tuning.rounds) return
-    val b = g.band ?: return
     val now = weather.date.year * 12 + weather.date.month
     // (A rite whose days are all given is held; one whose month ran out before they were, was cut short.)
     if (b.riteDue >= 0 && b.riteOwed <= 0f) {

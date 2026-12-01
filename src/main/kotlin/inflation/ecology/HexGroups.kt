@@ -412,7 +412,7 @@ class HexGroups(
                 System.err.print(t.report(if (g.mergedSize < 0) "died out" else "joined another band")) } }
             groupWatch?.weekEnd(this@HexGroups, it.date)
             for (g in groups) if (!g.alive && g.mergedSize < 0) {
-                leaveDead(g, freed)
+                g.band?.let { b -> leaveDead(g, b, freed) }
                 if (g.species.lifeway == Lifeway.PACK && g.band == null) {
                     stats.meeting(Met.Of.PACK_ENDED, g.species.name)
                     if (g.home.none) stats.meeting(Met.Of.PACK_ENDED_HOMELESS, g.species.name)
