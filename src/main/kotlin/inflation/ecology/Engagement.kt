@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.Hex
 import inflation.world.HexArray
 import inflation.world.Place
@@ -164,7 +165,7 @@ internal fun HexGroups.bandStance(g: HexGroup, other: HexGroup, h: Hex, day: Lon
     val r = Regard(b, other.id, ob, map = hex)
     val ground = groundOf(g, h)
     val own = strengthAt(g, h).coerceAtLeast(1e-3f)
-    val known = knownStrength(g, other, day)?.let { knownAt(other, it, h) }
+    val known = knownStrength(b, other, day)?.let { knownAt(other, it, h) }
     val x = FloatArray(StanceInputs.size)
     x[StanceInputs.TIE] = r.tie; x[StanceInputs.FRIEND] = if (r.friend) 1f else 0f; x[StanceInputs.FEUD] = if (r.feud) 1f else 0f
     x[StanceInputs.WARINESS] = r.wariness / Regard.MOST_WARY; x[StanceInputs.STRANGER] = if (r.stranger) 1f else 0f
@@ -212,13 +213,10 @@ object StanceInputs : NamedSlots() {
 }
 
 /**
- * What band [g] knows of [other]'s strength: as it last saw it ([Band.seenStrength]) within [SEEN_DAYS], else null (it
+ * What band [b] knows of [other]'s strength: as it last saw it ([Band.seenStrength]) within [SEEN_DAYS], else null (it
  * goes by its own, as if they were even).
  */
-internal fun GroupWorld.knownStrength(g: HexGroup, other: HexGroup, today: Long): Float? {
-    val b = g.band ?: return null
-    return b.seen(other.id, today)
-}
+internal fun knownStrength(b: Band, other: HexGroup, today: Long): Float? = b.seen(other.id, today)
 
 /**
  * What a band that knows [other]'s whole strength as [known] ([knownStrength]) expects of it at hex [h]: as many of it as

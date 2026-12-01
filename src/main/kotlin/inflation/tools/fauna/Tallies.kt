@@ -1,24 +1,25 @@
 package inflation.tools.fauna
 
-import inflation.ecology.Famine
-import inflation.ecology.PackHunger
+import inflation.weeksIn
+import inflation.ecology.trace.Famine
+import inflation.ecology.trace.PackHunger
 import inflation.EnumFloats
 import inflation.enumFloats
 import inflation.world.Hex
 import inflation.ecology.set
 import inflation.ecology.get
 import inflation.ecology.ADULT_YEARS
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.ecology.campWeeksAt
 import inflation.ecology.peopleCrowding
 import inflation.ecology.hygieneAt
 import inflation.ecology.catching
 import inflation.ecology.ByBeast
 import inflation.ecology.Catalogue
-import inflation.ecology.TallyKey
+import inflation.ecology.trace.TallyKey
 import inflation.ecology.Thresholds
 import inflation.ecology.DeathCause
-import inflation.ecology.WeekStats
+import inflation.ecology.trace.WeekStats
 import inflation.ecology.Band
 import inflation.ecology.FavourKind
 import inflation.ecology.Built
@@ -107,7 +108,7 @@ class DeathTally(private val sim: HexSim) {
 class HuntTally(private val sim: HexSim) {
     /** This year's tallies, and the hunters' fed sums and group-weeks, by kind. */
     val year = TreeMap<TallyKey, Int>()
-    /** This year's meeting and culture tallies ([inflation.ecology.Met]), summed over its weeks. */
+    /** This year's meeting and culture tallies ([inflation.ecology.trace.Met]), summed over its weeks. */
     val meetingsYear = TreeMap<TallyKey, Int>()
     private val fedSum = HashMap<String, Double>()
     private val groupWeeks = HashMap<String, Int>()
@@ -902,7 +903,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         println("     illness this year (sick share of people, bouts a 1000 people a year): " + inflation.ecology.Illness.entries.joinToString(", ") { il ->
             val heads = bandHeads.coerceAtLeast(1.0)
             val share = sickWeeks[il.ordinal] / heads
-            "%s %.1f%% (%.0f)".format(il.label, 100.0 * share, 1000.0 * share * 365.25 / 7.0 / il.weeks) } +
+            "%s %.1f%% (%.0f)".format(il.label, 100.0 * share, 1000.0 * share * weeksIn(inflation.DAYS_PER_YEAR) / il.weeks) } +
             " [shigellosis 0.6-107 bouts a 1000 a year]")
         run {
             // (What the flux comes of, as each census week finds the bands, by heads: the step-length check, gap813.)

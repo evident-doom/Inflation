@@ -313,25 +313,17 @@ class Tuning(
     val rootingM2PerDay = f("rootingM2PerDay", 100f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
      * Wolves and lions settled with roaming packs (docs/design/roaming-packs.md, [inflation.ecology.Catalogue.roamingResidents]):
-     * their settled's usual numbers, in packs of their usual size a hex; the times those numbers past which they fight their own
-     * kind ([inflation.Tuning.hunterStrifeCrowd] for other resident hunters); and the share of their young growing up that
+     * their settled's usual numbers, in packs of their usual size a hex; and the share of their young growing up that
      * leave wherever they are born ([inflation.ecology.HexFauna.leaveShare]). For calibrating them against packs.
      */
     val roamerUsual = f("roamerUsual", 1f)
-    val roamerStrifeCrowd = f("roamerStrifeCrowd", 2f)
     val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
     /**
-     * Resident hunters (but wolves and lions, [roamerStrifeCrowd]): the times their usual numbers ([inflation.ecology.HexFauna.usualAt],
-     * what one species' prey support holds) their territories hold, past which they fight their own kind and kill its young
-     * ([inflation.ecology.strife]): the ceiling rivals set on them. Was STRIFE_CROWD.
+     * [inflation.ecology.HexFauna.strife]: deaths a year among a ground-holding kind for each floater to a holder, the young
+     * [inflation.ecology.HexFauna.STRIFE_YOUNG] times as many. Intraspecific killing is some 40-65% of natural adult deaths in
+     * protected wolves (Yellowstone, Denali), natural deaths some 0.2-0.25 a year: from memory, not checked.
      */
-    val hunterStrifeCrowd = f("hunterStrifeCrowd", 2f)
-    /**
-     * The times its usual numbers past which a plant-eating kind that holds ground ([inflation.ecology.Species.holdsGround]:
-     * the brown bear) fights its own kind and kills its young, as the resident hunters do past [inflation.Tuning.hunterStrifeCrowd];
-     * 0, none. At 2 the bears stand at some 0.4 of their numbers before and the plant-eaters they held down rise (bearab1126).
-     */
-    val holderStrifeCrowd = f("holderStrifeCrowd", 2f)
+    val floaterDeaths = f("floaterDeaths", 0.6f).also { require(it >= 0f) { "t.floaterDeaths is $it: it must be 0 or more" } }
     /**
      * Protein in cured grass and in straw, against fresh growth (see [inflation.ecology.HexFauna.PROTEIN_NEED]): cured grass
      * and straw keep some of their energy but lose most of their protein (about 4% crude protein against 16% green, though grazers

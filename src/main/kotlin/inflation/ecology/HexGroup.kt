@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.enumFloats
 import inflation.world.Hex
 import inflation.world.HexArray
@@ -406,4 +407,15 @@ object HexFeatures : NamedSlots() {
      */
     val STEP_LENGTH = one("step length")
     const val LORE_MONTHS = 3
+}
+
+/**
+ * The live bands among these groups, in their order (review A3): a rule that only bands keep is handed the band itself, so it
+ * need not ask whether its group is one.
+ */
+internal fun Iterable<HexGroup>.liveBands(): List<HexGroup> = filter { it.alive && it.band != null }
+
+/** Each live band among these groups with its band, in their order ([liveBands]). */
+internal inline fun Iterable<HexGroup>.forEachLiveBand(action: (g: HexGroup, b: Band) -> Unit) {
+    for (g in this) { if (!g.alive) continue; val b = g.band ?: continue; action(g, b) }
 }

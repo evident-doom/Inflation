@@ -1,7 +1,7 @@
 package inflation.tools
 
 import inflation.Tuning
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.ecology.cropRate
 import inflation.ecology.cropGrass
 import inflation.ecology.cropBrowse

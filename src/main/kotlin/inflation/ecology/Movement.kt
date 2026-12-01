@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
+import inflation.compound
 import inflation.world.Hex
 import inflation.world.get
 import inflation.world.Weather
@@ -102,7 +104,7 @@ internal fun HexGroups.tripAlong(g: HexGroup, way: Way, people: Float, paid: Wal
 internal fun HexGroups.wearWay(way: Way, kg: Float, times: Int, back: Boolean) {
     if (way.hexes.size < 2 || times <= 0) return
     val w = PATH_WEAR * min(1f, kg / PATH_MASS_KG)
-    wear.along(way.hexes, 1f - (1f - w).pow(times), back)
+    wear.along(way.hexes, compound(w, times.toFloat()), back)
 }
 
 /** The person-days of [people] walking [km] of easy going and back. */

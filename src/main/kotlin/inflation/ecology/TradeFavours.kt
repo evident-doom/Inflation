@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.Weather
 import kotlin.math.abs
 import kotlin.math.exp

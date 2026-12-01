@@ -4,9 +4,9 @@ import inflation.world.set
 import inflation.world.get
 import inflation.world.hexArray
 import inflation.ecology.Catalogue
-import inflation.ecology.Met
+import inflation.ecology.trace.Met
 import inflation.ecology.DeathCause
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.ecology.VISIT_FED
 import inflation.tools.fauna.FaunaCheckOptions
 import java.util.TreeMap

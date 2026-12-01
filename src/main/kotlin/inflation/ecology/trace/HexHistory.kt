@@ -1,5 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
 
+import inflation.ecology.*
 import java.util.TreeMap
 import inflation.world.Place
 import inflation.world.get

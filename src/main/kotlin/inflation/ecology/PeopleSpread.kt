@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Part
 import inflation.world.Hex
 import inflation.world.Weather
@@ -244,8 +245,8 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
     for (g in groups.toList()) {
         val b = g.band ?: continue
         if (!g.alive || !staysHome(g)) continue
-        if (splitByFortune(g, bandsIn, made)) continue
-        if (discord(g, date, weather, people, wanting, bandsIn, made)) continue
+        if (splitByFortune(g, b, bandsIn, made)) continue
+        if (discord(g, b, date, weather, people, wanting, bandsIn, made)) continue
         if (g.adults < SMALL_BAND + SEEP_ADULTS) continue
         // (Only a band that wants for food ([wantsFood]) sends households off, to a hex beside whose bands do not, the one with
         // most food a head, as its buds go ([findHome]).)
@@ -366,9 +367,8 @@ private fun HexGroups.homeLeft(n: HexGroup) {
  * over quarrels, not only hunger. [people] and [bandsIn] are kept up to date; bands made go to [made]. Returns whether
  * anyone left.
  */
-private fun HexGroups.discord(g: HexGroup, date: Date, weather: Weather, people: FloatArray, wanting: BooleanArray,
+private fun HexGroups.discord(g: HexGroup, b: Band, date: Date, weather: Weather, people: FloatArray, wanting: BooleanArray,
                               bandsIn: HashMap<Int, ArrayList<HexGroup>>, made: MutableList<HexGroup>): Boolean {
-    val b = g.band ?: return false
     val over = g.size - easySize(g)
     // (A band grown small again, below its kind's easy size, needs its way no longer: it lapses a step at a time.)
     if (b.disputeWay != DisputeWay.LEAVING && g.size < g.species.maxGroupSize / 2 && rnd.nextFloat() < DISPUTE_LAPSE) {
@@ -430,8 +430,7 @@ private fun HexGroups.discord(g: HexGroup, date: Date, weather: Weather, people:
  * and one of the poorer 1 - u. Both start even. Wealth keeps them apart after ([becomeOne], [WEALTH_APART]). A band too
  * small to make two that live alone ([SMALL_BAND] grown each) stays as it is. Returns whether it split.
  */
-private fun HexGroups.splitByFortune(g: HexGroup, bandsIn: HashMap<Int, ArrayList<HexGroup>>, made: MutableList<HexGroup>): Boolean {
-    val b = g.band ?: return false
+private fun HexGroups.splitByFortune(g: HexGroup, b: Band, bandsIn: HashMap<Int, ArrayList<HexGroup>>, made: MutableList<HexGroup>): Boolean {
     val u = b.unevenness
     if (u < UNEVEN_SPLIT || g.adults < 2 * SMALL_BAND) return false
     val adults = g.adults / 2; val young = g.young * adults / g.adults

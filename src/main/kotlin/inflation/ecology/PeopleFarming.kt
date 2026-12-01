@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
+import inflation.weeksIn
 import inflation.Part
 import inflation.enumFloats
 import inflation.world.Place
@@ -616,7 +618,7 @@ internal fun HexGroups.keepHerds(g: HexGroup, b: Band, date: Date, time: BandTim
         // (The herded stray as wild as they are ([straying]); those nobody went out with this week graze by the camp, and the
         // wilder of them do not come home ([unherdedStrays]).)
         // (Penned at night ([Built.PEN]), they cannot wander off in the dark: [PEN_KEEPS] of the strays are kept.)
-        val unwatched = (1f - tended) * (1f - PEN_KEEPS * pen) * overWeeks(unherdedStrays(s, tame) * b.lapse(Skill.TENDING), days / 7f)
+        val unwatched = (1f - tended) * (1f - PEN_KEEPS * pen) * overWeeks(unherdedStrays(s, tame) * b.lapse(Skill.TENDING), weeksIn(days))
         val running = straying(s, tame) * b.lapse(Skill.TENDING) * years + unwatched
         val lost = n * min(Hazards.MAX_GROWN_ODDS, dying + running); val lostY = y * min(Hazards.MAX_YOUNG_ODDS, dyingY + running)
         // (The dead lie by the camp; those that run off or stray go wild among their kind.)

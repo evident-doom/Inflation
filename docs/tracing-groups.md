@@ -7,11 +7,11 @@ the tracing only reads, so the second pass follows the same course as the first 
 
 ## The pieces
 
-- `GroupWatch` (`ecology/GroupWatch.kt`): the one door from the model to any tracing. The model calls it at three
+- `GroupWatch` (`ecology/trace/GroupWatch.kt`): the one door from the model to any tracing. The model calls it at three
   points: a group's choice as it is made (`chose`), a group's week of births and deaths (`outcome`), and the end of
   each week (`weekEnd`). With no trace asked for, `groupWatch` is null and the model calls nothing. A new trace is a
   new watch in its own file, with its own config keys and a case in `groupWatch`; the model code is not touched.
-- The doom trace (`ecology/DoomTrace.kt`), the watch so far, with two config keys:
+- The doom trace (`ecology/trace/DoomTrace.kt`), the watch so far, with two config keys:
   - `doomList=true`: on stderr, each year the bands with 2 or more hunger deaths, a control sample (1 in 40 by id
     of the bands with none), and each band that dies out after hunger deaths. Also each year the lean table
     (`doomLean` lines): for every band, by the kind of country it is in and the month, the band-weeks and
@@ -24,7 +24,7 @@ the tracing only reads, so the second pass follows the same course as the first 
     its camp's mean forage yield over the last 4 weeks, its own record of the food it got this month and the 3
     months ahead (`Band.monthSupply`, share of need), its foreseen lean days and survival, and how fed it remembers
     being at this hex in this season (`PlaceMemory`).
-- The peril trace (`ecology/PerilTrace.kt`), `perilTrace=true`: on stderr, every band that foresees a deadly peril at its
+- The peril trace (`ecology/trace/PerilTrace.kt`), `perilTrace=true`: on stderr, every band that foresees a deadly peril at its
   camp (`peril #` lines, the hurricane test so far), each week as it chooses: the peril at its camp (1 = it strikes this
   week, and a band whose camp is struck dies whatever it chooses); its reach, the hexes in it free of the peril and the
   effort to the nearest; the place it chose, its peril, survival steps and hand-written score; and of the places it weighed,

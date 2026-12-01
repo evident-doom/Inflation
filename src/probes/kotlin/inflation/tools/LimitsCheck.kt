@@ -1,13 +1,12 @@
 package inflation.tools
 
-import inflation.ecology.strifeCeiling
 import inflation.Args
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
 import inflation.ecology.HexSnapshot
 import inflation.ecology.Lifeway
 import inflation.ecology.Species
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.learning.LearnedModel
 import inflation.run.Nominal
 import inflation.run.TestWorlds
@@ -21,11 +20,11 @@ import inflation.Tuning
  * What holds each kind where it is, from a test world over [weeks]: its heads per km² over the country it lives in most
  * against the field ([Species.fieldKm2], within [Nominal.FIELD_SLACK] or not); for a resident, the share of its head-weeks
  * past its crowding sickness ([HexFauna.CROWDED] times its usual numbers at the place, [HexFauna.usualAt]) and, for a
- * hunter, past what its territories hold ([inflation.ecology.strifeCeiling] times them); how well fed; and its deaths over the run
+ * hunter, past what its territories hold ([HexFauna.holdersAt]); how well fed; and its deaths over the run
  * by what killed them: food and weather (hunger, thirst, cold, heat, snow, fire, flood, short of protein), sickness, the
  * beasts of prey (resident hunters, packs, crocodiles, prey that fought back), the small hunters on the young (foxes,
  * eagles), people, its own kind's rivals, and age. The kills of packs and bands are in the groups' ledger
- * ([inflation.ecology.WeekStats.kills], people's part [Tally.OfKind.KILLED_BY_PEOPLE]), not the residents' deaths. The limit is the biggest of them but age. Then the small life against
+ * ([inflation.ecology.trace.WeekStats.kills], people's part [Tally.OfKind.KILLED_BY_PEOPLE]), not the residents' deaths. The limit is the biggest of them but age. Then the small life against
  * the field (rodents, hares, foxes, owls, root diggers, kg/km² over all the land), and the hares against their room.
  *
  * On a fresh world instead of a test world, [--seed] and [--warm] years first (the old test worlds' saves do not load
@@ -69,7 +68,7 @@ fun main(args: Array<String>) {
                 val h = (d * land.areaKm2[p]).toDouble(); val u = fauna.usualAt(k, Place(p))
                 headWeeks[k] += h; fedW[k] += h * fauna.fed[k][p]
                 if (d > HexFauna.CROWDED * u) crowded[k] += h
-                if (s.carnivore && d > fauna.strifeCeiling(s) * u) strife[k] += h
+                if ((s.carnivore || s.holdsGround) && d > fauna.holdersAt(k, Place(p))) strife[k] += h
             }
         }
         for (p in 0 until n) {

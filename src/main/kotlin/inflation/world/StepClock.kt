@@ -1,5 +1,6 @@
 package inflation.world
 
+import inflation.compound
 import kotlin.math.pow
 
 /**
@@ -33,7 +34,7 @@ class StepClock(val tickDays: Int) {
      * The share that befalls or is taken over the step of what [perTick] a tick befalls, as a hazard over days (closed forms,
      * F1: 1 - (1 - p)^(days / tickDays)); [perTick] itself at one tick a step.
      */
-    fun share(perTick: Float): Float = if (days == tickDays) perTick else 1f - (1f - perTick.coerceIn(0f, 1f)).pow(tickSpan)
+    fun share(perTick: Float): Float = if (days == tickDays) perTick else compound(perTick.coerceIn(0f, 1f), tickSpan)
     /** What is kept over the step of what keeps [perTick] a tick, fading over days (F2: k^(days / tickDays)); [perTick] at one tick. */
     fun keep(perTick: Float): Float = if (days == tickDays) perTick else perTick.pow(tickSpan)
 }

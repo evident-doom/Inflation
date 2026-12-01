@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.compound
 import inflation.world.StepClock
 import inflation.drawUnit
 import inflation.Par
@@ -348,7 +349,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
                     // insects there are booming; the rest pass on and look again.
                     var draw = 0.0
                     for (p in land.places) draw += (birdCapacity(k, p) * boom(p) * land.areaKm2[p]).toDouble()
-                    if (draw > 0.0) { val settle = if (clock.ticks == 1) SETTLE else 1.0 - (1.0 - SETTLE).pow(clock.ticks)
+                    if (draw > 0.0) { val settle = if (clock.ticks == 1) SETTLE else compound(SETTLE, clock.ticks.toDouble())
                         returning[k] = settle * waiting[k] / draw; waiting[k] *= 1.0 - settle }
                     books?.flow(Books.Stuff.MATTER, "migrant birds beyond the map", -waiting[k] * b.deaths * years)
                     waiting[k] *= 1.0 - b.deaths * years

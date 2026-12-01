@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.DAYS_PER_WEEK
+import inflation.weeksIn
 import inflation.EnumFloats
 import inflation.enumFloats
 import inflation.world.Place
@@ -62,8 +64,8 @@ internal fun HexGroups.illnessWeek(g: HexGroup, b: Band, weather: Weather, r: ko
         // fall ill at a week's [catching] spread over its days, bouts end at 1 / [Illness.weeks] a week, the dead [Illness.deadly]
         // of those, and the spared lose it over [Illness.immuneYears]. The cough breaks out at most once a step, at a moment
         // drawn within it, striking [COUGH_FIRST] of the well, and is otherwise caught only at meetings.)
-        val fallIll = if (d == Illness.COUGH) 0f else catching / 7f
-        val end = 1f / (7f * d.weeks)
+        val fallIll = if (d == Illness.COUGH) 0f else catching / DAYS_PER_WEEK
+        val end = 1f / (DAYS_PER_WEEK * d.weeks)
         val forget = Date.years(days) / days / d.immuneYears.coerceAtLeast(0.1f)
         var ill = 0.0
         // (The cough's [catching] is its chance over the step, as a hazard: 1 - exp(-catching) of breaking out.)
@@ -133,7 +135,7 @@ internal fun GroupWorld.catching(d: Illness, b: Band, p: Place, t: Float, crowd:
         // (As many mosquitoes as breed in the standing water about the camp: marsh, floods, sodden
         // ground after rain; the parasite ripens in them only in warm weeks.)
         Illness.MARSH_FEVER -> FEVER_RATE * tuning.marshFever * small.biting[p] / (small.biting[p] + HexSmallLife.HARASS_HALF) * gate(20f, 1f, 0f, if (t > 20f) 1f else 0f)
-        Illness.COUGH -> COUGH_BREAKS * crowd * crowd * gate(10f, 1f, 2f, if (t < 10f) 2f else 1f) * days / 7f
+        Illness.COUGH -> COUGH_BREAKS * crowd * crowd * gate(10f, 1f, 2f, if (t < 10f) 2f else 1f) * weeksIn(days)
     }
 }
 
@@ -148,7 +150,7 @@ internal fun GroupWorld.illnessAhead(b: Band, p: Place, t: Float, crowd: Float, 
         val open = (1f - b.sick[d] - b.immune[d]).coerceAtLeast(0f)
         // (The cough's [catching] is already its chance over the step; the rest are weekly rates, over the step's weeks.)
         val c = if (d == Illness.COUGH) catching(d, b, p, t, crowd, campWeeks, hygiene) * COUGH_FIRST
-            else catching(d, b, p, t, crowd, campWeeks, hygiene) * days / 7f
+            else catching(d, b, p, t, crowd, campWeeks, hygiene) * weeksIn(days)
         dying += c * open * d.deadly * healed * (if (young) d.young else 1f)
     }
     return dying

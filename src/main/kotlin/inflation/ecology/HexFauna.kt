@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.StepClock
 import inflation.drawUnit
 import inflation.Par
@@ -186,6 +187,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     val gameMean: Array<FloatArray> = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }
     /**
+     * For each hunter whose territories go with the game of its size alone ([Territories.onGame]: the lynx), that game at
+     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], before
+     * the step's deaths read it ([holdersAt]): read live, the deaths raced the other kinds' numbers changing. Null until
+     * then (and in a save from before it).
+     */
+    var gameOnlyMean: Array<FloatArray>? = null
+    /**
      * For each plant-eater (each kind not holding ground by its prey, [gameMean], nor a hunter), its food at each place,
      * kg/m² as [foodFor] has it, a mean of about a year ([USUAL_FOOD_WEEK]); empty for every other kind. NaN until the
      * first step. What its usual numbers at a place go by ([usualAt]).
@@ -215,6 +223,17 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val m = g[p.i]
         val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) tuning.gameSupport else SMALL_HUNTER_SUPPORT
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
+    }
+    /**
+     * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
+     * past them the floaters fight ([strife]). By its family's field relation to the prey it lives on there lately
+     * ([Species.territories], [gameMean]), else [Territories.UNSOURCED_TIMES_USUAL] times its usual numbers ([usualAt]).
+     */
+    internal fun holdersAt(k: Int, p: Place): Float {
+        val t = kinds[k].territories; val g = gameMean[k]
+        if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
+        val m = if (t.onGame) gameOnlyMean?.get(k)?.get(p.i) ?: Float.NaN else g[p.i]
+        return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
     }
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
@@ -860,8 +879,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val HABITAT = 3f
         /** Density, as a multiple of a kind's usual, at which disease kills a [DISEASE] share a year; and at which crowding halves a place's appeal ([appeal]). */
         const val CROWDED = 4f
-        /** [strife]: its deaths a year at twice the numbers its territories hold ([inflation.Tuning.hunterStrifeCrowd]); its young's odds against the grown's. */
-        const val STRIFE_DEATHS = 2f
+        /** [strife]: the young's odds of being killed by rivals against the grown's: infanticide by new holders (lions, bears, cats). */
         const val STRIFE_YOUNG = 2f
         /** [leaveShare]: of a kind that also roams, the more of its young growing up that leave on ground crowded to twice its usual numbers. */
         const val LEAVE_CROWD = 0.5f

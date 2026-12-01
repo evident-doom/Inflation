@@ -1,5 +1,7 @@
 package inflation.ecology
 
+import inflation.DAYS_PER_WEEK
+import inflation.weeksIn
 import inflation.Part
 import inflation.world.Hex
 import inflation.world.hexArray
@@ -310,7 +312,7 @@ internal fun GroupWorld.houseLivesAYear(b: Band, p: Place, weather: Weather): Fl
     var saved = 0f
     for (m in 0 until Date.MONTHS_PER_YEAR) {
         val air = airAt(p, weather, weather.usualTemperature(m, p))
-        saved += (b.warmth(air, fire, 0f, 7).odds - b.warmth(air, fire, 1f, 7).odds) * Date.DAYS_PER_YEAR / 7f / Date.MONTHS_PER_YEAR
+        saved += (b.warmth(air, fire, 0f, DAYS_PER_WEEK).odds - b.warmth(air, fire, 1f, DAYS_PER_WEEK).odds) * weeksIn(Date.DAYS_PER_YEAR) / Date.MONTHS_PER_YEAR
     }
     return max(0f, saved)
 }

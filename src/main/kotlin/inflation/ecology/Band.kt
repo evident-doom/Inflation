@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.enumFloats
 import inflation.enumBools
 import inflation.enumInts
