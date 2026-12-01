@@ -164,7 +164,7 @@ object Catalogue {
         // the boar no fewer (what the hunters take, hunger and sickness would), roe 1.28x, deer 1.11x, the cats' hunger
         // halved: boar-defence-ab, 2026-11-19. An estimate: wolves live much on boar in the oak woods, from memory.)
         defence = 0.4f,
-        fibreDigestion = 0.5f,
+        gut = Gut.SIMPLE,
         activity = Niches.hours(dawn = 0.2f, day = 0.05f, dusk = 0.25f, night = 0.5f),
         shelters = setOf(Niches.Shelter.THICKET, Niches.Shelter.WATER),
         swimKm = 10f,
@@ -217,7 +217,7 @@ object Catalogue {
         domestication = floatArrayOf(0.7f, 0.4f, 0.3f, 0.1f, 0.2f, 0.4f), // too wild to tame; the donkey came from Africa
         habitat = Habitat(cover = -0.8f, rugged = -0.3f, wet = -0.1f), // shuns marsh, not the water's edge
         defence = 0.4f,
-        hindgut = true,
+        gut = Gut.HINDGUT,
         activity = Niches.hours(dawn = 0.25f, day = 0.35f, dusk = 0.2f, night = 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.2f,
         // (Its usual numbers from the field, the middle of its range (0.03-1 a km²), not Damuth's rule (1.6 a km² at 230 kg):
@@ -274,7 +274,7 @@ object Catalogue {
         // (Eats carrion as old as old carcasses, the winter-killed ones of spring above all: [Species.carrionAgeDays].)
         carrionAgeDays = 8f,
         diet = Diet(grass = 0.1f, browse = 0.1f, roots = 0.2f, fruit = 0.15f, mast = 0.15f, meat = 0.1f, smallPrey = 0.1f, carrion = 0.1f),
-        fibreDigestion = 0.5f, // a bear digests cellulose poorly (captive grizzlies on high-fibre feed); set as the boar
+        gut = Gut.SIMPLE, // a bear digests cellulose poorly (captive grizzlies on high-fibre feed); set as the boar
         groupSize = 2, maxGroupSize = 4,
         dailyTravelKm = 8f, maxDailyTravelKm = 30f, senseKm = 4f,
         daysWithoutWater = 4, waterFromFood = 0.6f,
@@ -637,7 +637,7 @@ object Catalogue {
         milked = true, // became the horse
         habitat = Habitat(cover = -0.8f, rugged = -0.2f),
         defence = 0.4f,
-        hindgut = true,
+        gut = Gut.HINDGUT,
         activity = Niches.hours(dawn = 0.25f, day = 0.35f, dusk = 0.2f, night = 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.4f,
         // (Its usual numbers from the field, the middle of its range (0.05-1 a km²), not Damuth's rule: as the onager's.)
@@ -735,7 +735,7 @@ object Catalogue {
         defence = 0.4f,
         // Ostriches ferment fibre in a long hindgut: volatile fatty acids from it may give up to 76% of a growing
         // chick's metabolisable energy (Swart, Mackie and Hayes 1993). Like horses, they eat as much of poor forage as of good.
-        hindgut = true,
+        gut = Gut.HINDGUT,
         activity = Niches.hours(dawn = 0.2f, day = 0.6f, dusk = 0.2f, night = 0f),
         dampTolerance = 0.3f,
         // (Its usual numbers from the field, not Damuth's rule: that rule is for mammals, and gave a 110 kg ostrich 2.8 a km²,
@@ -769,7 +769,7 @@ object Catalogue {
         milked = true, // became the camel
         habitat = Habitat(cover = -0.8f, rugged = -0.3f, wet = -0.5f),
         defence = 0.6f,
-        fibreDigestion = 1.5f, // a camel keeps coarse food long in its foregut and gets more from it than cattle do,
+        gut = Gut.LONG_FOREGUT, // a camel keeps coarse food long in its foregut and gets more from it than cattle do,
         activity = Niches.hours(dawn = 0.2f, day = 0.5f, dusk = 0.2f, night = 0.1f),
         // (Camels carry the stomach worms of the cud-chewers.)
         kin = Kin.RUMINANTS, dampTolerance = 0f,
@@ -801,7 +801,7 @@ object Catalogue {
         habitat = Habitat(cover = 0.3f, rugged = -0.5f, wet = 0.5f),
         defence = 1f,
         // (Elephants ferment in the hindgut and pass much of their food half digested: they eat their fill of poor forage.)
-        hindgut = true,
+        gut = Gut.HINDGUT,
         activity = Niches.hours(dawn = 0.3f, day = 0.2f, dusk = 0.25f, night = 0.25f),
         shelters = setOf(Niches.Shelter.WATER),
         swimKm = 20f,
