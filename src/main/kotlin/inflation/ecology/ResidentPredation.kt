@@ -259,7 +259,7 @@ fun HexFauna.game(s: Species, p: Place): Float {
 /**
  * The food hunter [s] lives on at place [p], kg per km², what its numbers follow ([HexFauna.usualAt]): the game of its size
  * ([preyBiomass]) for a hunter that lives mainly on game; for one that lives on small prey and carrion, each of its animal
- * foods as far as it lives on it: the game of its size, the small prey it reaches ([HexSmallLife.smallPreyReached]) and the
+ * foods as far as it lives on it: the game of its size, the small prey it reaches ([HexSmallLife.smallPreyReached]), the fruit and the
  * carrion lying there, weighed by their shares of its diet. (Counted whole, the game held a striped hyena, a tenth of whose
  * food it is, as if it lived on nothing else: settled 30 years, hyenas stood 10-14 times as thick as before and took more
  * boar, gazelle and roe than any other hunter, w1122 2026-11-23.)
@@ -271,6 +271,9 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
     if (d.meat > 0f) { food += d.meat * preyBiomass(s, p); shares += d.meat }
     if (d.smallPrey > 0f) { food += d.smallPrey * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK); shares += d.smallPrey }
     if (d.carrion > 0f) { food += d.carrion * small.carrion[p.i] * 1e6f; shares += d.carrion }
+    // (And the fruit it eats, as the carrion, by its share: a jackal's fruit, a sixth of its food, was left out, and its
+    // territories followed the rest alone.)
+    if (d.fruit > 0f) { food += d.fruit * this.food.fruit[p] * 1e6f; shares += d.fruit }
     return if (shares > 0f) food / shares else 0f
 }
 
