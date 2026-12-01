@@ -155,7 +155,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
     /** The grass has dried out and cured this season (it waits for rain to sprout again). */
     val cured = BooleanArray(n)
     /**
-     * How green the open ground is, and the seeps: the hollows and stream sides ([HexHydrology.SEEP_SHARE] of each place)
+     * How green the open ground is, and the seeps: the hollows and stream sides ([HexHydrology.seepShare] of each place)
      * where the ground water comes out and keeps the turf wet while it flows, through a dry summer.
      * [green] is the two together.
      */
@@ -193,10 +193,10 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
     /** [nourishment] of forage as leafy as [leafy] ([leafyOn]). */
     fun nourishmentOf(p: Place, leafy: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafy }
     /** The share of place [p] that is wet ground, its seeps and its wet valley floor, where the turf greens on ground water. */
-    fun wetGround(p: Place) = HexHydrology.SEEP_SHARE + hydro.wetFloor(p)
+    fun wetGround(p: Place) = hydro.seepShare[p] + hydro.wetFloor(p)
     /** How green the wet ground's turf is ([wetGround]): the seeps' and the wet floor's together. */
     fun greenWetGround(p: Place): Float {
-        val wf = hydro.wetFloor(p); return (HexHydrology.SEEP_SHARE * greenSeep[p] + wf * greenWet[p]) / (HexHydrology.SEEP_SHARE + wf)
+        val wf = hydro.wetFloor(p); return (hydro.seepShare[p] * greenSeep[p] + wf * greenWet[p]) / (hydro.seepShare[p] + wf)
     }
     /** How green the dry ground's grass is, the sunny and the shaded slopes' together ([green] is it and [greenWetGround] by their shares). */
     fun greenDryGround(p: Place): Float { val s = land.slopeShade[p]; return (1 - s) * greenOpen[p] + s * greenShade[p] }
@@ -569,7 +569,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val seepGrowth = season * hydro.seeping(p)
             // So does the turf of the wet valley floor, as far as the water table under it lies within its roots' reach:
             // when the river falls in a drought, the table under the floodplain falls with it and the meadows brown.
-            val wetShare = hydro.wetFloor(p); val openShare = 1f - HexHydrology.SEEP_SHARE - wetShare
+            val wetShare = hydro.wetFloor(p); val openShare = 1f - hydro.seepShare[p] - wetShare
             val wetGrowth = season * (1f - hydro.floorTableM(p) / HexHydrology.TURF_REACH_M).coerceIn(0f, 1f)
             // Greenness follows growth, with a lag: a flush takes some weeks to come and to cure.
             // After a fire the burn greens up with young growth, rich forage, when the soil is moist enough to sprout
@@ -580,7 +580,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             greenShade[p] += (min(1f, shadyGrowth + FLUSH * fire.burnt[p] * sproutShade) - greenShade[p]) * GREEN_RATE
             greenSeep[p] += (seepGrowth - greenSeep[p]) * GREEN_RATE
             greenWet[p] += (wetGrowth - greenWet[p]) * GREEN_RATE
-            green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + HexHydrology.SEEP_SHARE * greenSeep[p] + wetShare * greenWet[p]
+            green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + hydro.seepShare[p] * greenSeep[p] + wetShare * greenWet[p]
             // The share of the shoots in reach the browsers take, of all that befalls them (eaten, or shed in their time,
             // [shootsKept]): where the browsers eat most of what grows, the saplings' leaders and the seedlings go with it;
             // where a lush wood grows more than they can eat, most come through. (It was a fixed kg/km² a day, saturated at
@@ -644,7 +644,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             val sodden = min(wetShare, hydro.saturatedFloor(p))
             val meadow = 1f - exp(-LIGHT_K * max(herbLeaf(p, 1f), MEADOW_LAI))
             val herbWater = openShare * growing * active * hydro.transpired[LifeForm.HERB.ordinal][p] +
-                hydro.demandMm[p] * (meadow * (HexHydrology.SEEP_SHARE * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
+                hydro.demandMm[p] * (meadow * (hydro.seepShare[p] * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
             val gHerb = WUE_KG_PER_MM * soil(p) * herbWater * (1f - 0.2f * rooted)
             grassMade[p] += (land.palatable[p] * gHerb / years - grassMade[p]) * madeWeight
             // Green leaves are renewed as they grow, the old shed to the litter.

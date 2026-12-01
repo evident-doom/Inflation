@@ -50,7 +50,7 @@ internal fun HexFauna.chooseGrounds() {
 /**
  * [chooseGrounds]: the most a plant-eater grazes either of a place's grounds against its share of the place: the grass
  * is one pool to the place, not eaten out ground by ground, so this stands for the better ground grazed down until it is
- * worth no more than the other. At 2, a dry place's seeps ([inflation.world.HexHydrology.SEEP_SHARE], a tenth of it) give
+ * worth no more than the other. At 2, a dry place's seeps ([inflation.world.HexHydrology.seepShare], at most a tenth of it) give
  * a kind at most a fifth of its grazing. An estimate.
  */
 internal const val GROUND_CROWD = 2f
