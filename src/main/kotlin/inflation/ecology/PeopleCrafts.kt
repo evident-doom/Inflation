@@ -407,11 +407,13 @@ internal fun wearOrnaments(b: Band, years: Float): Float {
     // (The soft pieces ([Band.soft]) wear faster: their extra loss taken at the pieces' mean worth, as their own is not kept.)
     val n = min(b.ornaments, b.ornaments * min(1f, FINERY_WEAR * years) + b.soft * min(1f, max(0f, SOFT_WEAR - FINERY_WEAR) * years))
     val worth = b.ornamentWorthOf(n)
-    val softShare = if (b.ornaments > 0f) b.soft / b.ornaments else 0f
+    val softShare = if (b.ornaments > 0f) min(1f, b.soft / b.ornaments) else 0f
     val softGone = min(b.soft, b.soft * min(1f, SOFT_WEAR * years))
     b.takeOrnaments(n)
     // (Of those lost, the soft ones as they wear, not in their share: [takeOrnaments] took them in their share.)
-    b.soft = max(0f, b.soft + n * softShare - softGone)
+    // (Never more soft pieces than pieces: a share above 1 given back here would breed soft pieces, doubling them weekly to
+    // overflow; nan1201, the people NaN crash.)
+    b.soft = (b.soft + n * softShare - softGone).coerceIn(0f, max(0f, b.ornaments))
     return worth
 }
 

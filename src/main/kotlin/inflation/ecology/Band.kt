@@ -470,7 +470,7 @@ class Band(kinds: Int, totems: Int = kinds) {
         val shell = n * share
         if (soft > 0f) soft = max(0f, soft - n * (if (ornaments > 0f) min(1f, soft / ornaments) else 0f))
         ornamentWorth = max(0f, ornamentWorth - ornamentWorthOf(n))
-        ornaments -= n; exotic -= shell
+        ornaments -= n; exotic -= shell; soft = min(soft, max(0f, ornaments))
         return shell
     }
     /** The herd it keeps ([ContractKind.HERDING]; saves from before it was split out kept its fields on the band). */

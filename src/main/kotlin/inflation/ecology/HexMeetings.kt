@@ -710,7 +710,7 @@ private fun HexGroups.giveOrnaments(a: HexGroup, b: HexGroup, weather: Weather, 
         val worth = gb.ornamentWorthOf(given)
         val seen = perceivedWorth(worth, gb, tb)
         gb.ensureArt(); tb.blendArt(gb.artMix, tb.ornamentWorth, worth)
-        val softShare = if (gb.ornaments > 0f) gb.soft / gb.ornaments else 0f
+        val softShare = if (gb.ornaments > 0f) min(1f, gb.soft / gb.ornaments) else 0f
         val shell = gb.takeOrnaments(given)
         tb.ornaments += given; tb.exotic += shell; tb.soft += given * softShare; tb.ornamentWorth += worth; noteOrnaments(OrnamentFlow.GIVEN, worth)
         noteOrnaments(OrnamentFlow.PERCEIVED, seen - worth); if (repaid > gift * fresh) noteOrnaments(OrnamentFlow.REPAID, worth)

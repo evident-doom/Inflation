@@ -41,6 +41,16 @@ class ArtTest {
     }
 
     @Test
+    fun `soft pieces never outnumber the pieces, nor breed as they wear`() {
+        // (More soft pieces than pieces, as a save could carry: the wear once gave back more than it took, doubling them
+        // weekly to overflow and NaN; nan1201.)
+        val b = Band(1); b.ornaments = 7f; b.soft = 9f; b.ornamentWorth = 12f
+        repeat(520) { wearOrnaments(b, 1f / 52f) }
+        assertTrue(b.soft.isFinite() && b.soft <= b.ornaments, "soft ${b.soft} of ${b.ornaments}")
+        assertTrue(b.ornaments.isFinite() && b.ornamentWorth.isFinite())
+    }
+
+    @Test
     fun `soft pieces wear out faster than stone and bone`() {
         val b = Band(1); b.ornaments = 10f; b.soft = 5f; b.ornamentWorth = 10f
         wearOrnaments(b, 1f)
