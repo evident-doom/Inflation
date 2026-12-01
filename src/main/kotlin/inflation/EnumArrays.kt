@@ -31,6 +31,7 @@ import kotlin.enums.enumEntries
     @Suppress("NOTHING_TO_INLINE") inline operator fun set(e: E, v: Int) { a[e.ordinal] = v }
     fun copyOf() = EnumInts<E>(a.copyOf())
     fun copyInto(o: EnumInts<E>) { a.copyInto(o.a) }
+    fun fill(v: Int) = a.fill(v)
 }
 
 /** A float for each entry of [E], from [init]. */

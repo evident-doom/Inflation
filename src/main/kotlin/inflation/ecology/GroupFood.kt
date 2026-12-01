@@ -242,7 +242,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
             (0 until o.m).joinToString("; ") { i -> "${o.type[i].label} k${o.kind[i]} p${o.place[i]} r=${o.rate[i]} e=${o.kg[i]} v=${o.value[i]} w=${o.weight[i]} h=${o.time[i]}" })
         if (pass == 0 && w.band != null) noteUnused(w, o)
         if (HUNT_DIAG && pass == 0 && w.band == null && w.herds.isNotEmpty()) {
-            val cut = o.gain[0] / o.spent[0]
+            val cut = o.gain[Party.HUNTERS] / o.spent[Party.HUNTERS]
             for (i in 0 until o.m) if (o.herd[i] >= 0) { diag(g.species, HuntStep.HERDS_ON_OFFER, 1f)
                 diag(g.species, HuntStep.HERD_PAY_OVER_CUTOFF, if (cut > 0f) o.profit[i] / cut else 0f) }
         }
@@ -252,24 +252,24 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
                 (if (o.type[i] == Food.BIG_GAME) fauna.kinds[o.kind[i]].name else o.type[i].label) + " %.1f kg/day of work".format(o.profit[i]) }
         }
         // What the week brings at those rates, the parties working side by side, as far as the band wants: it stops when fed.
-        val intake = o.fed[0] / o.spent[0] + o.fed[1] / o.spent[1] + o.fed[2] / o.spent[2]
+        val intake = o.fed[Party.HUNTERS] / o.spent[Party.HUNTERS] + o.fed[Party.GATHERERS] / o.spent[Party.GATHERERS] + o.fed[Party.CHILDREN] / o.spent[Party.CHILDREN]
         // (planTrace: what a band's day of foraging brings, party by party, and the foods it took up.)
         if (pass == 0 && w.band != null && FORAGE_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
             val hunters = w.hands - w.gatherHands
             System.err.println(("forage trace: band %d, %s, %d people, %d hands (hunters %.1f, gatherers %.1f); kg of need a person-day: hunters %.2f, gatherers %.2f, " +
                 "the band %.2f; want %.0f kg of need this step; foods taken up, best first (kg of need a person-day of handling once found, of the party): %s").format(
                 g.id, weather.date, g.size, w.hands, hunters, w.gatherHands,
-                if (hunters > 0f) o.fed[0] / o.spent[0] / hunters else 0f, if (w.gatherHands > 0f) o.fed[1] / o.spent[1] / w.gatherHands else 0f,
+                if (hunters > 0f) o.fed[Party.HUNTERS] / o.spent[Party.HUNTERS] / hunters else 0f, if (w.gatherHands > 0f) o.fed[Party.GATHERERS] / o.spent[Party.GATHERERS] / w.gatherHands else 0f,
                 if (w.hands > 0) intake / w.hands else 0f, w.wantAll,
                 (0 until min(o.used, 8)).joinToString(", ") { r -> val i = o.order[r]
-                    val party = if (o.who[i] == 0) hunters else w.gatherHands
+                    val party = if (o.who[i] == Party.HUNTERS) hunters else w.gatherHands
                     "%s %s %.2f (%.1f kg each, %.3f party-days each)".format(if (o.type[i] == Food.BIG_GAME) fauna.kinds[o.kind[i]].name else o.type[i].label,
-                        if (o.who[i] == 0) "hunters" else "gatherers", o.value[i] / o.time[i] / party.coerceAtLeast(1e-3f), o.kg[i], o.time[i]) }) +
+                        if (o.who[i] == Party.HUNTERS) "hunters" else "gatherers", o.value[i] / o.time[i] / party.coerceAtLeast(1e-3f), o.kg[i], o.time[i]) }) +
                 // (What each party's food is made of, by kind of food, as its share of what the party's day brings.)
-                (0..1).joinToString("") { p ->
+                listOf(Party.HUNTERS, Party.GATHERERS).joinToString("") { p ->
                     val by = enumFloats<Food>()
                     for (r in 0 until o.used) { val i = o.order[r]; if (o.who[i] == p) by[o.type[i]] += o.rate[i] * o.value[i] }
-                    "; %s' food by kind: %s".format(if (p == 0) "hunters" else "gatherers", Food.entries.filter { by[it] > 0f }.sortedByDescending { by[it] }
+                    "; %s' food by kind: %s".format(if (p == Party.HUNTERS) "hunters" else "gatherers", Food.entries.filter { by[it] > 0f }.sortedByDescending { by[it] }
                         .joinToString(", ") { t -> "%s %.0f%%".format(t.label, 100f * by[t] / o.fed[p].coerceAtLeast(1e-9f)) })
                 })
         }
@@ -278,13 +278,13 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         if (pass == 0 && w.band != null && HUNT_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
             val hunters = w.hands - w.gatherHands
             var met = 0f; var kills = 0f; var kg = 0f
-            val game = (0 until o.used).map { o.order[it] }.filter { o.type[it] == Food.BIG_GAME && o.who[it] == 0 }
+            val game = (0 until o.used).map { o.order[it] }.filter { o.type[it] == Food.BIG_GAME && o.who[it] == Party.HUNTERS }
             for (i in game) { met += o.met[i]; kills += o.rate[i]; kg += o.rate[i] * o.kg[i] }
-            val h = hunters.coerceAtLeast(1e-3f); val sp = o.spent[0]
+            val h = hunters.coerceAtLeast(1e-3f); val sp = o.spent[Party.HUNTERS]
             System.err.println(("hunt trace: band %d, %s, %d people, hunters %.1f, km2 swept a day %.1f; of a hunting day searching %.0f%%; a hunter-day: " +
                 "bands of game come on %.3f, kills %.4f, meat %.2f kg, food %.2f kg of need; game taken up (bands come on a day of searching, kills a day of it, " +
                 "kills a band come on, days a kill, kg each, kg of need a party-day of handling): %s").format(
-                g.id, weather.date, g.size, hunters, w.ground.km2.sum() / days, 100f / sp, met / sp / h, kills / sp / h, kg / sp / h, o.fed[0] / sp / h,
+                g.id, weather.date, g.size, hunters, w.ground.km2.sum() / days, 100f / sp, met / sp / h, kills / sp / h, kg / sp / h, o.fed[Party.HUNTERS] / sp / h,
                 game.take(6).joinToString(", ") { i -> "%s %.3f %.4f %.3f %.3f %.0f %.1f".format(fauna.kinds[o.kind[i]].name, o.met[i], o.rate[i],
                     if (o.met[i] > 0f) o.rate[i] / o.met[i] else 0f, o.time[i], o.kg[i], o.value[i] / o.time[i]) }))
         }
@@ -311,11 +311,11 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         // the game, small game and carrion they took ([Offers.spent]: days a day of searching asks). Plant food's finding and
         // the walk to it are in its days a kilo.)
         if (time != null) {
-            val hunting = f * w.workDays * w.party[0] / o.spent[0]; val gathering = f * w.workDays * w.party[1] / o.spent[1]
+            val hunting = f * w.workDays * w.party[Party.HUNTERS] / o.spent[Party.HUNTERS]; val gathering = f * w.workDays * w.party[Party.GATHERERS] / o.spent[Party.GATHERERS]
             w.busy += hunting + gathering; w.huntSearch += hunting; w.gatherSearch += gathering
         }
         // (A beast's search took the days of the pass not spent handling: [Offers.spent] is days a day of searching asks.)
-        if (w.band == null) w.searchUsed += f * w.workDays / o.spent[0]
+        if (w.band == null) w.searchUsed += f * w.workDays / o.spent[Party.HUNTERS]
         if (w.band == null && pass == 0) g.stepKills0 = w.killsExpected
         time?.spend(Activity.FOOD, (w.busy - busy0) * w.hands)
     }
@@ -360,11 +360,11 @@ private fun HexGroups.takeHeldKill(w: ForageWeek, weather: Weather) {
 /** Notes in [w], from the first pass's take-up [o], the hunters' hands that took up no food and the gatherers' foods ranked out (for [countHungryWeek]). */
 private fun HexGroups.noteUnused(w: ForageWeek, o: Offers) {
     var hunterUsed = false; val taken = BooleanArray(o.m)
-    for (r in 0 until o.used) { val i = o.order[r]; taken[i] = true; if (o.who[i] == 0) hunterUsed = true }
-    w.idleHunters = if (hunterUsed) 0f else w.hands * w.party[0]
+    for (r in 0 until o.used) { val i = o.order[r]; taken[i] = true; if (o.who[i] == Party.HUNTERS) hunterUsed = true }
+    w.idleHunters = if (hunterUsed) 0f else w.hands * w.party[Party.HUNTERS]
     // (The best food the gatherers left out, by the pay they ranked it at against the rate they stopped at: below 1 it ranked out fairly.)
-    val cut = if (o.spent[1] > 0f) o.gain[1] / o.spent[1] else 0f
-    for (i in 0 until o.m) if (!taken[i] && o.who[i] == 1) { w.rankedOut++
+    val cut = if (o.spent[Party.GATHERERS] > 0f) o.gain[Party.GATHERERS] / o.spent[Party.GATHERERS] else 0f
+    for (i in 0 until o.m) if (!taken[i] && o.who[i] == Party.GATHERERS) { w.rankedOut++
         if (o.profit[i] > w.bestOutPay) { w.bestOutPay = o.profit[i]; w.bestOutFood = o.type[i] } }
     w.bestOutPay = if (cut > 0f) w.bestOutPay / cut else 0f
     // (And for the census of what each kind of food pays them, by month: the best offer of each kind, and whether any was taken up.)
@@ -372,7 +372,7 @@ private fun HexGroups.noteUnused(w: ForageWeek, o: Offers) {
         val m = w.weather.date.month
         for (f in Food.entries) {
             var best = 0f; var any = false; var took = false
-            for (i in 0 until o.m) if (o.who[i] == 1 && o.type[i] == f) { any = true; if (o.profit[i] > best) best = o.profit[i]; if (taken[i]) took = true }
+            for (i in 0 until o.m) if (o.who[i] == Party.GATHERERS && o.type[i] == f) { any = true; if (o.profit[i] > best) best = o.profit[i]; if (taken[i]) took = true }
             if (!any) continue
             stats.tally(Tally.pay(f, m, Tally.Pay.OFFERED), 1); if (took) stats.tally(Tally.pay(f, m, Tally.Pay.TAKEN), 1)
             stats.tally(Tally.pay(f, m, Tally.Pay.PERCENT), (100f * best / cut).coerceAtMost(1e6f).toInt())
@@ -594,7 +594,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
         } else { spreadPart = null; spreadOff = null }
     }
     // (Which of the band's parties takes each food, [Offers.who]: its share of the hands.)
-    val party = floatArrayOf(hunt, 1f - hunt, 0f)
+    val party = enumFloats<Party> { when (it) { Party.HUNTERS -> hunt; Party.GATHERERS -> 1f - hunt; Party.CHILDREN -> 0f } }
     /** The heads of its hunting party, over whom a life lost to game is shared in the days a kill costs ([dangerDays]). */
     val huntHeads = hands * hunt
     /**
@@ -629,7 +629,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     fun feeds(t: Food) = feedsBy[t]
     // What it has got: meat (the meat it took in its meetings with it), small game, carrion and bones, plants, fish; and what
     // all of it feeds, in kg of its need (see [worth]).
-    /** Of [smallGot], what the children's party caught ([Offers.who] 2), kg: for the census. */
+    /** Of [smallGot], what the children's party caught ([Party.CHILDREN]), kg: for the census. */
     var kidsSmall = 0f
     var meat = g.meatMet; var smallGot = 0f; var scraps = 0f; var plants = 0f; var fish = 0f
     // (The fat of its kills, kg, apart from the lean [meat]; and what a kg of it feeds, as grease: see [fatOfKill].)
@@ -712,7 +712,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
      * and walking to it and home.
      */
     /** What each party's take this week fed ([Offers.who]: hunters, gatherers, children), kg of need: for the census of returns. */
-    val fedBy = FloatArray(3)
+    val fedBy = enumFloats<Party>()
     var huntSearch = 0f; var huntHandle = 0f; var gatherSearch = 0f; var gatherHandle = 0f; var plantSeek = 0f; var plantWalk = 0f
     /** For the census of grain ([Tally.Grain]): days of a hand reaping wild and sown grain, kilos of each, people-days grinding. */
     var wildDays = 0f; var fieldDays = 0f; var wildKg = 0f; var fieldKg = 0f; var grindDays = 0f
@@ -779,7 +779,7 @@ private fun HexGroups.countFoodTime(w: ForageWeek, time: BandTime) {
     add(Tally.FoodTime.GATHER_SEARCH, w.gatherSearch * hands); add(Tally.FoodTime.GATHER_HANDLE, w.gatherHandle * hands)
     add(Tally.FoodTime.PLANT_SEEK, w.plantSeek * hands); add(Tally.FoodTime.PLANT_WALK, w.plantWalk * hands)
     add(Tally.FoodTime.FED, w.fed)
-    add(Tally.FoodTime.HUNT_FED, w.fedBy[0]); add(Tally.FoodTime.GATHER_FED, w.fedBy[1]); add(Tally.FoodTime.CHILD_FED, w.fedBy[2])
+    add(Tally.FoodTime.HUNT_FED, w.fedBy[Party.HUNTERS]); add(Tally.FoodTime.GATHER_FED, w.fedBy[Party.GATHERERS]); add(Tally.FoodTime.CHILD_FED, w.fedBy[Party.CHILDREN])
     fun grain(k: Tally.Grain, x: Float) { if (x > 0f) stats.tally(Tally.grain(k), x.roundToInt()) }
     grain(Tally.Grain.WILD_KG, w.wildKg); grain(Tally.Grain.FIELD_KG, w.fieldKg)
     grain(Tally.Grain.WILD_DAYS, 10f * w.wildDays * hands); grain(Tally.Grain.FIELD_DAYS, 10f * w.fieldDays * hands)

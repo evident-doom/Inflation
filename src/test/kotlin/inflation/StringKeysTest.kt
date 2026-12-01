@@ -162,6 +162,7 @@ class StringKeysTest {
         "ecology/PathWear.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/ResidentMoving.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/Spread.kt" to (1 to "HexRing's own array: home and the six directions"),
+        "ecology/HexCulture.kt" to (1 to "AgeSpans' own array: the second and third spans"),
         "ecology/HexSmallLife.kt" to (2 to "a bird's place in the birds' list, as a kind's position"),
         "ecology/SmallLifeHunters.kt" to (2 to "a bird's place in the birds' list, as a kind's position"),
         "ecology/HexWater.kt" to (3 to "a sea creature's place in its list, as a kind's position; a flow's name in the books"),
@@ -175,11 +176,6 @@ class StringKeysTest {
         "world/HexHydrology.kt" to (2 to "a soil column's layers, top down"),
         "ecology/Encounter.kt" to (1 to "one per side of the encounter: to type when next touched"),
         "ecology/PeopleSpread.kt" to (2 to "food quartiles: positions, not names"),
-        "ecology/ForageOffers.kt" to (5 to "to type next: the foraging parties (numbered-slots.md item 5)"),
-        "ecology/GroupFood.kt" to (1 to "to type next: the foraging parties (numbered-slots.md item 5)"),
-        "ecology/Foresight.kt" to (2 to "to type next: foreseen death causes (numbered-slots.md item 9)"),
-        "ecology/Kills.kt" to (2 to "to type next: the view pair (numbered-slots.md item 10)"),
-        "ecology/Band.kt" to (1 to "to type next: adult age stages (numbered-slots.md item 8)"),
     ), "numbered slots", "Key the slots by an enum over EnumFloats (EnumArrays.kt)", "ecology", "world", "learning")
 
     @Test

@@ -5,6 +5,9 @@ import inflation.Config
 import inflation.Part
 import inflation.Trace
 import inflation.ecology.HexSmallLife.DeadPool
+import inflation.enumBools
+import inflation.enumFloats
+import inflation.enumInts
 import inflation.heapify
 import inflation.Kg
 import inflation.KgM2
@@ -31,21 +34,21 @@ internal class Offers(n: Int) {
     val seek = FloatArray(n); val walk = FloatArray(n)
     // (Of big game in the wild, the bands of it come on a day of searching unseen, whether or not stalked: for the hunt trace.)
     val met = FloatArray(n)
-    // (Which of the band's parties takes each food: 0 the hunters, 1 the gatherers, 2 its children, who snare small game by the camp; an animal's is all 0.)
-    val who = IntArray(n)
+    // (Which of the band's parties takes each food ([Party]); an animal's are all its hunters.)
+    val who = Array(n) { Party.HUNTERS }
     // (For a beast, the herd in [ForageWeek.herds] each big game is of; -1 for game in the wild.)
     val herd = IntArray(n)
     var m = 0
     val order = IntArray(n); val profit = FloatArray(n); val sortKeys = LongArray(n)
     // What each party gains (as it weighs it, and what it feeds) and the time it spends on the foods it takes up, and
     // whether it wants no more; the foods taken up are the first [used] of [order].
-    val gain = FloatArray(3); val fed = FloatArray(3); val spent = FloatArray(3); val full = BooleanArray(3); var used = 0
+    val gain = enumFloats<Party>(); val fed = enumFloats<Party>(); val spent = enumFloats<Party>(); val full = enumBools<Party>(); var used = 0
 
     // (Of each party, its foods not yet drawn in [takeUp].)
-    private val rest = IntArray(3)
-    private fun take(i: Int, w: Int) { gain[w] += rate[i] * weight[i]; fed[w] += rate[i] * value[i]; spent[w] += rate[i] * time[i]; order[used++] = i }
+    private val rest = enumInts<Party>()
+    private fun take(i: Int, w: Party) { gain[w] += rate[i] * weight[i]; fed[w] += rate[i] * value[i]; spent[w] += rate[i] * time[i]; order[used++] = i }
 
-    fun add(t: Food, k: Int, p: Place, r: Float, e: Float, v: Float, wt: Float, h: Float, w: Int, hd: Int = -1, sk: Float = 0f, wk: Float = 0f) {
+    fun add(t: Food, k: Int, p: Place, r: Float, e: Float, v: Float, wt: Float, h: Float, w: Party, hd: Int = -1, sk: Float = 0f, wk: Float = 0f) {
         type[m] = t; kind[m] = k; place[m] = p.i; rate[m] = r; kg[m] = e; value[m] = v; weight[m] = wt; time[m] = h; who[m] = w; herd[m] = hd
         seek[m] = sk; walk[m] = wk; met[m] = 0f; m++
     }
@@ -64,9 +67,9 @@ internal class Offers(n: Int) {
         // (A party with no food on offer, or none left, is as good as done: so the heap is not drained for a party
         // that took up all it had, as the children with their one offer do.)
         rest.fill(0); for (i in 0 until m) rest[who[i]]++
-        for (w in 0 until 3) if (rest[w] == 0) full[w] = true
+        for (w in Party.entries) if (rest[w] == 0) full[w] = true
         var left = m
-        while (left > 0 && !(full[0] && full[1] && full[2])) {
+        while (left > 0 && !(full[Party.HUNTERS] && full[Party.GATHERERS] && full[Party.CHILDREN])) {
             val i = (popMin(sortKeys, left--) and 0xffffffffL).toInt(); val w = who[i]
             if (--rest[w] == 0 && !full[w]) { if (profit[i] > gain[w] / spent[w]) take(i, w); full[w] = true; continue }
             if (full[w]) continue
@@ -80,13 +83,16 @@ internal class Offers(n: Int) {
      * gatherers took up (their rate when they stopped): above 1/2 it was taken up, below it ranked out; 0 when none was on offer.
      */
     fun pull(t: Food, k: Int = 0): Float {
-        for (i in 0 until m) if (type[i] == t && kind[i] == k && who[i] == 1) return pullAt(profit[i])
+        for (i in 0 until m) if (type[i] == t && kind[i] == k && who[i] == Party.GATHERERS) return pullAt(profit[i])
         return 0f
     }
 
     /** How a food paying [p] a day of handling, as the gatherers weigh it, would have pulled against their least paying food taken up (see [pull]). */
-    fun pullAt(p: Float): Float = if (p > 0f) p / (p + gain[1] / spent[1]) else 0f
+    fun pullAt(p: Float): Float = if (p > 0f) p / (p + gain[Party.GATHERERS] / spent[Party.GATHERERS]) else 0f
 }
+
+/** A band's foraging parties ([Offers.who]): its hunters, its gatherers, and its children, who snare small game by the camp. */
+internal enum class Party { HUNTERS, GATHERERS, CHILDREN }
 
 /**
  * Offers [t] to [w]'s party in [o]: [r] a day of [e] kg each, taking [h] days each, each kg feeding [rich] times a kg of [t]
@@ -107,7 +113,7 @@ private fun HexGroups.offer(w: ForageWeek, o: Offers, t: Food, k: Int, p: Place,
     val hh = if (band != null) harassedDays(p, h) else h
     // (What it weighs a food at is over the days it takes and the days its [danger] costs: game that may kill a hunter is
     // weighed down as if it took that much longer, though it yields as it does.)
-    o.add(t, k, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) 2 else if (band != null && t != Food.BIG_GAME) 1 else 0, herd,
+    o.add(t, k, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) Party.CHILDREN else if (band != null && t != Food.BIG_GAME) Party.GATHERERS else Party.HUNTERS, herd,
         seek * hh / h.coerceAtLeast(1e-9f), walk * hh / h.coerceAtLeast(1e-9f))
 }
 
@@ -344,7 +350,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 val kills1 = if (o.herd[i] >= 0) raidHerd(g, w.herds[o.herd[i]], Place(p), expected, o.kg[i], w.rnd, haul)
                     .also { k -> diag(g.species, HuntStep.HERD_KILLS_SOUGHT, expected); diag(g.species, HuntStep.HERD_KILLS, k.toFloat()) }
                     else huntGame(g, o.kind[i], Place(p), expected, o.kg[i], w.spareYoung, w.rnd, haul).also { if (it > 0) w.foughtBack += haul.fought }
-                val luck = (kills1 - expected) * o.time[i] * w.party[0]
+                val luck = (kills1 - expected) * o.time[i] * w.party[Party.HUNTERS]
                 if (luck > 0f) w.killOver += luck else w.killUnder -= luck
                 // (A beast's luck at it: the kills beyond or short of those expected, each at what a kill of it was offered at; see
                 // [ForageWeek.killLuck]. What the kills then lose, to stronger scavengers and the like, is no luck: the next pass
@@ -355,15 +361,15 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                     band.totemBroken = TOTEM_SHAME_YEARS
                     stats.meeting(Met.BANDS_ATE_THEIR_TOTEM)
                 }
-                w.busy += kills1 * o.time[i] * w.party[0]
-                if (band == null) { g.stepGameDays += kills1 * o.time[i] * w.party[0]; g.stepGameKills += kills1; g.stepGameKg += haul.kg }
-                if (band != null) w.huntHandle += kills1 * o.time[i] * w.party[0]
+                w.busy += kills1 * o.time[i] * w.party[Party.HUNTERS]
+                if (band == null) { g.stepGameDays += kills1 * o.time[i] * w.party[Party.HUNTERS]; g.stepGameKills += kills1; g.stepGameKg += haul.kg }
+                if (band != null) w.huntHandle += kills1 * o.time[i] * w.party[Party.HUNTERS]
                 if (HUNT_DIAG && band == null) {
                     diag(g.species, HuntStep.PACK_KILLS, fauna.kinds[o.kind[i]], kills1.toFloat())
                     diag(g.species, HuntStep.PACK_KILL_KG, fauna.kinds[o.kind[i]], haul.kg) }
                 // (Stronger scavengers may come on a beast's kills and take of them; the days it would have spent eating
                 // what they took are its own again, to hunt in.)
-                if (band == null) { val back = scavengedAtKill(g, Place(p), kills1, haul, w.rnd) * w.eats * w.party[0]; w.busy -= back; g.stepScavDays += back }
+                if (band == null) { val back = scavengedAtKill(g, Place(p), kills1, haul, w.rnd) * w.eats * w.party[Party.HUNTERS]; w.busy -= back; g.stepScavDays += back }
                 // (Its fat feeds as grease, the rest as lean meat; for the census, the kills by month and by prey kind, lean and fat by weight.)
                 w.meat += haul.kg - haul.fat; w.killFat += haul.fat
                 w.fed += (haul.kg - haul.fat) * w.feeds(Food.BIG_GAME) + haul.fat * w.fatFeeds
@@ -376,7 +382,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                     stats.tally(Tally.bandKillsOf(prey, Tally.KillPart.LEAN_KG), (haul.kg - haul.fat).roundToInt())
                     stats.tally(Tally.bandKillsOf(prey, Tally.KillPart.FAT_KG), haul.fat.roundToInt()) }
             }
-            Food.SMALL_GAME -> small.catchSmallIn(Place(p), Kg(expected), min(land.areaKm2[p] * ticks, (if (o.who[i] == 2) w.childSmallSweep else w.smallSweep) * smallSeen(Place(p))), w.weather).v.let { w.smallGot += it; if (o.who[i] == 2) w.kidsSmall += it; w.fed += it * w.feeds(Food.SMALL_GAME)
+            Food.SMALL_GAME -> small.catchSmallIn(Place(p), Kg(expected), min(land.areaKm2[p] * ticks, (if (o.who[i] == Party.CHILDREN) w.childSmallSweep else w.smallSweep) * smallSeen(Place(p))), w.weather).v.let { w.smallGot += it; if (o.who[i] == Party.CHILDREN) w.kidsSmall += it; w.fed += it * w.feeds(Food.SMALL_GAME)
                 if (band == null) { diag(g.species, HuntStep.PACK_SMALL_GAME_KG, it); g.stepSmallDays += expected * w.party[o.who[i]] * o.time[i]; g.stepSmallExp += expected; g.stepSmallGot += it } }
             Food.CARRION -> scavenge(g, Place(p), expected, w.sweep, w.rnd, foundShare(w, Place(p))).let { w.scraps += it; w.fed += it * w.feeds(Food.CARRION)
                 if (band == null) { diag(g.species, HuntStep.PACK_CARRION_KG, it); g.stepCarrionDays += expected * w.party[o.who[i]] * o.time[i]; g.stepCarrionExp += expected; g.stepCarrionGot += it } }

@@ -855,7 +855,7 @@ class Band(kinds: Int, totems: Int = kinds) {
      * adult life (the rest are in the first): adults age through them in turn, so becoming an elder
      * comes at a fairly steady age, not at random.
      */
-    val ageStage = IntArray(2)
+    val ageStage = AgeSpans.none()
     /** The dogs it keeps ([ContractKind.COMPANION]; saves from before they were split out kept their fields on the band). */
     @field:MovedInto("kept", "dogShare") val dogs = Dogs(Catalogue.all.size)
     /** The country it knows, a bit for each hex: walked, seen from where it walked, or told of by bands it understands. */
@@ -1031,7 +1031,7 @@ class Band(kinds: Int, totems: Int = kinds) {
             val took = binomial(held, go, r).toFloat(); o.holders[i] = took; holders[i] = max(0f, holders[i] - took)
         }
         o.lastAdults = adults; lastAdults = stay
-        for (i in ageStage.indices) { o.ageStage[i] = ageStage[i] * adults / (stay + adults).coerceAtLeast(1); ageStage[i] -= o.ageStage[i] }
+        for (i in ageStage.a.indices) { o.ageStage.a[i] = ageStage.a[i] * adults / (stay + adults).coerceAtLeast(1); ageStage.a[i] -= o.ageStage.a[i] }
     }
 
     /**
@@ -1111,7 +1111,7 @@ class Band(kinds: Int, totems: Int = kinds) {
         a.inbred += w * (b.inbred - a.inbred); a.elders += b.elders
         a.unevenness += w * (b.unevenness - a.unevenness)
         a.sisu += w * (b.sisu - a.sisu)
-        for (i in a.ageStage.indices) a.ageStage[i] += b.ageStage[i]
+        for (i in a.ageStage.a.indices) a.ageStage.a[i] += b.ageStage.a[i]
         absorbRest(b, w)
     }
 

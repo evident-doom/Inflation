@@ -97,7 +97,7 @@ internal class HerdGame(val g: HexGroup, val k: Int, val j: Int, val odds: Float
  * watch and palisade, by day its dogs; its houses keep its people, not its stock).
  */
 internal fun HexGroups.herdOdds(w: ForageWeek) {
-    val s = w.g.species; val view = FloatArray(2)
+    val s = w.g.species; val view = View()
     for (j in 0 until w.ground.size) {
         val p = Place(w.ground.place[j])
         // (The herds kept here: at their bands' camps, or at a summer pasture away from them ([Herd.at], [WhoIsWhere.herdsKeptIn]).)
@@ -123,7 +123,7 @@ internal fun HexGroups.herdOdds(w: ForageWeek) {
                     if (!(success > 0f)) continue
                     if (!looked) { openness(s, p, w.weather, view); looked = true }
                     val image = w.g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-                    val odds = success * Niches.meets(s, ps) * (1f - seenFirst(view[0], view[1], null, ps)) / all * image
+                    val odds = success * Niches.meets(s, ps) * (1f - seenFirst(view.open, view.clear, null, ps)) / all * image
                     if (odds > 0f) w.herds += HerdGame(c, k, j, odds, 1f / success.coerceIn(1e-3f, 1f), y == 1)
                     if (HUNT_DIAG) { val swept = w.ground.km2[j] / land.areaKm2[p]
                         diag(s, HuntStep.HERDS_MET, swept); diag(s, HuntStep.HERD_KILLS_ON_OFFER, n * swept * odds); diag(s, HuntStep.HERD_GUARD, guard) }
@@ -148,7 +148,7 @@ internal fun HexGroups.herdOdds(w: ForageWeek) {
 internal fun GroupWorld.huntingOdds(w: ForageWeek) {
     val g = w.g; val s = g.species; val band = g.band; val nk = w.nk
     val adults = fauna.adults; val young = fauna.young
-    val edge = FloatArray(nk); val image = FloatArray(nk); val meets = FloatArray(nk); val view = FloatArray(2)
+    val edge = FloatArray(nk); val image = FloatArray(nk); val meets = FloatArray(nk); val view = View()
     for (k in 0 until nk) {
         val ps = fauna.kinds[k]
         edge[k] = band?.huntEdge(ps, tuning) ?: 1f
@@ -165,7 +165,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             // (No hunter hunts its own kind as game: a settled lion is a rival to a lion pack, not its prey, as to a settled one.)
             if (ps === s) continue
             val success = killChance(catchable(s, ps, Place(p)), edge[k])
-            w.met[i] = meets[k] * (1f - seenFirst(view[0], view[1], band, ps)) / ps.groupSize
+            w.met[i] = meets[k] * (1f - seenFirst(view.open, view.clear, band, ps)) / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
             w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i
@@ -497,11 +497,14 @@ internal fun seenFirst(open: Float, clear: Float, band: Band?, ps: Species): Flo
     return min(0.95f, open * fear * clear)
 }
 
-/** [seenFirst]'s parts at place [p] for hunter [s]: how open the ground is to a hunter of its way, and how clear the weather and cover leave the view. */
-private fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: FloatArray) {
+/** [seenFirst]'s parts: how open the ground is to a hunter of its way ([open]), and how clear the weather and cover leave the view ([clear]). */
+private class View { var open = 0f; var clear = 0f }
+
+/** [seenFirst]'s parts at place [p] for hunter [s], into [out]. */
+private fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
     val cover = land.plants.cover(p)
-    out[0] = VIGILANCE * (1f - cover) * (1f - s.stalking)
-    out[1] = 0.5f + 0.5f * sight(p, weather) / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
+    out.open = VIGILANCE * (1f - cover) * (1f - s.stalking)
+    out.clear = 0.5f + 0.5f * sight(p, weather) / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
 }
 
 /**

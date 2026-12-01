@@ -248,14 +248,14 @@ internal fun adultsDied(g: HexGroup, n: Int, r: Random, elderRisk: Float = 1f) {
         // (The elders' share of the dead is the heavier by [elderRisk] when they are likelier to die: of hunger, see [ageTilts].)
         if (elderRisk == 1f || b.elders <= 0 || b.elders >= g.adults) {
             b.elders -= min(b.elders, (dead * b.elders + r.nextInt(g.adults)) / g.adults)
-            for (i in b.ageStage.indices) b.ageStage[i] -= min(b.ageStage[i], (dead * b.ageStage[i] + r.nextInt(g.adults)) / g.adults)
+            for (i in b.ageStage.a.indices) b.ageStage.a[i] -= min(b.ageStage.a[i], (dead * b.ageStage.a[i] + r.nextInt(g.adults)) / g.adults)
         } else {
             val others = g.adults - b.elders
             val elderDead = min(b.elders, min(dead, (dead * b.elders * elderRisk / (b.elders * elderRisk + others) + r.nextFloat()).toInt()))
             // (The rest of the dead fall on the childbearing stages, each by its share of them.)
             val rest = dead - elderDead
             b.elders -= elderDead
-            for (i in b.ageStage.indices) b.ageStage[i] -= min(b.ageStage[i], (rest * b.ageStage[i] + r.nextInt(others)) / others)
+            for (i in b.ageStage.a.indices) b.ageStage.a[i] -= min(b.ageStage.a[i], (rest * b.ageStage.a[i] + r.nextInt(others)) / others)
         }
     }
     // The lamed die more than the rest: their share of the dead is [LAME_RISK] heavier than their share of the living.
@@ -267,7 +267,7 @@ internal fun adultsDied(g: HexGroup, n: Int, r: Random, elderRisk: Float = 1f) {
     g.band?.let { b ->
         // (Rounding can leave more counted old than are left alive; the rest are of the first stage.)
         b.elders = min(b.elders, g.adults)
-        for (i in b.ageStage.indices) b.ageStage[i] = min(b.ageStage[i], g.adults - b.elders - b.ageStage.take(i).sum())
+        for (i in b.ageStage.a.indices) b.ageStage.a[i] = min(b.ageStage.a[i], g.adults - b.elders - b.ageStage.a.take(i).sum())
     }
 }
 
@@ -760,10 +760,10 @@ private fun GroupWorld.growUp(g: HexGroup, r: Random): Int {
     // Adults age through three spans of adult life, then become elders.
     band?.let { b ->
         val rate = 3f * years / ADULT_YEARS
-        val toElder = binomial(b.ageStage[1], rate, r); val toThird = binomial(b.ageStage[0], rate, r)
-        val first = max(0, g.adults - b.elders - b.ageStage[0] - b.ageStage[1])
+        val toElder = binomial(b.ageStage.third, rate, r); val toThird = binomial(b.ageStage.second, rate, r)
+        val first = max(0, g.adults - b.elders - b.ageStage.second - b.ageStage.third)
         val toSecond = binomial(first, rate, r)
-        b.elders += toElder; b.ageStage[1] += toThird - toElder; b.ageStage[0] += toSecond - toThird
+        b.elders += toElder; b.ageStage.third += toThird - toElder; b.ageStage.second += toSecond - toThird
     }
     return up
 }
