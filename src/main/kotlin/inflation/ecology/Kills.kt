@@ -123,7 +123,7 @@ internal fun HexGroups.herdOdds(w: ForageWeek) {
                     if (!(success > 0f)) continue
                     if (!looked) { openness(s, p, w.weather, view); looked = true }
                     val image = w.g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-                    val odds = success * (0.5f + 0.5f * Niches.overlap(s, ps)) * (1f - seenFirst(view[0], view[1], null, ps)) / all * image
+                    val odds = success * Niches.meets(s, ps) * (1f - seenFirst(view[0], view[1], null, ps)) / all * image
                     if (odds > 0f) w.herds += HerdGame(c, k, j, odds, 1f / success.coerceIn(1e-3f, 1f), y == 1)
                     if (HUNT_DIAG) { val swept = w.ground.km2[j] / land.areaKm2[p]
                         diag(s, HuntStep.HERDS_MET, swept); diag(s, HuntStep.HERD_KILLS_ON_OFFER, n * swept * odds); diag(s, HuntStep.HERD_GUARD, guard) }
@@ -153,7 +153,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
         val ps = fauna.kinds[k]
         edge[k] = band?.huntEdge(ps, tuning) ?: 1f
         image[k] = g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-        meets[k] = 0.5f + 0.5f * Niches.overlap(s, ps)
+        meets[k] = Niches.meets(s, ps)
     }
     for (j in 0 until w.ground.size) {
         w.gameFrom[j] = w.games
@@ -253,7 +253,7 @@ internal fun HexGroups.scavengedAtKill(g: HexGroup, p: Place, kills: Int, haul: 
     if (rate <= 0f) { if (HUNT_DIAG) { diag(s, if (each >= 100f) HuntStep.SCENT_KILLS_LARGE else HuntStep.SCENT_KILLS_SMALL, kills.toFloat()); diag(s, HuntStep.SCENT_KG, haul.kg) }; return 0f }
     val eatsADay = EATING_RATE * s.massKg * (g.adults + 0.5f * g.young).coerceAtLeast(1f)
     val lies = min(days.toFloat(), each / eatsADay)
-    val cached = if (Niches.Shelter.TREE in Niches.shelters(s)) land.plants.canopy(p) else 0f
+    val cached = Niches.killCached(s, p, land)
     val found = (1f - exp(-rate * lies)) * (1f - cached)
     val won = binomial(binomial(kills, found, rnd), wins / rate, rnd)
     val kg = haul.kg

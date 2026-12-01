@@ -53,7 +53,7 @@ object Catalogue {
         foresight = 0.6f,
         domestication = floatArrayOf(0.6f, 0.6f, 0.2f, 0.5f, 0.05f, 0.2f), // panics and leaps fences
         habitat = Habitat(cover = -1f, wet = -0.5f),
-        activity = floatArrayOf(0.25f, 0.4f, 0.25f, 0.1f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.4f, dusk = 0.25f, night = 0.1f),
         swimKm = 1f,
         kin = Kin.RUMINANTS, dampTolerance = 0.2f,
     )
@@ -85,7 +85,7 @@ object Catalogue {
         domestication = floatArrayOf(0.5f, 0.5f, 0.4f, 0.4f, 0.3f, 0.4f), // kept in parks, never domesticated
         habitat = Habitat(cover = 0.4f, rugged = 0.1f),
         defence = 0.15f,
-        activity = floatArrayOf(0.35f, 0.1f, 0.35f, 0.2f),
+        activity = Niches.hours(dawn = 0.35f, day = 0.1f, dusk = 0.35f, night = 0.2f),
         shelters = setOf(Niches.Shelter.THICKET, Niches.Shelter.WATER),
         swimKm = 8f,
         kin = Kin.RUMINANTS, dampTolerance = 0.6f, climbing = 0.1f,
@@ -116,7 +116,7 @@ object Catalogue {
         speedKmh = 70f,
         domestication = floatArrayOf(0.4f, 0.6f, 0.1f, 0.3f, 0.1f, 0.1f),
         habitat = Habitat(cover = 0.6f),
-        activity = floatArrayOf(0.35f, 0.1f, 0.35f, 0.2f),
+        activity = Niches.hours(dawn = 0.35f, day = 0.1f, dusk = 0.35f, night = 0.2f),
         shelters = setOf(Niches.Shelter.THICKET),
         swimKm = 4f,
         kin = Kin.RUMINANTS, dampTolerance = 0.6f,
@@ -165,7 +165,7 @@ object Catalogue {
         // halved: boar-defence-ab, 2026-11-19. An estimate: wolves live much on boar in the oak woods, from memory.)
         defence = 0.4f,
         gut = Gut.SIMPLE,
-        activity = floatArrayOf(0.2f, 0.05f, 0.25f, 0.5f),
+        activity = Niches.hours(dawn = 0.2f, day = 0.05f, dusk = 0.25f, night = 0.5f),
         shelters = setOf(Niches.Shelter.THICKET, Niches.Shelter.WATER),
         swimKm = 10f,
         kin = Kin.PIGS, dampTolerance = 0.9f,
@@ -193,7 +193,7 @@ object Catalogue {
         milked = true, // became cattle
         habitat = Habitat(cover = 0.1f, rugged = -0.5f, wet = 0.8f),
         defence = 0.9f,
-        activity = floatArrayOf(0.25f, 0.35f, 0.2f, 0.2f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.35f, dusk = 0.2f, night = 0.2f),
         swimKm = 8f,
         kin = Kin.RUMINANTS, dampTolerance = 0.8f,
     )
@@ -218,7 +218,7 @@ object Catalogue {
         habitat = Habitat(cover = -0.8f, rugged = -0.3f, wet = -0.1f), // shuns marsh, not the water's edge
         defence = 0.4f,
         gut = Gut.HINDGUT,
-        activity = floatArrayOf(0.25f, 0.35f, 0.2f, 0.2f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.35f, dusk = 0.2f, night = 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.2f,
         // (Its usual numbers from the field, the middle of its range (0.03-1 a km²), not Damuth's rule (1.6 a km² at 230 kg):
         // on that the onager filled the open country for 60 years on end, eight times its numbers, food never binding (loose1127,
@@ -250,7 +250,7 @@ object Catalogue {
         habitat = Habitat(cover = -0.2f, rugged = -1f, wet = 1f),
         defence = 1f,
         maxWaterKm = 1.5f,
-        activity = floatArrayOf(0.1f, 0f, 0.2f, 0.7f),
+        activity = Niches.hours(dawn = 0.1f, day = 0f, dusk = 0.2f, night = 0.7f),
         shelters = setOf(Niches.Shelter.WATER),
         swimKm = 15f,
         dampTolerance = 1f,
@@ -291,7 +291,7 @@ object Catalogue {
         holdsGround = true,
         hibernates = true,
         startKm2PerAnimal = 60f,
-        activity = floatArrayOf(0.3f, 0.2f, 0.3f, 0.2f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.2f, dusk = 0.3f, night = 0.2f),
         shelters = setOf(Niches.Shelter.DEN, Niches.Shelter.THICKET),
         swimKm = 10f,
         // a fifth of the lion's weight: bears took 358 of 100,000 person-years, lions 57; no Natufian or Hiwi bear kills known (review/2026-10-22-predators-megafauna.md)
@@ -338,7 +338,7 @@ object Catalogue {
         preyPreferredUpTo = 6f, preyUpTo = 20f,
         startKm2PerAnimal = 50f,
         followsPeople = true,
-        activity = floatArrayOf(0.3f, 0.1f, 0.3f, 0.3f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.1f, dusk = 0.3f, night = 0.3f),
         shelters = setOf(Niches.Shelter.DEN),
         swimKm = 4f,
         takesPeople = 0.3f,
@@ -376,7 +376,7 @@ object Catalogue {
         // territories on a third of their fat (fresh1201 at 120 years).)
         preyPreferredUpTo = 3.7f, preyUpTo = 6f,
         startKm2PerAnimal = 50f,
-        activity = floatArrayOf(0.25f, 0.05f, 0.3f, 0.4f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.05f, dusk = 0.3f, night = 0.4f),
         takesPeople = 1f,
         hidesYoung = true,
         // (A young male takes a year or so to win a pride: an estimate. How far they go is the home ranges' width ([inflation.Tuning.dispersalRanges]).)
@@ -425,7 +425,7 @@ object Catalogue {
         // held some 10% of it; at 2.5 times its weight leopards doubled onto that ground (prey1130; 3.5 cut deer and gazelle).)
         preyPreferredUpTo = 0.9f, preyUpTo = 2.5f,
         startKm2PerAnimal = 50f,
-        activity = floatArrayOf(0.2f, 0.05f, 0.25f, 0.5f),
+        activity = Niches.hours(dawn = 0.2f, day = 0.05f, dusk = 0.25f, night = 0.5f),
         shelters = setOf(Niches.Shelter.CRAG, Niches.Shelter.DEN, Niches.Shelter.THICKET, Niches.Shelter.TREE),
         takesPeople = 1.2f,
         hidesYoung = true,
@@ -464,7 +464,7 @@ object Catalogue {
         // (The striped hyena is shy and gives way to wolves, leopards and dogs, unlike the spotted hyena; from memory, not checked.)
         ferocity = 0.8f,
         startKm2PerAnimal = 50f,
-        activity = floatArrayOf(0.1f, 0f, 0.2f, 0.7f),
+        activity = Niches.hours(dawn = 0.1f, day = 0f, dusk = 0.2f, night = 0.7f),
         shelters = setOf(Niches.Shelter.DEN),
         cracksBones = true,
         takesPeople = 0.3f,
@@ -503,7 +503,7 @@ object Catalogue {
         preyUpTo = 1.5f, preyPreferredUpTo = 0.4f,
         startKm2PerAnimal = 10f,
         followsPeople = true,
-        activity = floatArrayOf(0.25f, 0.1f, 0.25f, 0.4f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.1f, dusk = 0.25f, night = 0.4f),
         shelters = setOf(Niches.Shelter.DEN, Niches.Shelter.THICKET),
     )
 
@@ -551,7 +551,7 @@ object Catalogue {
         // (Roe deer of 20-30 kg most of all, chamois and young deer, a caracal gazelle of its own weight; from memory.)
         preyUpTo = 2f, preyPreferredUpTo = 1.4f,
         startKm2PerAnimal = 60f,
-        activity = floatArrayOf(0.3f, 0.05f, 0.3f, 0.35f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.05f, dusk = 0.3f, night = 0.35f),
         hidesYoung = true,
     )
 
@@ -581,7 +581,7 @@ object Catalogue {
         domestication = floatArrayOf(0.5f, 0.4f, 0.3f, 0.4f, 0.3f, 0.1f),
         habitat = Habitat(cover = 0.6f, rugged = -0.2f, wet = 0.8f),
         defence = 0.6f,
-        activity = floatArrayOf(0.3f, 0.2f, 0.3f, 0.2f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.2f, dusk = 0.3f, night = 0.2f),
         shelters = setOf(Niches.Shelter.THICKET, Niches.Shelter.WATER),
         swimKm = 15f,
         kin = Kin.RUMINANTS, dampTolerance = 0.9f,
@@ -613,7 +613,7 @@ object Catalogue {
         milked = true, // became the goat
         habitat = Habitat(cover = -0.2f, rugged = 0.8f),
         defence = 0.1f,
-        activity = floatArrayOf(0.3f, 0.4f, 0.2f, 0.1f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.4f, dusk = 0.2f, night = 0.1f),
         shelters = setOf(Niches.Shelter.CRAG),
         kin = Kin.RUMINANTS, dampTolerance = 0.2f, climbing = 0.9f,
     )
@@ -644,7 +644,7 @@ object Catalogue {
         habitat = Habitat(cover = -0.8f, rugged = -0.2f),
         defence = 0.4f,
         gut = Gut.HINDGUT,
-        activity = floatArrayOf(0.25f, 0.35f, 0.2f, 0.2f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.35f, dusk = 0.2f, night = 0.2f),
         kin = Kin.EQUIDS, dampTolerance = 0.4f,
         // (Its usual numbers from the field, the middle of its range (0.05-1 a km²), not Damuth's rule: as the onager's.)
         startKm2PerAnimal = 4.5f,
@@ -675,7 +675,7 @@ object Catalogue {
         milked = true, // became the sheep
         habitat = Habitat(cover = -0.6f, rugged = 0.6f),
         defence = 0.1f,
-        activity = floatArrayOf(0.3f, 0.4f, 0.2f, 0.1f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.4f, dusk = 0.2f, night = 0.1f),
         shelters = setOf(Niches.Shelter.CRAG),
         kin = Kin.RUMINANTS, dampTolerance = 0.2f, climbing = 0.6f,
     )
@@ -705,7 +705,7 @@ object Catalogue {
         domestication = floatArrayOf(0.6f, 0.5f, 0.4f, 0.3f, 0.4f, 0.5f), // kept in Egyptian herds, never bred on
         habitat = Habitat(cover = -1f, rugged = -0.2f, wet = -0.8f),
         defence = 0.4f,
-        activity = floatArrayOf(0.3f, 0.3f, 0.3f, 0.1f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.3f, dusk = 0.3f, night = 0.1f),
         kin = Kin.RUMINANTS, dampTolerance = 0f,
         // (Its usual numbers from the field, the middle of its range (0.01-0.5 a km², taken on a log scale), not Damuth's rule
         // (some 4 a km² at 70 kg): fed first in the open with the patches shared out (t.patches), oryx stood 2-3 a km² on the
@@ -742,7 +742,7 @@ object Catalogue {
         // Ostriches ferment fibre in a long hindgut: volatile fatty acids from it may give up to 76% of a growing
         // chick's metabolisable energy (Swart, Mackie and Hayes 1993). Like horses, they eat as much of poor forage as of good.
         gut = Gut.HINDGUT,
-        activity = floatArrayOf(0.2f, 0.6f, 0.2f, 0f),
+        activity = Niches.hours(dawn = 0.2f, day = 0.6f, dusk = 0.2f, night = 0f),
         dampTolerance = 0.3f,
         // (Its usual numbers from the field, not Damuth's rule: that rule is for mammals, and gave a 110 kg ostrich 2.8 a km²,
         // six times the field's most (0.5) and some 40 times the Maasai ostrich's 0.03-0.08; the ostrich stood 3-4 times over
@@ -776,7 +776,7 @@ object Catalogue {
         habitat = Habitat(cover = -0.8f, rugged = -0.3f, wet = -0.5f),
         defence = 0.6f,
         gut = Gut.LONG_FOREGUT, // a camel keeps coarse food long in its foregut and gets more from it than cattle do,
-        activity = floatArrayOf(0.2f, 0.5f, 0.2f, 0.1f),
+        activity = Niches.hours(dawn = 0.2f, day = 0.5f, dusk = 0.2f, night = 0.1f),
         // (Camels carry the stomach worms of the cud-chewers.)
         kin = Kin.RUMINANTS, dampTolerance = 0f,
         // (Its usual numbers from the field's middle, not Damuth's rule (about 1 a km² at 450 kg): on that it rose half again every
@@ -808,7 +808,7 @@ object Catalogue {
         defence = 1f,
         // (Elephants ferment in the hindgut and pass much of their food half digested: they eat their fill of poor forage.)
         gut = Gut.HINDGUT,
-        activity = floatArrayOf(0.3f, 0.2f, 0.25f, 0.25f),
+        activity = Niches.hours(dawn = 0.3f, day = 0.2f, dusk = 0.25f, night = 0.25f),
         shelters = setOf(Niches.Shelter.WATER),
         swimKm = 20f,
         kin = Kin.NONE, dampTolerance = 0.8f,
@@ -847,7 +847,7 @@ object Catalogue {
         // (Cheetahs prefer prey of 23-56 kg (Hayward et al. 2006) and take up to some 135 (Clements et al. 2014).)
         preyPreferredUpTo = 1.25f, preyUpTo = 3f,
         startKm2PerAnimal = 100f,
-        activity = floatArrayOf(0.25f, 0.55f, 0.15f, 0.05f),
+        activity = Niches.hours(dawn = 0.25f, day = 0.55f, dusk = 0.15f, night = 0.05f),
         swimKm = 1f,
         // (Lions take their kills and kill their cubs; Durant 1998 has cheetahs keeping off lion ground.)
         keepsOff = LION,

@@ -4,6 +4,7 @@ import inflation.world.Place
 import inflation.world.get
 import inflation.world.set
 
+import inflation.EnumFloats
 import inflation.world.HexLand
 import kotlin.math.min
 
@@ -13,19 +14,33 @@ import kotlin.math.min
  * these set how often two groups in the same hex actually meet.
  */
 object Niches {
-    /** Parts of the day, for [activity]. */
-    const val DAWN = 0; const val DAY = 1; const val DUSK = 2; const val NIGHT = 3
+    /** The parts of the day a kind is about in ([activity]). */
+    enum class DayPart { DAWN, DAY, DUSK, NIGHT }
 
-    private val ALL_HOURS = floatArrayOf(0.25f, 0.25f, 0.25f, 0.25f)
+    /** A kind's share of its active hours in each part of the day ([Species.activity]); they sum to 1. */
+    fun hours(dawn: Float, day: Float, dusk: Float, night: Float): EnumFloats<DayPart> {
+        val h = EnumFloats<DayPart>(FloatArray(DayPart.entries.size))
+        h[DayPart.DAWN] = dawn; h[DayPart.DAY] = day; h[DayPart.DUSK] = dusk; h[DayPart.NIGHT] = night
+        return h
+    }
 
-    /** Share of its active hours kind [s] spends at dawn, day, dusk and night ([Species.activity]). */
-    fun activity(s: Species): FloatArray = s.activity ?: ALL_HOURS
+    private val ALL_HOURS = hours(dawn = 0.25f, day = 0.25f, dusk = 0.25f, night = 0.25f)
+
+    /** Share of its active hours kind [s] spends in each part of the day ([Species.activity]). */
+    fun activity(s: Species): EnumFloats<DayPart> = s.activity ?: ALL_HOURS
+
+    /**
+     * How often a hunter [a] comes on game [b] by the hours they are both about, as a share of the most: half of the
+     * meetings come whatever the hours, the other half as their hours overlap ([overlap]).
+     * Kills and the fear of them go by it alike.
+     */
+    fun meets(a: Species, b: Species): Float = 0.5f + 0.5f * overlap(a, b)
 
     /** How much two kinds are about at the same hours, 0..1 (1 for two kinds about at all hours alike). */
     fun overlap(a: Species, b: Species): Float {
         val x = activity(a); val y = activity(b)
         var s = 0f
-        for (i in 0 until 4) s += min(x[i], y[i])
+        for (t in DayPart.entries) s += min(x[t], y[t])
         return s
     }
 
@@ -66,6 +81,9 @@ object Niches {
         })
         return best
     }
+
+    /** The share of its kills kind [s] can haul up a tree at place [p], out of reach of thieves: the canopy there, for a kind that climbs ([Shelter.TREE]). */
+    fun killCached(s: Species, p: Place, land: HexLand): Float = if (Shelter.TREE in s.shelters) land.plants.canopy(p) else 0f
 
     /** Kinds that crack bones and live on what others leave long after the meat is gone. */
     fun cracksBones(s: Species) = s.cracksBones

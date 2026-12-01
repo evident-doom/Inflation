@@ -55,15 +55,15 @@ fun HexFauna.huntedOdds(k: FaunaKind, p: Place, young: Boolean): Float {
 /**
  * The odds that an animal of kind [ps] weighing [kg] at place [p] is killed by the residents' hunters in a week, as they
  * hunted there this week: each hunter's take per kg of the game it could catch there ([killRate], reckoned on
- * [catchable] kg) times how catchable this one is to it there ([catchable]: its shelter, speed and watchfulness on this
- * ground). So a wild goat by its crags, a roe in its thickets and an onager on the open plain know themselves safer
- * there than where they are caught.
+ * [catchable] kg) times how often it comes on this kind by their hours ([Niches.meets]) and how catchable this one is
+ * to it there ([catchable]: its shelter, speed and watchfulness on this ground). So a wild goat by its crags, a roe in
+ * its thickets and an onager on the open plain know themselves safer there than where they are caught.
  */
 fun HexFauna.ownKillOdds(ps: Species, kg: Float, p: Place): Float {
     val rates = killRate
     val sh = preyShelter(ps, p); val cover = land.plants.cover(p)
     var v = 0f
-    for (h in kindIds) { val r = rates[h] ?: continue; if (r[p] > 0f && kinds[h] !== ps) v += r[p] * catchable(kinds[h], ps, kg, p, sh, cover) }
+    for (h in kindIds) { val r = rates[h] ?: continue; if (r[p] > 0f && kinds[h] !== ps) v += r[p] * Niches.meets(kinds[h], ps) * catchable(kinds[h], ps, kg, p, sh, cover) }
     return v
 }
 
@@ -136,7 +136,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         game += d * kg * catchKg
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
-        val met = (0.5f + 0.5f * Niches.overlap(hunter, ps)) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps)) / groupHeads.coerceAtLeast(1f))
+        val met = Niches.meets(hunter, ps) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps)) / groupHeads.coerceAtLeast(1f))
         // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
         // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
         // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)
