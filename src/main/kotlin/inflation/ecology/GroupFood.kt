@@ -580,15 +580,15 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     init {
         val b = band
         if (b != null && gs.staysHome(g) && g.path.size <= 1 && gatherAt.size == 1 && b.spreadHex == gs.hw.placeHex[g.place].i) {
-            val part = FloatArray(SPREAD_SIZE); val off = FloatArray(SPREAD_SIZE)
+            val part = HexRing.none(); val off = HexRing.none()
             spreadParts(b, roundShare, part, off)
             // (The places of [roundCamp] by their direction from the camp's hex, as it was laid out above.)
             val h0 = gs.hw.placeHex[g.place]
             val p = FloatArray(1 + roundCamp.size); val o = FloatArray(1 + roundCamp.size)
-            p[0] = part[SPREAD_HOME]; o[0] = off[SPREAD_HOME]
+            p[0] = part.home; o[0] = off.home
             for ((k, q) in roundCamp.withIndex()) {
                 val d = (0 until 6).first { gs.hex.neighbour(h0, it) == gs.hw.placeHex[q] }
-                p[1 + k] = part[1 + d]; o[1 + k] = off[1 + d]
+                p[1 + k] = part[d]; o[1 + k] = off[d]
             }
             spreadPart = p; spreadOff = o
         } else { spreadPart = null; spreadOff = null }

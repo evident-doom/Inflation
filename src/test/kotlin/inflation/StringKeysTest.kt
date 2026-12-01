@@ -151,6 +151,37 @@ class StringKeysTest {
         "ui/HexViewer.kt" to (1 to "a layer's per-hex values walked by their index"),
     ), "Hex made from an Int", "Take the Hex from the map (HexMap.all, neighbour, owner, HexWorld.placeHex)", ".")
 
+    /**
+     * Slots that stand for named things are read by name, not by number (Olli 2026-12-01: "any arrays indexed by numbers is
+     * also a red flag"; review/2026-12-01-numbered-slots.md): an array made at a small literal size, or read at a bare
+     * constant, fails here. Key it by an enum over [EnumFloats], or list it with why its slots are numbers on purpose.
+     */
+    @Test
+    fun `no new numbered slots`() = check("""\b(?:Float|Int|Double|Boolean|Long)Array\([2-9]\)|\[[A-Z][A-Z0-9_]*\]""", mapOf(
+        "ecology/HexAnimalWays.kt" to (6 to "the nets' output slots (Olli 2026-10-17: net slots stay Int)"),
+        "ecology/PathWear.kt" to (2 to "a hex's six directions: map geometry stays Int"),
+        "ecology/ResidentMoving.kt" to (2 to "a hex's six directions: map geometry stays Int"),
+        "ecology/Spread.kt" to (1 to "HexRing's own array: home and the six directions"),
+        "ecology/HexSmallLife.kt" to (2 to "a bird's place in the birds' list, as a kind's position"),
+        "ecology/SmallLifeHunters.kt" to (2 to "a bird's place in the birds' list, as a kind's position"),
+        "ecology/HexWater.kt" to (3 to "a sea creature's place in its list, as a kind's position; a flow's name in the books"),
+        "learning/EcoCheck.kt" to (2 to "an arm of the check, keyed by its name"),
+        "ecology/trace/DoomTrace.kt" to (1 to "report only: a running sum and count"),
+        "ecology/trace/HexHistory.kt" to (1 to "report only: a running sum and count"),
+        "world/Grid.kt" to (1 to "a cell's eight neighbours: grid geometry"),
+        "world/Sunlight.kt" to (1 to "the two hemispheres' counts while building the table"),
+        "world/Climate.kt" to (2 to "scratch pairs filled by one call: to type when next touched"),
+        "world/Weather.kt" to (2 to "scratch pairs filled by one call: to type when next touched"),
+        "world/HexHydrology.kt" to (2 to "a soil column's layers, top down"),
+        "ecology/Encounter.kt" to (1 to "one per side of the encounter: to type when next touched"),
+        "ecology/PeopleSpread.kt" to (2 to "food quartiles: positions, not names"),
+        "ecology/ForageOffers.kt" to (5 to "to type next: the foraging parties (numbered-slots.md item 5)"),
+        "ecology/GroupFood.kt" to (1 to "to type next: the foraging parties (numbered-slots.md item 5)"),
+        "ecology/Foresight.kt" to (2 to "to type next: foreseen death causes (numbered-slots.md item 9)"),
+        "ecology/Kills.kt" to (2 to "to type next: the view pair (numbered-slots.md item 10)"),
+        "ecology/Band.kt" to (1 to "to type next: adult age stages (numbered-slots.md item 8)"),
+    ), "numbered slots", "Key the slots by an enum over EnumFloats (EnumArrays.kt)", "ecology", "world", "learning")
+
     @Test
     fun `key labels are each their own`() {
         fun unique(name: String, labels: List<String>) = assertEquals(labels.size, labels.toSet().size, "$name labels repeat: ${labels.groupBy { it }.filterValues { it.size > 1 }.keys}")

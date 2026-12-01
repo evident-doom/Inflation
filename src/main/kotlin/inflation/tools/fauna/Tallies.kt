@@ -351,7 +351,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
             // (A camp shifted within its hex is a camp move too, as foragers' moves of a few km mostly are.)
             g.band?.let { b ->
                 // (Its time away from its home hex, as its spread has it: [inflation.ecology.flowSpreads].)
-                if (b.spreadHex == h.i) { val r = rainClass(h); spreadHeads[r] += g.size.toDouble(); spreadAway[r] += g.size * (1.0 - b.spread[inflation.ecology.SPREAD_HOME]) }
+                if (b.spreadHex == h.i) { val r = rainClass(h); spreadHeads[r] += g.size.toDouble(); spreadAway[r] += g.size * (1.0 - b.spread.home) }
                 moves += b.shiftsUncounted
                 movesHouse[if (b.house >= Thresholds.HOUSE_STANDING) 1 else 0] += b.shiftsUncounted.toLong()
                 b.shiftsUncounted = 0

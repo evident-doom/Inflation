@@ -666,9 +666,9 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNo
         // (And by cause class: each hazard's share of the odds, which are held under a ceiling, of the heads they were drawn from.)
         val adultScale = if (adultSum > 0f) adultOdds / adultSum else 0f
         val youngScale = if (youngSum * spared > 0f) youngOdds / (youngSum * spared) else 0f
-        for (h in hazards) h.cause.deathClass()?.let { c -> g.addLost(c.ordinal, g.adults * h.adult * adultScale + youngExposed * spared * h.young * youngScale) }
+        for (h in hazards) h.cause.deathClass()?.let { c -> g.addLost(Lost.of(c), g.adults * h.adult * adultScale + youngExposed * spared * h.young * youngScale) }
         for (h in hazards) if (h.adult > 0f) stats.grownHazardDeaths.computeIfAbsent(h.cause) { DoubleAdder() }.add((g.adults * h.adult * adultScale).toDouble())
-        g.addLost(LOST_ALL, diedExpected)
+        g.addLost(Lost.ALL, diedExpected)
         // (Census: deaths in bands starving, by age and cause class: [WeekStats.famine].)
         if (band != null && spentBefore >= FAMINE_SPENT) {
             fun add(k: Famine, v: Float) = stats.famine[k.ordinal].add(v.toDouble())

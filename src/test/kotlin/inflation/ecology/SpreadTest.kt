@@ -24,14 +24,14 @@ class SpreadTest {
             if (b.spreadHex != h.i) return@forEachLiveBand
             checked++
             var sum = 0f
-            for (x in b.spread) { assertTrue(x >= -1e-6f, "band #${g.id}: a share of its time below 0"); sum += x }
+            for (x in b.spread.a) { assertTrue(x >= -1e-6f, "band #${g.id}: a share of its time below 0"); sum += x }
             assertEquals(1f, sum, 1e-3f, "band #${g.id}: its time over its ground")
             for (d in 0 until 6) {
                 val q = gs.hex.neighbour(h, d)
-                if (q.none || gs.hw.placesOf(q).isEmpty()) assertEquals(0f, b.spread[1 + d], "band #${g.id}: time where there is no ground")
+                if (q.none || gs.hw.placesOf(q).isEmpty()) assertEquals(0f, b.spread[d], "band #${g.id}: time where there is no ground")
             }
             assertTrue(b.homeTime in 0f..1f)
-            if (b.spread[SPREAD_HOME] < 0.99f) spread++
+            if (b.spread.home < 0.99f) spread++
         }
         assertTrue(checked > 0, "no band holds its home")
         assertTrue(spread > 0, "no band spends any time beside its home")

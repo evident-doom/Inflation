@@ -42,8 +42,17 @@ enum class DeathCause(override val label: String, override val shown: PlaceRecor
  */
 enum class DeathClass { KIT, FOOD }
 
-/** The index in [HexGroup.lost] of the deaths of all causes (those of a [DeathClass] are at its ordinal). */
-internal const val LOST_ALL = 2
+/** The deaths [HexGroup.lost] keeps apart: those of each [DeathClass], and those of all causes. */
+enum class Lost {
+    KIT, FOOD, ALL;
+    companion object {
+        /** The deaths of class [c]. */
+        fun of(c: DeathClass) = when (c) { DeathClass.KIT -> KIT; DeathClass.FOOD -> FOOD }
+    }
+}
+
+/** Where week [week]'s deaths of [c] stand in a buffer of [Lost] week by week ([inflation.learning.Outcomes.own]). */
+fun lostSlot(week: Int, c: Lost) = Lost.entries.size * week + c.ordinal
 
 /** The class of deaths this is, if it is one a band's dials act on (else null). */
 fun DeathReason.deathClass(): DeathClass? = when (this) {

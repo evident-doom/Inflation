@@ -338,10 +338,10 @@ class Band(kinds: Int, totems: Int = kinds) {
     var campPlace = Place.NONE
     /**
      * Its spread over its ground ([flowSpreads], docs/design/band-flow.md): the share of its time camped at its home hex
-     * ([SPREAD_HOME]) and at each hex beside it (1 + the direction), summing to 1; for the hex [spreadHex] (its index), and
-     * all at home again once it lives elsewhere.
+     * and at each hex beside it ([HexRing]), summing to 1; for the hex [spreadHex] (its index), and all at home again once
+     * it lives elsewhere.
      */
-    val spread = FloatArray(SPREAD_SIZE).also { it[SPREAD_HOME] = 1f }
+    val spread = HexRing.atHome()
     var spreadHex = -1
     /** The share of its time it has camped at its home hex ([spread]), a running mean over about a year: what a house there is worth to it ([housePays]). */
     var homeTime = 1f
@@ -1240,7 +1240,7 @@ class Band(kinds: Int, totems: Int = kinds) {
     fun clothesClo(clothes: Float = has(Tool.CLOTHES)) = CLOTHES_CLO * clothes * skill(Skill.SEWING)
     /** How far houses shelter it where it is: its home's, at home. */
     /** The share of a whole house it lives under: its houses as they stand, for the share of its time it camps at home ([spread]; all of it before it has one). */
-    fun homeShelter() = if (atHome) house * (if (spreadHex >= 0) spread[SPREAD_HOME] else 1f) else 0f
+    fun homeShelter() = if (atHome) house * (if (spreadHex >= 0) spread.home else 1f) else 0f
     /** How much warmer than [t] °C outside its houses keep: by the wood their hearths burn ([fire], [FIRE_HOUSE_KG_C]), and the ground's warmth through sunken walls. */
     fun houseWarmC(t: Float, fire: Float = 1f) = fire * HEARTH_WOOD / FIRE_HOUSE_KG_C + homeEarth * max(0f, homeGroundC - t)
     /** What it has against the cold at [t] °C with a fire of [fire] and houses sheltering it as far as [home] ([BodyHeat]), in a kit of [clothes]. */
