@@ -30,7 +30,8 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 import inflation.ecology.Band
 import inflation.ecology.DeathClass
-import inflation.ecology.LOST_ALL
+import inflation.ecology.Lost
+import inflation.ecology.lostSlot
 import inflation.ecology.BandInputs
 import java.util.concurrent.ConcurrentHashMap
 
@@ -709,7 +710,7 @@ object HexPpo {
                 val fall = { k: Int -> length(k).let { if (it == 1f) discount else discount.pow(it) } }
                 // (Judged by the fate of the group's own members, so that taking others in is no gain.)
                 val fore = if (c.kind.human && shape != 0f) FloatArray(horizon) else null
-                val lost = if (c.kind.human) FloatArray(3 * horizon) else null
+                val lost = if (c.kind.human) FloatArray(Lost.entries.size * horizon) else null
                 val own = outcomes.own(c.groupId, c.week, horizon, fore, lost)
                 // (Its members then, as [own] counts them: for a band, in years ahead, see [inflation.ecology.FutureYears].)
                 val start = outcomes.members(c.groupId, c.week).takeIf { it > 0f } ?: c.size.coerceAtLeast(1).toFloat()
@@ -728,9 +729,9 @@ object HexPpo {
                     var before = 0f; var dk = 1f
                     for (k in 1..horizon) {
                         val worth = (norm - before) / norm
-                        c.lostKit += lost[3 * (k - 1) + DeathClass.KIT.ordinal] / n * worth
-                        c.lostFood += lost[3 * (k - 1) + DeathClass.FOOD.ordinal] / n * worth
-                        c.lostAll += lost[3 * (k - 1) + LOST_ALL] / n * worth
+                        c.lostKit += lost[lostSlot(k - 1, Lost.KIT)] / n * worth
+                        c.lostFood += lost[lostSlot(k - 1, Lost.FOOD)] / n * worth
+                        c.lostAll += lost[lostSlot(k - 1, Lost.ALL)] / n * worth
                         before += dk * length(k); dk *= fall(k)
                     }
                     val placeLost = max(0f, c.lostAll - c.lostKit - c.lostFood)

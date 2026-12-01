@@ -1,7 +1,11 @@
 package inflation.learning
 
 import inflation.ecology.FutureYears
+import inflation.EnumFloats
 import inflation.ecology.HexGroup
+import inflation.ecology.Lost
+import inflation.ecology.lostSlot
+import inflation.enumFloats
 import kotlin.math.max
 import kotlin.math.min
 
@@ -17,18 +21,19 @@ import kotlin.math.min
  * The weeks no choice still waiting needs are let go, so a world can live on for ever.
  */
 class Outcomes {
+    private companion object { val LOST_N = Lost.entries.size }
     private class Track(var base: Int) {
         var size = FloatArray(64); var heads = IntArray(64); var gain = FloatArray(64); var luck = FloatArray(64) { Float.NaN }; var fore = FloatArray(64) { 1f }; var n = 0
-        /** The week's deaths as its odds made them likely, by class (three to a week, as [HexGroup.lost]). */
-        var lost = FloatArray(3 * 64)
+        /** The week's deaths as its odds made them likely, by class ([lostSlot], as [HexGroup.lost]). */
+        var lost = FloatArray(LOST_N * 64)
         private fun grow(i: Int) {
-            if (i >= size.size) { val m = max(2 * size.size, i + 1); size = size.copyOf(m); heads = heads.copyOf(m); gain = gain.copyOf(m); lost = lost.copyOf(3 * m); val old = luck.size; luck = luck.copyOf(m); fore = fore.copyOf(m); for (k in old until m) { luck[k] = Float.NaN; fore[k] = 1f } }
+            if (i >= size.size) { val m = max(2 * size.size, i + 1); size = size.copyOf(m); heads = heads.copyOf(m); gain = gain.copyOf(m); lost = lost.copyOf(LOST_N * m); val old = luck.size; luck = luck.copyOf(m); fore = fore.copyOf(m); for (k in old until m) { luck[k] = Float.NaN; fore[k] = 1f } }
         }
-        fun set(w: Int, s: Float, headCount: Int, l: Float, f: Float, week: FloatArray?) {
+        fun set(w: Int, s: Float, headCount: Int, l: Float, f: Float, week: EnumFloats<Lost>?) {
             val i = w - base; if (i < 0) return; grow(i); size[i] = s; heads[i] = headCount; luck[i] = l; fore[i] = f; n = max(n, i + 1)
-            for (c in 0 until 3) lost[3 * i + c] = week?.get(c) ?: 0f
+            for (c in Lost.entries) lost[lostSlot(i, c)] = week?.get(c) ?: 0f
         }
-        fun lost(w: Int, c: Int) = (w - base).let { if (it in 0 until n) lost[3 * it + c] else 0f }
+        fun lost(w: Int, c: Lost) = (w - base).let { if (it in 0 until n) lost[lostSlot(it, c)] else 0f }
         fun took(w: Int, members: Float) { val i = w - base; if (i < 0) return; grow(i); gain[i] += members; n = max(n, i + 1) }
         fun size(w: Int) = (w - base).let { if (it in 0 until n) size[it] else 0f }
         /** Its members' years ahead a head in week [w] (1 if none were there). */
@@ -40,7 +45,7 @@ class Outcomes {
         fun cut(w: Int) {
             val d = w - base; if (d <= 0) return
             val keep = luck(w - 1)
-            if (d >= n) { n = 0; size.fill(0f); heads.fill(0); gain.fill(0f); lost.fill(0f); luck.fill(Float.NaN); fore.fill(1f) } else { size = size.copyOfRange(d, size.size); heads = heads.copyOfRange(d, heads.size); gain = gain.copyOfRange(d, gain.size); lost = lost.copyOfRange(3 * d, lost.size); luck = luck.copyOfRange(d, luck.size); fore = fore.copyOfRange(d, fore.size); n -= d; if (luck[0].isNaN()) luck[0] = keep }
+            if (d >= n) { n = 0; size.fill(0f); heads.fill(0); gain.fill(0f); lost.fill(0f); luck.fill(Float.NaN); fore.fill(1f) } else { size = size.copyOfRange(d, size.size); heads = heads.copyOfRange(d, heads.size); gain = gain.copyOfRange(d, gain.size); lost = lost.copyOfRange(LOST_N * d, lost.size); luck = luck.copyOfRange(d, luck.size); fore = fore.copyOfRange(d, fore.size); n -= d; if (luck[0].isNaN()) luck[0] = keep }
             base = w
         }
     }
@@ -53,14 +58,14 @@ class Outcomes {
     private val children = HashMap<Int, MutableList<Int>>()
     private val joined = HashMap<Int, Join>()
     /** What each band's [HexGroup.lost] stood at last week, for this week's. */
-    private val lastLost = HashMap<Int, FloatArray>()
+    private val lastLost = HashMap<Int, EnumFloats<Lost>>()
 
     /** Week [week]'s numbers: [groups] (the world's list) and [merged], those that joined another this week. */
     fun record(week: Int, groups: Collection<HexGroup>, merged: Collection<HexGroup>) {
         for (g in groups) {
             if (g.parent >= 0 && g.id !in born) { born[g.id] = week; children.getOrPut(g.parent) { ArrayList() } += g.id }
             val tr = tracks.getOrPut(g.id) { Track(week) }
-            val thisWeek = if (g.species.human) lastLost.getOrPut(g.id) { FloatArray(3) }.let { was -> FloatArray(3) { c -> (g.lost(c) - was[c]).also { was[c] = g.lost(c) } } } else null
+            val thisWeek = if (g.species.human) lastLost.getOrPut(g.id) { enumFloats<Lost>() }.let { was -> enumFloats<Lost> { c -> (g.lost(c) - was[c]).also { was[c] = g.lost(c) } } } else null
             tr.set(week, if (g.alive) FutureYears.of(g) else 0f, if (g.alive) g.size else 0, if (g.species.human) g.yearsLuck else 0f, if (g.species.human && g.alive) g.foreseen else 1f, thisWeek)
         }
         for (g in merged) {
@@ -112,7 +117,7 @@ class Outcomes {
                     if (foreseen != null) foreseen[w - base - 1] += share * (tracks[c]?.fore(w) ?: 1f)
                     follow(c, w, share, to, out, base, depth + 1, foreseen, lost)
                 }
-                if (lost != null) for (k in 0 until 3) lost[3 * (w - base - 1) + k] += own / before * tr.lost(w, k)
+                if (lost != null) for (k in Lost.entries) lost[lostSlot(w - base - 1, k)] += own / before * tr.lost(w, k)
                 // Its own births and deaths, less those it took in and, for bands, less their luck this week.
                 val kept = tr.size(w) - tr.gain(w) - (tr.luck(w) - tr.luck(w - 1))
                 own *= max(0f, kept) / before

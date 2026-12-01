@@ -11,9 +11,32 @@ import kotlin.math.min
 // Bands' spread over their ground (docs/design/band-flow.md, step 1): the share of a band's time camped at its home hex and at
 // each of the six beside it, flowing each step toward where food a head draws it, at a pace the step's length does not change.
 
-/** Where a band's home hex stands in its [Band.spread]; the hex beside it in direction d stands at 1 + d. */
-internal const val SPREAD_HOME = 0
-internal const val SPREAD_SIZE = 7
+/**
+ * A share for a band's home hex ([home]) and for each of the six hexes beside it, by its direction from home
+ * ([inflation.world.HexMap.neighbour]; directions stay numbers, as all the map's geometry does): its time camped over its
+ * ground ([Band.spread]), and what of each its gatherers work ([spreadParts]). A value class over the plain array: as a
+ * field it compiles to the array itself, so a saved [Band.spread] keeps its layout.
+ */
+@JvmInline value class HexRing(val a: FloatArray) {
+    /** The home hex's share. */
+    var home: Float
+        get() = a[0]
+        set(v) { a[0] = v }
+    /** The share of the hex beside home in direction [d]. */
+    @Suppress("NOTHING_TO_INLINE") inline operator fun get(d: Int) = a[1 + d]
+    @Suppress("NOTHING_TO_INLINE") inline operator fun set(d: Int, v: Float) { a[1 + d] = v }
+    fun sum() = a.sum()
+    /** All at home. */
+    fun allHome() { a.fill(0f); home = 1f }
+    /** Each share closes on [target]'s, taken as shares of its whole, by [share] of the way. */
+    fun closeOn(target: HexRing, share: Float) { val sum = target.sum(); for (k in a.indices) a[k] += (target.a[k] / sum - a[k]) * share }
+    companion object {
+        /** All 0. */
+        fun none() = HexRing(FloatArray(7))
+        /** All at home. */
+        fun atHome() = none().also { it.home = 1f }
+    }
+}
 
 /**
  * How sharply a band's spread follows food a head ([flowSpreads]): a hex beside whose food a head is e^[SPREAD_SOFTNESS]
@@ -48,11 +71,10 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
         val g = gs[i]; val b = g.band
         if (b != null && g.alive && staysHome(g)) {
             val h = hw.placeHex[g.place]
-            if (b.spreadHex != h.i) { b.spread.fill(0f); b.spread[SPREAD_HOME] = 1f; b.spreadHex = h.i; b.houseKgDay = Long.MIN_VALUE }
+            if (b.spreadHex != h.i) { b.spread.allHome(); b.spreadHex = h.i; b.houseKgDay = Long.MIN_VALUE }
             // (What houses at its camp would save it, worked out afresh each month: [housePays], and the pull of those it has.)
             if (today - b.houseKgDay >= inflation.world.Date.DAYS_PER_MONTH) { b.houseKgYear = houseFoodAYear(g, b, g.place, weather); b.houseKgDay = today }
-            val target = FloatArray(SPREAD_SIZE)
-            target[SPREAD_HOME] = 1f
+            val target = HexRing.atHome()
             if (!pinnedHome(b)) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
                 val cost = ln(1f + spreadCost(g, b))
@@ -61,13 +83,12 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
                     if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
                     val there = foodAt(g, q) / (people[q.i] + g.size)
                     // (No food at home: any hex beside with food draws it as strongly as the spread allows, not just as much as home.)
-                    target[1 + d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)
+                    target[d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)
                         else exp(min(30f, (ln(there / here) - cost) / SPREAD_SOFTNESS))
                 }
             }
-            var sum = 0f; for (x in target) sum += x
-            for (k in 0 until SPREAD_SIZE) b.spread[k] += (target[k] / sum - b.spread[k]) * closes
-            b.homeTime += (b.spread[SPREAD_HOME] - b.homeTime) * year
+            b.spread.closeOn(target, closes)
+            b.homeTime += (b.spread.home - b.homeTime) * year
         }
     }
 }
@@ -131,21 +152,21 @@ internal fun GroupWorld.housePays(g: HexGroup, b: Band, will: Float): Boolean {
 
 /**
  * How much of each hex of its ground [b]'s gatherers work this step, as shares of a camp's own hex ([ForageOffers]): of
- * [ring] its home hex's spread at [SPREAD_HOME] (then each hex beside, 1 + the direction) as [Band.spread] has its camps.
+ * [ring] its home hex's spread (then each hex beside, by direction) as [Band.spread] has its camps.
  * A camp works its own hex whole and each hex beside it at [ring] ([RING_REACH] as the band's range has it): from home, the
  * six beside; from a hex beside, home, the two beside both, and three hexes further out, which are counted as that hex's
  * own ground (the ground the band forages is the seven hexes). With every camp at home: 1 at home and [ring] beside, as
  * before the spread. Into [part]; into [off] the share of each that is worked from a camp in another hex (walked out to).
  */
-internal fun spreadParts(b: Band, ring: Float, part: FloatArray, off: FloatArray) {
+internal fun spreadParts(b: Band, ring: Float, part: HexRing, off: HexRing) {
     val s = b.spread
-    var away = 0f; for (d in 0 until 6) away += s[1 + d]
-    part[SPREAD_HOME] = s[SPREAD_HOME] + ring * away
-    off[SPREAD_HOME] = if (part[SPREAD_HOME] > 0f) ring * away / part[SPREAD_HOME] else 0f
+    var away = 0f; for (d in 0 until 6) away += s[d]
+    part.home = s.home + ring * away
+    off.home = if (part.home > 0f) ring * away / part.home else 0f
     for (d in 0 until 6) {
-        val own = s[1 + d]
-        val from = ring * (3f * own + s[SPREAD_HOME] + s[1 + (d + 5) % 6] + s[1 + (d + 1) % 6])
-        part[1 + d] = own + from
-        off[1 + d] = if (part[1 + d] > 0f) from / part[1 + d] else 0f
+        val own = s[d]
+        val from = ring * (3f * own + s.home + s[(d + 5) % 6] + s[(d + 1) % 6])
+        part[d] = own + from
+        off[d] = if (part[d] > 0f) from / part[d] else 0f
     }
 }

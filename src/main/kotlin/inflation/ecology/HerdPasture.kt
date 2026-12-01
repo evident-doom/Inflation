@@ -49,7 +49,7 @@ internal fun HexGroups.summerPasture(g: HexGroup, b: Band, date: Date, weather: 
     val camp = g.place; val home = hw.placeHex[camp]
     val low = hw.placeElevationM[camp.i]
     fun upland(q: Place) = hw.placeElevationM[q.i] >= low + UPLAND_M
-    val reach = searchedAtLeast(g.species, hw.placeBand[camp], home, SUMMER_PASTURE_KM, weather)
+    val reach = searchedAtLeast(g.species, hw.placeHeight[camp], home, SUMMER_PASTURE_KM, weather)
     if (!was.none && hw.placeHex[was] != home && upland(was) && reach.km(hw.placeHex[was], SUMMER_PASTURE_KM) != null) return was
     var best = Place.NONE; var most = 0f
     reach.forEachWithin(SUMMER_PASTURE_KM) { h, _ ->
@@ -64,7 +64,7 @@ internal fun HexGroups.summerPasture(g: HexGroup, b: Band, date: Date, weather: 
  */
 internal fun HexGroups.bestGrazing(g: HexGroup, kept: Place, weather: Weather): Place {
     var best = kept; var most = pastureForage(kept)
-    searchedAtLeast(g.species, hw.placeBand[kept], hw.placeHex[kept], HERD_DAY_KM, weather).forEachWithin(HERD_DAY_KM) { h, _ ->
+    searchedAtLeast(g.species, hw.placeHeight[kept], hw.placeHex[kept], HERD_DAY_KM, weather).forEachWithin(HERD_DAY_KM) { h, _ ->
         for (qi in hw.placesOf(h)) { val q = Place(qi); val f = pastureForage(q); if (f > most) { most = f; best = q } }
     }
     return best

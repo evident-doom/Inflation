@@ -145,7 +145,7 @@ internal fun GroupPlanner.traceDoomed(c: PlanContext, best: Place, byNet: Boolea
         if (v > inBest) { inBest = v; inBestKm = dist[h] }
         if (v >= DOOM_BETTER * here && v > 0f) inBetter++ }
     // (The wider search: its own least-effort walk, with this week's going, apart from the shared one.)
-    val effort = stepEffort(Catalogue.travel(s).ordinal, gs.hw.placeBand[g.place], c.weather)
+    val effort = stepEffort(Catalogue.travel(s).ordinal, gs.hw.placeHeight[g.place], c.weather)
     val wide = DOOM_WIDE * c.reach
     val le = gs.hex.searcher(); le.start(c.here)
     var wBest = Float.NEGATIVE_INFINITY; var wBestKm = 0f; var wBestHex = Hex.NONE; var firstBetterKm = Float.NaN

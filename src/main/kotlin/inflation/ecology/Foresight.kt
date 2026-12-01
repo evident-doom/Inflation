@@ -1,7 +1,9 @@
 package inflation.ecology
 
 import inflation.ecology.trace.*
+import inflation.EnumFloats
 import inflation.Par
+import inflation.enumFloats
 import inflation.world.get
 import inflation.world.Biome
 import inflation.world.Date
@@ -33,11 +35,11 @@ internal fun HexGroups.foreseenSurvival(g: HexGroup, b: Band, weather: Weather):
     val larderDays = g.larder / g.dailyNeedKg.coerceAtLeast(1e-3f)
     // (Of the deaths it foresees, those of hunger and of exposure, by the kind of country, for the census: whether the
     // forecast sees the hunger that comes. Whole numbers summed, so the order the cores add them in changes nothing.)
-    val causes = FloatArray(2)
+    val causes = enumFloats<Foreseen>()
     year.causes(g.species, larderDays, g.fat, g.spent, causes)
     val c = Biome.entries[biomeOfPlace[g.place]]
-    stats.tally(Tally.bandsIn(c, Tally.Bands.FORESEEN_HUNGER), (1000f * causes[0] * g.size).roundToInt())
-    stats.tally(Tally.bandsIn(c, Tally.Bands.FORESEEN_EXPOSURE), (1000f * causes[1] * g.size).roundToInt())
+    stats.tally(Tally.bandsIn(c, Tally.Bands.FORESEEN_HUNGER), (1000f * causes[Foreseen.HUNGER] * g.size).roundToInt())
+    stats.tally(Tally.bandsIn(c, Tally.Bands.FORESEEN_EXPOSURE), (1000f * causes[Foreseen.EXPOSURE] * g.size).roundToInt())
     val alive = year.alive(g.species, larderDays, g.fat, g.spent)
     // (And what a camp move would cost it, for next week's choice of place: [Band.leavingDying].)
     val share = if (b.campPlace.none) 0f else leftBehindShare(g, b)
@@ -150,14 +152,14 @@ internal class YearAhead(private val odds: FloatArray, internal val fed: FloatAr
      * The shares of people of kind [s] foreseen to die through the months ahead of hunger and of exposure, as [alive] reckons
      * them (each month's deaths of each among those still alive then), into [out] (hunger, exposure). For the census.
      */
-    fun causes(s: Species, larderDays: Float, fat: Float, spent: Float, out: FloatArray) {
-        out[0] = 0f; out[1] = 0f
+    fun causes(s: Species, larderDays: Float, fat: Float, spent: Float, out: EnumFloats<Foreseen>) {
+        out.fill(0f)
         if (!spreads) { year(s, larderDays, fat, spent, 0f, out, null); return }
-        val one = FloatArray(2)
+        val one = enumFloats<Foreseen>()
         for (i in YEARS.indices) {
-            one[0] = 0f; one[1] = 0f
+            one.fill(0f)
             year(s, larderDays, fat, spent, YEARS[i], one, null)
-            out[0] += YEAR_WEIGHTS[i] * one[0]; out[1] += YEAR_WEIGHTS[i] * one[1]
+            for (c in Foreseen.entries) out[c] += YEAR_WEIGHTS[i] * one[c]
         }
     }
 
@@ -165,7 +167,7 @@ internal class YearAhead(private val odds: FloatArray, internal val fed: FloatAr
      * One year ahead [z] standard deviations of its years better than the usual ([spread]): the share alive at its end; the
      * deaths of hunger and of exposure added into [causes], and its months into [sb], where given.
      */
-    @IgnorableReturnValue private fun year(s: Species, larderDays: Float, fat: Float, spent: Float, z: Float, causes: FloatArray?, sb: StringBuilder?): Float {
+    @IgnorableReturnValue private fun year(s: Species, larderDays: Float, fat: Float, spent: Float, z: Float, causes: EnumFloats<Foreseen>?, sb: StringBuilder?): Float {
         val days = Date.DAYS_PER_MONTH
         var larder = larderDays; var fatLeft = fat; var burnt = spent
         var alive = 1f
@@ -180,7 +182,7 @@ internal class YearAhead(private val odds: FloatArray, internal val fed: FloatAr
             val ate = min(1f, got + max(0f, paid) / days)
             val onFat = Hazards.onFatOf(s, ate, fatLeft, days); fatLeft = max(0f, fatLeft - Hazards.fatDrawnOf(s, ate, fatLeft, days))
             val hunger = Hazards.hunger(s, burnt, onFat, days); burnt = Hazards.spentAfter(s, burnt, onFat, days)
-            if (causes != null) { causes[1] += alive * odds[k]; causes[0] += alive * (1f - odds[k]) * hunger }
+            if (causes != null) { causes[Foreseen.EXPOSURE] += alive * odds[k]; causes[Foreseen.HUNGER] += alive * (1f - odds[k]) * hunger }
             sb?.append("  +%d: fed %.2f paid %.1f larder %.1f onFat %.2f fat %.1f burnt %.1f hunger %.3f exposure %.3f\n".format(k + 1, got, paid, larder, onFat, fatLeft, burnt, hunger, odds[k]))
             alive *= (1f - odds[k]) * (1f - hunger) * (1f - other)
         }
@@ -314,3 +316,5 @@ internal fun HexGroups.bookCalibration(b: Band, cause: DeathReason, n: Int) {
     b.forecastTrace?.died(n, cause == DeathCause.HUNGER)
 }
 
+/** The deaths [YearAhead.causes] foresees apart, for the census: of hunger and of exposure. */
+internal enum class Foreseen { HUNGER, EXPOSURE }

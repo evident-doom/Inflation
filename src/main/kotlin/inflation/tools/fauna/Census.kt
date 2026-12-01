@@ -94,7 +94,6 @@ import inflation.ecology.Store
 import inflation.ecology.Stuck
 import inflation.world.Biome
 import inflation.world.Date
-import inflation.world.HexWorld
 import kotlin.math.abs
 import java.util.Random
 import inflation.world.set
@@ -112,6 +111,7 @@ import inflation.ecology.Language
 import inflation.ecology.Tradition
 import inflation.ecology.BurialWay
 import inflation.ecology.DisputeWay
+import inflation.world.Height
 
 /**
  * The model as it stands, over the whole map: each method prints one or a few lines of a fauna check's
@@ -1707,10 +1707,10 @@ class Census(private val sim: HexSim) {
     fun printHeights() {
         println("share of each kind on low ground (and in unsplit hexes), and on high ground:")
         for ((i, s) in fauna.kinds.withIndex()) {
-            val byBand = DoubleArray(HexWorld.BANDS)
-            for (p in 0 until fauna.n) byBand[hw.placeBand[p]] += residents(i, p)
-            val tot = byBand.sum().coerceAtLeast(1.0)
-            println("  %-12s ".format(s.name) + byBand.joinToString(" ") { "%3.0f%%".format(100 * it / tot) })
+            val on = Height.entries.associateWith { 0.0 }.toMutableMap()
+            for (p in 0 until fauna.n) on.merge(hw.placeHeight[p], residents(i, p), Double::plus)
+            val tot = on.values.sum().coerceAtLeast(1.0)
+            println("  %-12s ".format(s.name) + Height.entries.joinToString(" ") { "%3.0f%%".format(100 * on.getValue(it) / tot) })
         }
     }
 }

@@ -19,9 +19,9 @@ import inflation.ecology.HexSim
 import inflation.ecology.HexSnapshot
 import inflation.learning.LearnedModel
 import inflation.run.TestWorlds
-import inflation.world.HexWorld
 import inflation.world.WorldCache
 import inflation.world.WorldConfig
+import inflation.world.Height
 
 /**
  * Why upland plant-eaters weigh the higher ground as they do, month by month: for each kind named, over each pair of
@@ -68,7 +68,7 @@ fun main(args: Array<String>) {
             if (grown <= 0.0) continue
             val ypg = (little / grown).toFloat(); val fat = (fatDays / grown).toFloat()
             for (h in hex.all) {
-                val lo = hw.placeIn(HexWorld.LOW, h); val hi = hw.placeIn(HexWorld.HIGH, h)
+                val lo = hw.placeIn(Height.LOW, h); val hi = hw.placeIn(Height.HIGH, h)
                 if (lo.none || hi == lo) continue
                 val nLo = (ad[lo.i] + yo[lo.i]) * land.areaKm2[lo.i].toDouble(); val nHi = (ad[hi.i] + yo[hi.i]) * land.areaKm2[hi.i].toDouble()
                 val n = nLo + nHi; if (n <= 0.0) continue

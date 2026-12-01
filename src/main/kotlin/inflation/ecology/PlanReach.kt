@@ -10,6 +10,7 @@ import inflation.world.get
 import inflation.world.set
 import inflation.world.Weather
 import kotlin.math.min
+import inflation.world.Height
 
 // Choosing: the least-effort search of the hexes a group can reach this week, and the effort of each step.
 
@@ -31,7 +32,7 @@ internal fun GroupPlanner.searchReach(g: HexGroup, here: Hex, reach: Float, rest
     }
 }
 
-@IgnorableReturnValue internal fun GroupPlanner.stepEffort(travel: Int, band: Int, weather: Weather): FloatArray = stepEffort.computeIfAbsent(travel * 64 + band) {
+@IgnorableReturnValue internal fun GroupPlanner.stepEffort(travel: Int, height: Height, weather: Weather): FloatArray = stepEffort.computeIfAbsent(travel * 64 + height.ordinal) {
     val cross = gs.hex.crossings[travel]
     val out = FloatArray(gs.hex.size * 6) { Float.POSITIVE_INFINITY }
     Par.forEachHex("choosing: step effort", gs.hex.size) { h ->
@@ -40,7 +41,7 @@ internal fun GroupPlanner.searchReach(g: HexGroup, here: Hex, reach: Float, rest
             if (nh.none || gs.hex.heart[nh] < 0) continue
             // Lying snow makes the going harder: about twice the effort in 15 cm, more in deeper. (Read at the height
             // it walks at: in the next hex, the ground nearest the low or high ground of this one it keeps to.)
-            val np = gs.hw.placeIn(band, h).let { if (!it.none) gs.hw.placeNear(it, nh) else gs.hw.placeIn(band, nh) }
+            val np = gs.hw.placeIn(height, h).let { if (!it.none) gs.hw.placeNear(it, nh) else gs.hw.placeIn(height, nh) }
             val snowMm = if (!np.none) weather.snowpack[np] else 0f
             // A worn path makes the going easier, the more so where the country is broken.
             val worn = gs.wear.paths[gs.hex.edge(h, k)] * PATH_EASE * (0.5f + (if (!np.none) gs.land.ruggedness[np] else 0f))

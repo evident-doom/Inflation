@@ -209,14 +209,14 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     plantNeeds(p, weather, z)
     // (Fruit off the shrubs, the fallen mast picked up off the ground, and the roots dug: three stocks, each shared by those
     // that eat it. The place's food is shared out patch by patch, [splitPatches]: all of it as one with [Tuning.patches] at 0.)
-    val np = splitPatches(p, grass, browse, z)
+    val patches = splitPatches(p, grass, browse, z)
     val bp = browseProtein(p)
     // (Each kind's crop of the grass and browse as they stand, and its depth of snow, the same in every turn.)
     val snow = weather.snowpack[p]
     // (Each kind's want in the patch being shared out, and its share of its feeding there.)
     val pneed = z.pneed
     // Each patch's food shared among those feeding there, each kind by its share of its feeding in it ([splitPatches]).
-    for (q in 0 until np) {
+    for (q in patches) {
         z.spareFromPatch(q)
         for (k in byMass) pneed[k] = need[k] * z.weight(k, q)
         shareRound(p, z, snow, bp) { z.weight(it, q) }
@@ -226,12 +226,12 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     // ground first, the rest after those whose ground it is (the high browse stays the tall's alone). So a patch is the
     // first call of those it suits, not a fence.
     var highG = 0f; var highB = 0f; var highF = 0f; var highM = 0f; var highR = 0f
-    if (np > 1) {
-        highG = z.leftG[PATCH_CANOPY]; highB = z.leftB[PATCH_CANOPY]; highF = z.leftF[PATCH_CANOPY]; highM = z.leftM[PATCH_CANOPY]; highR = z.leftR[PATCH_CANOPY]
-        z.spareFromLeftBut(np, PATCH_CANOPY)
+    if (patches.size > 1) {
+        highG = z.leftG[Patch.CANOPY]; highB = z.leftB[Patch.CANOPY]; highF = z.leftF[Patch.CANOPY]; highM = z.leftM[Patch.CANOPY]; highR = z.leftR[Patch.CANOPY]
+        z.spareFromLeftBut(patches, Patch.CANOPY)
         for (k in byMass) pneed[k] = if (need[k] > 0f) need[k] * max(0f, 1f - z.got[k]) else 0f
         shareRound(p, z, snow, bp) { if (need[it] > 0f) pneed[it] / need[it] else 0f }
-    } else z.spareFromLeft(0)
+    } else z.spareFromLeft(patches[0])
     // Then the fed lay on fat from what is left.
     fatten(p, z, snow)
     // What is left, for [roomFor] (how well a band coming here would be fed on it) to reckon on when they move.
@@ -357,14 +357,16 @@ private fun HexFauna.fatten(p: Place, z: Grazing, snow: Float) {
  * place's ([grass] and [browse] within reach), into [z]; and each kind's share of its feeding in each ([Grazing.weight]):
  * by how it likes each ground ([Habitat.cover], [Habitat.wet]) times the food of its diet there. The high browse is for
  * the tall alone ([TALL_KG]: elk, camels, aurochs, elephants). Shared out patch by patch, the kinds of the open and of the wood each meet mostly their own
- * kind at their food. With [Tuning.patches] at 0, one patch of all of it, as before. Returns the number of patches.
+ * kind at their food. With [Tuning.patches] at 0, one patch of all of it, as before ([WHOLE_PLACE]). Returns the patches
+ * in play, in order.
  */
-internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Grazing): Int {
+internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Grazing): List<Patch> {
     val fruit = food.fruit[p]; val mast = food.mast[p]; val roots = food.diggable(p)
     if (tuning.patches <= 0f) {
-        z.patchG[0] = grass; z.patchB[0] = browse; z.patchF[0] = fruit; z.patchM[0] = mast; z.patchR[0] = roots
-        for (k in kinds.indices) z.patchW[k * PATCHES] = 1f
-        return 1
+        val all = WHOLE_PLACE[0]
+        z.patchG[all] = grass; z.patchB[all] = browse; z.patchF[all] = fruit; z.patchM[all] = mast; z.patchR[all] = roots
+        for (k in kinds.indices) z.patchW[k][all] = 1f
+        return WHOLE_PLACE
     }
     val pl = land.plants
     val g = pl.gladeArea(p); val m = pl.gladeUnderstory(p); val wet = land.floodShare[p].coerceIn(0f, 1f); val dry = 1f - wet
@@ -372,33 +374,39 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
     val scale = if (shrubs + trees > 0f) browse / (shrubs + trees) else 0f
     val sb = shrubs * scale; val high = CANOPY_HIGH * trees * scale; val low = trees * scale - high
     val area = z.patchArea
-    area[PATCH_OPEN] = dry * g; area[PATCH_WOOD] = dry * (1f - g); area[PATCH_WET] = wet; area[PATCH_CANOPY] = 0f
-    z.patchG[PATCH_OPEN] = dry * m * grass; z.patchG[PATCH_WOOD] = dry * (1f - m) * grass; z.patchG[PATCH_WET] = wet * grass; z.patchG[PATCH_CANOPY] = 0f
-    z.patchB[PATCH_OPEN] = dry * g * sb; z.patchB[PATCH_WOOD] = dry * ((1f - g) * sb + low); z.patchB[PATCH_WET] = wet * (sb + low); z.patchB[PATCH_CANOPY] = high
-    for (q in 0 until PATCHES) { z.patchF[q] = area[q] * fruit; z.patchM[q] = area[q] * mast; z.patchR[q] = area[q] * roots }
+    area[Patch.OPEN] = dry * g; area[Patch.WOOD] = dry * (1f - g); area[Patch.WET] = wet; area[Patch.CANOPY] = 0f
+    z.patchG[Patch.OPEN] = dry * m * grass; z.patchG[Patch.WOOD] = dry * (1f - m) * grass; z.patchG[Patch.WET] = wet * grass; z.patchG[Patch.CANOPY] = 0f
+    z.patchB[Patch.OPEN] = dry * g * sb; z.patchB[Patch.WOOD] = dry * ((1f - g) * sb + low); z.patchB[Patch.WET] = wet * (sb + low); z.patchB[Patch.CANOPY] = high
+    for (q in Patch.entries) { z.patchF[q] = area[q] * fruit; z.patchM[q] = area[q] * mast; z.patchR[q] = area[q] * roots }
     val like = z.patchLike; val sharp = tuning.patches
     for (k in kinds.indices) {
         val s = kinds[k]; val h = s.habitat; val d = s.diet
-        like[PATCH_OPEN] = max(LIKE_LEAST, 0.5f * (1f - h.cover)); like[PATCH_WOOD] = max(LIKE_LEAST, 0.5f * (1f + h.cover))
-        like[PATCH_WET] = max(LIKE_LEAST, 0.5f * (1f + h.wet)); like[PATCH_CANOPY] = if (s.massKg >= TALL_KG) like[PATCH_WOOD] else 0f
+        like[Patch.OPEN] = max(LIKE_LEAST, 0.5f * (1f - h.cover)); like[Patch.WOOD] = max(LIKE_LEAST, 0.5f * (1f + h.cover))
+        like[Patch.WET] = max(LIKE_LEAST, 0.5f * (1f + h.wet)); like[Patch.CANOPY] = if (s.massKg >= TALL_KG) like[Patch.WOOD] else 0f
         // (How strongly each keeps to the ground it likes: the likings to the power [Tuning.patches].)
-        if (sharp != 1f) for (q in 0 until PATCHES) like[q] = like[q].pow(sharp)
+        if (sharp != 1f) for (q in Patch.entries) like[q] = like[q].pow(sharp)
+        val w = z.patchW[k]
         var sum = 0f
-        for (q in 0 until PATCHES) {
+        for (q in Patch.entries) {
             val eats = d.grass * z.patchG[q] + d.browse * z.patchB[q] + d.fruit * z.patchF[q] + d.mast * z.patchM[q] + d.roots * z.patchR[q]
-            val w = like[q] * eats; z.patchW[k * PATCHES + q] = w; sum += w
+            w[q] = like[q] * eats; sum += w[q]
         }
-        if (sum > 0f) { for (q in 0 until PATCHES) z.patchW[k * PATCHES + q] /= sum; continue }
+        if (sum > 0f) { for (q in Patch.entries) w[q] /= sum; continue }
         // (Nothing of its food anywhere: by how it likes the ground alone.)
-        sum = 0f; for (q in 0 until PATCHES) { val w = like[q] * area[q]; z.patchW[k * PATCHES + q] = w; sum += w }
-        for (q in 0 until PATCHES) z.patchW[k * PATCHES + q] = if (sum > 0f) z.patchW[k * PATCHES + q] / sum else if (q == PATCH_OPEN) 1f else 0f
+        sum = 0f; for (q in Patch.entries) { w[q] = like[q] * area[q]; sum += w[q] }
+        for (q in Patch.entries) w[q] = if (sum > 0f) w[q] / sum else if (q == Patch.OPEN) 1f else 0f
     }
-    return PATCHES
+    return Patch.entries
 }
 
-/** [splitPatches]: the patches, in order. */
-internal const val PATCHES = 4
-internal const val PATCH_OPEN = 0; internal const val PATCH_WOOD = 1; internal const val PATCH_WET = 2; internal const val PATCH_CANOPY = 3
+/**
+ * [splitPatches]: a place's patches, in order: the glade's open ground, the wood's floor, the wet floor of its floodplain,
+ * and the browse high in the trees' crowns.
+ */
+internal enum class Patch { OPEN, WOOD, WET, CANOPY }
+
+/** [splitPatches] with [Tuning.patches] at 0: all of the place's food as one patch, kept in the first. */
+internal val WHOLE_PLACE = listOf(Patch.OPEN)
 /** [splitPatches]: the share of the trees' shoots out of reach of all but the tall (above some 2 m); an estimate. */
 internal const val CANOPY_HIGH = 0.5f
 /**

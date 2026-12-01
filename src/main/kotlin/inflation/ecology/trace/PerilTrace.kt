@@ -118,7 +118,7 @@ private fun GroupPlanner.wayOutLook(c: PlanContext): String {
     var least = fromCamp; var leastKm = 0f
     for (i in 0 until reached.size) { val h = reached[i]; val r = out[h.i] ?: continue
         if (r < least) { least = r; leastKm = dist[h] } }
-    val effort = stepEffort(Catalogue.travel(c.g.species).ordinal, gs.hw.placeBand[c.g.place], c.weather)
+    val effort = stepEffort(Catalogue.travel(c.g.species).ordinal, gs.hw.placeHeight[c.g.place], c.weather)
     var step = Float.NaN; var best = Float.POSITIVE_INFINITY
     for (k in 0 until 6) { val nh = gs.hex.neighbour(c.here, k); if (nh.none) continue
         val r = out[nh.i] ?: continue; val e = effort[gs.hex.edge(c.here, k)]
