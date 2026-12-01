@@ -334,8 +334,8 @@ class Tuning(
     val proteinDryGrass = f("proteinDryGrass", 0.375f)
     val proteinStraw = f("proteinStraw", 0.2f)
     val youngProteinDeaths = f("youngProteinDeaths", 0.25f)
-    /** Rodents' deaths a year from all causes but predators, cold, snow and hunger. */
-    val rodentDeath = f("rodentDeath", 1.2f)
+    /** Rodents' deaths a year from all causes but predators, cold, snow and hunger (0.6: rodent1201, R2; at 1.2 the map held some 37 kt, under the field range). */
+    val rodentDeath = f("rodentDeath", 0.6f)
 
     // Groups' choices of where to go.
     /** How strongly a group follows its sense of better country, per reach moved along it. */

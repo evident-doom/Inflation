@@ -63,7 +63,7 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     // (The seed left standing after their week's meal, kg/m², in herbs' worth.)
     val seedWorth = SEED_WORTH * (if (f != null) f.mast[p] + f.seeds[p] else 0f)
     val rich = (if (t > 5f) food * land.plants.green[p] else 0f) + (if (t > 0f) seedWorth else 0f)
-    val birth = 10f * years * fed * rich / (rich + 0.05f) // (half the most at 0.05 kg/m² of green forage, or 2 g/m² of seed)
+    val birth = 10f * years * fed * rich / (rich + 0.025f) // (half the most at 0.025 kg/m² of green forage, or 1 g/m² of seed: rodent1201, R2)
     val death = tuning.rodentDeath * years + (if (snow > 30f || t < -5f) 3f * years else 0f)
     val starved = r * (1f - fed)
     val room = food + seedWorth
