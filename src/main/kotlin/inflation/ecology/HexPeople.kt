@@ -126,8 +126,7 @@ internal fun reserveFertility(s: Species, fat: Float): Float = min(1f, fat / (FE
  * skills fade a little where unused.
  */
 @Part("people: bandWeek")
-internal fun HexGroups.bandWeek(g: HexGroup, weather: Weather, date: Date) {
-    val b = g.band ?: return
+internal fun HexGroups.bandWeek(g: HexGroup, b: Band, weather: Weather, date: Date) {
     b.weeks += ticks
     b.stepTicks = ticks
     learnCountry(g, b, weather)
@@ -307,8 +306,7 @@ internal fun HexGroups.choreAsks(g: HexGroup, b: Band, date: Date, asks: EnumFlo
  * its cache with them, its herd goes wild among the animals of its kind there, and its dogs go off as a pack of their
  * wild kind (wild dogs are wolves), bold of people, added to [freed].
  */
-internal fun HexGroups.leaveDead(g: HexGroup, freed: MutableList<HexGroup>) {
-    val b = g.band ?: return
+internal fun HexGroups.leaveDead(g: HexGroup, b: Band, freed: MutableList<HexGroup>) {
     val p = g.place
     val rots = ROTS.sumOf { b.goods[it].toDouble() }.toFloat()
     small.deposit(DeadPool.LITTER, p, Kg(massOf(g.stores, g.storeKgPer) + rots))
@@ -513,8 +511,7 @@ internal const val STORE_FILL = 0.25f
  * What a band knows of itself this week, for its ways: the season, how fed it is and what it has on
  * hand, its people, skills and tools, the warmth, its camp and its spare time.
  */
-internal fun HexGroups.bandInputs(g: HexGroup, weather: Weather, into: FloatArray) {
-    val b = g.band ?: return
+internal fun HexGroups.bandInputs(g: HexGroup, b: Band, weather: Weather, into: FloatArray) {
     val x = BandInputs
     val angle = 2.0 * Math.PI * weather.date.dayOfYear / Date.DAYS_PER_YEAR
     into[x.YEAR_SIN] = sin(angle).toFloat(); into[x.YEAR_COS] = cos(angle).toFloat()
@@ -659,20 +656,19 @@ val BAND_INPUT_NAMES: List<String> get() = BandInputs.names
 @Part("bands: taking stock")
 internal fun HexGroups.fillBandStates(weather: Weather) {
     where.build(this, WhoIsWhere.Moment.WEEK_BEGINS)
-    val list = groups.filter { it.alive && it.band != null }
+    val list = groups.liveBands()
     Par.forEach("people: ways of the bands", list.size) { k ->
-        val g = list[k]; val b = g.band!!
+        val g = list[k]; val b = g.band ?: return@forEach
         if (b.state.size != WAYS_IN) b.state = FloatArray(WAYS_IN)
-        bandInputs(g, weather, b.state)
+        bandInputs(g, b, weather, b.state)
     }
-    for (g in list) g.band!!.beastLoss *= 0.9f
+    list.forEachLiveBand { _, b -> b.beastLoss *= 0.9f }
 }
 
 /** Sets a band's ways from [ways]' outputs: 0 is the scaffold (effort 1, stores [Band.storeAimAt1], every tool alike). */
 @Part("people: set ways")
-internal fun HexGroups.setWays(g: HexGroup, weather: Weather, ways: BandWays, inputs: FloatArray, out: FloatArray) {
-    val b = g.band ?: return
-    bandInputs(g, weather, inputs)
+internal fun HexGroups.setWays(g: HexGroup, b: Band, weather: Weather, ways: BandWays, inputs: FloatArray, out: FloatArray) {
+    bandInputs(g, b, weather, inputs)
     out.fill(0f)
     ways.choose(g, inputs, out)
     if (g.id == watched) control?.ways(g, out)

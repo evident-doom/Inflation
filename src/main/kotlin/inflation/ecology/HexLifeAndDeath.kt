@@ -92,15 +92,14 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
     where.build(this, WhoIsWhere.Moment.DEMOGRAPHY)
     tendStructures(weather)
     foulGround()
-    bands.houseOf = groups.filter { g -> g.alive && g.band.let { it != null && !it.houseHex.none && it.house >= Thresholds.HOUSE_STANDING } }
-        .associate { it.id to it.band!!.houseHex }
+    bands.houseOf = buildMap { groups.forEachLiveBand { g, b -> if (!b.houseHex.none && b.house >= Thresholds.HOUSE_STANDING) put(g.id, b.houseHex) } }
     bands.fameOf = reckonFame()
     run {
         // The bands' own weeks go one after another (they share the ground, the structures and the week's tallies), then their
         // customs' year, which touches only the band, on all cores, each with a stream of its own; then the rites, which bring
         // bands together, one after another.
-        val bandGroups = groups.filter { it.alive && it.band != null }
-        for (g in bandGroups) if (g.alive) bandWeek(g, weather, date)
+        val bandGroups = groups.liveBands()
+        bandGroups.forEachLiveBand { g, b -> bandWeek(g, b, weather, date) }
         bands.tallies.flush(if (stats.census) stats.hunting else null)
         // (The bands alive now, strays made this week among them: an id is never given again, so a band met that is not among
         // them will never be met again, and each band forgets it ([Band.forgetGone]).)
@@ -108,11 +107,13 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
         for (g in groups) if (g.alive) living += g.id
         for (g in bands.strays) if (g.alive) living += g.id
         Par.forEach("people: customs year", bandGroups.size) { k ->
-            val g = bandGroups[k]
-            if (g.alive) g.band?.forgetGone(living)
-            if (g.alive) cultureWeek(g, stream(seedBase, Stream.CUSTOMS, g.id.toLong(), date.absoluteDay), date.absoluteDay, weather)
+            val g = bandGroups[k]; val b = g.band
+            if (g.alive && b != null) {
+                b.forgetGone(living)
+                cultureWeek(g, b, stream(seedBase, Stream.CUSTOMS, g.id.toLong(), date.absoluteDay), date.absoluteDay, weather)
+            }
         }
-        for (g in bandGroups) if (g.alive) riteWeek(g, weather)
+        bandGroups.forEachLiveBand { g, b -> riteWeek(g, b, weather) }
         groups += bands.strays; bands.strays.clear()
         // Holy places fade while no one comes.
         if (tuning.rounds) { val keep = exp(-years / SANCTITY_YEARS); for (p in land.sanctity.indices) land.sanctity[p] *= keep }

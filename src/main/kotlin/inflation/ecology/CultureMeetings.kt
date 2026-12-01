@@ -357,8 +357,8 @@ internal fun HexGroups.visitKin(weather: Weather) {
             for (o in byHex[reach.hexes[i]].orEmpty()) if (o !== g) {
                 // (What it can hope for there: an ordinary share of the larder, the more the closer the band holds it
                 // ([Regard.close], as at a meeting), or what the band owes it.)
-                val owed = min(0.9f * o.larder, weeksOfFavours(o.band!!.owesTo(g.id)) * FAVOUR_DAYS * g.dailyNeedKg)
                 val ob = o.band ?: continue
+                val owed = min(0.9f * o.larder, weeksOfFavours(ob.owesTo(g.id)) * FAVOUR_DAYS * g.dailyNeedKg)
                 val score = max(BAND_GIFT * (1f + Regard(ob, g.id, gb, map = hex).close) * o.larder, owed) / (1f + reach.dist[i] / hex.hexKm.toFloat())
                 if (score > bestScore) {
                     bestScore = score
@@ -366,13 +366,13 @@ internal fun HexGroups.visitKin(weather: Weather) {
                 }
             }
         }
-        val o = best ?: continue
+        val o = best ?: continue; val ob = o.band ?: continue
         // (How much the band visited gives is its choice, more to a band it is close to, as at a meeting; and it owes the
         // favours it owes.)
-        val close = o.band?.let { ob -> Regard(ob, g.id, gb, map = hex).close } ?: 0f
-        val base = min(0.9f, BAND_GIFT * (if (o.band!!.holds(Tradition.SHARING)) 2f else 1f) * (1f + close))
-        val share = 0.9f * shareOfWill(o.band!!.giveWill, base / 0.9f)
-        o.band?.let { ob -> dialUse?.amount(DialSite.GIVE_VISIT, ob.giveWill, share, base) }
+        val close = Regard(ob, g.id, gb, map = hex).close
+        val base = min(0.9f, BAND_GIFT * (if (ob.holds(Tradition.SHARING)) 2f else 1f) * (1f + close))
+        val share = 0.9f * shareOfWill(ob.giveWill, base / 0.9f)
+        dialUse?.amount(DialSite.GIVE_VISIT, ob.giveWill, share, base)
         val week = g.dailyNeedKg * days
         val need = (1f - g.fed) * week + week
         // (From another hex its people walk there and back, a day's walk and more ([visitDays]: all its grown, as the hungry
@@ -393,7 +393,7 @@ internal fun HexGroups.visitKin(weather: Weather) {
         g.fed += (meal.wantAll - meal.need) / week
         land.books?.flow(inflation.Books.Stuff.MATTER, "eaten", -meal.ateKg.toDouble())
         // Who was helped remembers: grudges against the helpers' people fade, and it owes them a favour.
-        g.band!!.amends(o.band!!, 0.5f)
+        gb.amends(ob, 0.5f)
         helped(o, g, gift, FavourKind.KIN)
         stats.meeting(Met.HUNGRY_BANDS_FED_BY_KIN); dealt(Dealing.Kind.FED_KIN, o, g)
     }

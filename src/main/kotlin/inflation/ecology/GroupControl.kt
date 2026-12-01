@@ -64,7 +64,7 @@ internal fun HexGroups.askControl(
     val knows: FloatArray; val out: FloatArray; val learnedWays: Boolean
     val band = g.band
     if (band != null) {
-        knows = band.state.takeIf { it.size == WAYS_IN }?.copyOf() ?: FloatArray(WAYS_IN).also { bandInputs(g, weather, it) }
+        knows = band.state.takeIf { it.size == WAYS_IN }?.copyOf() ?: FloatArray(WAYS_IN).also { bandInputs(g, band, weather, it) }
         out = FloatArray(WAYS_OUT); (ways ?: HAND_WRITTEN_WAYS).choose(g, knows.copyOf(), out); learnedWays = ways != null
     } else {
         knows = FloatArray(ANIMAL_WAYS_IN).also { animalInputs(g, weather, it) }
