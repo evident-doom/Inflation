@@ -1,5 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
 
+import inflation.ecology.*
 import inflation.Profile
 
 /** What a slow job ([Profile.slow], with profile=jfr) was about: the size of the group and of what its band knows. For reading the report only. */

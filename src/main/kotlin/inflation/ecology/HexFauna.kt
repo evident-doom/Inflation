@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.StepClock
 import inflation.drawUnit
 import inflation.Par

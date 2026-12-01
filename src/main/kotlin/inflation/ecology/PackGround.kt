@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.monthsFrom
 import inflation.wrapMonth
 import inflation.world.Date

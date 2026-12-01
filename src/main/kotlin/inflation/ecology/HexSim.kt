@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.world.runPhases
 import inflation.world.Phase
 import inflation.world.Hex

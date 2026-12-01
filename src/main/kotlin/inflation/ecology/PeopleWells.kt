@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Part
 import inflation.world.Hex
 import inflation.world.HexDrinkingWater

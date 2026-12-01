@@ -1,5 +1,6 @@
-package inflation.ecology
+package inflation.ecology.trace
 
+import inflation.ecology.*
 import inflation.ecology.GroupPlanner.PlanContext
 import inflation.world.Place
 

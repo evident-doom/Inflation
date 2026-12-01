@@ -2,7 +2,7 @@ package inflation.tools
 
 import inflation.Args
 import inflation.Config
-import inflation.ecology.HexHistory
+import inflation.ecology.trace.HexHistory
 import inflation.run.LatestData
 import inflation.run.Nominal
 import inflation.run.TestWorlds

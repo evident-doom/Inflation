@@ -1,6 +1,6 @@
 package inflation.tools
 
-import inflation.ecology.Tally
+import inflation.ecology.trace.Tally
 import inflation.ecology.hatching
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place

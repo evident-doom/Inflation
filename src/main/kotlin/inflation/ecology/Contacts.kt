@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Par
 import inflation.world.Hex
 import inflation.world.HexArray

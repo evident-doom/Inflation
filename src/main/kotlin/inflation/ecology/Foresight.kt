@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.ecology.trace.*
 import inflation.Par
 import inflation.world.get
 import inflation.world.Biome
