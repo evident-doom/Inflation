@@ -123,7 +123,7 @@ object Config {
         "t.saltSeasons", "t.askForGoods", "t.obsidian", "t.callInFavours", "t.logFavours", "t.craftWorth", "t.finery", "t.art",
         "t.labourFavours", "t.ceremony", "t.learnDays", "t.usualMade", "t.wornGround", "t.parties", "t.planners", "t.plannerSlots", "t.bandsStay",
         "t.roamerStrifeCrowd", "t.holderStrifeCrowd",
-        "t.hunterStrife", "t.hunterFamily", "t.watchCost", "t.leafTake", "t.openReach", "t.hunterStrifeCrowd")
+        "t.hunterStrife", "t.hunterFamily", "t.watchCost", "t.leafTake", "t.openReach", "t.hunterStrifeCrowd", "t.gutBySize")
 
     /** Config file keys that were renamed, and their name now. */
     private val MOVED = mapOf("t.huntDiag" to "huntSteps")
