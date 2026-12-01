@@ -344,6 +344,8 @@ class Species(
     val fibreDigestion: Float get() = gut.fibre
     /** It ferments in the hindgut and eats its fill of poor forage, by its [gut] ([Gut.eatsItsFill]). */
     val hindgut: Boolean get() = gut.eatsItsFill
+    /** [gutSize] by its size alone, (M/100)^0.25: how finely it picks its forage over ([selected]), its mouth's against a 100 kg kind's. */
+    val pickSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
     val gutSize: Float get() = (massKg / 100f).pow(0.25f * inflation.Tuning.config.gutBySize).coerceIn(0.6f, 2f)
 
     /**
@@ -426,14 +428,18 @@ fun gutFill(s: Species, quality: Float): Float {
  * kind's: a gazelle about a sixth, a goat a tenth, a deer none.
  */
 fun Species.selected(q: Float): Float {
-    // (With the leaf a stock of its own, [inflation.Tuning.leafPick], the picking is what each takes of it, [leafPicking]: not here as well.)
-    val selection = if (inflation.Tuning.config.leafPick > 0f) 0f else SELECTION
-    val picked = q + (1f - q) * selection * (1f - gutSize).coerceIn(0f, 1f)
+    // (By its size alone, whatever [inflation.Tuning.gutBySize]: how finely it picks is its mouth's, not its gut's. With the leaf
+    // a stock of its own, [inflation.Tuning.leafPick], the grass's picking is what each takes of the leaf, [leafPicking], and the
+    // grass then goes by [digested]; the browse is still picked over here.)
+    val picked = q + (1f - q) * SELECTION * (1f - pickSize).coerceIn(0f, 1f)
     // (A hindgut fermenter passes its food fast and gets less of the fibre out of it than a cud-chewer: as much of fresh
     // growth, some 70% of straw ([HINDGUT_LOSS]). It makes up by eating its fill of poor forage, [gutFill]; with as much
     // from each kilo as well, horses and onagers had the best of both in every lean season and crowded the cud-chewers out.)
-    return if (hindgut) picked * (1f - HINDGUT_LOSS * (1f - picked)) else picked
+    return digested(picked)
 }
+
+/** What forage of worth [q] (0..1, of fresh growth's) as it eats it gives kind [s] by its gut: a hindgut fermenter less of poor forage ([HINDGUT_LOSS]), see [selected]. */
+fun Species.digested(q: Float): Float = if (hindgut) q * (1f - HINDGUT_LOSS * (1f - q)) else q
 
 /**
  * [selected]: how much less than a cud-chewer a hindgut fermenter gets of forage worth nothing at all, falling to none at

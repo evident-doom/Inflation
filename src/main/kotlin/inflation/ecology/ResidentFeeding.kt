@@ -210,6 +210,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
         val leafy = land.plants.leafy(p).coerceIn(0f, 1f)
         for (q in 0 until np) { z.patchL[q] = leafy * z.patchG[q]; z.patchG[q] -= z.patchL[q] }
         z.stemQ = max(1e-3f, land.plants.dryNourishment(p))
+        z.stemP = tuning.proteinStraw + (tuning.proteinDryGrass - tuning.proteinStraw) * land.plants.hayFresh[p]
     } else for (q in 0 until np) z.patchL[q] = 0f
     val gp = grassProtein(p); val bp = browseProtein(p)
     // (Each kind's crop of the grass and browse as they stand, and its depth of snow, the same in every turn.)
@@ -325,7 +326,9 @@ private inline fun HexFauna.shareRound(p: Place, z: Grazing, quality: Float, sno
         z.eatG += b.grass + b.grass2; z.eatB += b.browse + b.browse2
         z.eatF += b.fruit + b.fruit2; z.eatM += b.mast + b.mast2; z.eatR += b.roots + b.roots2
         if (s.diet.roots > 0f) z.eatMRooting += b.mast + b.mast2
-        z.ateKg[k] += b.eaten; z.proteinKg[k] += protein(b, s.selected(gp), s.selected(bp))
+        // (The grass's leaf, where it is a stock of its own, as rich as fresh growth, the rest as cured grass, [Tuning.leafPick].)
+        z.ateKg[k] += b.eaten; z.proteinKg[k] += if (z.stemQ > 0f) protein(b, z.stemP, s.selected(bp)) + b.leaf * (1f - z.stemP)
+            else protein(b, s.selected(gp), s.selected(bp))
     }
 }
 

@@ -707,6 +707,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         var spareL = 0f
         /** The worth of the grass but its leaf where [inflation.Tuning.leafPick] is on ([HexPlants.dryNourishment]); 0 otherwise ([forage]'s stemQ). */
         var stemQ = 0f
+        /** The protein of the grass but its leaf then, against fresh growth's ([grassProtein] with no leaf in it). */
+        var stemP = 0f
         // (The share of the food the kind eating now can get at.)
         var access = 0f
         var eatG = 0f; var eatB = 0f; var eatF = 0f; var eatM = 0f; var eatR = 0f
