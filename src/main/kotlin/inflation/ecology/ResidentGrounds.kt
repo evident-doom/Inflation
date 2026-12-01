@@ -39,16 +39,27 @@ internal fun HexFauna.chooseGrounds() {
             val best = max(worthDry, worthWet)
             if (!(best > 0f)) { v[p.i] = w; return@forEachPlace }
             val a = (1f - w) * (worthDry / best).pow(GROUND_CHOICE); val b = w * (worthWet / best).pow(GROUND_CHOICE)
-            v[p.i] = if (a + b > 0f) b / (a + b) else w
+            // (No ground grazed harder than [GROUND_CROWD] times its share of the place: the one pool of grass would be eaten
+            // down there first. So the wet ground's fresher turf feeds a kind as far as the place has wet ground, little on
+            // a dry place's seeps, much on a wet valley floor.)
+            v[p.i] = (if (a + b > 0f) b / (a + b) else w).coerceIn(max(0f, 1f - GROUND_CROWD * (1f - w)), min(1f, GROUND_CROWD * w))
         }
     }
 }
 
 /**
+ * [chooseGrounds]: the most a plant-eater grazes either of a place's grounds against its share of the place: the grass
+ * is one pool to the place, not eaten out ground by ground, so this stands for the better ground grazed down until it is
+ * worth no more than the other. At 2, a dry place's seeps ([inflation.world.HexHydrology.SEEP_SHARE], a tenth of it) give
+ * a kind at most a fifth of its grazing. An estimate.
+ */
+internal const val GROUND_CROWD = 2f
+
+/**
  * [chooseGrounds]: how much more a plant-eater grazes the better of a place's grounds than its share of the place, by
  * how much better it is: at 10, a ground worth a tenth less is grazed some 2.9 times less a km². An estimate: they graze
  * where they fill their bellies and live, but not to the last bite (and the grass, one pool to the place, is not eaten out
- * ground by ground).
+ * ground by ground: [GROUND_CROWD]).
  */
 internal const val GROUND_CHOICE = 10f
 
