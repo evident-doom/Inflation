@@ -30,6 +30,10 @@ import kotlin.math.min
     fun allHome() { a.fill(0f); home = 1f }
     /** Each share closes on [target]'s, taken as shares of its whole, by [share] of the way. */
     fun closeOn(target: HexRing, share: Float) { val sum = target.sum(); for (k in a.indices) a[k] += (target.a[k] / sum - a[k]) * share }
+    /** Takes [o]'s shares. */
+    fun setTo(o: HexRing) { o.a.copyInto(a) }
+    /** The largest share beside home and its direction ([HexRing.get]); -1 if none is above 0. */
+    fun mostBeside(): Int { var d = -1; var most = 0f; for (k in 0 until 6) if (this[k] > most) { most = this[k]; d = k }; return d }
     companion object {
         /** All 0. */
         fun none() = HexRing(FloatArray(7))
@@ -65,13 +69,14 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
     fun foodAt(g: HexGroup, h: inflation.world.Hex): Float { var f = food[h.i]; if (f.isNaN()) { f = hexFoodNow(g.species, h); food[h.i] = f }; return f }
     val closes = 1f - exp(-days / (DAYS_PER_WEEK * tuning.bandFlowWeeks))
     val year = 1f - exp(-days / inflation.world.Date.DAYS_PER_YEAR.toFloat())
+    val lasts = 1f - exp(-days / LASTING_DAYS)
     val today = weather.date.absoluteDay
     val gs = groups
     Par.forEach("people: spread over the ground", gs.size) { i ->
         val g = gs[i]; val b = g.band
         if (b != null && g.alive && staysHome(g)) {
             val h = hw.placeHex[g.place]
-            if (b.spreadHex != h.i) { b.spread.allHome(); b.spreadHex = h.i; b.houseKgDay = Long.MIN_VALUE }
+            if (b.spreadHex != h.i) { b.spread.allHome(); b.lasting.allHome(); b.spreadHex = h.i; b.houseKgDay = Long.MIN_VALUE }
             // (What houses at its camp would save it, worked out afresh each month: [housePays], and the pull of those it has.)
             if (today - b.houseKgDay >= inflation.world.Date.DAYS_PER_MONTH) { b.houseKgYear = houseFoodAYear(g, b, g.place, weather); b.houseKgDay = today }
             val target = HexRing.atHome()
@@ -89,6 +94,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
             }
             b.spread.closeOn(target, closes)
             b.homeTime += (b.spread.home - b.homeTime) * year
+            b.lasting.closeOn(b.spread, lasts)
         }
     }
 }
@@ -169,4 +175,62 @@ internal fun spreadParts(b: Band, ring: Float, part: HexRing, off: HexRing) {
         part[d] = own + from
         off[d] = if (part[d] > 0f) from / part[d] else 0f
     }
+}
+
+/**
+ * Days over which a band's lasting spread ([Band.lasting]) follows its spread: about half a year, so that the home's drift,
+ * a split and a joining ([moveCamps], [becomeOne]) read where its time lies over the seasons, not a step's
+ * swing (docs/design/band-flow.md, part 4).
+ */
+internal const val LASTING_DAYS = 180f
+/** Of a band's lasting time, the share in one hex beside past which its home moves there ([moveCamps]): most of it, and more than at home. */
+internal const val DRIFT_SHARE = 0.5f
+/**
+ * Of a band's lasting time, the share in one hex beside past which those who camp there become a band of their own with
+ * that hex for home ([moveCamps]), if they and those left are each a band that can live alone ([SMALL_BAND]). An
+ * estimate: well below [DRIFT_SHARE] and well below what two bands must share to become one ([JOIN_OVERLAP]), so a split
+ * pair does not join again at once.
+ */
+internal const val SPLIT_SHARE = 0.3f
+/**
+ * How much of their lasting time two bands with homes apart must spend on the same ground ([overlap]) to become one
+ * ([becomeOne]), alike and close enough as bands at home together must be. An estimate, well above [SPLIT_SHARE].
+ */
+internal const val JOIN_OVERLAP = 0.6f
+
+/**
+ * [ring], shares about home hex [from], as shares about hex [to] beside it: what lies beyond [to]'s ring is dropped and the
+ * rest made whole again (all home if nothing is left). For a band whose home moves ([moveCamps]).
+ */
+internal fun GroupWorld.recentred(ring: HexRing, from: inflation.world.Hex, to: inflation.world.Hex): HexRing {
+    val out = HexRing.none()
+    fun put(h: inflation.world.Hex, v: Float) {
+        if (h == to) { out.home += v; return }
+        for (d in 0 until 6) if (hex.neighbour(to, d) == h) { out[d] += v; return }
+    }
+    put(from, ring.home)
+    for (d in 0 until 6) { val q = hex.neighbour(from, d); if (!q.none) put(q, ring[d]) }
+    val sum = out.sum()
+    if (sum > 0f) for (k in out.a.indices) out.a[k] /= sum else out.allHome()
+    return out
+}
+
+/** The lasting share of its time ([Band.lasting]) band [g]'s [b] spends in hex [h]: by its ring about its home; all at home if its spread is not yet of this home. */
+internal fun GroupWorld.lastingIn(g: HexGroup, b: Band, h: inflation.world.Hex): Float {
+    val home = hw.placeHex[g.place]
+    val r = if (b.spreadHex == home.i) b.lasting else HexRing.atHome()
+    if (h == home) return r.home
+    for (d in 0 until 6) if (hex.neighbour(home, d) == h) return r[d]
+    return 0f
+}
+
+/**
+ * How much of their lasting time ([Band.lasting]) bands [a] and [c] spend on the same ground, 0 to 1: over the hexes of
+ * [a]'s ring, the smaller of the two's shares there (docs/design/band-flow.md: their time together, as shares of each one's).
+ */
+internal fun GroupWorld.overlap(a: HexGroup, ab: Band, c: HexGroup, cb: Band): Float {
+    val home = hw.placeHex[a.place]
+    var o = min(lastingIn(a, ab, home), lastingIn(c, cb, home))
+    for (d in 0 until 6) { val q = hex.neighbour(home, d); if (!q.none) o += min(lastingIn(a, ab, q), lastingIn(c, cb, q)) }
+    return o
 }
