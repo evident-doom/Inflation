@@ -108,6 +108,19 @@ class HexLand(internal val hw: HexWorld, internal val seed: Long, /** The run's 
     /** The month at place [p] as its seasons go ([seasonLag]): [month] of the calendar, less the months its seasons run behind. */
     fun localMonth(p: Place, month: Int): Int = Math.floorMod(month - seasonLag[p.i], 12)
     /**
+     * As [seasonLag], for autumn: how many months later than the land's usual each place's mean temperature first falls back
+     * below [SPRING_C] after midsummer (the growing season's end), -3 to 2 (a place that never falls so low, 2; one that
+     * never warms so far, -3). Worked out once from the climate's months.
+     */
+    @Transient val autumnLag: ByteArray = run {
+        val cool = IntArray(n) { p -> (6 until 12).firstOrNull { m -> mean(p) { world.climate.monthlyTemp[m][it] } < SPRING_C } ?: 12 }
+        val usual = if (n == 0) 0 else cool.sorted()[n / 2]
+        ByteArray(n) { p -> (cool[p] - usual).coerceIn(-3, 2).toByte() }
+    }
+
+    /** The month at place [p] as its autumn goes ([autumnLag]): [month] of the calendar, less the months its autumn comes late. */
+    fun localAutumnMonth(p: Place, month: Int): Int = Math.floorMod(month - autumnLag[p.i], 12)
+    /**
      * Share of the ground where rock fit for grinding stones lies bare (not under more than [BARE_ROCK_M] of sediment), by how
      * well it grinds ([GRINDING_ROCK]): mortars, pestles and querns were pecked from basalt, sandstone and granite, not from
      * flint. Only some beds of a rock serve ([QUERN_BEDS]): the rest is too soft, too fine, too cracked or too weathered, so
