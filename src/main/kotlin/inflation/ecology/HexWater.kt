@@ -406,8 +406,9 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         // Currents mix the water of neighbouring hexes: plankton and fish drift and spread.
         val before = fishTonnes()
         for (f in listOf(phyto, zoo, fish, deep)) drift(f)
-        // Shoals come inshore to spawn and feed in spring and early summer, and go back out in autumn.
-        if (month in 3..6) shoal(true) else if (month in 8..10) shoal(false)
+        // Shoals come inshore to spawn and feed while the shore water warms, and go back out as it cools: each by its own
+        // water's months, not the calendar's ([shoal]).
+        shoal(month)
         nesting = month in NESTING
         fishFlows[DRIFT_FLOW] = (fishTonnes() - before).toDouble()
         for ((key, a) in flowAdders) { val v = a.sumThenReset(); if (v != 0.0) fishFlows.merge(key, v, Double::plus) }
@@ -440,11 +441,20 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
     }
     @Transient private val seaward = IntArray(size).also { c -> for (h in hex.all) for (q in shoreward[h]) c[q]++ }
 
-    /** Moves a share of the fish a step towards the shore ([inshore]) or back out to sea. */
-    private fun shoal(inshore: Boolean) {
+    /**
+     * Moves a share of the fish a step towards the shore where the water nearer it is warming this [month] by more than
+     * [SHOAL_TURN_C] on the last, and back out to sea where it is cooling so: shoals come inshore in spring and early summer
+     * and leave in autumn (the rule is unsourced), each coast by its own water ([waterTemp]),
+     * so a coast whose water warms late has its shoals late. Not in the months the water holds about level (midsummer, midwinter).
+     */
+    private fun shoal(month: Int) {
         val old = fish.copyOf()
         val share = SHOAL * days / Date.DAYS_PER_MONTH.toFloat()
+        val before = Math.floorMod(month - 1, 12)
         for (h in hex.all) for (q in shoreward[h]) {
+            val warming = waterTemp[month][q] - waterTemp[before][q]
+            val inshore = warming > SHOAL_TURN_C
+            if (!inshore && warming >= -SHOAL_TURN_C) continue
             val kg = if (inshore) share * old[h] * seaKm2[h] / shoreward[h].size else share * old[q] * seaKm2[q] / seaward[q]
             val from = if (inshore) h else q; val to = if (inshore) q else h
             fish[from] -= kg / seaKm2[from]; fish[to] += kg / seaKm2[to]
@@ -906,6 +916,8 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         const val DEEP_RENEW = 0.5f
         /** Share of the fish that move a step inshore (or back out) a month in their season. */
         const val SHOAL = 0.1f
+        /** How much the shore water must warm (cool) on the month before for shoals to come in (go out), °C. An estimate: it leaves the months about midsummer and midwinter still. */
+        const val SHOAL_TURN_C = 1f
         /** Turtles: the months they come ashore to lay; the least sea warmth, °C, for a nesting beach. */
         val NESTING = 5..7
         const val NEST_TEMP = 22f
