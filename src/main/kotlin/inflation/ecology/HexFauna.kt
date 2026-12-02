@@ -189,9 +189,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val gameMean: Array<FloatArray> = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }
     /**
      * For each hunter whose territories go with the game of its size alone ([Territories.onGame]: the lynx), that game at
-     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], before
-     * the step's deaths read it ([holdersAt]): read live, the deaths raced the other kinds' numbers changing. Null until
-     * then (and in a save from before it).
+     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], for
+     * the checks against its field line ([Species.territories]). Null until then (and in a save from before it).
      */
     var gameOnlyMean: Array<FloatArray>? = null
     /**
@@ -227,15 +226,15 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     }
     /**
      * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
-     * past them the floaters fight ([strife]). By its family's field relation to the prey it lives on there lately
-     * ([Species.territories], [gameMean]), else [Territories.UNSOURCED_TIMES_USUAL] times its usual numbers ([usualAt]).
+     * past them the floaters fight ([strife]). A holder's ground is as big as it needs to feed itself from what it can get
+     * there (Olli 2026-12-02, "go ahead for sized territories"): so the grown there hold all the ground while they find
+     * their need, and as far as they fall short of it, so many of them have no ground that feeds them and float: the grown
+     * times the share of its wants the kind found there last week ([fed]). (Before: by the family's field line to its prey,
+     * Fuller's for wolves, Herfindal's for lynx, twice the usual numbers for the rest; the hunters stood fed in full at their
+     * lines and died of rivals, never of hunger, the lines below what their food held, hb1202. The lines stay as checks:
+     * [Species.territories].)
      */
-    internal fun holdersAt(k: Int, p: Place): Float {
-        val t = kinds[k].territories; val g = gameMean[k]
-        if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
-        val m = if (t.onGame) gameOnlyMean?.get(k)?.get(p.i) ?: Float.NaN else g[p.i]
-        return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
-    }
+    internal fun holdersAt(k: Int, p: Place): Float = max(TERRITORY_LEAST, adults[k][p] * fed[k][p].coerceIn(0f, 1f))
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
      * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and

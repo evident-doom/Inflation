@@ -195,8 +195,9 @@ class Species(
      */
     val preySupport: Float? = null,
     /**
-     * A ground-holding hunter's field relation between its prey and the holders of its territories ([Territories],
-     * [HexFauna.holdersAt]); null where none is sourced yet ([Territories.UNSOURCED_TIMES_USUAL]).
+     * A ground-holding hunter's field relation between its prey and the holders of its territories ([Territories]): what
+     * the checks hold its numbers against (the territories themselves go by its food, [HexFauna.holdersAt]); null where
+     * none is sourced yet.
      */
     val territories: Territories? = null,
     /**

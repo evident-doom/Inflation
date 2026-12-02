@@ -36,14 +36,17 @@ class StrifeTest {
     }
 
     @Test
-    fun `unsourced kinds keep twice their usual numbers`() {
+    fun `the grown that find their need hold the ground`() {
         val f = HexSim(World.generate(cfg)).fauna
         val p = inflation.world.Place(0)
-        val k = f.kinds.indices.first { f.kinds[it].carnivore && f.kinds[it].territories == null && f.gameMean[it].isNotEmpty() }
-        f.gameMean[k][p.i] = 500f
-        assertEquals(Territories.UNSOURCED_TIMES_USUAL * f.usualAt(k, p), f.holdersAt(k, p), 1e-7f)
-        val w = f.kinds.indices.first { f.kinds[it].territories?.onGame == false && f.gameMean[it].isNotEmpty() }
-        f.gameMean[w][p.i] = 500f
-        assertEquals(f.kinds[w].territories!!.holdersKm2(500f), f.holdersAt(w, p), 1e-7f)
+        val k = f.kinds.indices.first { f.kinds[it].carnivore }
+        f.adults[k][p.i] = 0.2f
+        f.fed[k][p.i] = 1f
+        assertEquals(0.2f, f.holdersAt(k, p), 1e-7f)
+        assertEquals(0f, f.strife(0.2f, f.holdersAt(k, p)))
+        // (Finding half their need, half of them float: a floater to each holder.)
+        f.fed[k][p.i] = 0.5f
+        assertEquals(0.1f, f.holdersAt(k, p), 1e-7f)
+        assertEquals(f.tuning.floaterDeaths * f.years, f.strife(0.2f, f.holdersAt(k, p)), 1e-6f)
     }
 }

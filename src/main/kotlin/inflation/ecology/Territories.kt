@@ -6,7 +6,7 @@ import kotlin.math.pow
 /**
  * How many animals of a ground-holding hunter family hold territories a km² on the food it lives on, by that family's
  * field relation between prey and territory size (Olli 2026-11-30: strife stands in for fighting to keep territories, whose
- * sizes go with the prey; no one number fits). Past them the floaters fight ([strife]). Plan and sources:
+ * sizes go with the prey; no one number fits). Checks now: the territories go by the food each finds ([HexFauna.holdersAt]). Plan and sources:
  * /mnt/project-files/design/2026-11-30-territories-from-prey.md.
  */
 sealed interface Territories {
@@ -52,11 +52,5 @@ sealed interface Territories {
          * small prey and carrion with it, the line stood 10-20 times above the lynx: territories806.)
          */
         val HERFINDAL_LYNX = Power(refPreyKgKm2 = 100f, atRef = 0.03f, exponent = 0.78f, onGame = true)
-        /**
-         * Where nothing is sourced yet: the multiple of a kind's usual numbers ([HexFauna.usualAt]: Fuller's ratio for
-         * hunters of game, Carbone and Gittleman's for the rest, Damuth's by food for the bear) its territories were held
-         * to hold before, tuned against field densities.
-         */
-        const val UNSOURCED_TIMES_USUAL = 2f
     }
 }
