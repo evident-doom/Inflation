@@ -77,9 +77,10 @@ object Nominal {
     /**
      * Young born to a kind in a year, per head it numbered on average: the most fecund here, wild boar, wolves and
      * jackals, bear litters of 4–6 a year to a breeding female, about 1 a head; the ungulates 0.2–0.5 (the runs: up to
-     * 0.85, wolves).
+     * 0.85, wolves). A kind breeding fully where half its grown are mothers with litters of 5 and a third of its heads are
+     * the year's young comes to some 1.4-1.7 (jackals well fed and fat, held by their territories: eco1202 1.4 a head).
      */
-    const val BIRTHS_PER_HEAD = 1.2
+    const val BIRTHS_PER_HEAD = 1.5
     /**
      * A kind's heads must add up over each year: the heads it gained, against its young born less its deaths of every
      * cause, may differ by at most this share of its heads on average (heads that went extinct in a place, and the
