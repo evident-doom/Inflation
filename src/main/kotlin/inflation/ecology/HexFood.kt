@@ -388,10 +388,13 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 fieldGrain[p] = max(0f, fieldGrain[p] - fieldLost); small.deposit(DeadPool.LITTER, p, KgM2(fieldLost))
                 fieldFateNow[FieldFate.SHED.ordinal][p] += fieldLost
                 // After the year's ripening, the sown crop is spent, and a stand that seeded itself
-                // drifts back toward the wild (ears that hold their grain cannot sow themselves). A crop that has not
-                // ripened by the end of summer has failed. (Not at midwinter: what was sown in autumn stands through the
-                // winter and ripens the next summer.)
-                if ((season > SEED_TO && season - advance <= SEED_TO) || (weather.date.holdsMonthStart(days, FIELD_FAILS_MONTH) && field[p] > 0f)) {
+                // drifts back toward the wild (ears that hold their grain cannot sow themselves). A crop that has begun
+                // to ripen and then stops growing for the cold, before it is ripe, has failed: its own place's autumn
+                // ends it, in the year's own weather, not a month of the calendar. (Not one sown in autumn, standing
+                // dormant through its first winter: it has stood no growing days yet ([fieldDays] counts from midwinter
+                // only while the season is short of [SEED_TO]), and in spring it is short of [SEED_FROM].)
+                val frozeUnripe = field[p] > 0f && fieldDays[p] > 0f && season >= SEED_FROM && advance <= 0f
+                if ((season > SEED_TO && season - advance <= SEED_TO) || frozeUnripe) {
                     wearGround(p)
                     fieldFateNow[FieldFate.SEED.ordinal][p] += field[p]
                     field[p] = 0f; fieldDays[p] = 0f; fieldStress[p] = 0f; fieldPulse[p] = 0f
@@ -664,8 +667,6 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * at Forchtenberg the fallow had grown wood enough to burn again after about 12 years (Rösch et al. 2017).
          */
         const val REGROW_YEARS = 12f
-        /** The month (0 from midwinter) by whose start a sown crop that has not ripened has failed: the last before the autumn sowing. */
-        const val FIELD_FAILS_MONTH = 8
         /** Share of a wild stand whose ears hold their grain (rare mutants, kept down by their failing to sow themselves). */
         const val MUTANT = 0.003f
         const val SEED_DAYS = 40f
