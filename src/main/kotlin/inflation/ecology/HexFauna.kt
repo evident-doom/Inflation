@@ -232,9 +232,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * times the share of its wants the kind found there last week ([fed]). (Before: by the family's field line to its prey,
      * Fuller's for wolves, Herfindal's for lynx, twice the usual numbers for the rest; the hunters stood fed in full at their
      * lines and died of rivals, never of hunger, the lines below what their food held, hb1202. The lines stay as checks:
-     * [Species.territories].)
+     * [Species.territories].) A plant-eater that holds ground (the bear, [Species.holdsGround]) keeps
+     * [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants, the place's whole growth, fed it in full
+     * wherever it stood, and held by its food alone bears rose 50-70 times and ate the boar out of the woods (terr1202).
+     * What holds bears in the field, the seasonal mast and berries, is to come.
      */
-    internal fun holdersAt(k: Int, p: Place): Float = max(TERRITORY_LEAST, adults[k][p] * fed[k][p].coerceIn(0f, 1f))
+    internal fun holdersAt(k: Int, p: Place): Float =
+        if (kinds[k].carnivore) max(TERRITORY_LEAST, adults[k][p] * fed[k][p].coerceIn(0f, 1f))
+        else PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
      * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
@@ -1047,6 +1052,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val SMALL_HUNTER_SUPPORT = 0.009f
         /** [usualAt]'s least, heads per km², where there is next to no game: a territory of some 10,000 km². */
         const val TERRITORY_LEAST = 1e-4f
+        /** [holdersAt] for a plant-eater that holds ground: the multiple of its usual numbers ([usualAt]) its territories hold. */
+        const val PLANT_HOLDERS_TIMES_USUAL = 2f
         /** [gameMean]: the share of the way to the week's game it goes a week, about half a year's memory. */
         const val GAME_WEEK = 1f / 26f
         /** [foodMean]: the share of the way to the week's food it goes a week, about a year's memory. */

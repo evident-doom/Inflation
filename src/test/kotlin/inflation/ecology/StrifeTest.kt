@@ -49,4 +49,12 @@ class StrifeTest {
         assertEquals(0.1f, f.holdersAt(k, p), 1e-7f)
         assertEquals(f.tuning.floaterDeaths * f.years, f.strife(0.2f, f.holdersAt(k, p)), 1e-6f)
     }
+
+    @Test
+    fun `a plant-eater that holds ground keeps twice its usual numbers`() {
+        val f = HexSim(World.generate(cfg)).fauna
+        val p = inflation.world.Place(0)
+        val k = f.kinds.indices.firstOrNull { f.kinds[it].holdsGround && !f.kinds[it].carnivore } ?: return
+        assertEquals(HexFauna.PLANT_HOLDERS_TIMES_USUAL * f.usualAt(k, p), f.holdersAt(k, p), 1e-7f)
+    }
 }
