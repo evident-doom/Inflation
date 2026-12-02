@@ -16,8 +16,10 @@ class GroupControlTest {
     // (Without plateaus: on this small map one turns the first band's ground into a spot with no choice of moves.)
     private val cfg = WorldConfig(seed = 3, widthKm = 300, heightKm = 300, erosionSteps = 10, plates = 6, oceanMarginKm = 40.0, plateauKm = 0.0)
     private val world by lazy { World.generate(cfg) }
-    // (A pack that weighs its places: homeless, it roams, [restless]. Bands hold their home hex and weigh none.)
-    private fun roamingPack(sim: HexSim) = sim.groups.groups.first { !it.species.human }.also { it.home = Hex.NONE }
+    // (A pack that weighs its places: homeless, it roams, [restless]. Bands hold their home hex and weigh none. No kind but
+    // people starts as packs, so a wolf pack is set down where the first band is.)
+    private fun roamingPack(sim: HexSim) = sim.groups.spawn(Catalogue.WOLF, sim.groups.groups.first { it.species.human }.place, 4)
+        .also { it.home = Hex.NONE; sim.groups.groups += it }
 
     private fun state(sim: HexSim): ByteArray {
         val f = File.createTempFile("hexsim", ".hexs")

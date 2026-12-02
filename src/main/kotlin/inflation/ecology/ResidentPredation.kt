@@ -284,19 +284,37 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
 
 /**
  * The prey of a size hunter [s] takes standing at place [p], kg per km²: every other kind there but the beasts of prey,
- * grown and young (newborn and older at their own weights, [HexFauna.newbornOf]), by its weight as far as it is of a size [s] takes ([Species.preySize]), however
- * well it defends or hides itself. What hunters' numbers follow ([HexFauna.usualAt]), as the record measures it.
+ * grown and young (newborn and older at their own weights, [HexFauna.newbornOf]), by its weight as far as it is of a size [s]
+ * takes ([Species.preySize]) and as far as the ground here lets [s] get at it ([coverLeaves]). What hunters' numbers follow
+ * ([HexFauna.usualAt], [HexFauna.holdersAt]), as the record measures it: however well the prey defends itself, but on the
+ * ground the hunter hunts. (Counted whatever the cover, the boar and roe of the oak woods gave a cheetah as much room as
+ * the gazelle of the steppe, and resident cheetahs stood at 0.07 a km² in the woods, three times the field's most, and
+ * ate the gazelle down from the woods they lived in, cats1202; Olli 2026-12-02, "go ahead" on a hunter's room following
+ * the game it can catch.)
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
+    val cover = land.plants.cover(p)
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
+        val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
-        v += a * ps.massKg * s.preySize(ps.massKg) + y * (nb * nKg * s.preySize(nKg, young = true) + (1f - nb) * oKg * s.preySize(oKg, young = true))
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover) else 0f }
+        v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }
     return v
+}
+
+/**
+ * The share of its chances at prey [ps] weighing [massKg] that hunter [s] keeps here against on open, flat ground, 0..1:
+ * what the prey's [shelter] and the [cover] take from it ([closingIn]: refuge, hiding, room to run, a runner of the open
+ * seeing it coming) for its way of hunting. So a stalker keeps most of it in the woods, a courser little.
+ */
+private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float): Float {
+    val open = closingIn(s, ps, massKg, 0f, 0f)
+    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover) / open).coerceIn(0f, 1f) else 0f
 }
 
 /**
@@ -393,7 +411,8 @@ internal fun HexFauna.scavengedShare(k: FaunaKind, p: Place): Float {
         if (heads <= 0f) continue
         kg += heads * s.massKg * s.diet.carrion / s.diet.total.coerceAtLeast(1e-6f) * (s.massKg / (s.massKg + hunter.massKg))
     }
-    val big = BIG_SCAVENGED_MOST * kg / (kg + tuning.bigScavengedHalf)
+    // (A leopard hauls its kill up a tree where there are trees, out of the big ones' reach, as a pack's is out of a robber's: [Niches.killCached].)
+    val big = BIG_SCAVENGED_MOST * kg / (kg + tuning.bigScavengedHalf) * (1f - Niches.killCached(hunter, p, land))
     return 1f - (1f - SMALL_SCAVENGED) * (1f - big)
 }
 
