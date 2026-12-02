@@ -343,6 +343,8 @@ class Band(kinds: Int, totems: Int = kinds) {
      */
     val spread = HexRing.atHome()
     var spreadHex = -1
+    /** Its [spread], a running mean over about half a year ([LASTING_DAYS]): where its time lies over the seasons, which its home's drift, its splitting and joining read ([moveCamps], [becomeOne]). */
+    val lasting = HexRing.atHome()
     /** The share of its time it has camped at its home hex ([spread]), a running mean over about a year: what a house there is worth to it ([housePays]). */
     var homeTime = 1f
     /** The food a year houses at its camp would save each of its people ([houseFoodAYear]), kg, worked out at most monthly ([flowSpreads]) on the day [houseKgDay]; NaN until then. */

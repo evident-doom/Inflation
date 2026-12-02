@@ -181,8 +181,8 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
     groups += born
     // (Once a year, crowded hexes ease into the roomier hexes beside, [spreadYear].)
     if (date.holdsMonthStart(days, 0)) { groups += spreadYear(date, weather); foodCuts = null }
-    // (Month by month, bands tied to no spot move to a hex beside with more food a head, [moveCamps].)
-    if (date.holdsAnyMonthStart(days)) moveCamps(weather)
+    // (Month by month, bands' homes follow where their time lies, and those camped lastingly beside become bands there, [moveCamps].)
+    if (date.holdsAnyMonthStart(days)) groups += moveCamps(weather)
     // (Bands driven from their homes in the raids leave the hex: [scatterBeaten].)
     groups += scatterBeaten(date, weather)
     tallyVillages()
@@ -839,18 +839,50 @@ private fun HexGroups.becomeOne(date: Date, weather: Weather) {
         for (i in bands.indices) for (j in i + 1 until bands.size) {
             val a = bands[i]; val c = bands[j]
             val ab = a.band ?: continue; val cb = c.band ?: continue
-            if (!a.alive || !c.alive) continue
-            if (a.size + c.size > min(easySize(a), easySize(c))) continue
-            if (alike(Regard(ab, c.id, cb, map = hex)) < ONE_GROUP || alike(Regard(cb, a.id, ab, map = hex)) < ONE_GROUP) continue
-            // (Bands whose food kept a head lies far apart do not feel one group: richer and poorer stay apart, [WEALTH_APART].)
-            val ka = keptDays(a, ab); val kc = keptDays(c, cb)
-            if (max(ka, kc) > WEALTH_APART * min(ka, kc) + 1f) { stats.meeting(Met.BANDS_KEPT_APART_BY_WEALTH); continue }
+            if (!a.alive || !c.alive || !feelOne(a, ab, c, cb, min(easySize(a), easySize(c)))) continue
             val (into, from) = if (a.size >= c.size) a to c else c to a
             if (!joinOver(into, from, weather, stepOf(date))) continue
             stats.meeting(Met.BANDS_BECAME_ONE)
             if (ab.mind != cb.mind) stats.meeting(Met.BANDS_OF_TWO_MINDS_BECAME_ONE)
         }
     }
+    // Bands with homes in different hexes whose lasting time lies on the same ground ([overlap] past [JOIN_OVERLAP]) and who
+    // feel one group become one too, the smaller joining the larger and walking over to its home ([joinOver])
+    // (docs/design/band-flow.md part 4). The threshold lies well above a split's ([SPLIT_SHARE]), so a band just split off
+    // does not join again until the two have come to share their ground. Each pair once, the lower id looking, homes up to
+    // two hexes apart (their rings meet no further).
+    val byHex = HashMap<Hex, ArrayList<HexGroup>>()
+    for (g in groups) if (g.alive && g.band != null && staysHome(g)) byHex.getOrPut(hw.placeHex[g.place]) { ArrayList() } += g
+    for (a in groups.toList()) {
+        val ab = a.band ?: continue
+        if (!a.alive || !staysHome(a)) continue
+        val h = hw.placeHex[a.place]
+        val seen = hashSetOf(h)
+        val ring1 = hex.nextRing(listOf(h), seen)
+        for (q in ring1 + hex.nextRing(ring1, seen)) {
+            for (c in byHex[q].orEmpty()) {
+                val cb = c.band ?: continue
+                if (c.id <= a.id || !c.alive || !a.alive || hw.placeHex[c.place] == h) continue
+                if (overlap(a, ab, c, cb) < JOIN_OVERLAP || !feelOne(a, ab, c, cb, min(easySize(a), easySize(c)))) continue
+                val (into, from) = if (a.size >= c.size) a to c else c to a
+                if (!joinOver(into, from, weather, stepOf(date))) continue
+                stats.meeting(Met.BANDS_JOINED_ON_SHARED_GROUND)
+            }
+        }
+    }
+}
+
+/**
+ * Whether bands [a] and [c] would feel one group ([becomeOne]): room under [easy], the size a band of them holds without
+ * discord ([HexGroups.easySize]), alike both ways past [ONE_GROUP], and their food kept a head not far apart ([WEALTH_APART]).
+ */
+private fun GroupWorld.feelOne(a: HexGroup, ab: Band, c: HexGroup, cb: Band, easy: Int): Boolean {
+    if (a.size + c.size > easy) return false
+    if (alike(Regard(ab, c.id, cb, map = hex)) < ONE_GROUP || alike(Regard(cb, a.id, ab, map = hex)) < ONE_GROUP) return false
+    // (Bands whose food kept a head lies far apart do not feel one group: richer and poorer stay apart, [WEALTH_APART].)
+    val ka = keptDays(a, ab); val kc = keptDays(c, cb)
+    if (max(ka, kc) > WEALTH_APART * min(ka, kc) + 1f) { stats.meeting(Met.BANDS_KEPT_APART_BY_WEALTH); return false }
+    return true
 }
 
 /** How alike a band finds another, 0 (strangers of wholly other customs, not understood, no kin) to 1. */
