@@ -727,9 +727,11 @@ object Catalogue {
         groupSize = 5, maxGroupSize = 30,
         dailyTravelKm = 15f, maxDailyTravelKm = 50f, senseKm = 5f,
         daysWithoutWater = 7, waterFromFood = 0.8f,
-        // A hen lays 10-20 eggs, some of them pushed out of the nest the major hen sits; a nest unrobbed hatches some six
-        // chicks a hen. The nest lies 42 days on open ground, where most are robbed ([nestDays], [HexFauna.hatching]).
-        birthMonth = 5, birthMonths = 3, youngPerFemale = 6f, yearsToMaturity = 3f, nestDays = 42f,
+        // A hen lays 10-20 eggs into a nest shared by a major hen and several minor ones; the major hen sits some 20 and pushes
+        // out the rest, and some 70% of those sat hatch: a nest unrobbed hatches some 3-4 chicks a hen (from memory, Bertram's
+        // communal nests; at 6, with the newborn hunted at their weight, ostrich stood at 0.36 a km² where they stood; 3.5 cut them by half again: young1201). The nest
+        // lies 42 days on open ground, where most are robbed ([nestDays], [HexFauna.hatching]).
+        birthMonth = 5, birthMonths = 3, youngPerFemale = 3.5f, yearsToMaturity = 3f, nestDays = 42f,
         backgroundMortality = 0.07f, youngMortality = 0.7f,
         snowLimitMm = 30f,
         products = Products(meat = 50f, fat = 3f, hide = 10f, bone = 10f, sinew = 1f),

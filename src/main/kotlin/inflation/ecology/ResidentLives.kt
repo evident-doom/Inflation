@@ -339,7 +339,14 @@ private fun HexFauna.seasonShare(k: FaunaKind, p: Place, date: Date) = seasonSha
 internal fun HexFauna.youngTakenOdds(s: Species, p: Place) = eaglesOnYoung(s, p) + foxesOnYoung(s, p)
 
 /** Eagles take the young of the smaller hoofed animals in the open: the share of [s]'s young at [p] they take in a step. */
-internal fun HexFauna.eaglesOnYoung(s: Species, p: Place) = if (youngKgOf(s) <= EAGLE_PREY_KG) small.eagleRisk(p) * years else 0f
+internal fun HexFauna.eaglesOnYoung(s: Species, p: Place): Float {
+    val k = slots[s.index]
+    if (k < 0) return if (youngKgOf(s) <= EAGLE_PREY_KG) small.eagleRisk(p) * years else 0f
+    // (Of a resident kind's young, those light enough: this year's newborn and the older young each at its own weight, [HexFauna.newbornOf].)
+    val nb = newbornOf(k)
+    val light = (if (newbornKg(k) <= EAGLE_PREY_KG) nb else 0f) + (if (olderYoungKg(k) <= EAGLE_PREY_KG) 1f - nb else 0f)
+    return small.eagleRisk(p) * light * years
+}
 
 /**
  * Foxes and the other small carnivores (wildcats, martens, mongooses) find the young of the hoofed animals lying hidden in
