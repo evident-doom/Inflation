@@ -513,11 +513,20 @@ private fun HexFauna.needAll(k: FaunaKind, p: Place, weather: Weather): Float {
 }
 
 /**
+ * The most of the carrion lying at a place that resident kind [s] finds, as a group of its kind does ([CARRION_FOUND], at its
+ * share of carrion in its diet against a scavenger by trade's, [SCAVENGER_CARRION]; [offerFoods]): a striped hyena half of it,
+ * a wolf 15%, a lynx 3%. (At half for every kind, residents lived on carrion: lynx 57% of their need against 3% in their
+ * diet, wolves 56% against 15%, leopards 34% against 5%, and none went hungry, hunter-budget 2026-12-02.)
+ */
+internal fun carrionFound(s: Species) = CARRION_FOUND * min(1f, s.diet.carrion / SCAVENGER_CARRION)
+
+/**
  * How what the residents at place [p] found of the carrion as it lay is shared among the kinds, before any feeds: by the
  * weekly rule on a tick's worth, in the order they feed. Each tick, as weekly, each kind in turn eats what it would of
  * the carrion (its animal need and the plants it went short of, [z], over a tick), at most half of what still lies;
  * a tick's worth lying is twice a tick's find (the find rate is half of what lies a tick). The tick's takes, over the
- * step's ticks, are each kind's share, scaled down if they come to more than was found. Water-filled by search, capped
+ * step's ticks, are each kind's share, scaled down if they come to more than was found. Each finds only as much of what
+ * lies as a group of its kind would ([carrionFound]). Water-filled by search, capped
  * only at want, the carnivores lived almost wholly on carrion and prey kinds rose 5-16% (carr789); by search alone about
  * half went back on the ground (flow786-787); by want alone the boar took it from the carnivores (flow785).
  */
@@ -534,7 +543,7 @@ private fun HexFauna.foundShares(p: Place, weather: Weather, z: Grazing): Found 
         val na = needAll(k, p, weather)
         val want = (na * (1f - ps) + (if (ps > 0f) na * ps * max(0f, 1f - z.got[k]) else 0f)) / ticks
         if (!(want > 0f)) continue
-        val take = min(want, 0.5f * lying)
+        val take = min(want, carrionFound(s) * lying)
         lying -= take
         share[k.i] = take * ticks; sum += take * ticks
     }
@@ -562,8 +571,9 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         // (What they found as it lay goes to each kind by the weekly rule on a tick's worth: [foundShares].)
         var mine = found.share?.get(k.i) ?: 0f
         val fresh = if (d.carrion > 0f) small.freshShare(s, p, weather.temperature[p]) else 0f
+        val findable = carrionFound(s)
         fun scavengeMine(want: Float): Float {
-            val (got, held) = small.scavengeHeld(p, min(want, fresh * (mine + 0.5f * small.carrion[p])), mine); mine -= held; return got }
+            val (got, held) = small.scavengeHeld(p, min(want, fresh * (mine + findable * small.carrion[p])), mine); mine -= held; return got }
         var gotCarrion = if (d.carrion > 0f) scavengeMine(animalNeed + plantGap) else 0f
         // (Over a step of several ticks, taken whole: the residents that eat carrion come on it as it lies at the rate their
         // weekly feeding takes it, half of what lies each tick (ln 2 a tick), for the step's soil ([stepSoil]); at one tick a
@@ -615,6 +625,11 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
         z.gotMeat[k.i] = gotMeat / needAll; z.gotSmall[k.i] = gotSmall / needAll; z.gotCarrion[k.i] = (gotCarrion + gotBones) / needAll
         z.carrionKg[k.i] = gotCarrion; z.needKg[k.i] = needAll
+        if (s.carnivore) { val m2 = land.areaM2[p].toDouble(); val b = hunterBudget; val o = HexFauna.BUDGET * k.i
+            val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
+            val parties = (adults[k][p] * land.areaKm2[p] / party).toDouble()
+            b[o].add(needAll * m2); b[o + 1].add(gotMeat * m2); b[o + 2].add(gotSmall * m2); b[o + 3].add((gotCarrion + gotBones) * m2)
+            b[o + 4].add(parties * huntDays[0]); b[o + 5].add(parties * days) }
         small.deposit(DeadPool.DUNG, p, KgM2(HexSmallLife.DUNG * (gotMeat + gotSmall + gotCarrion + bonesKg)))
         if (ateBook != null) { val m2 = land.areaM2[p].toDouble()
             ateBook!!.add(-(gotSmall + gotCarrion + bonesKg) * m2); droppedBook!!.add(HexSmallLife.DUNG * (gotMeat + gotSmall + gotCarrion + bonesKg) * m2) }

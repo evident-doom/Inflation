@@ -391,6 +391,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
 
     /** Heads of each kind's residents each resident hunter kind killed since last read, hunter by prey, grown (even) and young (odd) ([huntResidents]): for the fauna check's report. */
     @delegate:Transient internal val killsByHunter by lazy { Array(2 * kinds.size * kinds.size) { java.util.concurrent.atomic.DoubleAdder() } }
+    /**
+     * Each resident kind's animal food since last read, for the probes ([animalFood]), kind x [BUDGET]: kg needed, kg of game,
+     * small prey, carrion and bones eaten, the party-days its parties hunted and the party-days they had.
+     */
+    @delegate:Transient internal val hunterBudget by lazy { Array(BUDGET * kinds.size) { java.util.concurrent.atomic.DoubleAdder() } }
     /** Kg of residents each resident hunter kind killed since last read, by the kind of country it killed them in (hunter x [inflation.world.Biome]): for the census ([huntResidents]). */
     @delegate:Transient internal val killedKgByCountry by lazy { Array(kinds.size * inflation.world.Biome.entries.size) { java.util.concurrent.atomic.DoubleAdder() } }
     /**
@@ -896,6 +901,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val REACH = 0.01f
         /** How strongly a kind is drawn to the ground it prefers. */
         const val HABITAT = 3f
+        /** [hunterBudget]'s entries a kind: need, game, small prey, carrion, party-days hunted, party-days had. */
+        internal const val BUDGET = 6
         /** Density, as a multiple of a kind's usual, at which disease kills a [DISEASE] share a year; and at which crowding halves a place's appeal ([appeal]). */
         const val CROWDED = 4f
         /** [strife]: the young's odds of being killed by rivals against the grown's: infanticide by new holders (lions, bears, cats). */

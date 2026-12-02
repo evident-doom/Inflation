@@ -294,14 +294,14 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
-    val cover = land.plants.cover(p)
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
         v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }
     return v
@@ -309,12 +309,12 @@ fun HexFauna.preyBiomass(s: Species, p: Place): Float {
 
 /**
  * The share of its chances at prey [ps] weighing [massKg] that hunter [s] keeps here against on open, flat ground, 0..1:
- * what the prey's [shelter] and the [cover] take from it ([closingIn]: refuge, hiding, room to run, a runner of the open
- * seeing it coming) for its way of hunting. So a stalker keeps most of it in the woods, a courser little.
+ * what the prey's [shelter], the [cover] and the [trees] take from it ([closingIn]: refuge, hiding, room to run, a clear
+ * sprint, a runner of the open seeing it coming) for its way of hunting. So a stalker keeps most of it in the woods, a courser little.
  */
-private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float): Float {
-    val open = closingIn(s, ps, massKg, 0f, 0f)
-    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover) / open).coerceIn(0f, 1f) else 0f
+private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float): Float {
+    val open = closingIn(s, ps, massKg, 0f, 0f, 0f)
+    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover, trees) / open).coerceIn(0f, 1f) else 0f
 }
 
 /**
@@ -329,7 +329,7 @@ fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter
 
 /** [catchable], given [shelter] and the [cover] at [p] ([inflation.world.HexPlants.cover]): for a caller that weighs many kinds at one place. */
 fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter: Float, cover: Float): Float =
-    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover)).coerceIn(0f, 1f)
+    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p))).coerceIn(0f, 1f)
 
 /**
  * How much of its kind's defence game of kind [ps] at place [p] still has, 0..1, by how it has fed there ([HexFauna.fed]):
@@ -360,7 +360,7 @@ fun HexFauna.preyShelter(ps: Species, p: Place): Float {
     return if (k >= 0) Niches.shelter(ps, p, land, groundShelter[k][p]) else Niches.shelter(ps, p, land)
 }
 
-private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float): Float {
+private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float): Float {
     // Shelter: crags, dens, thickets and trees, as the prey uses them ([preyShelter]); small prey hide in any cover.
     // (Hunters that follow the scent find much of what hides; shelter counts for half against them.)
     // (But crags are a wild goat's whole defence: no hunter follows it up a cliff.)
@@ -380,8 +380,25 @@ private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: 
     val speed = s.stalking + (1f - s.stalking) * ratio * ratio
     // And it needs room to run: in thick woods and scrub a chase ends at the first tangle.
     val room = 1f - COURSING_COVER * (1f - s.stalking) * cover
-    return refuge * hide * dark * speed * room
+    // And a sprinter needs a clear run: a hunter faster than any endurance runner wins on a dash of a few hundred metres,
+    // seen and run over open ground, and among trees the trunks cut both the sight and the run, the more the longer the
+    // dash its speed asks for ([sprintNeed]); with the square of the crowns' share ([inflation.world.HexPlants.canopy]), as
+    // the gaps that hold a whole dash close up (Olli 2026-12-02). (Without it a cheetah kept 60% of its chances in a closed
+    // wood and stood three times the field's most in the oak woods, cats1202/room1202.)
+    val sprint = 1f - sprintNeed(s) * trees * trees
+    return refuge * hide * dark * speed * room * sprint
 }
+
+/**
+ * How much hunter [s] lives by a sprint, 0..1: by how far its speed passes an endurance runner's ([SPRINT_FROM_KMH]: wolves
+ * and lions run their prey down or rush it from close by), full at [SPRINT_FULL_KMH]. The cheetah, at 105 km/h, all; every
+ * other hunter here none.
+ */
+internal fun sprintNeed(s: Species) = ((s.speedKmh - SPRINT_FROM_KMH) / (SPRINT_FULL_KMH - SPRINT_FROM_KMH)).coerceIn(0f, 1f)
+
+/** [sprintNeed]: the speed past which a hunter lives by a sprint, and the speed at which it lives by nothing else, km/h. Estimates. */
+internal const val SPRINT_FROM_KMH = 60f
+internal const val SPRINT_FULL_KMH = 100f
 
 
 /**
