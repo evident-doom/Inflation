@@ -68,7 +68,7 @@ fun main(args: Array<String>) {
                 val h = (d * land.areaKm2[p]).toDouble(); val u = fauna.usualAt(k, Place(p))
                 headWeeks[k] += h; fedW[k] += h * fauna.fed[k][p]
                 if (d > HexFauna.CROWDED * u) crowded[k] += h
-                if ((s.carnivore || s.holdsGround) && d > fauna.holdersAt(k, Place(p))) strife[k] += h
+                if ((s.carnivore || s.holdsGround) && fauna.adults[k][p] > fauna.holdersAt(k, Place(p))) strife[k] += h
             }
         }
         for (p in 0 until n) {

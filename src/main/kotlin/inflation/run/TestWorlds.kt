@@ -143,6 +143,11 @@ object TestWorlds {
         Entry("w1126-1", 1, 1000, 2000, "the full map, settled on 741fd4e8"),
         Entry("w1126-2", 2, 1000, 2000, "the full map, settled on 741fd4e8"),
         Entry("w1126-3", 3, 1000, 2000, "the full map, settled on 741fd4e8"),
+        // The same seeds settled again for 30 years weekly on main 7bb3fc2a (each place's own seasons, #818; newborn hunted at
+        // their own weight; R2 rodents) from t.startDay=150 with night1201-kept-last (Olli 2026-12-02: rebuild the test worlds).
+        Entry("w1202-1", 1, 1000, 2000, "the full map, settled on 7bb3fc2a"),
+        Entry("w1202-2", 2, 1000, 2000, "the full map, settled on 7bb3fc2a"),
+        Entry("w1202-3", 3, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         // New seeds 4..6, settled for 30 years on main 2afaf7c4 from t.startDay=150 with the default nets of 2026-11-14
         // (night1114-kept-last): Olli 2026-11-14 "reseed a new world" for the overnight training and its checks.
         Entry("s6-4", 4, 1000, 2000, "the full map, new seed 4"),

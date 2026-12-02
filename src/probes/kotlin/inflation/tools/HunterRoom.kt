@@ -41,13 +41,13 @@ fun main(args: Array<String>) {
                 if (d <= 0.0) continue
                 val h = d * a
                 v[0] += h; v[1] += u * a; v[7] += a
-                if (d > fauna.holdersAt(k, Place(p))) v[4] += h
+                if (fauna.adults[k][p] > fauna.holdersAt(k, Place(p))) v[4] += h
                 v[5] += h * game; v[6] += h * eaters
             }
         }
     }
     println("hunter-room: last of $years years, means over its steps. Per hunter: heads | room (usualAt x km²) where it stands | room over all places with game of its size | share of land with game it holds")
-    println("  | share of heads past what its territories hold (fighting, holdersAt) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
+    println("  | share of heads past what its territories hold (their grown past it fight, holdersAt) | game of its size kg/km² where it stands | all plant-eaters kg/km² where it stands")
     for (k in hunters) {
         val v = acc[k]; val h = v[0].coerceAtLeast(1e-9)
         println("%-14s %9.0f | %9.0f | %9.0f | %4.0f%% | %4.0f%% | %8.0f | %8.0f".format(kinds[k].name, v[0] / perYear, v[1] / perYear, v[2] / perYear,

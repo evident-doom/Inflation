@@ -213,14 +213,26 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     out[Danger.SICK] = wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground, and the plant-eaters that hold it as they do (the bear, [Species.holdsGround]): past the numbers
-    // their territories hold, the floaters fight the holders and kill their young.
-    out[Danger.STRIFE] = if (s.carnivore || s.holdsGround) strife(heads, holdersAt(k.i, p)) else 0f
+    // their territories hold, the floaters fight the holders and kill their young. Only the grown hold ground or float: the
+    // young live on their parents' ([grownShare]). (Counted with the grown, each spring's litters put the places over their
+    // holders, and the young died to rivals where territories stood empty: wolves at 0.3-0.7 of Fuller's line, lynx at
+    // 0.1-0.3 of Herfindal's, while 40-60% of their heads fought, pred1202.)
+    out[Danger.STRIFE] = if (s.carnivore || s.holdsGround) strife(heads * grownShare(k.i, p), holdersAt(k.i, p)) else 0f
     val (fireA, floodA, snowA) = calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = calamities(s, p, weather, true)
     out[Danger.FIRE_A] = fireA; out[Danger.FLOOD_A] = floodA; out[Danger.SNOW_A] = if (sleeping) 0f else snowA
     out[Danger.FIRE_Y] = fireY; out[Danger.FLOOD_Y] = floodY; out[Danger.SNOW_Y] = if (sleeping) 0f else snowY
     // (And the hunters, resident and roaming, as they hunted there lately; [breedAndDie] takes their kills as they make them.)
     out[Danger.HUNTED] = huntedOdds(k, p, false)
+}
+
+/**
+ * The share of kind [k]'s heads at place [p] that are grown: those that hold ground or float ([strife]); the young live on
+ * their parents' ground. All of them where none stand there yet (those arriving, [ResidentMoving]).
+ */
+internal fun HexFauna.grownShare(k: Int, p: Place): Float {
+    val a = adults[k][p]; val all = a + young[k][p]
+    return if (all > 0f) a / all else 1f
 }
 
 /**
