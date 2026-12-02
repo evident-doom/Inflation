@@ -90,8 +90,10 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             val crowd = hz[Danger.CROWD]
             // Where they are crowded far past the usual, now and then a plague breaks out among them.
             val over = crowd - 1f
-            // (Mostly where they are hungry too, as their sickness of crowding: [Hazards.crowdStarts], [inflation.Tuning.crowdWellFed].)
-            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)), if (s.carnivore) 1f else tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
+            // (Mostly where they are hungry too, as their sickness of crowding: [Hazards.crowdStarts], [inflation.Tuning.crowdWellFed]; hunters
+            // as plant-eaters, now their ground goes by their food, [HexFauna.holdersAt]: exempt, as fed as they always stood, plagues
+            // held them in their stead, 0.2-0.4 of the cats a year, terb1202.)
+            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)), tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
             val fireA = hz[Danger.FIRE_A]; val floodA = hz[Danger.FLOOD_A]; val snowA = hz[Danger.SNOW_A]
             val adultSum = s.backgroundMortality * years + hunger + cold + heat + thirst + disease + fireA + floodA + snowA + hz[Danger.STRIFE]
             val adultOdds = adultSum.coerceIn(0f, Hazards.MAX_GROWN_ODDS)

@@ -180,7 +180,7 @@ class Tuning(
      */
     val usualByFood = f("usualByFood", 1f)
     /**
-     * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
+     * Residents: how often a plague breaks out in a crowd in good condition, against one short of food
      * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
      * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
      * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
