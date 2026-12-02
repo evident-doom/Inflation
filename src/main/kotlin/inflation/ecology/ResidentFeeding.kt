@@ -615,6 +615,11 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
         z.gotMeat[k.i] = gotMeat / needAll; z.gotSmall[k.i] = gotSmall / needAll; z.gotCarrion[k.i] = (gotCarrion + gotBones) / needAll
         z.carrionKg[k.i] = gotCarrion; z.needKg[k.i] = needAll
+        if (s.carnivore) { val m2 = land.areaM2[p].toDouble(); val b = hunterBudget; val o = HexFauna.BUDGET * k.i
+            val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
+            val parties = (adults[k][p] * land.areaKm2[p] / party).toDouble()
+            b[o].add(needAll * m2); b[o + 1].add(gotMeat * m2); b[o + 2].add(gotSmall * m2); b[o + 3].add((gotCarrion + gotBones) * m2)
+            b[o + 4].add(parties * huntDays[0]); b[o + 5].add(parties * days) }
         small.deposit(DeadPool.DUNG, p, KgM2(HexSmallLife.DUNG * (gotMeat + gotSmall + gotCarrion + bonesKg)))
         if (ateBook != null) { val m2 = land.areaM2[p].toDouble()
             ateBook!!.add(-(gotSmall + gotCarrion + bonesKg) * m2); droppedBook!!.add(HexSmallLife.DUNG * (gotMeat + gotSmall + gotCarrion + bonesKg) * m2) }
