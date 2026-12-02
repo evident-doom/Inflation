@@ -563,8 +563,8 @@ internal class GroupPlanner(internal val gs: HexGroups) {
     /** Strongest hunting party in each place last week, and its kind's index (-1 for none). */
     internal val topStrength = FloatArray(gs.n)
 
-    /** The flesh of the groups of beasts that take people in each hex this week, kg/km², by how readily they do ([stalkRate]). */
-    internal val manEaterKm2 = FloatArray(gs.hex.size)
+    /** The flesh of the groups of beasts that take people in each hex this week, kg/km², by how readily they do ([stalkRate]); reckoned afresh each week ([takeStock]). */
+    @Transient internal val manEaterKm2 = FloatArray(gs.hex.size)
 
     internal val topKind = IntArray(gs.n) { -1 }
 

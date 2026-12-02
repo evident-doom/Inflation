@@ -1,20 +1,14 @@
 package inflation.tools
 
-import inflation.Args
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
-import inflation.ecology.HexSnapshot
 import inflation.ecology.Lifeway
 import inflation.ecology.Species
 import inflation.ecology.trace.Tally
-import inflation.learning.LearnedModel
 import inflation.run.Nominal
-import inflation.run.TestWorlds
 import inflation.world.Date
 import inflation.world.Place
-import inflation.world.WorldCache
-import inflation.world.WorldConfig
-import inflation.Tuning
+import inflation.tools.fauna.FaunaCheckOptions
 
 /**
  * What holds each kind where it is, from a test world over [weeks]: its heads per km² over the country it lives in most
@@ -27,23 +21,19 @@ import inflation.Tuning
  * ([inflation.ecology.trace.WeekStats.kills], people's part [Tally.OfKind.KILLED_BY_PEOPLE]), not the residents' deaths. The limit is the biggest of them but age. Then the small life against
  * the field (rodents, hares, foxes, owls, root diggers, kg/km² over all the land), and the hares against their room.
  *
- * On a fresh world instead of a test world, [--seed] and [--warm] years first (the old test worlds' saves do not load
- * once the kinds change): the world as [HexSim] starts it, carried on that long before the weeks are counted.
+ * On a fresh world instead of a test world, [--seed] and [--warm] years first: the world as [HexSim] starts it, carried on
+ * that long before the weeks are counted. Or a run's save, [--load] ([FaunaCheckOptions]).
  *
- * Usage: limits-check --world NAME [--weeks N] | limits-check --seed N --warm YEARS [--weeks N]
+ * Usage: limits-check (--world NAME | --load FILE | --seed N ...) [--warm YEARS] [--weeks N]
  */
 fun main(args: Array<String>) {
-    val a = Args(args, "limits-check --world NAME [--weeks N] | limits-check --seed N --warm YEARS [--weeks N]")
-    val named = a.string("--world")?.let { TestWorlds.named(it) }
-    val cfg = named?.config ?: WorldConfig(seed = a.long("--seed", 1L))
-    val warm = a.int("--warm", 0)
-    val weeks = a.int("--weeks", Date.DAYS_PER_YEAR / cfg.daysPerStep)
-    a.done()
-    val sim = HexSim(WorldCache.load(cfg) { })
-    if (named != null) { TestWorlds.check(named, sim); HexSnapshot.load(sim, named.state); println("carrying on ${named.state} at ${sim.weather.date}") }
-    Tuning.changed().takeIf { it.isNotEmpty() }?.let { println("tuning: $it") }
-    LearnedModel.fromConfig(sim.groups) { println(it) }
-    if (warm > 0) { repeat(warm * Date.DAYS_PER_YEAR / cfg.daysPerStep) { sim.step() }; println("fresh world seed ${cfg.seed} warmed $warm years, to ${sim.weather.date}") }
+    fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args[it + 1].toInt() }
+    val warm = opt("--warm") ?: 0
+    val rest = args.toMutableList().also { i -> for (o in listOf("--warm", "--weeks")) { val j = i.indexOf(o); if (j >= 0) { i.removeAt(j); i.removeAt(j) } } }
+    val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
+    val cfg = sim.cfg
+    val weeks = opt("--weeks") ?: (Date.DAYS_PER_YEAR / cfg.daysPerStep)
+    if (warm > 0) { repeat(warm * Date.DAYS_PER_YEAR / cfg.daysPerStep) { sim.step() }; println("warmed $warm years, to ${sim.weather.date}") }
     val land = sim.land; val fauna = sim.fauna; val sl = fauna.small; val n = land.n
     val nk = fauna.kinds.size
     val deaths = Array(nk) { HashMap<Cause, Double>() }

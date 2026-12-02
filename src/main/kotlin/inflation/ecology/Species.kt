@@ -300,11 +300,6 @@ class Species(
      * wolf's three months, an estimate. Lions roam for years as nomads, the young males in coalitions, and most live through it.
      */
     val dispersalDeath: Float = 0.005f,
-    /**
-     * A kind it keeps off the ground of, losing its kills and young to it: it starts away from where that kind starts
-     * ([HexGroups]' start). Null: none.
-     */
-    val keepsOff: Species? = null,
 ) : Comparable<Species> {
     /** Position in [Catalogue.all] (its [id], which the catalogue checks run without gaps), for array lookups. */
     val index get() = id

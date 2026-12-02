@@ -174,12 +174,11 @@ class HexGroups(
             // (People's start can be a multiple of the usual, to find what the land would carry: t.peopleStart.)
             // (A kind that also lives settled starts all settled, as no packs: [Catalogue.roamingResidents].)
             val count = if (s.human) (usual * tuning.peopleStart).toInt()
-                else if (s == Catalogue.CHEETAH) max(1, (usual * tuning.cheetahStart).toInt())
                 else if (s in Catalogue.roamingResidents) 0 else usual
             // (Bands that hold their home hex start where the food is, as many to a hex as its food draws, rich and poor
             // ground alike held in proportion: [startFood].)
             val byFood = s.human && !uniformStart
-            val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else if (byFood) startFood() else startWeights(s).also { w -> s.keepsOff?.let { o -> keepOffKind(o, w) } }
+            val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else if (byFood) startFood() else startWeights(s)
             val total = weights.sum()
             // (A kind with no ground that suits it starts with none, even where its settled density would give it one group:
             // that group had nowhere to go but place 0, and a world without places has none at all.)
@@ -265,19 +264,6 @@ class HexGroups(
         }
     }
 
-
-    /**
-     * A kind begins away from the country of the kind [other] it keeps off ([Species.keepsOff]: cheetahs off lions'): its
-     * start [weights] fall where [other]'s own start weights, per km² and against their mean, are high. Only the start's
-     * placement; its numbers and everything after the start are as before. Nothing where [other] is not in this world.
-     */
-    private fun keepOffKind(other: Species, weights: FloatArray) {
-        if (other !in kinds) return
-        val per = FloatArray(n) { p -> startWeight(other, Place(p)) / land.areaKm2[p].coerceAtLeast(1e-6f) }
-        val mean = per.average().toFloat()
-        if (mean <= 0f) return
-        for (p in 0 until n) weights[p] /= 1f + per[p] / mean
-    }
 
     /**
      * Where people's bands start when they hold their home hex: each place weighted by its area and the food it gives people

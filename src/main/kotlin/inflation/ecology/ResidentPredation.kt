@@ -393,7 +393,8 @@ internal fun HexFauna.scavengedShare(k: FaunaKind, p: Place): Float {
         if (heads <= 0f) continue
         kg += heads * s.massKg * s.diet.carrion / s.diet.total.coerceAtLeast(1e-6f) * (s.massKg / (s.massKg + hunter.massKg))
     }
-    val big = BIG_SCAVENGED_MOST * kg / (kg + tuning.bigScavengedHalf)
+    // (A leopard hauls its kill up a tree where there are trees, out of the big ones' reach, as a pack's is out of a robber's: [Niches.killCached].)
+    val big = BIG_SCAVENGED_MOST * kg / (kg + tuning.bigScavengedHalf) * (1f - Niches.killCached(hunter, p, land))
     return 1f - (1f - SMALL_SCAVENGED) * (1f - big)
 }
 

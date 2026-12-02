@@ -22,7 +22,8 @@ class NamedSlotsTest {
         val into = FloatArray(WAYS_IN) { Float.NaN }
         sim.groups.bandInputs(band, band.band!!, sim.weather, into)
         assertEquals(emptyList(), into.indices.filter { into[it].isNaN() }.map { BAND_INPUT_NAMES[it] }, "band slots left unwritten")
-        val pack = live.first { it.band == null }
+        // (No kind but people starts as packs: a wolf pack set down by the band.)
+        val pack = live.firstOrNull { it.band == null } ?: sim.groups.spawn(Catalogue.WOLF, band.place, 4).also { sim.groups.groups += it }
         val a = FloatArray(ANIMAL_WAYS_IN) { Float.NaN }
         sim.groups.animalInputs(pack, sim.weather, a)
         assertEquals(emptyList(), a.indices.filter { a[it].isNaN() }.map { ANIMAL_INPUT_NAMES[it] }, "${pack.species.name} slots left unwritten")

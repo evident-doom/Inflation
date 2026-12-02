@@ -851,8 +851,6 @@ object Catalogue {
         startKm2PerAnimal = 100f,
         activity = Niches.hours(dawn = 0.25f, day = 0.55f, dusk = 0.15f, night = 0.05f),
         swimKm = 1f,
-        // (Lions take their kills and kill their cubs; Durant 1998 has cheetahs keeping off lion ground.)
-        keepsOff = LION,
     )
 
     // ---------------------------------------------------------------- people
@@ -918,11 +916,13 @@ object Catalogue {
      * numbers per place like the plant-eaters rather than as packs that choose where to go
      * (cheaper, and the same rules of eating, breeding and dying): golden jackals and striped hyenas, lone
      * foragers that did nothing as packs that residents do not (Olli 2026-10-31, on packs' cost against what they add,
-     * review/2026-10-31-mobile-predators-worth.md). Leopards stay packs: as residents nothing held them but the
-     * breeding spacing, and they rose some fivefold in ten years (review/2026-10-31-ab-residents.md). (They stay in
-     * [predators], so every kind keeps its index.)
+     * review/2026-10-31-mobile-predators-worth.md); and leopards and cheetahs, solitary cats on their own ground (Olli
+     * 2026-12-02). (As packs they lost their game to the resident hunters, a quarter and a third of their numbers once the
+     * residents' young no longer fought, grown1202; they stayed packs in 2026-10-31 because as residents nothing held them
+     * but the breeding spacing, before their ground did: [HexFauna.holdersAt].) A cheetah keeps off lions' ground as every
+     * resident rival does a much stronger party's ([HexFauna.outranked]). (They stay in [predators], so every kind keeps its index.)
      */
-    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX) }
+    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH) }
 
     /**
      * Hunters that live both ways (docs/design/roaming-packs.md, Olli 2026-11-02): most settled on their ground as residents,
@@ -940,7 +940,7 @@ object Catalogue {
      * The resident hunters keep out of the way of a much stronger party ([HexFauna.strongest]). (Bears and hyenas rob a
      * pack's kills they come on by scent: [scavengedAtKill].)
      */
-    val residentRivals by lazy { setOf(JACKAL, HYENA, LYNX, BEAR) }
+    val residentRivals by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH, BEAR) }
 
     /**
      * Beasts of prey, the hunters and the bear: other hunters kill them as rivals and kill their young ([Danger.STRIFE],
