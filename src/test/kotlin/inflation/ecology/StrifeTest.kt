@@ -36,18 +36,18 @@ class StrifeTest {
     }
 
     @Test
-    fun `the grown that find their need hold the ground`() {
+    fun `a hunter holds as much ground as yields its need`() {
         val f = HexSim(World.generate(cfg)).fauna
         val p = inflation.world.Place(0)
         val k = f.kinds.indices.first { f.kinds[it].carnivore }
-        f.adults[k][p.i] = 0.2f
-        f.fed[k][p.i] = 1f
-        assertEquals(0.2f, f.holdersAt(k, p), 1e-7f)
-        assertEquals(0f, f.strife(0.2f, f.holdersAt(k, p)))
-        // (Finding half their need, half of them float: a floater to each holder.)
-        f.fed[k][p.i] = 0.5f
-        assertEquals(0.1f, f.holdersAt(k, p), 1e-7f)
-        assertEquals(f.tuning.floaterDeaths * f.years, f.strife(0.2f, f.holdersAt(k, p)), 1e-6f)
+        f.reckonShared()
+        val ym = f.yieldMean!![k]
+        ym[p.i] = 1000f
+        val need = f.kinds[k].dailyIntakeKg * HexFauna.DAYS_A_YEAR
+        assertEquals(f.tuning.securedShare * 1000f / need, f.holdersAt(k, p), 1e-6f)
+        // (Twice the yield, twice the holders.)
+        ym[p.i] = 2000f
+        assertEquals(2f * f.tuning.securedShare * 1000f / need, f.holdersAt(k, p), 1e-6f)
     }
 
     @Test

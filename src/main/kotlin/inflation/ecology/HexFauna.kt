@@ -225,21 +225,29 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
     }
     /**
+     * For each resident hunter, what its foods at each place yield in a year ([foodYield]), kg per km², a mean as
+     * [gameMean]'s; empty for every other kind. Null until the first [reckonShared] (and in a save from before it).
+     */
+    var yieldMean: Array<FloatArray>? = null
+    /**
      * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
-     * past them the floaters fight ([strife]). A holder's ground is as big as it needs to feed itself from what it can get
-     * there (Olli 2026-12-02, "go ahead for sized territories"): so the grown there hold all the ground while they find
-     * their need, and as far as they fall short of it, so many of them have no ground that feeds them and float: the grown
-     * times the share of its wants the kind found there last week ([fed]). (Before: by the family's field line to its prey,
-     * Fuller's for wolves, Herfindal's for lynx, twice the usual numbers for the rest; the hunters stood fed in full at their
-     * lines and died of rivals, never of hunger, the lines below what their food held, hb1202. The lines stay as checks:
-     * [Species.territories].) A plant-eater that holds ground (the bear, [Species.holdsGround]) keeps
-     * [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants, the place's whole growth, fed it in full
+     * past them the floaters fight ([strife]). A hunter's ground is as big as it needs for its foods there to yield its
+     * year's need ([Species.dailyIntakeKg]), of which a holder secures [inflation.Tuning.securedShare] against its
+     * neighbours, the other hunters and the weather ([yieldMean], [foodYield]: as Jetz et al. 2004, Science 306:266, size
+     * home ranges by need over the food's supply). (Before: by the family's field line to its prey, Fuller's for wolves,
+     * Herfindal's for lynx, twice the usual numbers for the rest, which stood below what the food held: hunters fed in full
+     * died of rivals, never of hunger, hb1202. By the week's food alone, they ate out the game living on small prey,
+     * terp1203. The lines stay as checks: [Species.territories].) A plant-eater that holds ground (the bear,
+     * [Species.holdsGround]) keeps [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants fed it in full
      * wherever it stood, and held by its food alone bears rose 50-70 times and ate the boar out of the woods (terr1202).
      * What holds bears in the field, the seasonal mast and berries, is to come.
      */
-    internal fun holdersAt(k: Int, p: Place): Float =
-        if (kinds[k].carnivore) max(TERRITORY_LEAST, adults[k][p] * fed[k][p].coerceIn(0f, 1f))
-        else PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+    internal fun holdersAt(k: Int, p: Place): Float {
+        if (!kinds[k].carnivore) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+        val y = yieldMean?.get(k)?.get(p.i) ?: Float.NaN
+        if (y.isNaN()) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+        return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
+    }
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
      * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
@@ -1052,8 +1060,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val SMALL_HUNTER_SUPPORT = 0.009f
         /** [usualAt]'s least, heads per km², where there is next to no game: a territory of some 10,000 km². */
         const val TERRITORY_LEAST = 1e-4f
-        /** [holdersAt] for a plant-eater that holds ground: the multiple of its usual numbers ([usualAt]) its territories hold. */
+        /** [holdersAt] for a plant-eater that holds ground (and a hunter where its food's yield is not reckoned yet): the multiple of its usual numbers ([usualAt]) its territories hold. */
         const val PLANT_HOLDERS_TIMES_USUAL = 2f
+        /** [holdersAt]: days in a year, for a hunter's year's need. */
+        const val DAYS_A_YEAR = 365f
         /** [gameMean]: the share of the way to the week's game it goes a week, about half a year's memory. */
         const val GAME_WEEK = 1f / 26f
         /** [foodMean]: the share of the way to the week's food it goes a week, about a year's memory. */

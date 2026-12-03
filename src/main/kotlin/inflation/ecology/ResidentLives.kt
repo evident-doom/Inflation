@@ -268,6 +268,7 @@ internal fun HexFauna.reckonShared() {
     // (A save from before every hunter held ground by its food has none kept for the small hunters: begin it now.)
     for (k in kinds.indices) if (kinds[k].carnivore && gameMean[k].isEmpty()) gameMean[k] = FloatArray(n) { Float.NaN }
     val gameOnly = gameOnlyMean ?: Array(kinds.size) { k -> if (kinds[k].territories?.onGame == true) FloatArray(n) { Float.NaN } else FloatArray(0) }.also { gameOnlyMean = it }
+    val yields = yieldMean ?: Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }.also { yieldMean = it }
     val usuals = ThreadLocal.withInitial { FloatArray(kinds.size) }
     Par.forEachPlace("residents: shared crowding", n) { p ->
         // (Each against its usual numbers at the place, [usualAt]: on the ground's food for the plant-eaters, and the
@@ -283,6 +284,9 @@ internal fun HexFauna.reckonShared() {
             // (And the prey of its size a hunter that holds ground by it has here, lately: [HexFauna.usualAt].)
             val g = gameMean[k]
             if (g.isNotEmpty()) { val now = huntersFood(kinds[k], p); val m = g[p.i]; g[p.i] = if (m.isNaN()) now else m + (now - m) * rate }
+            // (And what a hunter's foods here yield in a year, what its territories go by: [HexFauna.holdersAt].)
+            val ym = yields[k]
+            if (ym.isNotEmpty()) { val now = foodYield(kinds[k], p); val m = ym[p.i]; ym[p.i] = if (m.isNaN()) now else m + (now - m) * rate }
             // (And the game of its size alone, for a hunter whose field line goes with it: [HexFauna.gameOnlyMean].)
             val go = gameOnly[k]
             if (go.isNotEmpty()) { val now = preyBiomass(kinds[k], p); val m = go[p.i]; go[p.i] = if (m.isNaN()) now else m + (now - m) * rate }

@@ -196,6 +196,13 @@ class Tuning(
      */
     val gameSupport = f("gameSupport", 0.002f)
     /**
+     * The share of the yearly yield of its foods on its ground a hunter's holder secures for itself, against its neighbours,
+     * the other hunters and the weather ([inflation.ecology.HexFauna.holdersAt]): what sizes its territory, its year's need
+     * over this share of the yield. 0.3 puts wolves on deer near Fuller's line (3.3 wolves to the 1000 km² for each 60 kg of
+     * deer a km², a wolf eating some 740 kg a year, deer yielding 0.14 of their weight a year).
+     */
+    val securedShare = f("securedShare", 0.3f).also { require(it > 0f) { "t.securedShare is $it: it must be more than 0" } }
+    /**
      * Resident hunters: the times their usual numbers ([inflation.ecology.HexFauna.usualAt]) of their kind at a place at
      * which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4: as the
      * plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past their rivals' ceiling
