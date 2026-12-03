@@ -334,9 +334,10 @@ internal fun yearlyYield(s: Species) = 0.5f * s.youngPerFemale / (1f + s.yearsTo
 /**
  * The share of its standing weight the small prey a hunter reaches bear in a year ([foodYield]): rodents raise up to 10
  * young a head a year, hares 4, birds 1.5 to 6, reptiles and tortoises fewer; of that, what one hunter secures is far less.
- * (A round figure, not a field one: at 3, the small prey held leopards and cheetahs at 10-100 times their numbers on thin game, yq1203; they are shared with the foxes, the birds of prey and every small hunter. What a hunter can catch of them, as a pack's party does, [smallDaysPerKg], holds the big ones off living on them.)
+ * (A round figure, not a field one: at 3, the small prey held leopards and cheetahs at 10-100 times their numbers on thin game, yq1203; they are shared with the foxes, the birds of prey and every small hunter. What a hunter can catch of them, as a pack's party does, [smallDaysPerKg], holds the big ones off living on them.
+ * At 1, with residents ranking small game against game, jackals stood at 0.1 a km², half the field's least, held by their rivals, bal3_1203.)
  */
-const val SMALL_PREY_YIELD = 1f
+const val SMALL_PREY_YIELD = 1.5f
 
 /**
  * The prey of a size hunter [s] takes standing at place [p], kg per km²: every other kind there but the beasts of prey,
