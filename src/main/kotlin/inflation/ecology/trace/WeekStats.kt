@@ -223,13 +223,14 @@ enum class Met(val label: String) {
     BANDS_BUDDED_OUT("bands budded into another hex"),
     BANDS_BUDDED_IN_PLACE("bands budded staying in their parent's hex"),
     BANDS_STAYED_IN_THEIR_VILLAGE("bands split off a village staying in it as a band of their own"),
-    HOUSEHOLDS_SEEPED("households left a crowded hex for a roomier one beside"),
+    HOUSEHOLDS_SEEPED("those camped lastingly in a hex beside became a band there"),
     BANDS_SPLIT_BY_DISCORD("bands split off by discord in a band past its easy size"),
     BANDS_TOOK_UP_A_DISPUTE_WAY("bands split by discord where leaving is dear took up the next way of settling quarrels"),
     BANDS_LET_A_DISPUTE_WAY_LAPSE("small bands let their way of settling quarrels lapse a step"),
     BANDS_TOOK_UP_ANOTHERS_DISPUTE_WAY("bands took up another's way of settling quarrels"),
     HOUSEHOLDS_LEFT_IN_DISCORD("households left a band past its easy size for one with room"),
-    BANDS_RELOCATED("bands moved their camp to a hex beside with more food a head"),
+    BANDS_RELOCATED("bands whose home followed most of their time to a hex beside"),
+    BANDS_JOINED_ON_SHARED_GROUND("bands with homes apart that shared their ground became one"),
     BANDS_SPLIT_OVER_THEIR_BELIEF("bands split over their belief"),
     BANDS_SPLIT_ALONG_FORTUNES("bands split along their fortunes, richer and poorer"),
     BANDS_KEPT_APART_BY_WEALTH("bands at home together kept apart by their wealth"),
@@ -290,7 +291,6 @@ enum class Met(val label: String) {
     YOUNG_ANIMALS_KEPT("young animals kept"),
     YOUNG_HUNTERS_LEFT_THEIR_PACK("young hunters left their pack"),
     APPOINTMENTS_OUT_OF_REACH("bands that let an appointment go, its place beyond their reach"),
-    BANDS_BACK_TO_HOUSES("bands moved their camp to standing houses in the hex beside"),
     FAR_RITES_HELD_AT_CAMP("rites at a far site held at the camp: walked there already this year, or a lean month");
 
     /** Its key in [WeekStats.meetings]. */

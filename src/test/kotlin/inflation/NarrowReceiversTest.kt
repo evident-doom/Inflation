@@ -27,7 +27,7 @@ class NarrowReceiversTest {
     }
 
     companion object {
-        /** The extensions on HexGroups as of 2026-12-01 (main 337216dd). */
-        const val HEXGROUPS_EXTENSIONS = 289
+        /** The extensions on HexGroups as of 2026-12-03 (band flow part 4). */
+        const val HEXGROUPS_EXTENSIONS = 288
     }
 }
