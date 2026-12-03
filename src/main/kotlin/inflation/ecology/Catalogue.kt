@@ -37,8 +37,9 @@ object Catalogue {
     /** Mountain gazelle: the staple prey of Natufian hunters. Mixed grazer and browser of open land. */
     val GAZELLE = Species(
         id = 0, name = "gazelle", massKg = 20f,
-        // (Field counts: mountain gazelle 10-31 in one small Israeli park (Ramat Hanadiv surveys), goitered gazelle 0.5-5 on the steppe, from memory.)
-        fieldKm2 = 0.3f..15f,
+        // (Field counts: mountain gazelle 10-31 in one small Israeli park (Ramat Hanadiv surveys), goitered gazelle 0.5-5 on the steppe, from memory.
+        // The top is the park's: the probes check the densest place, and the best open land without hunters held 30, 2026-12-03.)
+        fieldKm2 = 0.3f..30f,
         fearOfPeople = 0.8f, boldShare = 0.03f,
         diet = Diet(grass = 0.6f, browse = 0.4f),
         groupSize = 12, maxGroupSize = 40,
@@ -100,8 +101,9 @@ object Catalogue {
      */
     val ROE_DEER = Species(
         id = 22, name = "roe deer", massKg = 25f,
-        // (Field counts: Białowieża 0.6-4.8 (Jędrzejewska et al. 1997), spring 1.2-3.2 (Theuerkauf et al. 2008); up to 20-30 on farmland without their hunters, from memory.)
-        fieldKm2 = 0.5f..10f,
+        // (Field counts: Białowieża 0.6-4.8 (Jędrzejewska et al. 1997), spring 1.2-3.2 (Theuerkauf et al. 2008); up to 20-30 on farmland without their hunters, and
+        // some 20-40 at Bogesund in Sweden before the foxes came back (Cederlund and Liberg 1995), from memory. The top is that: the probes check the densest place.)
+        fieldKm2 = 0.5f..30f,
         // (Berries and fallen acorns alike in autumn; from memory of the record, not checked.)
         diet = Diet(grass = 0.2f, browse = 0.7f, fruit = 0.05f, mast = 0.05f),
         groupSize = 3, maxGroupSize = 6,
