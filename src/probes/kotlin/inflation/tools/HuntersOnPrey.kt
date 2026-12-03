@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
             area[i] += a; heads[i] += d * a; prey[i] += m * a; holders[i] += fauna.holdersAt(k, Place(p)) * a
         }
         val t = s.territories
-        println("  ${s.name} (${t?.let { it::class.simpleName } ?: "unsourced: ${Territories.UNSOURCED_TIMES_USUAL} x usual"}; field ${s.fieldKm2})")
+        println("  ${s.name} (${t?.let { it::class.simpleName } ?: "unsourced"}; field ${s.fieldKm2})")
         for (i in 0 until nb) {
             if (area[i] <= 0.0) continue
             val mp = prey[i] / area[i]; val hd = heads[i] / area[i]

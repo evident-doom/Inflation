@@ -195,8 +195,9 @@ class Species(
      */
     val preySupport: Float? = null,
     /**
-     * A ground-holding hunter's field relation between its prey and the holders of its territories ([Territories],
-     * [HexFauna.holdersAt]); null where none is sourced yet ([Territories.UNSOURCED_TIMES_USUAL]).
+     * A ground-holding hunter's field relation between its prey and the holders of its territories ([Territories]): what
+     * the checks hold its numbers against (the territories themselves go by its food, [HexFauna.holdersAt]); null where
+     * none is sourced yet.
      */
     val territories: Territories? = null,
     /**
@@ -336,6 +337,14 @@ class Species(
      * no digestive advantage of a larger body across the measured herbivores ([gutFill]).
      */
     val pickSize: Float get() = (massKg / 100f).pow(0.25f).coerceIn(0.6f, 2f)
+    /**
+     * The share of the standing grass and browse fine enough for its mouth to pick ([pickSize]): the leaves, buds, shoots
+     * and flowers it eats better than the place's mean on ([selected]) are only part of the sward and the thicket; the
+     * stems and coarse twigs it leaves to the big kinds that crop them as they stand (Jarman 1974, Bell 1971: the small
+     * live on thin, good food, the big on plenty of coarse). 1 - [FINE_PICKING] x (1 - [pickSize]): a gazelle half, a roe
+     * 0.56, a goat 0.69, a deer and the bigger all of it.
+     */
+    val fineShare: Float get() = (1f - FINE_PICKING * (1f - pickSize).coerceIn(0f, 1f)).coerceIn(0f, 1f)
     /** How well it digests coarse fibre (straw, twigs) against a cud-chewer's, by its [gut] ([Gut.fibre]). */
     val fibreDigestion: Float get() = gut.fibre
     /** It ferments in the hindgut and eats its fill of poor forage, by its [gut] ([Gut.eatsItsFill]). */
@@ -439,6 +448,14 @@ const val HINDGUT_LOSS = 0.25f
 
 /** [selected]: how far a small kind's picking closes the gap to fresh growth, at a gut none at all against a 100 kg kind's; an estimate. */
 const val SELECTION = 0.5f
+
+/**
+ * [Species.fineShare]: how much of the standing forage a kind's finer mouth passes over, for each step of [Species.pickSize]
+ * below a 100 kg kind's. An estimate: the leaf of a grass sward is some half its weight, the current year's shoots of a
+ * thicket less (from memory). Before, a gazelle or a roe ate the stems as the aurochs did and still picked its forage
+ * over: 20-30 of them a km², held by their food alone, twice the field's most (bal4_1203).
+ */
+const val FINE_PICKING = 1.5f
 
 /**
  * The share of its want of a food it can crop in its feeding day where [kgM2] of it stands: all where the food is thick,

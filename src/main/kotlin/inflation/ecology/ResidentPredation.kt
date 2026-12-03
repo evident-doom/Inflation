@@ -92,12 +92,12 @@ internal fun HexFauna.noteHunted() {
  * on and killed at a pack's odds ([killChance], [seenFirst]), takes a pack's days to stalk, kill and eat, and is weighed
  * also by the days its danger costs ([dangerDays]); the party takes the best first while they raise its rate (Charnov's
  * rule, as [Offers.takeUp]) for as many of the week's days as it needs ([spent]: the party-days its hunting took this
- * week so far). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
+ * week so far), and none while its other food pays more a party-day ([minRate]). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
  * Of each kill it eats what a party can (a beast's whole prey, gorging included: [Nourishment.PREY]), the best of it first
  * ([bestFirst]), after the scavengers about have had their share ([scavengedShare]); what it cannot,
  * and the parts it leaves ([MEAT_SHARE]), are left as carrion. Returns what it ate.
  */
-internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather: Weather, spent: FloatArray): KgM2 {
+internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather: Weather, spent: FloatArray, minRate: Float = 0f): KgM2 {
     if (meat.v <= 0f) return KgM2.ZERO
     val hunter = kinds[k]
     val area = land.areaKm2[p]
@@ -112,7 +112,11 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val cover = land.plants.cover(p)
     val open = VIGILANCE * (1f - cover) * (1f - hunter.stalking)
     val clear = 0.5f + 0.5f * seen / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
-    val partyKg = partyHeads * hunter.massKg
+    // (Its kills eaten by the party and its young, grown and half the young as a pack's are ([ForageWeek.gutKg]): the more mouths
+    // at a carcass, the sooner it is eaten. Counted for the grown alone, a cheetah with her cubs took 1.3 days over each
+    // gazelle and ran out of days in the week among a hundred gazelle a km², fed 0.85 and dying of hunger, bal5_1203.)
+    val grown = adults[k][p]
+    val partyKg = (partyHeads + if (grown > 0f) 0.5f * partyHeads * young[k][p] / grown else 0f) * hunter.massKg
     val eats = 1f / (partyKg * EATING_RATE)
     // (What the scavengers about take of each kill before the hunter has eaten it: [scavengedShare]. It goes on hunting
     // the sooner, and what they took lies as carrion for them.)
@@ -183,7 +187,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     }
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
     val intake = gain / spentRate
-    if (!(intake > 0f)) return KgM2.ZERO
+    // (Not while its other food pays better a day spent: [minRate], kg a party-day, as a pack ranks its foods, [Offers].)
+    if (!(intake > 0f) || intake < minRate) return KgM2.ZERO
     val d = min(daysLeft, meat.perKm2.v * area / parties / intake)
     spent[0] += d
     var ate = 0f; var killedKg = 0f
@@ -279,6 +284,62 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
     if (d.fruit > 0f) { food += d.fruit * this.food.fruit[p] * 1e6f; shares += d.fruit }
     return if (shares > 0f) food / shares else 0f
 }
+
+/**
+ * What hunter [s]'s foods at place [p] yield in a year, kg per km²: the yearly production of the game of its size it can
+ * get at ([gameYield]), of the small prey it reaches ([HexSmallLife.smallPreyReached], at [SMALL_PREY_YIELD]) and, as
+ * carrion, of all the game there (whatever dies is food for someone), each as far as it lives on it, by the shares of its
+ * diet. What its territories go by ([HexFauna.holdersAt]): a holder's ground yields its need, not merely feeds it this
+ * week, so it cannot live on the small prey while it eats out the game it lives on (terp1203: with the ground going by
+ * the week's food, the cats lived on rodents, roe fell to a tenth and lions to a hundredth).
+ */
+fun HexFauna.foodYield(s: Species, p: Place): Float {
+    val d = s.diet
+    val shares = d.meat + d.smallPrey + d.carrion
+    if (shares <= 0f) return 0f
+    var y = 0f
+    if (d.meat > 0f) y += d.meat * gameYield(s, p, true)
+    if (d.smallPrey > 0f) y += d.smallPrey * SMALL_PREY_YIELD * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK)
+    if (d.carrion > 0f) y += d.carrion * gameYield(s, p, false)
+    return y / shares
+}
+
+/**
+ * The yearly production of the game at place [p], kg per km²: each kind's standing grown and young by its [yearlyYield];
+ * for [byHunter], only as far as it is of a size [s] takes and the ground lets [s] get at it, as [preyBiomass] counts it.
+ */
+fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
+    var v = 0f
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
+    for ((j, ps) in kinds.withKinds()) {
+        if (ps === s || Catalogue.beastOfPrey(ps)) continue
+        val a = adults[j][p]; val y = young[j][p]
+        if (a + y <= 0f) continue
+        val turn = yearlyYield(ps)
+        if (!byHunter) { v += turn * (a * ps.massKg + y * youngKg(j.i)); continue }
+        val sh = preyShelter(ps, p)
+        val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
+        v += turn * (a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true)))
+    }
+    return v
+}
+
+/**
+ * The share of its standing weight a kind of game bears in a year, from its own breeding: a female's young a year, half
+ * its grown being females, spread over the years a head lives before it breeds and the one it breeds in. Deer 0.14,
+ * roe and gazelle 0.25-0.27, aurochs 0.09, boar 1.0. (Below what is taken of a growing herd, as it is of one near its
+ * ceiling, where fewer young live: [inflation.Tuning.securedShare] takes the rest.)
+ */
+internal fun yearlyYield(s: Species) = 0.5f * s.youngPerFemale / (1f + s.yearsToMaturity)
+
+/**
+ * The share of its standing weight the small prey a hunter reaches bear in a year ([foodYield]): rodents raise up to 10
+ * young a head a year, hares 4, birds 1.5 to 6, reptiles and tortoises fewer; of that, what one hunter secures is far less.
+ * (A round figure, not a field one: at 3, the small prey held leopards and cheetahs at 10-100 times their numbers on thin game, yq1203; they are shared with the foxes, the birds of prey and every small hunter. What a hunter can catch of them, as a pack's party does, [smallDaysPerKg], holds the big ones off living on them.
+ * At 1, with residents ranking small game against game, jackals stood at 0.1 a km², half the field's least, held by their rivals, bal3_1203.)
+ */
+const val SMALL_PREY_YIELD = 1.5f
 
 /**
  * The prey of a size hunter [s] takes standing at place [p], kg per km²: every other kind there but the beasts of prey,

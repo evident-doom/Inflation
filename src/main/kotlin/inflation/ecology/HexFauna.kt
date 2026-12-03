@@ -189,9 +189,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val gameMean: Array<FloatArray> = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }
     /**
      * For each hunter whose territories go with the game of its size alone ([Territories.onGame]: the lynx), that game at
-     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], before
-     * the step's deaths read it ([holdersAt]): read live, the deaths raced the other kinds' numbers changing. Null until
-     * then (and in a save from before it).
+     * each place ([preyBiomass]), kg/km², a mean as [gameMean]'s; empty for every other kind. Made in [reckonShared], for
+     * the checks against its field line ([Species.territories]). Null until then (and in a save from before it).
      */
     var gameOnlyMean: Array<FloatArray>? = null
     /**
@@ -226,15 +225,28 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
     }
     /**
+     * For each resident hunter, what its foods at each place yield in a year ([foodYield]), kg per km², a mean as
+     * [gameMean]'s; empty for every other kind. Null until the first [reckonShared] (and in a save from before it).
+     */
+    var yieldMean: Array<FloatArray>? = null
+    /**
      * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
-     * past them the floaters fight ([strife]). By its family's field relation to the prey it lives on there lately
-     * ([Species.territories], [gameMean]), else [Territories.UNSOURCED_TIMES_USUAL] times its usual numbers ([usualAt]).
+     * past them the floaters fight ([strife]). A hunter's ground is as big as it needs for its foods there to yield its
+     * year's need ([Species.dailyIntakeKg]), of which a holder secures [inflation.Tuning.securedShare] against its
+     * neighbours, the other hunters and the weather ([yieldMean], [foodYield]: as Jetz et al. 2004, Science 306:266, size
+     * home ranges by need over the food's supply). (Before: by the family's field line to its prey, Fuller's for wolves,
+     * Herfindal's for lynx, twice the usual numbers for the rest, which stood below what the food held: hunters fed in full
+     * died of rivals, never of hunger, hb1202. By the week's food alone, they ate out the game living on small prey,
+     * terp1203. The lines stay as checks: [Species.territories].) A plant-eater that holds ground (the bear,
+     * [Species.holdsGround]) keeps [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants fed it in full
+     * wherever it stood, and held by its food alone bears rose 50-70 times and ate the boar out of the woods (terr1202).
+     * What holds bears in the field, the seasonal mast and berries, is to come.
      */
     internal fun holdersAt(k: Int, p: Place): Float {
-        val t = kinds[k].territories; val g = gameMean[k]
-        if (t == null || g.isEmpty()) return Territories.UNSOURCED_TIMES_USUAL * usualAt(k, p)
-        val m = if (t.onGame) gameOnlyMean?.get(k)?.get(p.i) ?: Float.NaN else g[p.i]
-        return if (m.isNaN()) Territories.UNSOURCED_TIMES_USUAL * usual[k] else max(TERRITORY_LEAST, t.holdersKm2(m))
+        if (!kinds[k].carnivore) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+        val y = yieldMean?.get(k)?.get(p.i) ?: Float.NaN
+        if (y.isNaN()) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+        return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
     }
     /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
@@ -769,6 +781,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         }
         /** No kind has asked for anything yet. */
         fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
+        /** The share of the grass and browse fine enough for the kind's mouth ([Species.fineShare]). */
+        var fine = 1f
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
             var t = min(kg, access * spare)
             when (mode) {
@@ -777,8 +791,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
             }
             eat(t); return t
         }
-        override fun grass(kg: Float): Float = take(kg, spareG, askG, capG) { spareG -= it }
-        override fun browse(kg: Float): Float = take(kg, spareB, askB, capB) { spareB -= it }
+        override fun grass(kg: Float): Float = take(kg, fine * spareG, askG, capG) { spareG -= it }
+        override fun browse(kg: Float): Float = take(kg, fine * spareB, askB, capB) { spareB -= it }
         override fun fruit(kg: Float): Float = take(kg, spareF, askF, capF) { spareF -= it }
         override fun mast(kg: Float): Float = take(kg, spareM, askM, capM) { spareM -= it }
         override fun roots(kg: Float): Float = take(kg, spareR, askR, capR) { spareR -= it }
@@ -1037,6 +1051,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val SMALL_HUNTER_SUPPORT = 0.009f
         /** [usualAt]'s least, heads per km², where there is next to no game: a territory of some 10,000 km². */
         const val TERRITORY_LEAST = 1e-4f
+        /** [holdersAt] for a plant-eater that holds ground (and a hunter where its food's yield is not reckoned yet): the multiple of its usual numbers ([usualAt]) its territories hold. */
+        const val PLANT_HOLDERS_TIMES_USUAL = 2f
+        /** [holdersAt]: days in a year, for a hunter's year's need. */
+        const val DAYS_A_YEAR = 365f
         /** [gameMean]: the share of the way to the week's game it goes a week, about half a year's memory. */
         const val GAME_WEEK = 1f / 26f
         /** [foodMean]: the share of the way to the week's food it goes a week, about a year's memory. */

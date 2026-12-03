@@ -166,13 +166,15 @@ class Tuning(
      */
     val usualByFood = f("usualByFood", 1f)
     /**
-     * Resident plant-eaters: how often a plague breaks out in a crowd in good condition, against one short of food
+     * Residents: how often a plague breaks out in a crowd in good condition, against one short of food
      * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
      * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
      * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
-     * lineab1126, bearlong1126.
+     * lineab1126, bearlong1126. 0.25: with jackals at a real rate of small game, roe and gazelle stood at 25-50 a km², fed,
+     * held by nothing (sense1203); at 0.25, still 20-35 (bal1203); at 0.5, roe 22-26 and gazelle 25-28, held by their food, their hunters
+     * filled after a few hours' search a week (bal3_1203, hunt-offers).
      */
-    val crowdWellFed = f("crowdWellFed", 0f)
+    val crowdWellFed = f("crowdWellFed", 1f)
     /**
      * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
      * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
@@ -181,6 +183,14 @@ class Tuning(
      * hunters of small prey and carrion and the lynx already go by ([inflation.ecology.HexFauna.SMALL_HUNTER_SUPPORT]).
      */
     val gameSupport = f("gameSupport", 0.002f)
+    /**
+     * The share of the yearly yield of its foods on its ground a hunter's holder secures for itself, against its neighbours,
+     * the other hunters and the weather ([inflation.ecology.HexFauna.holdersAt]): what sizes its territory, its year's need
+     * over this share of the yield. 0.3 puts wolves on deer near Fuller's line (3.3 wolves to the 1000 km² for each 60 kg of
+     * deer a km², a wolf eating some 740 kg a year, deer yielding 0.14 of their weight a year); 0.2: at 0.3 leopards, wolves
+     * and hyenas stood at 2-3 times their numbers before (bal1203); 0.15: at 0.2 leopards stood at 3 times, held by rivals (bal2_1203).
+     */
+    val securedShare = f("securedShare", 0.15f).also { require(it > 0f) { "t.securedShare is $it: it must be more than 0" } }
     /**
      * Resident hunters: the times their usual numbers ([inflation.ecology.HexFauna.usualAt]) of their kind at a place at
      * which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4: as the

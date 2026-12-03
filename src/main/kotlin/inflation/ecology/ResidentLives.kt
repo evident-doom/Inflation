@@ -90,8 +90,10 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             val crowd = hz[Danger.CROWD]
             // Where they are crowded far past the usual, now and then a plague breaks out among them.
             val over = crowd - 1f
-            // (Mostly where they are hungry too, as their sickness of crowding: [Hazards.crowdStarts], [inflation.Tuning.crowdWellFed].)
-            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)), if (s.carnivore) 1f else tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
+            // (Mostly where they are hungry too, as their sickness of crowding: [Hazards.crowdStarts], [inflation.Tuning.crowdWellFed]; hunters
+            // as plant-eaters, now their ground goes by their food, [HexFauna.holdersAt]: exempt, as fed as they always stood, plagues
+            // held them in their stead, 0.2-0.4 of the cats a year, terb1202.)
+            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)), tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
             val fireA = hz[Danger.FIRE_A]; val floodA = hz[Danger.FLOOD_A]; val snowA = hz[Danger.SNOW_A]
             val adultSum = s.backgroundMortality * years + hunger + cold + heat + thirst + disease + fireA + floodA + snowA + hz[Danger.STRIFE]
             val adultOdds = adultSum.coerceIn(0f, Hazards.MAX_GROWN_ODDS)
@@ -213,7 +215,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     out[Danger.SICK] = wetSickness(s, p, fed) * years
     out[Danger.OUTBREAK] = outbreakDeaths(s, p)
     // Hunters hold ground, and the plant-eaters that hold it as they do (the bear, [Species.holdsGround]): past the numbers
-    // their territories hold, the floaters fight the holders and kill their young. Only the grown hold ground or float: the
+    // their territories hold, those that find their need there ([HexFauna.holdersAt]), the floaters fight the holders and kill their young. Only the grown hold ground or float: the
     // young live on their parents' ([grownShare]). (Counted with the grown, each spring's litters put the places over their
     // holders, and the young died to rivals where territories stood empty: wolves at 0.3-0.7 of Fuller's line, lynx at
     // 0.1-0.3 of Herfindal's, while 40-60% of their heads fought, pred1202.)
@@ -238,7 +240,7 @@ internal fun HexFauna.grownShare(k: Int, p: Place): Float {
 /**
  * The share of a ground-holding kind's grown animals among [heads] a km² killed in a step by their own kind
  * ([Danger.STRIFE]; the young [STRIFE_YOUNG] times as many): none while the territories there hold them all
- * ([holdersKm2]: [HexFauna.holdersAt], by the family's field relation to its prey); beyond, the floaters fight the holders for ground, each
+ * ([holdersKm2]: [HexFauna.holdersAt], those that find their need there); beyond, the floaters fight the holders for ground, each
  * floater the more often the more floaters there are to each holder, so the kind loses [Tuning.floaterDeaths] a year for
  * each floater to a holder (Olli 2026-11-30: crowding raises strife; /mnt/project-files/design/2026-11-30-strife-from-territories.md).
  * Where it settles is where the floaters' deaths and departures balance the births. (Before: past 2 times the usual
@@ -266,6 +268,7 @@ internal fun HexFauna.reckonShared() {
     // (A save from before every hunter held ground by its food has none kept for the small hunters: begin it now.)
     for (k in kinds.indices) if (kinds[k].carnivore && gameMean[k].isEmpty()) gameMean[k] = FloatArray(n) { Float.NaN }
     val gameOnly = gameOnlyMean ?: Array(kinds.size) { k -> if (kinds[k].territories?.onGame == true) FloatArray(n) { Float.NaN } else FloatArray(0) }.also { gameOnlyMean = it }
+    val yields = yieldMean ?: Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(n) { Float.NaN } else FloatArray(0) }.also { yieldMean = it }
     val usuals = ThreadLocal.withInitial { FloatArray(kinds.size) }
     Par.forEachPlace("residents: shared crowding", n) { p ->
         // (Each against its usual numbers at the place, [usualAt]: on the ground's food for the plant-eaters, and the
@@ -281,7 +284,10 @@ internal fun HexFauna.reckonShared() {
             // (And the prey of its size a hunter that holds ground by it has here, lately: [HexFauna.usualAt].)
             val g = gameMean[k]
             if (g.isNotEmpty()) { val now = huntersFood(kinds[k], p); val m = g[p.i]; g[p.i] = if (m.isNaN()) now else m + (now - m) * rate }
-            // (And the game of its size alone, for a hunter whose territories go with it: [HexFauna.holdersAt].)
+            // (And what a hunter's foods here yield in a year, what its territories go by: [HexFauna.holdersAt].)
+            val ym = yields[k]
+            if (ym.isNotEmpty()) { val now = foodYield(kinds[k], p); val m = ym[p.i]; ym[p.i] = if (m.isNaN()) now else m + (now - m) * rate }
+            // (And the game of its size alone, for a hunter whose field line goes with it: [HexFauna.gameOnlyMean].)
             val go = gameOnly[k]
             if (go.isNotEmpty()) { val now = preyBiomass(kinds[k], p); val m = go[p.i]; go[p.i] = if (m.isNaN()) now else m + (now - m) * rate }
             // (And a plant-eater's food here, about a year's mean: [HexFauna.foodScale].)

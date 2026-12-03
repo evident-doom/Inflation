@@ -36,14 +36,25 @@ class StrifeTest {
     }
 
     @Test
-    fun `unsourced kinds keep twice their usual numbers`() {
+    fun `a hunter holds as much ground as yields its need`() {
         val f = HexSim(World.generate(cfg)).fauna
         val p = inflation.world.Place(0)
-        val k = f.kinds.indices.first { f.kinds[it].carnivore && f.kinds[it].territories == null && f.gameMean[it].isNotEmpty() }
-        f.gameMean[k][p.i] = 500f
-        assertEquals(Territories.UNSOURCED_TIMES_USUAL * f.usualAt(k, p), f.holdersAt(k, p), 1e-7f)
-        val w = f.kinds.indices.first { f.kinds[it].territories?.onGame == false && f.gameMean[it].isNotEmpty() }
-        f.gameMean[w][p.i] = 500f
-        assertEquals(f.kinds[w].territories!!.holdersKm2(500f), f.holdersAt(w, p), 1e-7f)
+        val k = f.kinds.indices.first { f.kinds[it].carnivore }
+        f.reckonShared()
+        val ym = f.yieldMean!![k]
+        ym[p.i] = 1000f
+        val need = f.kinds[k].dailyIntakeKg * HexFauna.DAYS_A_YEAR
+        assertEquals(f.tuning.securedShare * 1000f / need, f.holdersAt(k, p), 1e-6f)
+        // (Twice the yield, twice the holders.)
+        ym[p.i] = 2000f
+        assertEquals(2f * f.tuning.securedShare * 1000f / need, f.holdersAt(k, p), 1e-6f)
+    }
+
+    @Test
+    fun `a plant-eater that holds ground keeps twice its usual numbers`() {
+        val f = HexSim(World.generate(cfg)).fauna
+        val p = inflation.world.Place(0)
+        val k = f.kinds.indices.firstOrNull { f.kinds[it].holdsGround && !f.kinds[it].carnivore } ?: return
+        assertEquals(HexFauna.PLANT_HOLDERS_TIMES_USUAL * f.usualAt(k, p), f.holdersAt(k, p), 1e-7f)
     }
 }
