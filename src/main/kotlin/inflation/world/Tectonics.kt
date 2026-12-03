@@ -65,7 +65,9 @@ class Tectonics(
         const val PLATEAU_FLOOR_M = 100f
         fun generate(grid: Grid, cfg: WorldConfig, noise: Noise): Tectonics {
             // (World generation keeps its own seeds, not [inflation.stream]: a save is laid over the world made again from its seed, so the world must come out as it did.)
-            val rnd = Random(cfg.seed * 7919 + 13)
+            // (Drawn twice from the start: once as the plates are made, once again by the retry below.)
+            val streamSeed = cfg.seed * 7919 + 13
+            val rnd = Random(streamSeed)
             val w = grid.width.toDouble(); val h = grid.height.toDouble()
             val seeds = List(cfg.plateCount) {
                 val px = rnd.nextDouble() * w
@@ -84,7 +86,7 @@ class Tectonics(
             val continental = try {
                 seeds.indices.sortedBy { k -> centrality(k) + CONTINENT_SCATTER * rnd.nextDouble() }
             } catch (e: IllegalArgumentException) {
-                val again = Random(cfg.seed * 7919 + 13)
+                val again = Random(streamSeed)
                 val skip = 4 * cfg.plateCount // the plate-seed draws above
                 val draws = DoubleArray(skip + seeds.size) { again.nextDouble() }
                 val key = DoubleArray(seeds.size) { k -> centrality(k) + CONTINENT_SCATTER * draws[skip + k] }
