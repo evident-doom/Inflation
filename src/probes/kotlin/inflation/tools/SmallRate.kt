@@ -25,7 +25,7 @@ fun main(args: Array<String>) {
         val month = sim.weather.date.month
         for ((k, s) in kinds) {
             val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
-            val v = acc.getOrPut(k to month) { DoubleArray(6) }
+            val v = acc.getOrPut(k to month) { DoubleArray(8) }
             for (p in 0 until land.n) {
                 val heads = ((fauna.adults[k][p] + fauna.young[k][p]) * land.areaKm2[p]).toDouble(); if (heads <= 0.0) continue
                 val pl = Place(p)
@@ -33,10 +33,12 @@ fun main(args: Array<String>) {
                 v[0] += heads; v[1] += heads * fauna.fed[k][p]; v[2] += heads * fauna.small.smallPreyReached(pl, SmallHunt.STALK)
                 if (perKg.isFinite()) v[3] += heads * (1.0 / perKg / party)
                 v[4] += heads * fauna.small.carrion[p] * 1e6
+                if (fauna.fed[k][p] < 0.9f) v[5] += heads
+                v[6] += heads * fauna.spent[k][p]; v[7] += heads * fauna.young[k][p] / (fauna.adults[k][p] + fauna.young[k][p])
             }
         }
     }
-    println("small-rate: kind month | heads | fed | small prey reached kg/km2 | most kg a head a day | carrion kg/km2 | need kg a head a day")
+    println("small-rate: kind month | heads | fed | small prey reached kg/km2 | most kg a head a day | carrion kg/km2 | need kg a head a day | heads fed under 0.9 | body days burnt | young share")
     for ((k, s) in kinds) for (m in 0 until 12) { val v = acc[k to m] ?: continue; val h = v[0].coerceAtLeast(1e-9)
-        println("%-14s %2d | %9.0f | %.2f | %7.1f | %5.2f | %6.1f | %5.2f".format(s.name, m + 1, h / 4.3, v[1] / h, v[2] / h, v[3] / h, v[4] / h, s.dailyIntakeKg)) }
+        println("%-14s %2d | %9.0f | %.2f | %7.1f | %5.2f | %6.1f | %5.2f | %4.2f | %5.2f | %4.2f".format(s.name, m + 1, h / 4.3, v[1] / h, v[2] / h, v[3] / h, v[4] / h, s.dailyIntakeKg, v[5] / h, v[6] / h, v[7] / h)) }
 }
