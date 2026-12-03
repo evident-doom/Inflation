@@ -32,14 +32,17 @@ import kotlin.math.min
  * party-day, the party's rate over the kinds it takes, against small game's rate and the party's need a day. Mirrors
  * [inflation.ecology.huntResidents] (no kept herds, no packs).
  *
- * Usage: hunt-offers (--world NAME | --load FILE | --seed N ...) --kind NAME [--weeks N] [--places N]
+ * With --hungry, at the places where most of its heads are fed under 0.9 instead.
+ *
+ * Usage: hunt-offers (--world NAME | --load FILE | --seed N ...) --kind NAME [--weeks N] [--places N] [--hungry]
  */
 fun main(args: Array<String>) {
     fun opt(n: String) = args.indexOf(n).takeIf { it >= 0 }?.let { args[it + 1] }
     val name = opt("--kind") ?: error("--kind")
     val weeks = opt("--weeks")?.toInt() ?: 4
     val nPlaces = opt("--places")?.toInt() ?: 5
-    val rest = args.toMutableList().also { l -> for (o in listOf("--kind", "--weeks", "--places")) { val j = l.indexOf(o); if (j >= 0) { l.removeAt(j); l.removeAt(j) } } }
+    val hungry = "--hungry" in args
+    val rest = args.toMutableList().also { l -> l.remove("--hungry"); for (o in listOf("--kind", "--weeks", "--places")) { val j = l.indexOf(o); if (j >= 0) { l.removeAt(j); l.removeAt(j) } } }
     val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
     repeat(weeks) { sim.step() }
     val land = sim.land; val f = sim.fauna
@@ -48,7 +51,11 @@ fun main(args: Array<String>) {
     val kk = FaunaKind(k)
     val days = f.days
     val partyHeads = (if (hunter.foragingParty > 0) minOf(hunter.foragingParty, hunter.groupSize) else hunter.groupSize).toFloat()
-    val places = (0 until land.n).sortedByDescending { f.adults[k][it] * land.areaKm2[it] }.take(nPlaces)
+    val places = (0 until land.n).filter { !hungry || f.fed[k][it] < 0.9f }.sortedByDescending { f.adults[k][it] * land.areaKm2[it] }.take(nPlaces)
+    // (Where its heads stand by how fed: under 0.5, 0.5-0.9, 0.9 and over.)
+    val byFed = DoubleArray(3)
+    for (i in 0 until land.n) { val h = ((f.adults[k][i] + f.young[k][i]) * land.areaKm2[i]).toDouble(); val fd = f.fed[k][i]; byFed[if (fd < 0.5f) 0 else if (fd < 0.9f) 1 else 2] += h }
+    println("heads fed under 0.5: %.0f, 0.5-0.9: %.0f, 0.9 and over: %.0f".format(byFed[0], byFed[1], byFed[2]))
     println("hunt-offers: $name, party $partyHeads, need ${hunter.dailyIntakeKg * partyHeads} kg a party-day, after $weeks weeks, month ${sim.weather.date.month + 1}")
     for (pi in places) {
         val p = Place(pi)
@@ -63,7 +70,9 @@ fun main(args: Array<String>) {
         val lost = f.scavengedShare(kk, p)
         val most = max(partyHeads * hunter.dailyIntakeKg * days, partyKg * EATING_RATE * days)
         val small = 1f / f.smallDaysPerKg(hunter, p, partyHeads)
-        println("place $pi ${land.country.kind[pi]}: ${"%.2f".format(f.adults[k][pi])} grown/km², fed ${"%.2f".format(f.fed[k][pi])}, area ${"%.0f".format(area)} km², swept ${"%.0f".format(swept)} km² a step, cover ${"%.2f".format(cover)}, sight ${"%.2f".format(seen)}, seenFirst-open ${"%.2f".format(open * clear)}, scavenged ${"%.2f".format(lost)}, small ${"%.2f".format(small)} kg a party-day")
+        val rivals = f.kinds.indices.filter { it != k && f.kinds[it].carnivore && f.adults[it][pi] > 1e-4f }.joinToString { "%s %.3f".format(f.kinds[it].name, f.adults[it][pi]) }
+        println("place $pi ${land.country.kind[pi]}: ${"%.3f".format(f.adults[k][pi])} grown/km² (young ${"%.3f".format(f.young[k][pi])}), body days burnt ${"%.1f".format(f.spent[k][pi])}, hunters there: $rivals")
+        println("   fed ${"%.2f".format(f.fed[k][pi])}, area ${"%.0f".format(area)} km², swept ${"%.0f".format(swept)} km² a step, cover ${"%.2f".format(cover)}, sight ${"%.2f".format(seen)}, seenFirst-open ${"%.2f".format(open * clear)}, scavenged ${"%.2f".format(lost)}, small ${"%.2f".format(small)} kg a party-day")
         println("   prey            part  heads/km²    kg  catch success  met  kills/pd  days/kill  worth  kg/pd")
         data class O(val label: String, val rate: Float, val time: Float, val worth: Float)
         val os = ArrayList<O>()
