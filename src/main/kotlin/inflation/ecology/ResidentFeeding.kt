@@ -141,19 +141,53 @@ internal fun HexFauna.unbitten(p: Place) = 1f - HexSmallLife.HARASS_FEED * small
  * Small animal food for resident kind [k] at place [p], up to [want]; returns what was eaten. A kind that
  * roots for its food (roots in its diet: boar, bear) finds it mostly by digging, the grubs in the
  * soil first, then what is out, and of the small vertebrates only the young in the nest; the
- * others stalk it ([HexSmallLife.catchSmall], [HexSmallLife.reach]).
+ * others stalk it ([HexSmallLife.catchSmall], [HexSmallLife.reach]) as a pack's party of their kind does, in the days
+ * of the week its hunting left them ([spent], party-days so far, as [huntResidents] keeps them; [smallDaysPerKg]).
  */
-private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weather): KgM2 {
+private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weather, spent: FloatArray): KgM2 {
     if (want.v <= 0f) return KgM2.ZERO
-    val roots = kinds[k].diet.roots > 0f
+    val s = kinds[k]
+    val roots = s.diet.roots > 0f
     // (A rooter digs its small food, the grubs and the nests, only as far as the ground gives, as it digs roots:
     // [HexFood.digShare], none while it is frozen, part where it is baked dry. Cutting the grubs alone, the boar dug out
     // nests for the rest and took the rodents the jackals and hyenas live on.)
     val w = if (roots) want * food.digShare(p) else want
     if (w.v <= 0f) return KgM2.ZERO
     val dug = if (roots) small.digGrubs(p, w.perKm2).perM2 else KgM2.ZERO
-    // (At most half of the small game there a tick ([catchSmall]): over a step of several ticks, compounded.)
-    return dug + small.catchSmall(p, (w - dug).perKm2, weather, most = small.overTicks(0.5f), who = Taker.kind(k.i), style = if (roots) SmallHunt.ROOT else SmallHunt.STALK).perM2
+    // (A stalker takes no more than its parties can catch in the days left them: a pack's rate, [smallDaysPerKg]. Taken as
+    // it wanted, up to half of what was there, a leopard lived on voles as readily as a jackal, and the cats ate out the
+    // game on them: terp1203.)
+    var take = w - dug
+    var perKg = 0f; var parties = 0f
+    if (!roots) {
+        val area = land.areaKm2[p]
+        val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
+        parties = adults[k][p] * area / party
+        val left = days - spent[0]
+        if (parties <= 0f || left <= 0f) return dug
+        perKg = smallDaysPerKg(s, p, party)
+        if (!(perKg.isFinite())) return dug
+        take = KgM2(min(take.v, parties * left / perKg / (area * 1e6f)))
+    }
+    val got = small.catchSmall(p, take.perKm2, weather, most = small.overTicks(0.5f), who = Taker.kind(k.i), style = if (roots) SmallHunt.ROOT else SmallHunt.STALK).perM2
+    if (parties > 0f) spent[0] += got.v * land.areaM2[p] / parties * perKg
+    return dug + got
+}
+
+/**
+ * The party-days a party of [party] heads of hunter [s] spends at place [p] for each kg of small game it eats, as a pack's
+ * party does ([GroupFood]): finding it, within [SMALL_SENSE_KM] each side of its way as it walks its day's going, as much
+ * of the small prey it reaches there ([HexSmallLife.smallPreyReached]) as standing cover lets it see ([SMALL_HIDE]) and its
+ * size lets it catch ([smallCatch]); handling it, many tries a vole or hare ([SMALL_HANDLING_DAYS_PER_KG], shared by its
+ * hands); and eating it. The handling does not shrink as the hunter grows, while its need does grow: past some 20-40 kg a
+ * hunter cannot meet its need on small prey, as Carbone et al. 1999 (Nature 402:286) found carnivores switch to prey as
+ * big as themselves at about 21.5 kg.
+ */
+internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float {
+    val sweptPerDay = s.dailyTravelKm * 2f * SMALL_SENSE_KM * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
+    val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
+    if (!(caughtPerDay > 0f)) return Float.POSITIVE_INFINITY
+    return 1f / caughtPerDay + SMALL_HANDLING_DAYS_PER_KG / party + 1f / (party * s.massKg * EATING_RATE)
 }
 
 /**
@@ -590,7 +624,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         val huntDays = FloatArray(1)
         var gotMeat = if (left > 0f) huntResidents(k, p, KgM2(min(left, needAll * d.meat / all) * avail[k]), weather, huntDays).v else 0f
         left -= gotMeat
-        var gotSmall = if (left > 0f) smallFood(k, p, KgM2(min(left, needAll * d.smallPrey / all) * avail[k]), weather).v else 0f
+        var gotSmall = if (left > 0f) smallFood(k, p, KgM2(min(left, needAll * d.smallPrey / all) * avail[k]), weather, huntDays).v else 0f
         var gap = left - gotSmall
         // (The shortfall is made up first from the food it mostly lives on, then from the others, as far as the place
         // has them: a hungry hunter takes what of its foods it finds, but no more game it kills than (1 + SWITCH) times its
@@ -606,7 +640,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
             val want = if (food == AnimalFood.MEAT) min(gap, max(0f, most * share(food) - had)) else gap
             val x = when (food) {
                 AnimalFood.MEAT -> want.let { if (it > 0f) huntResidents(k, p, KgM2(it * avail[k]), weather, huntDays).v else 0f }
-                AnimalFood.SMALL_PREY -> want.let { if (it > 0f) smallFood(k, p, KgM2(it * avail[k]), weather).v else 0f }
+                AnimalFood.SMALL_PREY -> want.let { if (it > 0f) smallFood(k, p, KgM2(it * avail[k]), weather, huntDays).v else 0f }
                 AnimalFood.CARRION -> if (want > 0f) scavengeMine(want) else 0f
             }
             when (food) { AnimalFood.MEAT -> gotMeat += x; AnimalFood.SMALL_PREY -> gotSmall += x; AnimalFood.CARRION -> gotCarrion += x }
@@ -619,7 +653,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
             val moreMeat = min(more, most * d.meat - gotMeat)
             if (moreMeat > 0f) { val x = huntResidents(k, p, KgM2(moreMeat * avail[k]), weather, huntDays).v; surplus[k] += x / needAll; more -= x }
             val moreSmall = min(more, most * d.smallPrey - gotSmall)
-            if (moreSmall > 0f) { val x = smallFood(k, p, KgM2(moreSmall * avail[k]), weather).v; surplus[k] += x / needAll
+            if (moreSmall > 0f) { val x = smallFood(k, p, KgM2(moreSmall * avail[k]), weather, huntDays).v; surplus[k] += x / needAll
                 ateBook?.add(-x * land.areaM2[p].toDouble()) }
         }
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
