@@ -28,6 +28,6 @@ class NarrowReceiversTest {
 
     companion object {
         /** The extensions on HexGroups as of 2026-12-03 (pack lifeway removed). */
-        const val HEXGROUPS_EXTENSIONS = 270
+        const val HEXGROUPS_EXTENSIONS = 269
     }
 }
