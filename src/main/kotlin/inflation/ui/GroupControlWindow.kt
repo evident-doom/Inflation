@@ -489,8 +489,7 @@ class GroupControlWindow internal constructor(
             }
             c.gridy++; c.gridx = 0; c.gridwidth = 5
             waysPanel.add(JLabel("<html>Each way as a strength: 1 is the hand-written way, 0 never, 2 twice as readily.<br>" +
-                (if (band) "A band sets its ways as it forages, after it moves: the model's shown here are from the start of the week."
-                    else "Set before it chose where to go; yours take hold at Next step.") + "</html>"), c)
+                "A band sets its ways as it forages, after it moves: the model's shown here are from the start of the week.</html>"), c)
             waysPanel.revalidate()
         }
         val p = pins
