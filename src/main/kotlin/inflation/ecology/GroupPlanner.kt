@@ -101,7 +101,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val sensed = hexArray(7) { if (it == 0) here else gs.hex.neighbour(here, it - 1) }
         // How far it will shift its ground this week. Most of a week's walking is within its range
         // (grazing, patrolling); the net shift is a couple of days' going when content, more on a trek
-        // when hungry, cold or snowed in. A pack holding ground patrols it; a starving or homeless one roams.
+        // when hungry, cold or snowed in.
         val thirsty = g.dry > 0.5f * s.daysWithoutWater
         // The place a band remembers doing best at this time of year: while it is far off, the band is on its way.
         val month = wrapMonth(date.month + if (date.dayOfMonth > Date.DAYS_PER_MONTH / 2) 1 else 0)
@@ -152,14 +152,6 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val handless = policy != null && seen == null && !capture && !explores && !traced && !policy.readsBaseline(g)
         buf.laterPlace.clear(); buf.explPlaces.clear()
         val season = 2 * Math.PI * (date.dayOfYear - Date.START_DAY) / Date.DAYS_PER_YEAR
-        // Its ground is as big as the game on it needs it to be (smaller where game is thick), and a
-        // hungry pack ranges wider: up to three times that after weeks of hunger.
-        val homeValue = if (!g.home.none) placeValue[kind][gs.hw.placeNear(g.place, g.home).takeIf { !it.none }?.i ?: g.place.i] else PREY_HALF
-        // (A pack with young in the den, from its births for [inflation.Tuning.denMonths], hunts only
-        // within [inflation.Tuning.denKm] of its home, however hungry: it cannot follow game that moves on.)
-        val denning = s.lifeway == Lifeway.PACK && !g.home.none && g.young > 0 && monthsFrom(g.birthMonth, month) < gs.tuning.denMonths
-        val territory = if (denning) gs.tuning.denKm else gs.territoryKm(s) * sqrt(PREY_HALF / homeValue.coerceAtLeast(1f)).coerceIn(0.5f, 3f) *
-            (1f + min(2f, g.lean.toFloat() / GIVE_UP_WEEKS))
         val goalHex = if (goal >= 0) gs.hw.placeHex[goal] else Hex.NONE
         // (How far off by the going, near it: [goalKm].)
         val fromHere = if (goal >= 0) gs.goalKm(g, goalHex, here, weather) else 0.0
@@ -210,16 +202,6 @@ internal class GroupPlanner(internal val gs: HexGroups) {
             val h = reached[ri]
             val d = dist[h]
             at.d = d
-            // How far beyond its ground the hex lies (0 within it), and how fresh another pack's mark on it is.
-            // (By the going from home, as its ground is laid ([layGround]): a hex across a gorge from home is further off its ground.)
-            val beyond = if (s.lifeway == Lifeway.PACK && !g.home.none)
-                ((gs.goingKm(g, g.home, h, 3f * territory, weather) ?: (3f * territory)) / territory - 1f).coerceIn(0f, 2f) else 0f
-            val foreign = if (s.lifeway == Lifeway.PACK && h != g.home) gs.scent.foreign(s, h, g.id) else 0f
-            at.beyond = beyond; at.foreign = foreign
-            // A pack on its own ground stays on it while fed, and keeps off ground another pack of its kind holds
-            // (its choice: the hand-written score weighs these heavily; a learned one sees both, see [HexFeatures]).
-            at.offGround = (if (beyond > 0f && (denning || (g.fed >= Thresholds.HUNGRY && !astray))) KEEP_TO_GROUND else 0f) +
-                (if (foreign > MARK_FRESH && g.fed >= 0.3f) KEEP_OFF_MARKS else 0f)
             at.toGoal = if (goal >= 0) gs.goalKm(g, goalHex, h, weather) else 0.0
             // The open water on the way there, as the share of it a crossing drowns (see [move]): worked out when first wanted.
             var drowning = -1f
@@ -369,13 +351,12 @@ internal class GroupPlanner(internal val gs: HexGroups) {
 
     /**
      * What a group knows of the place it is weighing ([PlanContext.at]), filled in by [planInner] hex by hex and place by
-     * place: the going there ([d], km), how far it would then be from its goal ([toGoal], km), how far beyond its own ground
-     * ([beyond]) and how fresh another pack's marks ([foreign]), the cost of leaving its ground ([offGround]), the kind's
+     * place: the going there ([d], km), how far it would then be from its goal ([toGoal], km), the kind's
      * sense of better country that way ([pull]), the game it knows of ([prey]), its own kind's crowding ([crowded]),
      * the hunters about ([hunters], kg per km²) and how fed it foresees it would be ([fed]).
      */
     internal class PlaceLook {
-        var d = 0f; var toGoal = 0.0; var beyond = 0f; var foreign = 0f; var offGround = 0f; var pull = 0f
+        var d = 0f; var toGoal = 0.0; var pull = 0f
         var prey = 0f; var crowded = 0f; var hunters = 0f; var fed = 0f
         /** The share of it that would die going there and in the week there: [deathsAt], the crossings and the perils foreseen ([perilDeaths]), not the leaving. */
         var dying = 0f
@@ -387,7 +368,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         override fun add(cause: DeathCause, adult: Float, young: Float) { this.adult += adult; this.young += young }
     }
 
-    /** The week's start, before packs set their ways: the man-eaters about each hex, and the strongest hunting party in each place. */
+    /** The week's start: the man-eaters about each hex, and the strongest hunting party in each place. */
     internal fun takeStock() {
         manEaterKm2.fill(0f)
         for (g in gs.groups) if (g.alive && g.species.takesPeople > 0f)
@@ -438,7 +419,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         for (g in gs.groups) if (g.alive) { val k = gs.kindSlot[g.species.index]; if (k >= 0) gs.headsHere[k][g.place] += g.size }
         // (What may be expected changes slowly: it is reckoned once a month.)
         if (month != expectMonth) { expect(predatorKg); expectMonth = month }
-        Par.forEach("choosing: value places", gs.n) { p -> for ((k, s) in gs.kinds.withIndex()) placeValue[k][p] = gs.lifewayValue(s, Place(p)) }
+        Par.forEach("choosing: value places", gs.n) { p -> for ((k, s) in gs.kinds.withIndex()) placeValue[k][p] = gs.bandPlaceValue(s, Place(p)) }
     }
 
     /**
@@ -544,7 +525,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
 
     /**
      * What each place offers each kind this week, worked out once for all its groups: the game it can
-     * catch there, and for bands the plant food and the camp too ([lifewayValue]).
+     * catch there, and for bands the plant food and the camp too ([placeValue]).
      */
     internal val placeValue by lazy { Array(gs.kinds.size) { FloatArray(gs.n) } }
 

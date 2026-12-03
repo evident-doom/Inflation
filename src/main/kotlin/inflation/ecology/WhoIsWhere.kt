@@ -5,8 +5,7 @@ import inflation.world.Hex
 
 /**
  * Who is where, as the step's mechanisms look groups up (docs/design/consolidation-review.md, 4): the living bands by the hex
- * they are in ([bandsIn]), the bands whose herds are kept away from their camps by the hex they are kept in ([herdsKeptIn]),
- * the kinds that follow people by hex ([followersIn]), each living band's hex by its id ([bandHex]), and every group by its
+ * they are in ([bandsIn]), the bands whose herds are kept away from their camps by the hex they are kept in ([herdsKeptIn]), each living band's hex by its id ([bandHex]), and every group by its
  * id ([group]). All are built together ([build]), at the step's named moments ([Moment]), from the groups as they then are.
  *
  * Built at set moments rather than kept up as groups go: a group dies wherever its last grown one does, on any core, and an
@@ -32,7 +31,6 @@ internal class WhoIsWhere {
 
     private var bands: Map<Hex, List<HexGroup>> = emptyMap()
     private var herds: Map<Hex, List<HexGroup>> = emptyMap()
-    private var followers: Map<Hex, List<HexGroup>> = emptyMap()
     private var bandHexes: Map<Int, Hex> = emptyMap()
     private var byId: Map<Int, HexGroup> = emptyMap()
     /** [StaleCheck]'s stamps of the last build: by groups moved or made ([StaleCheck.stamp]), and by groups made ([StaleCheck.madeStamp]). */
@@ -43,7 +41,7 @@ internal class WhoIsWhere {
     fun build(gs: HexGroups, at: Moment) {
         val hw = gs.hw
         val bands = HashMap<Hex, ArrayList<HexGroup>>(); val herds = HashMap<Hex, ArrayList<HexGroup>>()
-        val followers = HashMap<Hex, ArrayList<HexGroup>>(); val bandHexes = HashMap<Int, Hex>()
+        val bandHexes = HashMap<Int, Hex>()
         val byId = HashMap<Int, HexGroup>(gs.groups.size * 2)
         for (g in gs.groups) {
             byId[g.id] = g
@@ -56,9 +54,9 @@ internal class WhoIsWhere {
                 // (A herd kept away from its band's camp: [Herd.at], for the beasts that hunt there.)
                 val kept = b.herds.at
                 if (!kept.none && hw.placeHex[kept] != h) herds.getOrPut(hw.placeHex[kept]) { ArrayList() } += g
-            } else if (g.species.followsPeople && !g.species.human) followers.getOrPut(h) { ArrayList() } += g
+            }
         }
-        this.bands = bands; this.herds = herds; this.followers = followers; this.bandHexes = bandHexes; this.byId = byId
+        this.bands = bands; this.herds = herds; this.bandHexes = bandHexes; this.byId = byId
         movedStamp = StaleCheck.stamp(); madeStamp = StaleCheck.madeStamp(); builtAt = at
     }
 
@@ -67,9 +65,6 @@ internal class WhoIsWhere {
 
     /** The living bands whose herds are kept in hex [h], away from their camps ([Herd.at]), as last built. */
     fun herdsKeptIn(h: Hex): List<HexGroup> { StaleCheck.readThrough("herds kept in a hex", movedStamp, byId = false); return herds[h].orEmpty() }
-
-    /** The living groups of kinds that follow people (not people) in hex [h], as last built: for taming ([keepAnimals]). */
-    fun followersIn(h: Hex): List<HexGroup> { StaleCheck.readThrough("followers in a hex", movedStamp, byId = false); return followers[h].orEmpty() }
 
     /** The hex living band [id] was in, as last built; null for a band that was not living then, or a group not a band. */
     fun bandHex(id: Int): Hex? { StaleCheck.readThrough("a band's hex", movedStamp, byId = false); return bandHexes[id] }

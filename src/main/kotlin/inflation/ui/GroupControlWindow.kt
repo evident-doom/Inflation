@@ -4,7 +4,6 @@ import inflation.world.HexArray
 import inflation.world.Hex
 import inflation.ecology.set
 import inflation.ecology.get
-import inflation.ecology.ANIMAL_WAYS_OUT
 import inflation.ecology.FOOD_TYPES
 import inflation.ecology.Food
 import inflation.ecology.GroupControl
@@ -107,7 +106,7 @@ class GroupControlWindow internal constructor(
     private fun stepHere() { playerWeek = true; requestStep() }
     /** After the player's week runs, let the next week run up to the group's choice. */
     @Volatile private var startNext = false
-    /** The player's pinned ways, by output (NaN: the model's), for the kind of group followed: a band's or a pack's. */
+    /** The player's pinned ways, by output (NaN: the model's), for the band followed. */
     @Volatile private var pins = FloatArray(0)
     private var pinsFor = -1
 
@@ -283,9 +282,7 @@ class GroupControlWindow internal constructor(
     // ---- The control, called from the simulation for the followed group ----
 
     override fun move(d: MoveDecision): Int {
-        val roleSize = if (d.group.band != null) WAYS_OUT else ANIMAL_WAYS_OUT
-        val role = if (d.group.band != null) 1 else 0
-        if (pins.size != roleSize || pinsFor != d.group.id * 2 + role) { pins = FloatArray(roleSize) { Float.NaN }; pinsFor = d.group.id * 2 + role }
+        if (pins.size != WAYS_OUT || pinsFor != d.group.id) { pins = FloatArray(WAYS_OUT) { Float.NaN }; pinsFor = d.group.id }
         pick = d.model
         // (The groups it saw last time it chose, so that those that left can be shown going.)
         decision?.let { old -> if (old.group.id == d.group.id) seenBefore = nearIds(hw.placeHex[old.group.place]) }
@@ -416,11 +413,9 @@ class GroupControlWindow internal constructor(
 
     private fun knowsText(g: HexGroup, d: MoveDecision?): String {
         if (d == null || d.group.id != g.id) return "(shown once it weighs its week)"
-        val names = if (g.band != null) Schema.WAYS_IN else Schema.ANIMAL_WAYS_IN
         val sb = StringBuilder()
-        sb.appendLine(if (g.band != null) "What the band knows of itself and the bands about it, as its networks read it:"
-            else "What it knows of itself, as its ways network reads it:")
-        for ((i, n) in names.withIndex()) if (i < d.knows.size) sb.appendLine("  %-28s %7.2f".format(n, d.knows[i]))
+        sb.appendLine("What the band knows of itself and the bands about it, as its networks read it:")
+        for ((i, n) in Schema.WAYS_IN.withIndex()) if (i < d.knows.size) sb.appendLine("  %-28s %7.2f".format(n, d.knows[i]))
         return sb.toString()
     }
 
@@ -474,13 +469,11 @@ class GroupControlWindow internal constructor(
         }
     }
 
-    private var waysFor = -1
+    private var waysBuilt = false
     private fun buildWays(d: MoveDecision) {
-        val band = d.group.band != null
-        val names = if (band) wayNames() else Schema.HUNTER_WAYS_OUT
-        val key = if (band) 2 else 1
-        if (waysFor != key) {
-            waysFor = key
+        val names = wayNames()
+        if (!waysBuilt) {
+            waysBuilt = true
             waysPanel.removeAll()
             val c = GridBagConstraints().apply { insets = Insets(1, 4, 1, 4); anchor = GridBagConstraints.WEST }
             c.gridy = 0

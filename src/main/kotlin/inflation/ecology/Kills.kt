@@ -29,8 +29,7 @@ internal fun GroupWorld.catchable(s: Species, ps: Species, p: Place): Float = fa
  * ground searched again, which finds no more game.) The places nearest in height to its own.
  */
 internal fun GroupWorld.huntGround(g: HexGroup, km2: Float): HuntGround {
-    // (A band's ground is for its meetings only, [bandGround]: it hunts as it did.)
-    g.footprint?.takeIf { it.hunted }?.let { return footGround(g, it.hexes, it.weights, km2) }
+    // (A band's ground is for its meetings only, [bandGround]: it hunts along its way.)
     val path = g.path; val area = land.areaKm2
     // (Over a step of several ticks, ground searched one week has game on it again the next: a place holds as much
     // search as its area each tick.)
@@ -87,53 +86,6 @@ internal fun takenOfGame(unchecked: Float, heads: Float, days: Int, tickDays: In
     return heads * (1f - kotlin.math.exp(-min(unchecked / heads, 0.6931472f * days / tickDays)))
 }
 
-/** A herd of kind [k] kept by band [g] at the [j]th place of a beast's hunting ground: the odds per head it comes on it and kills, and the stalks a kill takes ([herdOdds]). */
-internal class HerdGame(val g: HexGroup, val k: Int, val j: Int, val odds: Float, val stalks: Float, val young: Boolean)
-
-/**
- * [forage]'s odds that a beast of prey comes on and kills an animal of the herds kept at bands' camps on its hunting ground,
- * into [ForageWeek.herds]: as it would one of their kind in the wild there ([huntingOdds]), the herd come on as one band of
- * all its heads (it is kept together), and through the band's guard against beasts ([stalkGuard]: by night its fire, dogs,
- * watch and palisade, by day its dogs; its houses keep its people, not its stock).
- */
-internal fun HexGroups.herdOdds(w: ForageWeek) {
-    val s = w.g.species; val view = View()
-    for (j in 0 until w.ground.size) {
-        val p = Place(w.ground.place[j])
-        // (The herds kept here: at their bands' camps, or at a summer pasture away from them ([Herd.at], [WhoIsWhere.herdsKeptIn]).)
-        val atCamps = where.bandsIn(hw.placeHex[p]); val away = where.herdsKeptIn(hw.placeHex[p])
-        if (atCamps.isEmpty() && away.isEmpty()) continue
-        var looked = false
-        for (c in atCamps + away) {
-            val b = c.band ?: continue
-            val kept = b.herds.at.takeIf { !it.none } ?: c.place
-            if (kept != p || !c.alive) continue
-            // (Penned at night ([Built.PEN]), a herd is that much harder to get at: [PEN_GUARD]. At a pasture away from its camp
-            // its herders keep a fire and their dogs, but there is no pen or palisade there.)
-            val atCamp = kept == c.place
-            val guard = if (atCamp) stalkGuard(b, 0f, b.fencedNow()) * (1f - PEN_GUARD * penned(c, b, hw.placeHex[p])) else stalkGuard(b, 0f, 0f)
-            val young = b.herds.youngHerd()
-            for (k in b.herds.herd.indices) {
-                val all = b.herds.herd[k] + young[k]; if (all < 1f) continue
-                val ps = fauna.kinds[k]; val sh = fauna.preyShelter(ps, p)
-                // (The grown and the young, each as catchable as their weight makes them ([HexFauna.catchable]).)
-                for (y in 0..1) {
-                    val n = if (y == 1) young[k] else b.herds.herd[k]; if (n <= 0f) continue
-                    val success = killChance(fauna.catchable(s, ps, if (y == 1) HexFauna.YOUNG_WEIGHT * ps.massKg else ps.massKg, p, sh), 1f) * guard
-                    if (!(success > 0f)) continue
-                    if (!looked) { openness(s, p, w.weather, view); looked = true }
-                    val image = w.g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
-                    val odds = success * Niches.meets(s, ps) * (1f - seenFirst(view.open, view.clear, null, ps)) / all * image
-                    if (odds > 0f) w.herds += HerdGame(c, k, j, odds, 1f / success.coerceIn(1e-3f, 1f), y == 1)
-                    if (HUNT_DIAG) { val swept = w.ground.km2[j] / land.areaKm2[p]
-                        diag(s, HuntStep.HERDS_MET, swept); diag(s, HuntStep.HERD_KILLS_ON_OFFER, n * swept * odds); diag(s, HuntStep.HERD_GUARD, guard) }
-                }
-            }
-        }
-    }
-    if (HUNT_DIAG && w.herds.isNotEmpty()) diag(s, HuntStep.HERD_WEEKS, 1f)
-}
-
 /**
  * [forage]'s odds that [w]'s party comes on and kills each kind present in each place of its hunting ground, per animal
  * there, into [ForageWeek.odds]; the stalks a kill takes into [ForageWeek.stalks], and the bands come on unseen per
@@ -160,9 +112,9 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
         val p = w.ground.place[j]
         openness(s, Place(p), w.weather, view)
         for (k in 0 until nk) {
-            if (adults[k][p] + young[k][p] + fauna.packAt(k, Place(p)) <= 0f) continue
+            if (adults[k][p] + young[k][p] <= 0f) continue
             val ps = fauna.kinds[k]; val i = j * nk + k
-            // (No hunter hunts its own kind as game: a settled lion is a rival to a lion pack, not its prey, as to a settled one.)
+            // (No hunter hunts its own kind as game.)
             if (ps === s) continue
             val success = killChance(catchable(s, ps, Place(p)), edge[k])
             w.met[i] = meets[k] * (1f - seenFirst(view.open, view.clear, band, ps)) / ps.groupSize
@@ -201,101 +153,6 @@ internal class Haul { var kg = 0f; var busy = 0f; var mass = 0f; var fat = 0f
     var fought = 0f }
 
 /**
- * [forage]'s raid on herd [hg] at place [p]: [expected] kills on average, each worth [kgEach] to the beast, out of the band's
- * herd (no more than half of it, as of game in the wild, [huntGame]), the band to learn of them as it keeps its herds
- * ([Herd.herdTaken]). Returns the kills; [out] gets the meat.
- */
-internal fun HexGroups.raidHerd(g: HexGroup, hg: HerdGame, p: Place, expected: Float, kgEach: Float, rnd: kotlin.random.Random, out: Haul): Int {
-    val b = hg.g.band ?: return 0
-    val s = g.species; val ps = fauna.kinds[hg.k]
-    val heads = if (hg.young) b.herds.youngHerd() else b.herds.herd
-    val kills1 = min(poisson(expected, rnd), (heads[hg.k] * 0.5f).toInt())
-    if (kills1 <= 0) return 0
-    heads[hg.k] -= kills1.toFloat()
-    if (b.herds.herdTaken.size != b.herds.herd.size) b.herds.herdTaken = FloatArray(b.herds.herd.size)
-    b.herds.herdTaken[hg.k] += kills1.toFloat()
-    fauna.keptTakenBy.computeIfAbsent(s) { java.util.concurrent.atomic.DoubleAdder() }.add(kills1.toDouble())
-    // (Kept herds have no fat state yet: their meat is lean.)
-    out.kg = kills1 * kgEach; out.fat = 0f
-    val each = if (hg.young) HexFauna.YOUNG_WEIGHT * ps.massKg else ps.massKg
-    small.deposit(DeadPool.CARRION, p, Kg(kills1 * max(0f, each - kgEach * meatShare(null) / creditShare(null))))
-    stats.meeting(Met.KEPT_ANIMALS_TAKEN, kills1)
-    stats.keep(Tally.of(s, Tally.OfKind.KILLS_OF_KEPT), kills1)
-    note(g) { "took %d kept %s".format(kills1, ps.name) }
-    fauna.killed(p, Kg(kills1 * each))
-    return kills1
-}
-
-/**
- * Stronger scavengers coming on beast [g]'s [kills] at [p] (worth [haul] to it) by scent, and taking of them
- * (review/2026-11-01-bears-at-kills-v2-design.md): takes their share off [haul] and leaves it at [p] as carrion, which they
- * eat as they eat any. Each carcass lies while the party eats it at its gut's rate ([EATING_RATE], grown and half the
- * young, as [ForageWeek.gutKg]). Resident kinds that kill as well as scavenge, awake and stronger than the party
- * ([strength]), come on it from downwind as they range for carrion: a strip [Species.senseKm] wide along the share of a
- * day's travel their diet gives carrion ([Diet.carrion]), their bands as common there as they are. A kill found is won by
- * the scavenger as often as its share of their strengths, and it eats its band's day's fill of half the kill (found
- * halfway through, on average). A carcass a kind hauls up a tree keeps, as far as there are trees. Returns the kg taken.
- * (Counted for huntSteps by kill size, small under 100 kg live and large over, a beast's kill counting its whole weight,
- * [creditShare].)
- */
-internal fun HexGroups.scavengedAtKill(g: HexGroup, p: Place, kills: Int, haul: Haul, rnd: kotlin.random.Random): Float {
-    if (haul.kg <= 0f || kills <= 0) return 0f
-    val s = g.species
-    val party = strength(g)
-    val each = haul.kg / kills
-    val kinds = fauna.kinds
-    var rate = 0f; var wins = 0f; var takes = 0f
-    for ((k, r) in kinds.withIndex()) {
-        val finds = scavengerFinds(r, k, p, party); if (finds <= 0f) continue
-        val win = scavengerWins(r, party)
-        rate += finds; wins += finds * win; takes += finds * win * scavengerTakes(r, each)
-    }
-    if (rate <= 0f) { if (HUNT_DIAG) { diag(s, if (each >= 100f) HuntStep.SCENT_KILLS_LARGE else HuntStep.SCENT_KILLS_SMALL, kills.toFloat()); diag(s, HuntStep.SCENT_KG, haul.kg) }; return 0f }
-    val eatsADay = EATING_RATE * s.massKg * (g.adults + 0.5f * g.young).coerceAtLeast(1f)
-    val lies = min(days.toFloat(), each / eatsADay)
-    val cached = Niches.killCached(s, p, land)
-    val found = (1f - exp(-rate * lies)) * (1f - cached)
-    val won = binomial(binomial(kills, found, rnd), wins / rate, rnd)
-    val kg = haul.kg
-    val lost = if (won > 0 && wins > 0f) min(kg, won * takes / wins) else 0f
-    if (lost > 0f) {
-        haul.fat *= 1f - lost / kg; haul.kg = kg - lost
-        // (What they eat of it is as much meat as the party would have held of it.)
-        small.deposit(DeadPool.CARRION, p, Kg(lost * meatShare(null) / creditShare(null)))
-    }
-    if (!HUNT_DIAG) return lost
-    // (By the scavenger's kind: its finds a day, and its share of the kills won and of the kg lost.)
-    for ((k, r) in kinds.withIndex()) {
-        val finds = scavengerFinds(r, k, p, party); if (finds <= 0f) continue
-        val win = scavengerWins(r, party)
-        diag(s, HuntStep.SCENT_FINDS_A_DAY, r, finds * kills)
-        diag(s, HuntStep.SCENT_WON, r, won * finds * win / wins)
-        if (takes > 0f) diag(s, HuntStep.SCENT_KG_LOST, r, lost * finds * win * scavengerTakes(r, each) / takes)
-    }
-    val large = each >= 100f
-    diag(s, if (large) HuntStep.SCENT_KILLS_LARGE else HuntStep.SCENT_KILLS_SMALL, kills.toFloat())
-    diag(s, if (large) HuntStep.SCENT_FOUND_LARGE else HuntStep.SCENT_FOUND_SMALL, found * kills)
-    diag(s, HuntStep.SCENT_WON, won.toFloat())
-    diag(s, HuntStep.SCENT_KG, kg); diag(s, HuntStep.SCENT_KG_LOST, lost)
-    diag(s, HuntStep.SCENT_LIE_DAYS, lies * kills); diag(s, HuntStep.SCENT_FINDS_A_DAY, rate * kills)
-    return lost
-}
-
-/** [scavengedAtKill]'s bands of kind [r] (index [k]) coming on a kill at [p] a day, if awake and stronger than the [party]; else 0. */
-private fun HexGroups.scavengerFinds(r: Species, k: Int, p: Place, party: Float): Float {
-    if (r.diet.carrion <= 0f || r.diet.meat <= 0f || r.human || fauna.asleep(FaunaKind(k), p)) return 0f
-    if (r.groupSize * r.massKg * r.ferocity <= party) return 0f
-    // (It ranges for carcasses only the share of its days its diet gives carrion.)
-    return (fauna.adults[k][p] + fauna.young[k][p]) / r.groupSize * r.senseKm * r.dailyTravelKm * r.diet.carrion
-}
-
-/** [scavengedAtKill]'s odds a band of kind [r] wins a kill from the [party]: its share of their strengths. */
-private fun scavengerWins(r: Species, party: Float): Float { val band = r.groupSize * r.massKg * r.ferocity; return band / (band + party) }
-
-/** What a band of kind [r] eats of a kill worth [each] that it wins: its day's fill, of half the kill at most. */
-private fun scavengerTakes(r: Species, each: Float) = min(0.5f * each, EATING_RATE * r.massKg * r.groupSize)
-
-/**
  * [forage]'s hunt of kind [k] at place [p]: [expected] kills on average, each worth [kgEach] to the party.
  * Returns the kills (0: none, and nothing done); [out] gets the meat. A band at home may keep young it catches.
  */
@@ -305,10 +162,8 @@ internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, 
     val ps = fauna.kinds[k]
     val area = land.areaKm2[p]
     GroundCheck.place(p, 6)
-    // (Of a kind that also roams, the grown of its packs standing here are come on as its settled are: [HexFauna.packGrown].)
-    val pack = fauna.packAt(k, p)
     val settled = fauna.adults[k][p] + fauna.young[k][p]
-    val dens = settled + pack
+    val dens = settled
     out.fought = 0f
     // (Of what is there as it falls, at most half of it a tick: [takenOfGame].)
     val taken = takenOfGame(expected, dens * area, days, fauna.clock.tickDays)
@@ -317,14 +172,10 @@ internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, 
     var kills1 = poisson(taken, rnd)
     kills1 = min(kills1, (dens * area).toInt())
     if (kills1 <= 0) return kills1
-    // (No more of any are killed than are there: the packs' as many as they are of the game here, taken off them once the
-    // week's hunting is done, [takePackKills].)
-    val np = if (pack > 0f) min(binomial(kills1, pack / dens, rnd), (pack * area).toInt()) else 0
-    val nr = kills1 - np
-    var ny = if (settled > 0f) min(if (spareYoung) 0 else (nr * fauna.young[k][p] / settled).toInt(), (fauna.young[k][p] * area).toInt()) else 0
-    val na = min(nr - ny, (fauna.adults[k][p] * area).toInt())
-    kills1 = na + ny + np
-    if (np > 0) { fauna.packKills += PackKill(p.i, k, np.toFloat(), g.id.toLong()); fauna.packGrown[k]?.let { it[p.i] = max(0f, it[p.i] - np / area) } }
+    // (No more of any are killed than are there.)
+    var ny = if (settled > 0f) min(if (spareYoung) 0 else (kills1 * fauna.young[k][p] / settled).toInt(), (fauna.young[k][p] * area).toInt()) else 0
+    val na = min(kills1 - ny, (fauna.adults[k][p] * area).toInt())
+    kills1 = na + ny
     if (kills1 <= 0) return kills1
     // A band may keep young it catches, to raise by its camp and drive along when it moves.
     if (band != null && ny > 0 && k < band.herds.herd.size) {
@@ -355,10 +206,9 @@ internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, 
     // (The share of the settled it killed, kept for the residents' odds of being hunted, see [HexFauna.huntedOdds].)
     if (settled > 0f) fauna.groupKilled[k][p] += (na + ny) / (settled * area)
     // (A band that kills a beast of prey presses its kind off the ground about: [persecutedBy].)
-    if (band != null) fauna.persecutedBy(k, p, (na + ny + np).toFloat())
+    if (band != null) fauna.persecutedBy(k, p, (na + ny).toFloat())
     val ym = fauna.youngKg(k); val young = min(ym, kgEach)
-    // (The grown killed, settled and of packs alike.)
-    val grown = na + np
+    val grown = na
     // (Each kill may cost a hunter, grown prey the more: those kept alive were taken too.)
     out.fought = grown * foughtBack(s, ps, ps.massKg) + (kills1 - grown) * foughtBack(s, ps, ym)
     out.kg = grown * kgEach + ny * young
@@ -485,7 +335,7 @@ internal fun GroupWorld.smallSeen(p: Place) = 1f - SMALL_HIDE * land.plants.grou
  * (People do not run it down: they snare, net, trap and dig it out, which their skill and kit count in ([Band.snares]), so their weight does not
  * count against them.)
  */
-internal fun smallCatch(s: Species) = SMALL_CATCH * (if (s.lifeway == Lifeway.BAND) 1f else min(1f, SMALL_HUNTER_KG / s.massKg))
+internal fun smallCatch(s: Species) = SMALL_CATCH * (if (s.human) 1f else min(1f, SMALL_HUNTER_KG / s.massKg))
 
 /**
  * The odds that game of kind [ps] sees the hunters first and keeps out of their way: likelier in the [open] (the less

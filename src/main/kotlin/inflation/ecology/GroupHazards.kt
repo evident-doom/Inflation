@@ -80,45 +80,6 @@ internal fun mothersIn(g: HexGroup): Float {
     } else (g.adults / 2).toFloat()
 }
 
-/**
- * [g]'s deaths of sickness this week besides a raging outbreak's, a year's rate: people's crowd
- * sicknesses; hunters' mange, distemper and rabies from packs of their kind about. Where its kind is
- * crowded, an outbreak may break out (drawn from [r]).
- */
-internal fun HexGroups.sicknessWeek(g: HexGroup, weather: Weather, kinNow: HashMap<Long, Int>, r: Random): Float {
-    val s = g.species
-    // (People's sickness is all [Illness]'s: the cough is the epidemic that runs between crowded bands, caught at meetings
-    // and leaving its survivors spared, and the flux the sickness of crowded and fouled camps. Before 16 Nov 2026 they also
-    // fell to a crowding sickness at PEOPLE_SICK times the crowding squared and to the animals' outbreaks at PEOPLE_OUTBREAK
-    // of their rate, spread hex to hex and sparing no one: the same deaths fitted twice beside [Illness], disease review item 1.)
-    if (s.human) return 0f
-    val usual = HexFauna.usualDensity(s)
-    // (Hunters by their kind's numbers over the ground they range over, as residents by theirs in their place.)
-    val packs = Hazards.crowding(kinKm2(g, kinNow), usual)
-    if (r.nextFloat() < HexFauna.OUTBREAK_START * packs * packs * years)
-        outbreaksStarting += s.index.toLong() * hex.size + hw.placeHex[g.place].i
-    // Hunters catch mange, distemper and rabies where their kind crowds the ground.
-    return Hazards.crowdDisease(packs, g.fed, years)
-}
-
-/**
- * [g]'s kind's heads per km² about it: its numbers, its own included, over the ground it ranges over (its hex, and the
- * six round it where its kind's home range reaches beyond one hex, [HexGroups.rangesWide]).
- */
-internal fun GroupWorld.kinKm2(g: HexGroup, kinNow: HashMap<Long, Int>): Float {
-    val s = g.species
-    val h0 = hw.placeHex[g.place]
-    var heads = 0; var hexes = 0
-    for (k in -1 until (if (rangesWide(s)) 6 else 0)) {
-        val q = if (k < 0) h0 else hex.neighbour(h0, k)
-        if (!q.none) {
-            heads += kinNow[s.index.toLong() * hex.size + q.i] ?: 0
-            hexes++
-        }
-    }
-    return heads / (hexes * hex.areaKm2.toFloat())
-}
-
 /** One of the week's hazards: its [cause] and the odds it adds that a grown one ([adult]) or a young one ([young]) dies. */
 internal class Hazard(val cause: DeathReason, val adult: Float, val young: Float)
 

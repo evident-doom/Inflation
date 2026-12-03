@@ -20,14 +20,11 @@ import kotlin.math.sqrt
  *
  * The test world ([Config] key `ppo.checkWorld`, default lake-1) runs from its settled state for
  * `ppo.checkYears` years (default 10: the 5-year check hardly separated nets near carrying capacity, 10 years did, 2026-10-24), its weather drawn `ppo.checkReplicates` ways (default 3, other ones at each check), each
- * way with: every role's new network ("new"); every role's kept one ("kept"); and, for each role, its
- * kept network with the others' new ("kept hunters" and so on). The runs are their own processes, beside
- * the training, each under the training's own config with only the networks changed. A role's new network is kept when, set against its kept one with the others' new (all
- * new against "kept hunters" and so on, so that only that role's network differs):
+ * way with: the people's new network ("new") and their kept one ("kept"). The runs are their own processes, beside
+ * the training, each under the training's own config with only the networks changed. The new network is kept when, set against the kept one:
  * - the ecosystem holds: no kind's numbers in the last whole year fall more than [FALL] below in every
  *   weather alike (a fall in one weather only is chance), no kind present is gone in every weather, and
- *   there are not fewer people in every weather (for the hunters' network, only if `ppo.hunterPeopleVeto`
- *   is true, as it is by default; a run that sets it false lets a hunters network through that costs people); and
+ *   there are not fewer people in every weather; and
  * - its own members fare better: the role's kinds, each counting the same, number more in the last whole year, by more than
  *   `ppo.keepSigma` (default 1) standard errors of the weathers' differences.
  *
@@ -46,8 +43,6 @@ class EcoCheck(private val out: File) {
     private val world = TestWorlds.named(Config.string(Config.Key.PPO_CHECK_WORLD) ?: "lake-1")
     private val years = Config.int(Config.Key.PPO_CHECK_YEARS, 10)
     private val replicates = Config.int(Config.Key.PPO_CHECK_REPLICATES, 3)
-    /** Whether fewer people in every weather keeps the hunters' new network out (it always does for the people's). */
-    private val hunterPeopleVeto = Config.flag(Config.Key.PPO_HUNTER_PEOPLE_VETO, true)
     /** How many standard errors above none a role's own kinds must stand with the new network to be kept (0: any gain keeps it). */
     private val keepSigma = Config.float(Config.Key.PPO_KEEP_SIGMA, 1f).toDouble()
     // (Daemon threads: a run that ends is not kept alive by its check's pool.)
@@ -71,7 +66,7 @@ class EcoCheck(private val out: File) {
     class Verdict(val round: Int, val roles: Map<Role, Boolean>, val lines: List<String>)
 
     /** The kept networks start as the ones the run starts from. */
-    fun init() { if (!File(kept, Role.HUNTERS.file(kept).name).exists()) copyRoles(out, kept, Role.entries) }
+    fun init() { if (!Role.PEOPLE.file(kept).exists()) copyRoles(out, kept, Role.entries) }
 
     /** Checks the networks in [candidate] (a copy of round [round]'s, counted from 0) against the kept ones, beside the training. */
     fun start(round: Int, candidate: File): CompletableFuture<Verdict> {
@@ -93,9 +88,9 @@ class EcoCheck(private val out: File) {
             // (The checks meet the usual weather even when the training's worlds are given extra hard years, so that arms trained either way are judged alike.)
             val keys = configWith(mapOf(Config.Key.WEATHER_STRESS_YEARS to "0", Config.Key.PPO_STRESS_BOOST to "0",
                 Config.Key.NETS to armDir.absoluteFile.invariantSeparatorsPath) +
-                // (A ways network, bands' or hunters', is the arm's where it has one, not the training config's. A run started from
-                // scratch has none kept for the bands until a check keeps one: that arm sets them by the scaffold.)
-                listOf(WaysKind.BANDS, WaysKind.HUNTERS).mapNotNull { k -> File(armDir, k.file).takeIf { it.exists() }?.let { k.configKey to it.absoluteFile.invariantSeparatorsPath } })
+                // (The bands' ways network is the arm's where it has one, not the training config's. A run started from
+                // scratch has none kept until a check keeps one: that arm sets them by the scaffold.)
+                listOf(WaysKind.BANDS).mapNotNull { k -> File(armDir, k.file).takeIf { it.exists() }?.let { k.configKey to it.absoluteFile.invariantSeparatorsPath } })
             cfg.writer().use { keys.store(it, "check arm $name, written by the training's ecosystem check") }
             // (Each check meets other weathers, the same in all its arms: the kept network is run again each time, so a series of checks does not climb two weathers' luck.)
             (0 until replicates).map { r -> pool.submit<File> { runOne(cfg, armDir, r, round * replicates + r) } }
@@ -178,10 +173,7 @@ class EcoCheck(private val out: File) {
             new.joinToString(", ") { it.nominal.brief() }, kept.joinToString(", ") { it.nominal.brief() })
         val roles = Role.entries.associateWith { r ->
             val alone = runs.getValue("kept-$r")
-            val failed = fails(new, alone, kinds)
-            // (Fewer people is not held against the hunters' network when ppo.hunterPeopleVeto is false; the log says so.)
-            val peopleIgnored = r == Role.HUNTERS && !hunterPeopleVeto && "fewer people" in failed
-            val why = if (peopleIgnored) failed - "fewer people" else failed
+            val why = fails(new, alone, kinds)
             val own = Catalogue.learned.filter { Role.of(it) == r }.map { it.name }
             // Its own kinds' relative change, weather by weather (each kind counts the same, as in training), and whether the mean beats
             // its noise: more than [keepSigma] standard errors above none over the weathers.
@@ -195,7 +187,7 @@ class EcoCheck(private val out: File) {
             val keep = if (baseline) collapsed.isEmpty() else better && why.isEmpty()
             lines += "check round %d %s: own kinds %+.1f%% +- %.1f%% with the new network against the kept one (mean of its kinds' change over %d weathers, needs %.1f standard errors above none), the others new; ecosystem %s -> %s".format(
                 round + 1, r, 100 * mean, 100 * se, change.size, keepSigma,
-                (if (why.isEmpty()) "holds" else "fails: " + why.joinToString(", ")) + if (peopleIgnored) " (fewer people not held against hunters)" else "",
+                if (why.isEmpty()) "holds" else "fails: " + why.joinToString(", "),
                 if (keep) "kept" else "not kept")
             // (A role's ways network is tried and kept with it, never alone: its decision is the role's.)
             lines += "check round %d %s %s ways network (%s): %s, decided with the %s network above".format(
@@ -240,7 +232,7 @@ class EcoCheck(private val out: File) {
         const val REFERENCE = "reference"
         private const val USES = "uses"
 
-        /** Copies [roles]' networks, with their side files and their ways networks (bands' for people, packs' for hunters), from [from] to [to]. */
+        /** Copies [roles]' networks, with their side files and their ways networks, from [from] to [to]. */
         fun copyRoles(from: File, to: File, roles: Collection<Role>) {
             to.mkdirs()
             for (r in roles) {

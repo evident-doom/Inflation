@@ -84,7 +84,7 @@ object Hazards {
 
     /**
      * How well fed an animal is over a step of [days] fed [fed], with [fat] days of fat to draw on below [from] (as the week's
-     * feeding draws on it): [WELL_FED] for packs and people, 1 for the residents, who draw on it for any shortfall. What it
+     * feeding draws on it): [WELL_FED] for people, 1 for the residents, who draw on it for any shortfall. What it
      * saves by spending less ([economy], people's when passed) it need not draw: fed in full once the fat pays the rest.
      */
     fun onFat(fed: Float, fat: Float, days: Int, from: Float = WELL_FED, economy: Float = 0f): Float {

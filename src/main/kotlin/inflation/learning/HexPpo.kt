@@ -121,7 +121,7 @@ class SharedMover(val net: Mlp, val identity: FloatArray) {
     fun copy() = SharedMover(net.copy(), identity.copyOf()).also { it.residual = residual }
 
     fun save(file: File) {
-        Schema.save(net, file, if (band > 0) Schema.PEOPLE_IN else Schema.MOVER_IN, Schema.MOVER_OUT, (if (band > 0) Role.PEOPLE else Role.HUNTERS).net)
+        Schema.save(net, file, if (band > 0) Schema.PEOPLE_IN else Schema.MOVER_IN, Schema.MOVER_OUT, Role.PEOPLE.net)
         File(file.path + ".residual").let { if (residual != 0f) it.writeText(residual.toString()) else it.delete() }
         File(file.path + ".identity").writeText(identity.joinToString(" ") + "\n")
     }
@@ -521,7 +521,7 @@ object HexPpo {
                  private val census: (String) -> Unit = {}) {
         private val run = freshSim(cfg, kinds).also {
             // (Kinds that dwindle get newcomers, so every kind stays in the data; checks run without them.)
-            it.groups.newcomersOn = true; it.fauna.newcomersOn = true
+            it.fauna.newcomersOn = true
             // (Trainings keep no census, the report-only tallies: set `census=true` to have it.)
             it.stats.census = Config.flag(Config.Key.CENSUS, false)
         }
@@ -596,9 +596,8 @@ object HexPpo {
         fun nominal() = Nominal.state(run)
         private val startNumbers = HashMap<Species, Int>()
         /**
-         * Heads of kind [s]: in its groups, and for a kind that lives settled with roaming packs ([Catalogue.roamingResidents]:
-         * wolves, lions) its settled too, where nearly all of them live (the packs are the few a world starts with, and the
-         * dogs of bands that died out).
+         * Heads of kind [s]: in its groups, and for a kind that lives settled and roams ([Catalogue.roamingResidents]:
+         * wolves, lions) its settled, where all of them live.
          */
         private fun heads(s: Species): Int = run.groups.count(s) +
             (if (s in Catalogue.roamingResidents) run.groups.fauna.slot(s).let { k -> if (k.none) 0 else run.groups.fauna.count(k).toInt() } else 0)
@@ -777,7 +776,7 @@ object HexPpo {
             }
         }.toList().toMap()
         val hand = runs.getValue(-1)
-        // (Nor the kinds that live settled with roaming packs: the packs are a few of them, scored by the groups alone, [score].)
+        // (Nor the kinds that live settled and roam ([Catalogue.roamingResidents]).)
         return Versus(kinds.filter { role(it) in roles && it !in Catalogue.roamingResidents }.associateWith { s -> runs.getValue(role(s))[s] ?: 0.0 }, hand)
     }
 

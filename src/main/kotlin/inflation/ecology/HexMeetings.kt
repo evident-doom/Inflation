@@ -30,10 +30,10 @@ import kotlin.math.sqrt
 
 /**
  * Group [k] is in hex [hex] (its path's [index]) from day [from] to day [to], for the [share] of that time: 1 on its way, its
- * weight's share for a pack that holds its ground and is about its footprint all step ([footprint]).
+ * weight's share for a band that holds its home hex and is about its ground all step ([HexGroup.footprint]).
  */
 private class Stay(val k: Int, val index: Int, val hex: Hex, val from: Float, val to: Float, val share: Float = 1f,
-                   /** Whether it is a pack holding its ground about its footprint: its meetings with other groups are its contacts ([contacts]). */
+                   /** Whether it is a band holding its home hex about its ground: its meetings with other groups are its contacts ([contacts]). */
                    val holds: Boolean = false)
 /**
  * Groups [a] and [b] are in hex [hex] together from [day], for [span] days, at their paths' [ai] and [bi]. For a contact
@@ -63,8 +63,8 @@ private fun HexGroups.staysByHex(parties: List<HexGroup>, residents: ResidentPar
     for (k in 0 until nGroups) {
         val g = parties[k]
         if (!g.alive) continue
-        // (A pack that holds its ground is about all its footprint all step, in each hex for its weight's share of the time:
-        // whoever comes into its territory may meet it, not only whoever comes to its home, [footprint].)
+        // (A band that holds its home hex is about all its ground all step, in each hex for its weight's share of the time:
+        // whoever comes onto its ground may meet it, not only whoever comes to its camp, [HexGroup.footprint].)
         val foot = g.footprint
         if (foot != null && g.rangesFromHome) {
             val shares = foot.shares()
@@ -287,8 +287,8 @@ internal const val OWN_GROUND_HEXES = 2f
  * overlapping ([contacts]), by visiting ([neighboursMeet]) or at a gathering ([keepAppointments]). The one way every
  * meeting is settled: by the two sides' strategies where either has one other than the animals' ([engage], over
  * [byStrategy], the hexes it is over); else by the rules of the kinds that meet ([plainOutcome]): a hunter giving way to a much stronger
- * one gets away only if it outruns it ([escapes]); two bands talk or raid ([bandsMeet]); rivals of one kind and hunters of
- * different kinds by their standing orders ([rivalsMeet], [enemiesMeet]). [enc]: the two, where, what is contested, how
+ * one gets away only if it outruns it ([escapes]); two bands talk or raid ([bandsMeet]); a band and a resident hunter's
+ * stand-in, or two stand-ins, by their standing orders ([enemiesMeet]). [enc]: the two, where, what is contested, how
  * they came to meet, the day, and how a party on its way turns back ([Encounter]).
  */
 internal fun HexGroups.settle(enc: Encounter, byStrategy: HexArray?, weather: Weather, rite: RiteGathering? = null) {
@@ -303,7 +303,6 @@ internal fun HexGroups.settle(enc: Encounter, byStrategy: HexArray?, weather: We
     // (A raid set out on the other's home, by the rules of a raid: the defenders behind their works, [fight].)
     if (intent == Intent.RAID) { val ba = a.band; val bb = b.band; if (ba != null && bb != null) fight(a, ba, b, bb, planned = true, weather, enc.hex); return }
     if (a.species.human && b.species.human) run { val t0 = Profile.mark(); bandsMeet(a, b, weather, rite, enc.hex); Profile.slow("meeting: bands", t0, weather.date.absoluteDay) { a.probe(weather.date.absoluteDay) + " | " + b.probe(-1L) } }
-    else if (a.species == b.species) rivalsMeet(enc)
     else enemiesMeet(enc)
 }
 
@@ -328,7 +327,7 @@ private fun HexGroups.residentParties() = ResidentParties(this)
 
 /** The meetings of groups whose timetables bring them into the same hex ([meet]). */
 private fun HexGroups.meetSettle(weather: Weather) {
-    // (The resident hunters meet as packs do, through bands standing in for them: [ResidentParties].)
+    // (The resident hunters meet through bands standing in for them: [ResidentParties].)
     val residents = residentParties()
     val parties = groups + residents.parties
     val byHex = staysByHex(parties, residents)
@@ -491,13 +490,13 @@ private fun HexGroups.standInsMeetDraw(strong: HexGroup, weak: HexGroup, p: Plac
     val ss = strengthAt(strong, h); val sw = strengthAt(weak, h)
     val ratio = ss / max(1f, sw)
     // (It gives way as [actOf] has it; giving way, it gets away as [escapes] has it: from one much stronger by its slip chance.)
-    val givesWay = ratio > FIGHT_RATIO * weak.will[AnimalWay.FIGHT]
+    val givesWay = ratio > FIGHT_RATIO
     val getsAway = if (!givesWay) 0f else if (muchStronger(strong, weak, h)) slipChance(weak.species, strong.species, p) else 1f
     val away = if (getsAway >= 1f) times else if (getsAway <= 0f) 0 else binomial(times, getsAway, r)
     val slipped = if (muchStronger(strong, weak, h)) away else 0
     val stayed = times - away
     if (stayed == 0 || ratio <= 2f) return StandInsMet(slipped, times - slipped, 0, 0)
-    val odds = shelteredFromKilling(weak.species, weak.place) * strong.will[AnimalWay.KILL]
+    val odds = shelteredFromKilling(weak.species, weak.place)
     // (A resident kind's young are born in its season: [Species.birthMonth].)
     val youngKilled = if (weak.young > 0 && !strong.species.human)
         binomial(stayed, min(1f, INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, weak.species.birthMonth, month)), r) else 0
@@ -825,8 +824,7 @@ internal fun HexGroups.enemiesMeet(enc: Encounter) {
 internal fun HexGroups.plainOutcome(enc: Encounter, sa: Float, sb: Float): Engaged {
     val a = enc.a; val b = enc.b; val p = enc.place
     val aEscapes = escapes(a, b, p, rnd); val bEscapes = escapes(b, a, p, rnd)
-    val e = settleEngagement(Stance.GIVE_WAY_TO_STRONGER, Stance.GIVE_WAY_TO_STRONGER, true, true, sa, sb,
-        a.will[AnimalWay.FIGHT], b.will[AnimalWay.FIGHT], raid = false, aEscapes = aEscapes, bEscapes = bEscapes)
+    val e = settleEngagement(Stance.GIVE_WAY_TO_STRONGER, Stance.GIVE_WAY_TO_STRONGER, true, true, sa, sb, raid = false, aEscapes = aEscapes, bEscapes = bEscapes)
     // (One that got away from a much stronger one slipped away.)
     val h = enc.hex
     if ((e.ending == Ending.A_GAVE_WAY && muchStronger(b, a, h)) || (e.ending == Ending.B_GAVE_WAY && muchStronger(a, b, h))) stats.meeting(Met.SLIPPED_AWAY)
@@ -866,7 +864,7 @@ internal fun HexGroups.enemiesClash(enc: Encounter, sa: Float, sb: Float) {
     // A camp fire, and dogs that bark at night, keep lions and hyenas from taking people.
     val fire = if (weak.species.human) (1f - CAMPFIRE) * (1f - DOG_GUARD * (weak.band?.dogs?.dogShare ?: 0f)) else 1f
     // A much stronger party now and then kills one of the other: its young most often, an adult seldom.
-    val odds = fire * shelteredFromKilling(weak.species, weak.place) * strong.will[AnimalWay.KILL]
+    val odds = fire * shelteredFromKilling(weak.species, weak.place)
     // (People drive hunters off and now and then kill one, but do not seek out their young.)
     if (ratio > 2f && weak.young > 0 && !strong.species.human &&
         rnd.nextFloat() < INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, weak.birthMonth, inflation.world.Date(enc.day).month)) {
@@ -887,7 +885,7 @@ internal fun HexGroups.enemiesClash(enc: Encounter, sa: Float, sb: Float) {
 private fun HexGroups.stealKill(strong: HexGroup, weak: HexGroup) {
     // A leopard hauls its kill up a tree where there are trees; others guard it where they can.
     val cached = Niches.killCached(weak.species, weak.place, land)
-    if (weak.meatMet > 0f && rnd.nextFloat() < THEFT * strong.will[AnimalWay.STEAL] * (1f - cached)) {
+    if (weak.meatMet > 0f && rnd.nextFloat() < THEFT * (1f - cached)) {
         val taken = 0.7f * weak.meatMet
         weak.meatMet -= taken; strong.meatMet += taken
         bookKill(strong, taken, 0f, 0f); bookKill(weak, -taken, 0f, 0f)
@@ -901,149 +899,6 @@ private fun HexGroups.stealKill(strong: HexGroup, weak: HexGroup) {
 internal fun residentStrength(s: Species) = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize) * s.massKg * s.ferocity
 
 /**
- * Packs that hold ground mark the hexes they worked this week within their territory; marks fade
- * unless renewed, and a stale mark of another pack is marked over. A pack whose home has gone
- * unmarked until the mark is stale (it ranged elsewhere for weeks), or that another has marked over,
- * has lost its ground.
- */
-@Part("hunters: marking ground")
-internal fun HexGroups.mark(weather: inflation.world.Weather) {
-    // (A tick's fading a tick: over a step of several, compounded, so a mark goes stale in the same days whatever the step.)
-    val keep = fauna.clock.keep(MARK_KEEP)
-    for (m in scent.marks.values) for (i in m.indices) m[i] *= keep
-    scent.marks2?.let { all -> for (m in all.values) for (i in m.indices) m[i] *= keep }
-    for (g in groups) {
-        val s = g.species
-        if (!g.alive || s.human || g.home.none) continue
-        val m = scent.marks.getOrPut(s.index) { FloatArray(hex.size) }
-        val who = scent.markers.getOrPut(s.index) { IntArray(hex.size) { -1 } }
-        // (A pack that holds its ground marks its footprint, each hex as fresh as its weight, its home the freshest: its
-        // outskirts, marked faintly, others of its kind may share, [footprint]. One on the move marks the hexes of its
-        // territory it passed, fresh, by the same rule ([Scent.claim]): before, by an older one that kept one claimant.)
-        val foot = g.footprint
-        if (foot != null) for (i in 0 until foot.hexes.size) scent.claim(s.index, foot.hexes[i], g.id, foot.weights[i], hex.size)
-        else for (h in g.path) {
-            if (goingKm(g, g.home, h, territoryKm(s), weather) == null) continue
-            scent.claim(s.index, h, g.id, 1f, hex.size)
-        }
-        if (who[g.home] != g.id || m[g.home] < MARK_FRESH) g.home = Hex.NONE
-    }
-}
-
-/**
- * Standing orders, rival packs, as the animals' rule has it ([plainOutcome]: the one set of lines the engagements draw
- * too). On its own ground a pack holds (the stronger in its lair); an intruder, or the weaker of two strangers, stronger
- * against by more than its will to fight bears, gives way and turns back. Packs of near equal strength fight: now and
- * then one dies, and the loser gives up the ground.
- */
-@Part("meetings: rival packs")
-internal fun HexGroups.rivalsMeet(enc: Encounter) {
-    val a = enc.a; val b = enc.b; val h = enc.hex
-    stats.meeting(Met.RIVAL_PACKS)
-    // (As strong as they stand there, those present and each in its lair the stronger ([strengthAt]), as every meeting weighs them.)
-    val sa = strengthAt(a, h); val sb = strengthAt(b, h)
-    // (How much stronger the other has to be before the weaker gives way is the weaker's choice, [actOf].)
-    val gave = when (plainOutcome(enc, sa, sb).ending) { Ending.A_GAVE_WAY -> a; Ending.B_GAVE_WAY -> b; else -> null }
-    if (gave != null) {
-        // The weaker gives way: back the way it came.
-        enc.turnBack(gave)
-        gaveWay(gave, enc.contested, enc.day)
-        stats.meeting(Met.PACK_GAVE_WAY)
-        return
-    }
-    rivalsFight(enc, sa, sb)
-}
-
-/**
- * Rival packs [a] and [b] of one kind fight at [h], with strengths [sa] and [sb] as they stand there ([rivalsMeet]; [engage]
- * with their ground and surprise in them): one loses, by the strengths; now and then it loses one of its grown; beaten at
- * its home, it loses its ground and its young may be killed; it turns back and gives way ([gaveWay]).
- */
-internal fun HexGroups.rivalsFight(enc: Encounter, sa: Float, sb: Float) {
-    val a = enc.a; val b = enc.b; val h = enc.hex
-    stats.meeting(Met.PACKS_FOUGHT)
-    val loser = if (rnd.nextFloat() < sa / (sa + sb)) b else a
-    if (rnd.nextFloat() < RIVAL_KILL && loser.adults > 0) {
-        adultsDied(loser, 1, rnd)
-        small.deposit(DeadPool.CARRION, loser.place, Kg(loser.species.massKg))
-        stats.deaths.merge(Tally.of(loser.species, DeathCause.RIVALS), 1, Int::plus)
-    }
-    if (loser.home == h) {
-        // (A settled band's stand-in keeps its ground: its ground is its kind's settled there, [ResidentParties].)
-        if (!loser.standIn) loser.home = Hex.NONE
-        // The winners take over the ground and kill the young they find there (as lions and wolves do).
-        // (Prides and packs that take over ground do this; solitary hunters seldom.)
-        if (loser.young > 0 && loser.species.groupSize >= 3) {
-            val killed = binomial(loser.young, INFANTICIDE, rnd)
-            loser.young -= killed
-            small.deposit(DeadPool.CARRION, loser.place, Kg(HexFauna.YOUNG_WEIGHT * killed * loser.species.massKg))
-            if (killed > 0) stats.deaths.merge(Tally.of(loser.species, DeathCause.YOUNG_KILLED_BY_RIVALS), killed, Int::plus)
-        }
-    }
-    enc.turnBack(loser)
-    gaveWay(loser, enc.contested, enc.day)
-}
-
-/** [g] takes hex [h] as its ground and marks it there and then. */
-internal fun HexGroups.claimGround(g: HexGroup, h: Hex) {
-    g.home = h
-    if (h.none) return
-    scent.marks.getOrPut(g.species.index) { FloatArray(hex.size) }[h] = 1f
-    scent.markers.getOrPut(g.species.index) { IntArray(hex.size) { -1 } }[h] = g.id
-}
-
-/**
- * A pack without ground settles where no other pack of its kind has fresh marks. A kind that also lives settled
- * ([Catalogue.roamingResidents]) has no packs since 2026-11-12 (its young disperse as a pool, [roamersLeave]): any group of
- * one, as an older save may hold, settles in among its settled where it stands at once.
- */
-@Part("hunters: settling ground")
-internal fun HexGroups.settle(weather: Weather) {
-    for (g in groups) if (g.alive && g.band == null && g.species in Catalogue.roamingResidents) settleIn(g)
-    val claimed = HashSet<Long>()
-    // (Packs come in a drawn order: the first to come on empty ground takes it.)
-    val today = weather.date.absoluteDay
-    for (g in groups.filter { it.alive && it.species.lifeway == Lifeway.PACK && it.home.none }.sortedBy { tieBreak(seedBase, it.id, 0, today) }) {
-        // (Whether it takes ground is its choice: always at the hand-written way. Over a step of several ticks it comes on ground
-        // as often as a weekly pack would in so many weeks: its will each tick, and the hexes of its way, the last first, up to a
-        // hex a tick. At one chance a step a 60-day pack was without ground 17-27% of its steps against 3-4% weekly, hunted no
-        // footprint and starved: trace747, Olli 2026-11-12 "study starving steps".)
-        val w = g.will[AnimalWay.SETTLE]
-        if (w < 1f && rnd.nextFloat() >= fauna.clock.share(w)) continue
-        val here = hw.placeHex[g.place]
-        // (And about it: over a step of several ticks a weekly pack would have wandered as far as a random walk of a hex a tick
-        // goes, about the square root of the ticks in rings; trace749: beaten off, 60-day packs settled again a third as often.)
-        val tries = if (ticks <= 1) listOf(here) else {
-            val seen = LinkedHashSet<Hex>(); seen += here; for (i in g.path.size - 1 downTo 0) seen += g.path[i]
-            var ring = listOf(here)
-            repeat(kotlin.math.ceil(sqrt(ticks.toFloat())).toInt()) {
-                val next = ArrayList<Hex>()
-                for (h in ring) for (d in 0 until 6) { val nh = hex.neighbour(h, d); if (!nh.none && seen.add(nh)) next += nh }
-                ring = next
-            }
-            seen.toList()
-        }
-        for (h in tries) {
-            // (Only ground with land: the rings about it may hold sea or lake.)
-            if (h != here && hw.firstPlaceIn(h).none) continue
-            val key = g.species.index.toLong() * hex.size + h.i
-            if (scent.foreign(g.species, h, g.id) < MARK_FRESH && claimed.add(key)) {
-                claimGround(g, h)
-                stats.meeting(Met.Of.PACK_SETTLED, g.species.name)
-                break
-            }
-        }
-    }
-}
-
-/** Roamer [g] settles in among its kind's settled at its place ([HexFauna.joinSettled]): as a group it is gone, as one merged. */
-internal fun HexGroups.settleIn(g: HexGroup) {
-    fauna.joinSettled(g)
-    stats.meeting(Met.Of.ROAMERS_SETTLED, g.species.name)
-    g.mergedSize = g.size; g.adults = 0; g.young = 0
-}
-
-/**
  * The grown young due to leave their kind's settled ground ([HexFauna.leaving]) go dispersing: out of their natal ground,
  * a pool at the hex they left, which settles in where there is room about it and loses some on the way, at rates a day
  * over the step's days ([HexFauna.disperse]). Rates over days, so the same at any step length (plan section 58): as
@@ -1054,7 +909,6 @@ internal fun HexGroups.roamersLeave(weather: Weather) {
     val dispersing = ArrayList<FaunaKind>()
     for ((k, s) in fauna.kinds.withKinds()) {
         val due = fauna.leaving[k] ?: continue
-        if (s !in kinds) continue
         var went = 0f
         for (h in hex.all) {
             if (due[h] <= 0f) continue

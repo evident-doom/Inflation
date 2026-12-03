@@ -1,5 +1,7 @@
 # The many sides of a herd's size
 
+> **Status 2026-12-03:** the herd and pack groups and the animal ways network (`HexAnimalWays.kt`) are gone; kept as history.
+
 A design record: since model 3.0 plant-eaters live only as residents and no herd sets its size; `AnimalWay.HERD_SIZE` keeps its slot until retraining.
 
 Each herd has a herd-size way (`AnimalWay.HERD_SIZE` in `HexAnimalWays.kt`), set by the herds' ways network rather than the movement network. Many eyes and confusion cut the catch (`BIG_HERD_EYES`), the young are sheltered (`BIG_HERD_SHELTERS`) and big herds move slower (`BIG_HERD_SLOW`), all in `HexGroupRules.kt`.

@@ -85,7 +85,7 @@ import inflation.world.Height
 
 /**
  * Watches the hex world: the fine terrain with its hex borders (see [HexPicture]) as the ground,
- * the packs and bands as marks walking hex to hex along the ways they took each week, a measure
+ * the bands as marks walking hex to hex along the ways they took each week, a measure
  * or one kind's density as a tint over the hexes, and people's works one mark for each thing
  * standing ([WorksPainter]). Clicking a hex inspects it; a group picked in its list is drawn
  * ([BandCard]) and told in words.
@@ -163,9 +163,8 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
     private val heightBox = JCheckBox("Up/down", false)
     /** Rivers by this week's flow (see [RiverOverlay]); unticked, no rivers are drawn. */
     private val riversBox = JCheckBox("River flows", true)
-    private val huntersBox = JCheckBox("Hunters", true)
     private val peopleBox = JCheckBox("People", true)
-    /** Paths worn by packs and bands, drawn hex to hex, darker and wider the more worn. */
+    /** Paths worn by bands, drawn hex to hex, darker and wider the more worn. */
     private val pathsBox = JCheckBox("Paths", true)
     /** The names of the great features of the country (see [HexGeography]), written over the map. */
     private val namesBox = JCheckBox("Names", false)
@@ -228,10 +227,10 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
     private val date = JLabel()
     /**
      * The kinds and their numbers along the bottom, as buttons: pressing one shows where that kind is
-     * (its density over the hexes, and only its packs or bands drawn); pressing it again shows all.
+     * (its density over the hexes, and only its bands drawn); pressing it again shows all.
      */
     private val kindButtons = ArrayList<JToggleButton>()
-    /** Which kind's numbers to tint the hexes by: any resident kind, or any kind in packs and bands. */
+    /** Which kind's numbers to tint the hexes by: any resident kind, or people in bands. */
     @Volatile private var onlyKind: Species? = null
     /**
      * Life in the water to show as a tint: fish of the sea and lakes, river fish, shellfish, and each kind of sea
@@ -285,7 +284,6 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         modeChoice.addActionListener { map.repaint() }; causeChoice.addActionListener { map.repaint(); if (!picked.none) inspect(picked) }
         windBox.addActionListener { map.repaint() }
         riversBox.addActionListener { rivers.visible = riversBox.isSelected; map.repaint() }
-        huntersBox.addActionListener { map.repaint() }
         peopleBox.addActionListener { map.repaint() }
         pathsBox.addActionListener { map.repaint() }
         namesBox.addActionListener { map.repaint() }
@@ -302,7 +300,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         shows.add(JLabel("Tint:")); shows.add(tintChoice); shows.add(modeChoice); shows.add(causeChoice)
         shows.add(JLabel("  Kind:")); shows.add(residentChoice); shows.add(flowBox); shows.add(heightBox); shows.add(pullChoice)
         shows.add(JLabel("  Draw:"))
-        for (box in listOf(peopleBox, huntersBox, worksBox, liveBox, ruggedBox, resourcesBox, groundBox, dealingsBox, blocsBox, pathsBox, namesBox, riversBox, windBox)) shows.add(box)
+        for (box in listOf(peopleBox, worksBox, liveBox, ruggedBox, resourcesBox, groundBox, dealingsBox, blocsBox, pathsBox, namesBox, riversBox, windBox)) shows.add(box)
         val graphs = JButton("History…"); graphs.addActionListener { HexHistoryPanel.show(history, live = true, title = "History, seed ${cfg.seed}") }
         // Save the world as it stands, or carry on one saved before.
         val save = JButton("Save…")
@@ -330,7 +328,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         for ((i, s) in all.withIndex()) {
             val b = JToggleButton(s.name); b.margin = Insets(1, 4, 1, 4)
             b.toolTipText = if (i < fauna.kinds.size) "${s.name}: lives spread over the land (shown as its density)"
-                else "${s.name}: lives in packs or bands (shown as its density, and only its groups drawn)"
+                else "${s.name}: lives in bands (shown as its density, and only its groups drawn)"
             b.addActionListener {
                 for (o in kindButtons) if (o !== b) o.isSelected = false
                 onlyKind = if (b.isSelected && s in groups.kinds) s else null
@@ -431,7 +429,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
     }
 
     private fun useNetworks() {
-        LearnedModel.apply(groups, nets, waysFile, Config.string(Config.Key.HUNTER_WAYS)) { println(it) }
+        LearnedModel.apply(groups, nets, waysFile) { println(it) }
     }
 
     private fun snapshot() {
@@ -785,31 +783,24 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
                     g.drawOval(sx(fx) - 9, sy(fy) - 9, 18, 18)
                     g.stroke = BasicStroke(1f)
                 }
-                if (if (sp.human) !peopleBox.isSelected else !huntersBox.isSelected) continue
+                if (!peopleBox.isSelected) continue
                 if (onlyKind != null && sp != onlyKind) continue
                 val w = s.way
                 val (x, y) = along(w, t)
-                if (sp.human) {
-                    // A band: a white-ringed blue diamond, or a hut while it is at home in its houses,
-                    // fading as it goes hungry.
-                    val a = 0.35f + 0.65f * s.health
-                    val px = sx(x); val py = sy(y)
-                    if (s.atHome) {
-                        // A pitched roof over a walled square.
-                        g.color = Color(1f, 1f, 1f, a)
-                        g.fillPolygon(intArrayOf(px, px + 7, px + 5, px + 5, px - 5, px - 5, px - 7), intArrayOf(py - 7, py, py, py + 5, py + 5, py, py), 7)
-                        g.color = Color(0.1f, 0.3f, 0.95f, a)
-                        g.fillPolygon(intArrayOf(px, px + 5, px - 5), intArrayOf(py - 5, py, py), 3)
-                        g.fillRect(px - 3, py, 7, 4)
-                    } else {
-                        g.color = Color(1f, 1f, 1f, a); g.fillPolygon(intArrayOf(px, px + 5, px, px - 5), intArrayOf(py - 5, py, py + 5, py), 4)
-                        g.color = Color(0.1f, 0.3f, 0.95f, a); g.fillPolygon(intArrayOf(px, px + 3, px, px - 3), intArrayOf(py - 3, py, py + 3, py), 4)
-                    }
+                // A band: a white-ringed blue diamond, or a hut while it is at home in its houses,
+                // fading as it goes hungry.
+                val a = 0.35f + 0.65f * s.health
+                val px = sx(x); val py = sy(y)
+                if (s.atHome) {
+                    // A pitched roof over a walled square.
+                    g.color = Color(1f, 1f, 1f, a)
+                    g.fillPolygon(intArrayOf(px, px + 7, px + 5, px + 5, px - 5, px - 5, px - 7), intArrayOf(py - 7, py, py, py + 5, py + 5, py, py), 7)
+                    g.color = Color(0.1f, 0.3f, 0.95f, a)
+                    g.fillPolygon(intArrayOf(px, px + 5, px - 5), intArrayOf(py - 5, py, py), 3)
+                    g.fillRect(px - 3, py, 7, 4)
                 } else {
-                    // Hunters fade as they starve.
-                    val a = 0.25f + 0.75f * s.health
-                    g.color = Color(1f, 1f, 1f, a); g.fillRect(sx(x) - 3, sy(y) - 3, 7, 7)
-                    g.color = Color(0.82f, 0.06f, 0.06f, a); g.fillRect(sx(x) - 2, sy(y) - 2, 5, 5)
+                    g.color = Color(1f, 1f, 1f, a); g.fillPolygon(intArrayOf(px, px + 5, px, px - 5), intArrayOf(py - 5, py, py + 5, py), 4)
+                    g.color = Color(0.1f, 0.3f, 0.95f, a); g.fillPolygon(intArrayOf(px, px + 3, px, px - 3), intArrayOf(py - 3, py, py + 3, py), 4)
                 }
             }
             // What the tints' colours mean, in the top right corner.
@@ -1108,7 +1099,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
         sb.appendLine("in the hex (%.0f km²):".format(totalArea))
         sb.appendLine("   residents: " + fauna.kinds.indices.filter { residents[it] >= 0.5 }
             .joinToString(", ") { "%s %.0f".format(fauna.kinds[it].name, residents[it]) }.ifEmpty { "none" })
-        sb.appendLine("   packs and bands: " + gs.groupBy { it.species }.entries
+        sb.appendLine("   bands: " + gs.groupBy { it.species }.entries
             .joinToString(", ") { (s, l) -> "%s %d in %d".format(s.name, l.sumOf { it.size }, l.size) }.ifEmpty { "none" })
         sb.appendLine("   forage (grass and browse) %.0f t, rodents and reptiles %.1f t, carrion %.1f t".format(food * 1000, small / 1000, carrion / 1000))
         sb.appendLine("river: biggest %.0f m³/s, flow now %.0f m³/s".format(land.hydro.meanFlow[h], land.hydro.flow[h]))
@@ -1181,10 +1172,7 @@ class HexViewer(world: World, load: File? = null, private val nets: String? = nu
                 .ifEmpty { "none" })
             sb.appendLine("goods: " + Material.entries.joinToString(", ") { "%s %.0f kg".format(it.name.lowercase(), b.goods[it]) })
         }
-        if (g.band == null) sb.appendLine("holds ground at hex %s; meat taken from other hunters this week %.0f kg".format(
-            if (!g.home.none) g.home.toString() else "none", g.meatMet))
-        else {
-            val b = checkNotNull(g.band)
+        g.band?.let { b ->
             val months = (0 until Date.MONTHS_PER_YEAR).filter { b.seasonPlace[it] >= 0 }
             sb.appendLine("remembered places by month: " + months.joinToString(" ") { m -> "%d:%.0fm".format(m + 1, hw.placeElevationM[b.seasonPlace[m]]) })
         }

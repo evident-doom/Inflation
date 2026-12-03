@@ -159,14 +159,14 @@ class NetVersionTest {
     fun aRoleWhoseKeptNetsWereSavedUnderAnotherMajorIsToldApart() {
         val dir = java.nio.file.Files.createTempDirectory("netmajor").toFile()
         val net = Mlp.random(intArrayOf(2, 3, 1), Random(1))
-        val f = Role.HUNTERS.file(dir)
-        Schema.save(net, f, listOf("a", "b"), listOf("o"), Role.HUNTERS.net)
-        assertEquals(false, Role.HUNTERS.netMajorChanged(dir))
-        Schema.save(net, f, listOf("a", "b"), listOf("o"), NetVersion(Role.HUNTERS.net.major - 1, 0))
-        assertEquals(true, Role.HUNTERS.netMajorChanged(dir))
-        Schema.save(net, f, listOf("a", "b"), listOf("o"))
-        assertEquals(true, Role.HUNTERS.netMajorChanged(dir))
+        val f = Role.PEOPLE.file(dir)
         assertEquals(false, Role.PEOPLE.netMajorChanged(dir))
+        Schema.save(net, f, listOf("a", "b"), listOf("o"), Role.PEOPLE.net)
+        assertEquals(false, Role.PEOPLE.netMajorChanged(dir))
+        Schema.save(net, f, listOf("a", "b"), listOf("o"), NetVersion(Role.PEOPLE.net.major - 1, 0))
+        assertEquals(true, Role.PEOPLE.netMajorChanged(dir))
+        Schema.save(net, f, listOf("a", "b"), listOf("o"))
+        assertEquals(true, Role.PEOPLE.netMajorChanged(dir))
         dir.deleteRecursively()
     }
 }

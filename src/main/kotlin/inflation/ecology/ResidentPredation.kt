@@ -88,7 +88,7 @@ internal fun HexFauna.noteHunted() {
  * Resident hunter [k] at place [p] hunts for up to [meat] of meat, as a pack of its kind would on the same ground (one
  * model for both): its grown go about in parties of its kind's usual size, each searching the place as a pack's party
  * searches its ground ([sweptKm2]'s going and senses, as far as the weather lets it see); each kind of game there, grown
- * and young, and the grown of packs of a kind that also roams ([packGrown]) and the herds kept at bands' camps, is come
+ * and young, and the herds kept at bands' camps, is come
  * on and killed at a pack's odds ([killChance], [seenFirst]), takes a pack's days to stalk, kill and eat, and is weighed
  * also by the days its danger costs ([dangerDays]); the party takes the best first while they raise its rate (Charnov's
  * rule, as [Offers.takeUp]) for as many of the week's days as it needs ([spent]: the party-days its hunting took this
@@ -118,7 +118,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // the sooner, and what they took lies as carrion for them.)
     val lost = scavengedShare(k, p)
     val most = max(partyHeads * hunter.dailyIntakeKg * days, partyKg * EATING_RATE * days)
-    // The game on offer ([GameOffer]): each kind's grown, young and packs' grown, and each camp's kept herds, grown and
+    // The game on offer ([GameOffer]): each kind's grown and young, and each camp's kept herds, grown and
     // young; heads per km², each one's weight, its kills a party-day of searching, and the days each takes.
     val camps = keptAt?.get(p.i)
     val cap = 4 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0)
@@ -155,12 +155,11 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
         // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf]. Only the newborn lie out.)
         val nb = newbornOf(j.i)
-        // (Its shelter there once for its grown, young and packs: the ground does not change while one hunts.)
+        // (Its shelter there once for its grown and young: the ground does not change while one hunts.)
         val sh = preyShelter(s, p)
         offer(j.i, GameOffer.GROWN, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
         offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
         offer(j.i, GameOffer.YOUNG, -1, (1f - nb) * young[j][p], olderYoungKg(j.i), s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, GameOffer.PACK, -1, packAt(j.i, p), s.massKg, s, 1f, s.groupSize.toFloat(), sh)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
     // each band's guard against beasts: [stalkGuard], by night its fire, dogs, watch and palisade, by day its dogs.)
@@ -201,7 +200,6 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
             GameOffer.GROWN -> { adults[j][p] = max(0f, adults[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j)].add(kills.toDouble()) }
             // (Its young killed at their own weight, newborn or older, while the young are kept at their mean: the difference a known leak.)
             GameOffer.YOUNG -> { youngPoolLeak?.add((kills * (kg - youngKg(j))).toDouble()); young[j][p] = max(0f, young[j][p] - perKm2); huntedByResidents[j][p] += kills; killsByHunter[2 * (k.i * kinds.size + j) + 1].add(kills.toDouble()) }
-            GameOffer.PACK -> { packKills += PackKill(p.i, j, kills, -1L - k.i); packGrown[j]?.let { it[p.i] = max(0f, it[p.i] - perKm2) } }
             GameOffer.KEPT_GROWN, GameOffer.KEPT_YOUNG -> { val b = camps?.get(campOf[i]) ?: continue
                 // (What it takes of the herds comes out of the bands' herds, the band to learn of it as it keeps them: [Herd.herdTaken].)
                 val from = if (part[i] == GameOffer.KEPT_YOUNG) b.herds.youngHerd() else b.herds.herd
@@ -456,5 +454,5 @@ internal fun bestFirst(share: Float): Float {
 internal const val BEST_SHARE = 0.15f
 internal const val BEST_WORTH = 2.5f
 
-/** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, packs' grown, and the herds kept at bands' camps, grown and young. */
-private enum class GameOffer { GROWN, YOUNG, PACK, KEPT_GROWN, KEPT_YOUNG }
+/** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, and the herds kept at bands' camps, grown and young. */
+private enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }

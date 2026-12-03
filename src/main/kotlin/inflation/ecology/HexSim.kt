@@ -24,12 +24,12 @@ import kotlin.math.exp
 
 /**
  * The whole hex model over a generated [world]: the hexes and their places, the weather on them,
- * water and plants, the soil and small life with the residents, and the packs and bands that
+ * water and plants, the soil and small life with the residents, and the bands that
  * live as groups. One [step] is one week, always in the same order.
  */
 class HexSim(
     val world: World,
-    /** The kinds that live as groups (default: the hunting packs and people). */
+    /** The kinds that live as groups (default: people). */
     kinds: List<Species>? = null,
     /** Start the groups spread evenly over the land, wherever it suits them or not. */
     uniformStart: Boolean = false,
@@ -119,7 +119,7 @@ class HexSim(
     ) + land.phases)
 
     /** The slow parts of a step, in order, once a step whatever its length: the residents and small life ([HexFauna.phases]), and the groups ([HexGroups.phases]). */
-    @Transient val slowPhases: List<Phase> = PhaseWatch.watched(listOf(Phase("people: herds for the beasts") { fauna.keptAt = groups.herdsForBeasts(); groups.fillPackGame() })) +
+    @Transient val slowPhases: List<Phase> = PhaseWatch.watched(listOf(Phase("people: herds for the beasts") { fauna.keptAt = groups.herdsForBeasts() })) +
         PhaseWatch.watched(fauna.phases + groups.phases)
     /** [HexGroups.phases], as [slowPhases] has them (watched by the diagnostics, [PhaseWatch]). */
     @Transient private val groupPhases: List<Phase> = slowPhases.takeLast(groups.phases.size)

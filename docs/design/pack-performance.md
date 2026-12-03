@@ -1,5 +1,7 @@
 # Packs: making them cheaper, keeping roaming and territory
 
+> **Status 2026-12-03:** packs are gone. Since #822 every beast of prey lives as a resident; the pack lifeway, its ground, marks, scent, game and the hunters' (animal) ways network were removed. What still stands from here is the contact and engagement machinery, used by bands and the residents' stand-ins. Kept as history.
+
 Written 9 Nov 2026 on `main` at cd679a5b (variable step, `t.bandsStay`), after the bands' movement went.
 
 ## What lives how now

@@ -17,16 +17,9 @@ import kotlin.math.min
  * lookouts, company and an eye for sign (tracking) keep them off. No set battle: the beasts take
  * the unwary, not armed men.
  */
-internal fun HexGroups.stalkedBy(g: HexGroup, b: Band, kinNow: HashMap<Long, Int>): Stalking {
-    val h = hw.placeHex[g.place]; val p = g.place
-    val hexKm2 = hex.areaKm2.toFloat()
+internal fun HexGroups.stalkedBy(g: HexGroup, b: Band): Stalking {
+    val p = g.place
     var pressure = 0f; var worst: Species? = null; var worstP = 0f
-    for (k in kinds) {
-        val w = k.takesPeople; if (w <= 0f) continue
-        val heads = kinNow[k.index.toLong() * hex.size + h.i] ?: continue
-        val v = w * heads * k.massKg / hexKm2
-        pressure += v; if (v > worstP) { worstP = v; worst = k }
-    }
     eachResidentManEater(p) { k, v -> pressure += v; if (v > worstP) { worstP = v; worst = k } }
     if (pressure <= 0f) return Stalking.NONE
     // (Where one was taken the band remembers the danger.)

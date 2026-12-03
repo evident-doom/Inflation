@@ -39,16 +39,13 @@ internal fun HexGroups.hunt(weather: Weather) {
     // (What a party killed this week before the last of it died lies where it fell: the meat of it, a beast's need being
     // counted in the whole weight of its kills, see [creditShare].)
     for (g in groups) if (!g.alive && g.meatMet > 0f) { small.deposit(DeadPool.CARRION, g.place, Kg(g.meatMet * meatShare(g.band) / creditShare(g.band))); g.meatMet = 0f }
-    // (The pack members the resident hunters killed this week come off their packs; the packs are game where they now stand.)
     val day = weather.date.absoluteDay
-    takePackKills(2 * day); fillPackGame()
     val hunters = groups.filter { it.alive }.shuffled(rnd)
     for (a in fauna.groupKilled) a.fill(0f)
     // (Where people are, for the beasts of prey that keep out of their way: [peopleAbout].)
     peopleAbout(weather)
     // Bands first set their ways for the week.
-    // (Where the bands about it stand now, after this week's moves, as its own place is; and where beasts of prey may come on
-    // their herds, see [herdOdds].)
+    // (Where the bands about it stand now, after this week's moves, as its own place is.)
     where.build(this, WhoIsWhere.Moment.MOVED)
     // (Without a ways network the bands keep the scaffold's ways, not those a saved world's bands last had from theirs.)
     // (Bands' time over their ground follows their food first, for their foraging: [flowSpreads].)
@@ -99,12 +96,11 @@ internal fun HexGroups.hunt(weather: Weather) {
     val (near, far) = hunters.partition { g ->
         val end = hw.placeHex[g.place]
         // (Its hunting ground reaches a hex beyond its way, see [huntGround].)
-        // (A pack that holds its ground hunts its footprint instead, [footGround].)
+        // (And a band's ground ([HexGroup.footprint]), kept in the waves though only met on.)
         g.path.all { h -> hex.distanceKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } &&
             (g.footprint?.hexes?.all { h -> hex.distanceKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } ?: true)
     }
     stats.summedByThread { work(near, HUNT_FINE_KM); work(far, HUNT_BLOCK_KM) }
-    takePackKills(2 * day + 1)
 }
 
 /**
@@ -136,7 +132,7 @@ private fun HexGroups.forageWaves(squares: List<List<HexGroup>>): List<List<HexG
 private fun HexGroups.forageGround(g: HexGroup): Set<Hex> {
     val out = LinkedHashSet<Hex>()
     for (h in g.path) { out += h; for (d in 0 until 6) { val q = hex.neighbour(h, d); if (!q.none) out += q } }
-    // (A pack that holds its ground hunts its footprint, [footGround]: those hexes and the six round each, to be safe.)
+    // (A band's ground ([HexGroup.footprint]), though only met on: those hexes and the six round each, to be safe.)
     g.footprint?.let { f -> for (h in f.hexes) { out += h; for (d in 0 until 6) { val q = hex.neighbour(h, d); if (!q.none) out += q } } }
     out += hw.placeHex[g.place]
     // (A band's herd kept at a pasture away from its camp ([Herd.at]): the beasts of prey whose ground holds it read the band's
@@ -203,49 +199,21 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
     val w = ForageWeek(this, g, sweep, packKg, weather)
     val watch = ForageDigest.parties != null && g.id == FORAGE_WATCH
     if (watch) println("forage watch ${g.id} start: adults ${g.adults} young ${g.young} fed ${g.fed} fat ${g.fat} spent ${g.spent} meatMet ${g.meatMet} " +
-        "killHeld ${g.killHeld} huntOwed ${g.huntOwed} place ${g.place.i} path ${(0 until g.path.size).map { g.path[it].i }} days ${g.days.toList()} " +
+        "place ${g.place.i} path ${(0 until g.path.size).map { g.path[it].i }} days ${g.days.toList()} " +
         "sweep $sweep packKg $packKg workDays ${w.workDays} wantAll ${w.wantAll} aim ${w.aim} smallSweep ${w.smallSweep} smallDays ${w.smallDays} eats ${w.eats} " +
-        "killLuck ${w.killLuck} busy ${w.busy} fed ${w.fed}")
-    if (w.band == null && g.killHeld > 0f) takeHeldKill(w, weather)
-    if (w.band == null) { w.busy = min(w.workDays, g.huntOwed); g.huntOwed = 0f }
+        "busy ${w.busy} fed ${w.fed}")
     huntingOdds(w)
-    if (w.band == null) herdOdds(w)
     val o = Offers(mostOffers(w))
     // The party plans its week on what it finds, eats, and if others got there first and it is still
     // hungry, looks again at what is left.
-    // (A beast re-plans as often in a step as in so many weeks: a pass a week's worth, so a pack short of its want after a lean
-    // run hunts on as a weekly one would in the weeks after. With three passes a step, a 60-day pack's take was one draw where
-    // a weekly pack's was ten weeks' re-planned ones: same mean, ten times the lean tail, and hunger deaths 10-20 times the
-    // weekly; trace740, Olli 2026-11-12 "study starving steps".)
-    val passes = if (w.band == null) foragePasses * ticks else foragePasses
-    // (Census only, [WeekStats.packHunger]: how a beast's passes went and why they stopped: 0 fed, 1 out of days, 2 out of passes.)
-    if (w.band == null) { g.stepStop = 2; g.stepPasses = 0; g.stepOwed = w.busy; g.stepKills0 = 0f
-        g.stepGameDays = 0f; g.stepGameKills = 0; g.stepGameKg = 0f; g.stepOtherDays = 0f; g.stepScavDays = 0f
-        g.stepSmallDays = 0f; g.stepSmallExp = 0f; g.stepSmallGot = 0f; g.stepCarrionDays = 0f; g.stepCarrionExp = 0f; g.stepCarrionGot = 0f
-        g.stepBoneDays = 0f; g.stepBoneExp = 0f; g.stepBoneGot = 0f }
-    for (pass in 0 until passes) {
-        // (A beast plans on what its kills were expected to feed it, not on its luck at them: [ForageWeek.killLuck]. But only within
-        // a week's worth of passes: after it, as in the next week, what it got is what it has, and a lean run is hunted on after.)
-        if (w.band == null && pass > 0 && pass % foragePasses == 0) w.killLuck = 0f
-        var left = w.aim - (w.fed - w.killLuck)
-        // (Over a long step a beast whose plan is met only by its expectation, its luck having run against it, counts the luck
-        // then and hunts on with the days left, as a weekly one would the weeks after: the loop stopped here before the luck was
-        // ever counted, and lean 60-day packs left 30% of their days unused, trace742/743.)
-        if (left <= 0.01f * w.wantAll && w.band == null && ticks > 1 && w.killLuck < -0.01f * w.wantAll) { w.killLuck = 0f; left = w.aim - w.fed }
-        if (left <= 0.01f * w.wantAll) { if (w.band == null) g.stepStop = 0; break }
-        // (Nor, over a long step, once its days are all spent: the passes left would take nothing.)
-        if (w.band == null && ticks > 1 && w.workDays - w.busy - w.searchUsed <= 0f) { g.stepStop = 1; break }
-        if (w.band == null) g.stepPasses++
+    for (pass in 0 until foragePasses) {
+        val left = w.aim - w.fed
+        if (left <= 0.01f * w.wantAll) break
         offerFoods(w, o); w.carrionNoted = true
         o.takeUp()
-        if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} searchUsed ${w.searchUsed} killLuck ${w.killLuck} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} used ${o.used}; " +
+        if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} used ${o.used}; " +
             (0 until o.m).joinToString("; ") { i -> "${o.type[i].label} k${o.kind[i]} ${o.from[i]} p${o.place[i]} r=${o.rate[i]} e=${o.kg[i]} v=${o.value[i]} w=${o.weight[i]} h=${o.time[i]}" })
         if (pass == 0 && w.band != null) noteUnused(w, o)
-        if (HUNT_DIAG && pass == 0 && w.band == null && w.herds.isNotEmpty()) {
-            val cut = o.gain[Party.HUNTERS] / o.spent[Party.HUNTERS]
-            for (i in 0 until o.m) if (o.herd[i] >= 0) { diag(g.species, HuntStep.HERDS_ON_OFFER, 1f)
-                diag(g.species, HuntStep.HERD_PAY_OVER_CUTOFF, if (cut > 0f) o.profit[i] / cut else 0f) }
-        }
         if (pass == 0 && w.band != null) { w.fishPull = max(o.pull(Food.FISH), o.pull(Food.FISH, FoodSource.RUN)); w.weirPull = o.pullAt(w.weirProbe) }
         note(g) {
             "pass %d: took up %d of %d foods, best first: ".format(pass + 1, o.used, o.m) + (0 until min(o.used, 6)).joinToString(", ") { r -> val i = o.order[r]
@@ -298,11 +266,8 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         val time = w.time
         var f = if (intake > 0f) min(1f, left / (w.workDays * intake)) else 0f
         if (time != null) f = min(f, time.leftFor(Activity.FOOD) / (w.hands * w.workDays).coerceAtLeast(1e-6f))
-        // (A beast's party keeps no plan of its days: each pass has only the days the passes before it left.)
-        else if (w.band == null) f = min(f, max(0f, w.workDays - w.busy - w.searchUsed) / w.workDays.coerceAtLeast(1e-6f))
         val busy0 = w.busy
         if (pass == 0) w.searched = f
-        if (HUNT_DIAG && w.band == null) { w.passes++; w.searchDays += f * w.workDays }
         if (FORAGE_PASS_TRACE.wants(g.id.toLong(), weather.date.absoluteDay, w.s.name)) System.err.println(
             "forage ${w.s.name} id ${g.id} adults ${g.adults} want ${w.wantAll} left $left offers ${o.m} used ${o.used} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} f $f: " +
             o.order.take(min(6, o.m)).joinToString("; ") { "t${o.type[it].ordinal} k${o.kind[it]} ${o.from[it]} r=${o.rate[it]} e=${o.kg[it]} h=${o.time[it]}" })
@@ -314,17 +279,13 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
             val hunting = f * w.workDays * w.party[Party.HUNTERS] / o.spent[Party.HUNTERS]; val gathering = f * w.workDays * w.party[Party.GATHERERS] / o.spent[Party.GATHERERS]
             w.busy += hunting + gathering; w.huntSearch += hunting; w.gatherSearch += gathering
         }
-        // (A beast's search took the days of the pass not spent handling: [Offers.spent] is days a day of searching asks.)
-        if (w.band == null) w.searchUsed += f * w.workDays / o.spent[Party.HUNTERS]
-        if (w.band == null && pass == 0) g.stepKills0 = w.killsExpected
         time?.spend(Activity.FOOD, (w.busy - busy0) * w.hands)
     }
     // (Diagnostic, with stateHashes: what this party got, bit for bit, for [ForageDigest].)
     ForageDigest.parties?.add(longArrayOf(g.id.toLong(), (w.fed.toRawBits().toLong() shl 32) xor w.busy.toRawBits().toLong(),
         (w.meat.toRawBits().toLong() shl 32) xor w.fish.toRawBits().toLong(), (w.smallGot.toRawBits().toLong() shl 32) xor w.scraps.toRawBits().toLong(),
-        (w.plants.toRawBits().toLong() shl 32) xor w.searchUsed.toRawBits().toLong()))
+        w.plants.toRawBits().toLong()))
     if (w.band != null && w.time == null) planWeek(w, 0f, 0f, 0f)
-    if (w.band == null) { g.stepWorkDays = w.workDays; g.stepBusy = w.busy; g.stepSearch = w.searchUsed }
     // (What a day's foraging brought it this week, kg of its need, kept month by month as a mean over the years: what a
     // herder's day must bring to be worth it, [herdWorth]. Its days foraging only: not the water dug for nor the grain
     // ground, which go in the food's time too. With them, a week of hardly any foraging, the band living on its stores,
@@ -337,24 +298,8 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
     w.time?.let { countFoodTime(w, it) }
     w.time?.let { restedDays(w, it) }
     w.time?.release(Activity.FOOD)
-    if (HUNT_DIAG && w.band == null) packWeekDiag(w)
-    if (w.band == null) g.huntOwed = max(0f, w.busy + w.searchUsed - w.workDays)
     preyFoughtBack(g, w.foughtBack, w.rnd)
     eatTheWeek(w)
-}
-
-/**
- * A beast's kills held from the last step ([HexGroup.killHeld]), as it comes back to a cached carcass: what kept is eaten first,
- * with this step's meat; what rotted while it waited lies as carrion. It waits on average half the days it takes to eat it, at
- * most half the step, rotting as carrion does ([HexSmallLife.CARRION_ROT], faster in the warm: [spoilWarmth]).
- */
-private fun HexGroups.takeHeldKill(w: ForageWeek, weather: Weather) {
-    val g = w.g; val held = g.killHeld; g.killHeld = 0f
-    val perDay = w.wantAll / days / w.feeds(Food.BIG_GAME).coerceAtLeast(1e-6f)
-    val wait = 0.5f * min(days.toFloat(), held / perDay.coerceAtLeast(1e-6f))
-    val kept = held * exp(-HexSmallLife.CARRION_ROT * spoilWarmth(weather.temperature[g.place]) * wait)
-    if (held > kept) small.deposit(DeadPool.CARRION, g.place, Kg((held - kept) * meatShare(null)))
-    w.meat += kept; w.fed += kept * w.feeds(Food.BIG_GAME); w.heldKg = kept
 }
 
 /** Notes in [w], from the first pass's take-up [o], the hunters' hands that took up no food and the gatherers' foods ranked out (for [countHungryWeek]). */
@@ -378,18 +323,6 @@ private fun HexGroups.noteUnused(w: ForageWeek, o: Offers) {
             stats.tally(Tally.pay(f, m, Tally.Pay.PERCENT), (100f * best / cut).coerceAtMost(1e6f).toInt())
         }
     }
-}
-
-/** Diagnostic (huntSteps): how a beast pack's week of foraging went, by the hunter ([HuntStep.PACK_WEEKS] and on). */
-private fun HexGroups.packWeekDiag(w: ForageWeek) {
-    val s = w.g.species
-    diag(s, HuntStep.PACK_WEEKS, 1f); diag(s, HuntStep.PACK_WORK_DAYS, w.workDays); diag(s, HuntStep.PACK_BUSY_DAYS, w.busy)
-    diag(s, HuntStep.PACK_EATING_DAYS, (w.meat - w.g.meatMet + w.killFat + w.smallGot + w.scraps) * w.eats)
-    if (w.wantAll > 0f) diag(s, HuntStep.PACK_FED, w.fed / w.wantAll)
-    if (w.fed >= w.aim - 0.01f * w.wantAll) diag(s, HuntStep.PACK_WEEKS_FULL, 1f)
-    else if (w.busy >= 0.95f * w.workDays) diag(s, HuntStep.PACK_WEEKS_OUT_OF_TIME, 1f)
-    else if (w.busy + w.searchUsed >= 0.95f * w.workDays) diag(s, HuntStep.PACK_WEEKS_SEARCH_SPENT, 1f)
-    else if (w.passes >= foragePasses * ticks) diag(s, HuntStep.PACK_WEEKS_PASSES_SPENT, 1f)
 }
 
 /**
@@ -525,9 +458,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     val gatherHands = if (band != null) hands * (1f - hunt) else hands.toFloat()
     // (Walking costs food, see [walkCost]; a band's days at rest take less, see [restedDays].)
     var wantAll = g.dailyNeedKg * gs.days * (1f + gs.walkCost(g))
-    // (A beast's days at a kill: t.packEating, how long its feeding keeps it from hunting, Olli 2026-11-11 "charge
-    // it, then retune leopards": weekly packs had hunted on through the days past each week's end, overrun735.)
-    val eats = (if (band == null) gs.tuning.packEating else 1f) / (packKg * EATING_RATE) // days to eat a kilo
+    val eats = 1f / (packKg * EATING_RATE) // days to eat a kilo
     /**
      * The most a beast's party can eat in the week, kg: each of it eating at [EATING_RATE] of its weight every day of it,
      * its young at half a grown one as they need half ([HexGroup.dailyNeedKg]); gorging at a kill, see [eatTheWeek].
@@ -634,8 +565,6 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     var meat = g.meatMet; var smallGot = 0f; var scraps = 0f; var plants = 0f; var fish = 0f
     // (The fat of its kills, kg, apart from the lean [meat]; and what a kg of it feeds, as grease: see [fatOfKill].)
     var killFat = 0f
-    /** Of [meat], what a beast held of its kills from the last step ([HexGroup.killHeld]), kg as it kept. */
-    var heldKg = 0f
     /** Whether its search's rate at the carrion is noted for this step ([HexSmallLife.groupCarrionRate]): once, at the first pass. */
     var carrionNoted = false
     val fatFeeds = s.needScale * Nourishment.GREASE
@@ -656,15 +585,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     val forageWant = max(0f, wantAll - (band?.let { b -> val p = perishablesHeld(g); b.restSaved + p + storeSpare(g, b, g.larder - p) } ?: 0f))
     // A band also works to fill its stores towards what it aims to keep (its choice); party-days spent this week.
     // (A band holding to demand sharing stores less: what it lays by is asked of it.)
-    // A beast short of fat hunts on past its want, as far as its gut holds, to lay fat on ([eatTheWeek]'s gorging; t.packFatAim):
-    // the fat a lean season draws on. (It was left to the last kill's overshoot of the want, the step's lumpiness: beasts laid
-    // fat on at the weekly step and almost none at 60 days, leopards' hunger deaths 6% against 37%; leo692c, plan 52.B.5.)
-    // (Over a step of several ticks, the fat it could lay on in each of them, as a beast lean each week of it hunts for it each
-    // week: so its aim over the want is the same share of the want at any step length, as far as its gut holds. At 60 days a
-    // pack aimed at 1.25 of its want against 1.58 weekly and starved; trace726, Olli 2026-11-11.)
-    private val fatAim = if (band != null) 0f else gs.tuning.packFatAim * min(max(0f, gutKg - wantAll) * feeds(Food.BIG_GAME),
-        max(0f, s.maxFatDays - g.fat) / FAT_EFFICIENCY * g.dailyNeedKg * gs.fauna.clock.ticks)
-    val aim = forageWant + fatAim + (band?.let { b -> gs.storeWork(g, b).also { v -> gs.dialUse?.let { u -> countStoreWork(u, g, b, v) } } } ?: 0f)
+    val aim = forageWant + (band?.let { b -> gs.storeWork(g, b).also { v -> gs.dialUse?.let { u -> countStoreWork(u, g, b, v) } } } ?: 0f)
     // What it weighs a kg of each food at in its choice: what it feeds, the part of the week's work that is for the stores
     // weighed by its will to lay that food by (its choice, [Band.storeWill]: what keeps, how long, and against what
     // lean season is for it to learn).
@@ -691,20 +612,6 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
      */
     var killOver = 0f
     var killUnder = 0f
-    /**
-     * A beast's luck at big game in the passes so far, food: what its kills fed it beyond what the kills it set out for were
-     * expected to (less, short of them). Its next pass plans on what it expected, not on what it got ([forage]): a pack that
-     * missed does not hunt again for the miss, one that overshot does not stop for it. So its food over a step is its rates'
-     * at any step length (Olli 2026-11-11, "rates are real": at 6 days a step the misses hunted again and the overshoots kept
-     * fed weekly leopards 1.29 of their want against 1.04 at 60 days; plan section 61).
-     */
-    var killLuck = 0f
-    /** A beast's days spent searching in the passes so far (as [busy] holds those spent handling): the passes share its work days. */
-    var searchUsed = 0f
-    /** Diagnostic (huntSteps), a beast's week: the passes it planned, the days they gave it to search, and the kills of big game it could expect in them. */
-    var passes = 0
-    var searchDays = 0f
-    var killsExpected = 0f
     var haulOver = 0f
     /**
      * For the census of foraging's days ([countFoodTime]), days of a hand: the hunters' searching and handling of game, the
@@ -746,8 +653,6 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // (The game worth stalking in each place of the ground, the kinds with odds of a kill in the order they are offered:
     // the [j]th place's are [gameAt] from [gameFrom] j to [gameFrom] j + 1, each its index into [odds].)
     val gameFrom = IntArray(ground.size + 1); val gameAt = IntArray(ground.size * nk); var games = 0
-    // (A beast's: the herds kept at bands' camps on its ground that it may come on, see [herdOdds].)
-    val herds = ArrayList<HerdGame>()
     val today = weather.date.absoluteDay.toDouble()
     // (The share of the week it searched before it was fed.)
     var searched = 0f

@@ -151,8 +151,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * body mass (8/km² for roe deer, 0.4 for hippos), so that crowding is reckoned against what is
      * crowded for its size, not one density for every kind.
      */
-    // (Of a kind that also roams, the territories its packs hold: one of its usual size a hex, as their marks keep them
-    // ([HexGroups.mark]), so its settled are held where its packs were.)
+    // (Of a kind that also roams ([Catalogue.roamingResidents]), one group of its usual size a hex: its settled are held as its
+    // packs' marks held them before the packs went.)
     @Transient internal val usual = FloatArray(kinds.size) { k -> val s = kinds[k]
         if (s in Catalogue.roamingResidents) tuning.roamerUsual * s.groupSize / hex.areaKm2.toFloat() else usualDensity(s) }
     /**
@@ -405,7 +405,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @delegate:Transient internal val sickBook by lazy { Array(3 * kinds.size) { java.util.concurrent.atomic.DoubleAdder() } }
 
     /**
-     * The share of each kind's residents at each place the hunting parties (packs and bands) killed in their last week's
+     * The share of each kind's residents at each place the hunting parties (bands) killed in their last week's
      * foraging ([HexGroups.hunt]; young and grown alike, as they take them as they come on them), set as they kill.
      */
     val groupKilled = Array(kinds.size) { FloatArray(n) }
@@ -420,9 +420,9 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     val huntedYoungLately = Array(kinds.size) { FloatArray(n) }
 
     /**
-     * The strongest hunting party (pack or band) standing in each place at the start of the groups' last week
+     * The strongest hunting party (band or resident stand-in) standing in each place at the start of the groups' last week
      * ([GroupPlanner.takeStock] fills it; saved, so that a loaded world goes on as it would have). The
-     * [Catalogue.residentRivals] keep out of its way, as packs keep out of a much stronger party's.
+     * [Catalogue.residentRivals] keep out of its way.
      */
     val strongest = FloatArray(n)
 
@@ -434,23 +434,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal var keptAt: Array<out List<Band>?>? = null
 
     /**
-     * The grown of each kind that also roams ([Catalogue.roamingResidents]) in packs standing at each place, per km²: game
-     * as their settled kind is, to every hunter ([HexGroups.fillPackGame] fills it before the residents' week and again as
-     * the groups hunt); null for the other kinds. Not saved.
-     */
-    @Transient internal val packGrown: Array<FloatArray?> = Array(kinds.size) { k -> if (kinds[k] in Catalogue.roamingResidents) FloatArray(n) else null }
-    /** [packGrown] of kind [k] at place [p], per km². */
-    internal fun packAt(k: Int, p: Place): Float = packGrown[k]?.get(p.i) ?: 0f
-    /** Pack members killed as game, heads, to be taken off the packs that stood there ([HexGroups.takePackKills]). Not saved. */
-    @delegate:Transient internal val packKills by lazy { java.util.concurrent.ConcurrentLinkedQueue<PackKill>() }
-    /**
      * Diagnostic (huntSteps): heads the resident hunters took this week at places in [keptAt], by prey kind: the kept young,
      * the kept grown, the wild young and the wild grown there ([HexGroups.herdsForBeasts] hands them to the hunt steps).
      */
     @delegate:Transient internal val campTaken by lazy { Array(kinds.size) { Array(4) { DoubleAdder() } } }
     /**
      * Heads of bands' kept herds taken since the last census, by the beast that took them: resident hunters ([huntResidents])
-     * and packs ([HexGroups.raidHerd]) alike. For the census only; it changes nothing in the world.
+     * alike. For the census only; it changes nothing in the world.
      */
     @delegate:Transient internal val keptTakenBy by lazy { ConcurrentHashMap<Species, DoubleAdder>() }
 
@@ -516,7 +506,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     /** Days of their body's protein each kind's grown at each place have burnt, their fat spent ([Hazards.hunger]); won back before fat. */
     val spent = Array(kinds.size) { FloatArray(n) }
     /**
-     * How bold of people each kind's grown at each place are, as a pack's [HexGroup.bold]: the kind's [Species.boldShare]
+     * How bold of people each kind's grown at each place are: the kind's [Species.boldShare]
      * until they live by people's camps, where they grow bolder ([HexGroups.keepAnimals]); it goes with them as they move.
      */
     val bold = Array(kinds.size) { k -> FloatArray(n) { kinds[k].boldShare } }
@@ -534,9 +524,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     internal var persecuted: Array<FloatArray?>? = null
     /**
-     * People within a day's walk of each hex, per km², as the step began ([peopleAbout]). Saved: the packs' choosing reads last
-     * step's ([pressedOff]) before the foraging sets this step's, so a loaded world without it let pressed packs hold their
-     * ground (HexSnapshotTest, 2026-11-20).
+     * People within a day's walk of each hex, per km², as the step began ([peopleAbout]). Saved, so a loaded world
+     * reads what the step before it set (HexSnapshotTest, 2026-11-20).
      */
     internal val peopleNear = FloatArray(hex.size)
     /** The ground about each hex its dispersers look over, by kind and hex ([dispersalAbout]): fixed by the map, worked out once and kept. Not saved. */
@@ -1152,6 +1141,3 @@ internal fun clearlyWorse(here: Float, there: Float, band: Float, background: Fl
     if (!(there < here)) return false
     return Hazards.survivalSteps(here - there, here, background, band) > 1f
 }
-
-/** [heads] grown of kind [k] killed as game at place [at] (its index) out of the packs standing there, by hunter [by] (a group's id, or -1 - a resident kind). */
-internal class PackKill(val at: Int, val k: Int, val heads: Float, val by: Long)

@@ -57,7 +57,7 @@ import kotlin.math.sqrt
 /**
  * What the bands share in the world beyond each band's own ([Band]): the houses and palisades that stand ([built]), the
  * bands by the hex they are in, the raids due this week, where each band's houses are and where it camps, the kept
- * animals' flows for the census, the packs that follow people's camps, and where the traded goods and salt are got. It
+ * animals' flows for the census, and where the traded goods and salt are got. It
  * needs nothing of the groups but these; the bands' week ([HexPeople], [HexCulture], [Structures]) reads and keeps them.
  */
 class Bands internal constructor(private val world: GroupWorld) {
@@ -116,9 +116,6 @@ class Bands internal constructor(private val world: GroupWorld) {
     /** The weeks in a row each hex that is a village now has been one ([tallyVillages]). */
     @Transient internal val villageAge = HashMap<Hex, Int>()
 
-
-    /** Dogs that left their band hungry this week as a pack of their own ([keepAnimals]): added to the groups once every band has had its week. */
-    @Transient internal val strays = ArrayList<HexGroup>()
 
     /** Raiders that reached their target's home this week, with the band they came for: fought once every band has had its week. */
     @Transient internal val raidsDue = ArrayList<Pair<HexGroup, HexGroup>>()

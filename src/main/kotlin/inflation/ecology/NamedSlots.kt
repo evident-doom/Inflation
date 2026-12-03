@@ -80,18 +80,6 @@ object BandInputs : NamedSlots() {
     val SEEN_COUNT = one("seen: bands seen lately")
 }
 
-/** The slots of a pack's view of itself ([animalInputs]). */
-object AnimalInputs : NamedSlots() {
-    val YEAR_SIN = one("year sin"); val YEAR_COS = one("year cos")
-    val FED = one("fed"); val FAT = one("fat"); val DAYS_DRY = one("days dry"); val OWN_SIZE = one("own size"); val YOUNG = one("young per adult")
-    val WARY = one("wary"); val HOLDS_GROUND = one("holds ground"); val WEEKS_HUNGRY = one("weeks hungry"); val TEMPERATURE = one("temperature")
-    // What it is: its weight, and what it eats.
-    val MASS = one("mass")
-    val GRASS = one("diet:grass"); val BROWSE = one("diet:browse"); val FRUIT_AND_ROOTS = one("diet:fruit and roots")
-    val MEAT = one("diet:meat"); val SMALL_PREY = one("diet:small prey"); val CARRION = one("diet:carrion")
-    val TEMPER = block(Temperament.NAMES.map { "temper:$it" })
-}
-
 /** The slots of a band's ways ([setWays]' outputs, [BandWays]), each 0 for the scaffold's choice. */
 object WaysOut : NamedSlots() {
     /** Its effort on each food it sets one for ([FOOD_TYPES]: the [Food] kinds but grain, which goes by grass seed's). */

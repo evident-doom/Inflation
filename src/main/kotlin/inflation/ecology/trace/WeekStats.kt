@@ -71,11 +71,6 @@ class WeekStats {
      * from the odds by age and cause class ([Famine]). Census only, a report ledger, not saved: the famine-by-age check.
      */
     @Transient val famine = Array(Famine.entries.size) { DoubleAdder() }
-    /**
-     * Beasts in groups (packs and the like), by kind: their grown ones' steps by how fed over the step with their fat drawn
-     * on ([PackHunger]), and what that bucket held and lost. Census only, a report ledger, not saved: why packs starve at long steps.
-     */
-    @Transient val packHunger = ConcurrentHashMap<Species, Array<DoubleAdder>>()
     /** Young born this week by kind. */
     val births = TreeMap<Species, Int>(BY_NAME)
     /** The residents' deaths this week by "kind:cause", head (fractions: the residents are densities). */
@@ -198,7 +193,6 @@ enum class Met(val label: String) {
     BANDS_STRUCK_ARRIVING("bands killed by a storm where they ended their move (the hurricane test's)"),
     BANDS_STRUCK_CROSSING("bands killed by a storm on their way (the hurricane test's)"),
     PEOPLE_KILLED_BY_STORMS("people killed by the hurricane test's storms"),
-    PACKS_STRUCK_BY_STORMS("packs killed by the hurricane test's storms, arriving or on their way"),
     BANDS_WARNED_OF_PERIL("band-weeks whose camp a peril was foreseen to strike within the weeks told, not this week"),
     BANDS_WARNED_REACHED_SAFETY("band-weeks warned of a peril at camp that chose a place with none foreseen"),
     BANDS_WARNED_NO_SAFE_PLACE("band-weeks warned of a peril at camp with no place in reach free of one"),
@@ -253,7 +247,6 @@ enum class Met(val label: String) {
     HUNGRY_BANDS_CHOSE_TO_STAY("hungry bands chose to stay"),
     HUNGRY_BANDS_FED_BY_KIN("hungry bands fed by kin"),
     HUNTERS_OF_OTHER_KINDS("hunters of other kinds"),
-    KEPT_ANIMALS_TAKEN("kept animals taken by beasts"),
     KILL_STOLEN("kill stolen"),
     LARDERS_RAIDED("larders raided"),
     NEIGHBOURS_DEFENDED("neighbours stood with the raided"),
@@ -263,7 +256,6 @@ enum class Met(val label: String) {
     BANDS_AT_APPOINTMENTS("bands at appointments' gatherings"),
     ORNAMENTS_GIVEN("ornaments given"),
     ORNAMENTS_GIVEN_TO_REPAY("ornaments given to repay a debt"),
-    PACK_GAVE_WAY("pack gave way"),
     /** Parties a band sent for a rare material its own ground does not give ([taskTrips]). */
     TASK_TRIPS("task trips for stone, salt, ochre or shell"),
     /** Herds driven by their herders to a pasture in another hex, or back ([placeHerd]). */
@@ -279,17 +271,14 @@ enum class Met(val label: String) {
     ENGAGEMENTS_GAVE_WAY("engagements where one gave way"),
     ENGAGEMENTS_AMBUSHED("engagements opened by an ambush"),
     ENGAGEMENTS_FOUGHT("engagements fought"),
-    HEXES_YIELDED("hexes given up by packs holding ground"),
-    PACKS_FOUGHT("packs fought"),
+    HEXES_YIELDED("hexes given up by bands holding ground"),
     RAIDED_BANDS_SLIPPED_AWAY("raided bands slipped away"),
     RAIDS("raids"),
     RAIDS_ON_HOMES("raids on homes"),
     RAIDS_SET_OUT("raids set out"),
-    RIVAL_PACKS("rival packs"),
     SLIPPED_AWAY("slipped away"),
     SMALL_BANDS_JOINED_KIN("small bands joined kin"),
     YOUNG_ANIMALS_KEPT("young animals kept"),
-    YOUNG_HUNTERS_LEFT_THEIR_PACK("young hunters left their pack"),
     APPOINTMENTS_OUT_OF_REACH("bands that let an appointment go, its place beyond their reach"),
     FAR_RITES_HELD_AT_CAMP("rites at a far site held at the camp: walked there already this year, or a lean month");
 
@@ -298,12 +287,9 @@ enum class Met(val label: String) {
 
     /** Meetings of something named (a kind, a skill, a tool, a custom, a good), keyed [before] its name [after]. */
     enum class Of(val before: String, val after: String = "") {
-        NEWCOMERS("newcomers: "), SEA_CROSSINGS("sea crossings: "), HIT_ON("band hit on "), LOST("band lost "), TOOK_A_PUP("bands took a ", " pup"),
+        SEA_CROSSINGS("sea crossings: "), HIT_ON("band hit on "), LOST("band lost "), TOOK_A_PUP("bands took a ", " pup"),
         LEARNED("band learned "), TOOK_UP("band took up "), TOOK_LEAVE_OF("band took leave of "), DROPPED("band dropped "), GIVEN("", " given"), ASKED("", " given to bands that came asking"), MADE("ornaments made: "),
-        TURNED_BACK_BY("bands turned back by "), DOGS_GONE_WILD("dogs gone wild as ", " packs"), DOGS_LEFT("dogs left hungry camps for ", " packs"),
-        /** How packs of a kind come and go (report only): grown young gone alone, packs split off, lone pairs, ground taken, packs ended (and those without ground). */
-        PACK_LEFT_ALONE("pack young left alone, "), PACK_SPLIT_OFF("packs split off, "), PACK_PAIRED("lone hunters paired, "),
-        PACK_SETTLED("packs settled ground, "), PACK_ENDED("packs ended, "), PACK_ENDED_HOMELESS("packs ended without ground, "),
+        TURNED_BACK_BY("bands turned back by "), DOGS_GONE_WILD("dogs gone wild as ", " residents"), DOGS_LEFT("dogs left hungry camps for ", " residents"),
         /**
          * Of kinds that also live settled (report only): grown young that left settled ground as roamers, roamers that settled in
          * where there was room.
@@ -346,9 +332,9 @@ object Tally {
 
     /** What a kind's [hunting][WeekStats.hunting] tallies count. */
     enum class OfKind(val label: String) {
-        KILLS_OF_RESIDENTS("kills of residents"), KILLS_OF_KEPT("kills of kept animals"), CHILDREN_DIED("children died"), MEAT_EATEN("meat eaten, kg"),
+        KILLS_OF_RESIDENTS("kills of residents"), CHILDREN_DIED("children died"), MEAT_EATEN("meat eaten, kg"),
         PLANTS_EATEN("plants eaten, kg"), GRAIN_REAPED("grain reaped, kg"), PLANTS_LEACHED("plants leached, kg"), FISH("fish, kg"),
-        /** Of the prey kind: heads of it bands killed (a part of [WeekStats.kills], which counts packs' kills too). */
+        /** Of the prey kind: heads of it bands killed (a part of [WeekStats.kills]). */
         KILLED_BY_PEOPLE("killed by people"),
     }
 
@@ -768,19 +754,4 @@ object Tally {
 }
 
 /** The famine-by-age ledger's entries ([WeekStats.famine]): people-years by age, then deaths by age and cause class. */
-/**
- * The pack-hunger ledger's entries ([WeekStats.packHunger]), each per bucket of fed with fat drawn on (under half, half to
- * [WELL_FED], [WELL_FED] and over): grown head-years; grown-weighted sums of fed, fed with fat, fat (days), protein burnt
- * as the step began (days); hunger deaths expected, grown and young; young head-years; grown head-years homeless and with
- * no kill of its own in the step; grown-weighted kills its plan expected in the step; and its forage passes: head-years
- * stopped fed, out of days, out of passes, and grown-weighted passes, work days, days owed, handling, searching, first-pass kills.
- */
-enum class PackHunger { HEAD_YEARS, FED, ON_FAT, FAT_DAYS, SPENT_DAYS, GROWN_HUNGER, YOUNG_HUNGER, YOUNG_YEARS, HOMELESS_YEARS, NO_KILL_YEARS, KILLS_EXPECTED,
-    STOP_FED, STOP_DAYS, STOP_PASSES, PASSES, WORK_DAYS, OWED_DAYS, BUSY_DAYS, SEARCH_DAYS, KILLS_FIRST_PASS,
-    GAME_DAYS, GAME_KILLS, GAME_KG, OTHER_DAYS, SCAVENGED_DAYS,
-    SMALL_DAYS, SMALL_EXP, SMALL_GOT, CARRION_DAYS, CARRION_EXP, CARRION_GOT, BONE_DAYS, BONE_EXP, BONE_GOT;
-    companion object { const val BUCKETS = 3; fun bucket(onFat: Float) = if (onFat < 0.5f) 0 else if (onFat < WELL_FED) 1 else 2
-        fun at(bucket: Int, e: PackHunger) = bucket * entries.size + e.ordinal }
-}
-
 enum class Famine { YEARS_GROWN, YEARS_YOUNG, YEARS_ELDERS, GROWN_HUNGER, GROWN_ILLNESS, GROWN_OTHER, YOUNG_HUNGER, YOUNG_ILLNESS, YOUNG_OTHER, ELDERS_ALL }

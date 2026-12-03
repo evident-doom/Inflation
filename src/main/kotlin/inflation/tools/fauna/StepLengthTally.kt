@@ -20,8 +20,7 @@ import kotlin.math.min
  * - hunger, bands: its reserves (fat and larder, days of food) through the months ahead as its own foresight has them
  *   ([yearAhead]: the food it got in each month over the last years against what keeping warm will take then), short
  *   months drawing on them and good ones laying by, then its body's protein until the first die ([Hazards.starvedShare]).
- *   Reckoned once a month a band. Packs: their reserves at this step's drain on them, then their body at that rate; at
- *   once by the body if it already burns it;
+ *   Reckoned once a month a band; at once by the body if it already burns it;
  * - thirst: dry past half the days it lasts without water, as the planner reads thirst;
  * - exposure (bands): this step's planned exposure odds ([inflation.ecology.Band.planOdds]) at or over [EXPOSURE_NEAR],
  *   or the usual cold of the next three months by the band's own body heat with what it has now.
@@ -47,7 +46,7 @@ class StepLengthTally(private val sim: HexSim) {
     private enum class Cause { HUNGER, THIRST, EXPOSURE }
 
     /** One step's reading. */
-    private class Step(val month: Int, val ids: IntArray, val sizes: IntArray, val human: BooleanArray,
+    private class Step(val month: Int, val ids: IntArray, val sizes: IntArray,
         /** Steps ahead to each group's first deadline (infinite if none foreseen), and the cause. */
         val ahead: FloatArray, val cause: IntArray,
         /** Ids of groups that changed hex in this step. */
@@ -55,7 +54,6 @@ class StepLengthTally(private val sim: HexSim) {
 
     private val steps = ArrayList<Step>()
     private val lastHex = HashMap<Int, Hex>()
-    private val lastReserve = HashMap<Int, Float>()
     private val lastSpent = HashMap<Int, Float>()
     /** Each band's months-ahead exposure, reckoned once a month (the usual cold changes by the month): the month reckoned, and the first month ahead that reaches [EXPOSURE_NEAR] (0 for none). */
     private val coldAhead = HashMap<Int, Long>()
@@ -69,11 +67,11 @@ class StepLengthTally(private val sim: HexSim) {
         val groups = sim.groups; val hw = sim.hw; val weather = sim.weather
         val days = sim.cfg.daysPerStep
         val alive = groups.groups.filter { it.alive }
-        val ids = IntArray(alive.size); val sizes = IntArray(alive.size); val human = BooleanArray(alive.size)
+        val ids = IntArray(alive.size); val sizes = IntArray(alive.size)
         val ahead = FloatArray(alive.size); val cause = IntArray(alive.size) { -1 }
         val moved = HashSet<Int>()
         for ((k, g) in alive.withIndex()) {
-            ids[k] = g.id; sizes[k] = g.size; human[k] = g.species.human
+            ids[k] = g.id; sizes[k] = g.size
             val hex = hw.placeHex[g.place]
             lastHex.put(g.id, hex)?.let { if (it != hex) moved += g.id }
             var t = Float.POSITIVE_INFINITY; var c = -1
@@ -87,23 +85,19 @@ class StepLengthTally(private val sim: HexSim) {
         // (Groups gone since: their notes go too.)
         if (lastHex.size > 2 * alive.size + 64) {
             val now = ids.toHashSet()
-            lastHex.keys.retainAll(now); lastReserve.keys.retainAll(now); lastSpent.keys.retainAll(now); coldAhead.keys.retainAll(now); hungerMonth.keys.retainAll(now); hungerAt.keys.retainAll(now)
+            lastHex.keys.retainAll(now); lastSpent.keys.retainAll(now); coldAhead.keys.retainAll(now); hungerMonth.keys.retainAll(now); hungerAt.keys.retainAll(now)
         }
-        steps += Step(weather.date.month, ids, sizes, human, ahead, cause, moved)
+        steps += Step(weather.date.month, ids, sizes, ahead, cause, moved)
     }
 
-    /** Days ahead to [g]'s first hunger deaths, or null if none foreseen: by its foresight for a band, by this step's drain for a pack. */
+    /** Days ahead to band [g]'s first hunger deaths, or null if none foreseen: by its body burning now, else by its foresight. */
     private fun hungerDays(g: HexGroup, days: Int): Float? {
         val s = g.species
         val reserve = g.fat + g.larder / g.dailyNeedKg.coerceAtLeast(1e-3f)
-        val before = lastReserve.put(g.id, reserve)
         val spentBefore = lastSpent.put(g.id, g.spent)
         val left = max(0f, (1f - Hazards.STARVE_SPREAD) * Hazards.starveDays(s) - g.spent)
         if (spentBefore != null && g.spent > spentBefore) return left / ((g.spent - spentBefore) / days)
-        if (g.band != null) return foreseenHunger(g, reserve, left)
-        if (before == null || reserve >= before) return null
-        val drain = (before - reserve) / days
-        return reserve / drain + left / drain
+        return foreseenHunger(g, reserve, left)
     }
 
     /**
@@ -170,11 +164,10 @@ class StepLengthTally(private val sim: HexSim) {
         return out
     }
 
-    /** Groups alive at [w] (only bands if [bands]) that changed hex at least [times] times in the [len] steps from [w], as a share of them. */
-    private fun movedWithin(w: Int, len: Int, bands: Boolean? = null, times: Int = 1): Double {
+    /** Bands alive at [w] that changed hex at least [times] times in the [len] steps from [w], as a share of them. */
+    private fun movedWithin(w: Int, len: Int, times: Int = 1): Double {
         val st = steps[w]; var n = 0; var m = 0
         for (k in st.ids.indices) {
-            if (bands != null && st.human[k] != bands) continue
             n++
             val id = st.ids[k]
             var c = 0
@@ -196,9 +189,8 @@ class StepLengthTally(private val sim: HexSim) {
                 val c = (n - len + 1).coerceAtLeast(1)
                 "%d: %.2f%% (%.2f / %.2f / %.2f)".format(len, 100 * sums[0] / c, 100 * sums[1] / c, 100 * sums[2] / c, 100 * sums[3] / c)
             })
-        println("     step length, groups that changed hex within 1/2/5/10/15 steps (bands / packs; twice or more, bands / packs): " +
-            LENGTHS.joinToString(", ") { len -> "%d: %.1f%% / %.1f%% (%.1f%% / %.1f%%)".format(len, 100 * mean(len) { movedWithin(it, len, true) }, 100 * mean(len) { movedWithin(it, len, false) },
-                100 * mean(len) { movedWithin(it, len, true, 2) }, 100 * mean(len) { movedWithin(it, len, false, 2) }) })
+        println("     step length, bands that changed hex within 1/2/5/10/15 steps (twice or more): " +
+            LENGTHS.joinToString(", ") { len -> "%d: %.1f%% (%.1f%%)".format(len, 100 * mean(len) { movedWithin(it, len) }, 100 * mean(len) { movedWithin(it, len, 2) }) })
         for ((nearMost, movedMost) in LIMITS) {
             // (The longest length from each start whose window fits in the year and keeps within both limits; 1 if none does.)
             val picked = IntArray(n) { w ->

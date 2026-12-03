@@ -25,7 +25,7 @@ import kotlin.math.min
  * tortoises not at all (the shell: only the young of the year, whose shells are still soft), and
  * flying birds only as far as they are caught on the ground ([FLIGHT_REACH]). Rooting beasts
  * ([SmallHunt.ROOT]: boar, bears) catch none of the grown, only what is in the nest. People ([SmallHunt.PEOPLE], and
- * the hunting packs) reach all, with snares, nets and digging sticks.
+ * the bands) reach all, with snares, nets and digging sticks.
  */
 fun HexSmallLife.reach(style: SmallHunt, prey: SmallPrey, p: Place): Float = when (style) {
     SmallHunt.PEOPLE -> 1f

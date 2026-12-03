@@ -14,7 +14,7 @@ class NamedSlotsTest {
     private val cfg = WorldConfig(seed = 5, widthKm = 200, heightKm = 200, erosionSteps = 10, plates = 6, oceanMarginKm = 40.0)
 
     @Test
-    fun `every named slot of a band's view and a pack's is written`() {
+    fun `every named slot of a band's view is written`() {
         val sim = HexSim(World.generate(cfg))
         repeat(2) { sim.step() }
         val live = sim.groups.groups.filter { it.alive }
@@ -22,11 +22,6 @@ class NamedSlotsTest {
         val into = FloatArray(WAYS_IN) { Float.NaN }
         sim.groups.bandInputs(band, band.band!!, sim.weather, into)
         assertEquals(emptyList(), into.indices.filter { into[it].isNaN() }.map { BAND_INPUT_NAMES[it] }, "band slots left unwritten")
-        // (No kind but people starts as packs: a wolf pack set down by the band.)
-        val pack = live.firstOrNull { it.band == null } ?: sim.groups.spawn(Catalogue.WOLF, band.place, 4).also { sim.groups.groups += it }
-        val a = FloatArray(ANIMAL_WAYS_IN) { Float.NaN }
-        sim.groups.animalInputs(pack, sim.weather, a)
-        assertEquals(emptyList(), a.indices.filter { a[it].isNaN() }.map { ANIMAL_INPUT_NAMES[it] }, "${pack.species.name} slots left unwritten")
     }
 
     @Test

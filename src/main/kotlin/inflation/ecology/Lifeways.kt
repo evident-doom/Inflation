@@ -9,26 +9,18 @@ import inflation.world.set
 import inflation.world.Weather
 
 /*
- * What differs between the two ways groups live ([Lifeway]) when they choose where to go: when a group is
- * restless, how often a content one weighs its places, what a place is worth to it, and how its food there
- * counts in the hand-written score. Each rule is written once per lifeway here, so that a pack's and a
- * band's way of choosing can be read side by side; [HexGroups.planInner] asks them once per group.
+ * How a band chooses where to go: when it is restless, what a place is worth to it, and how its food there counts in the
+ * hand-written score; [HexGroups.planInner] asks them once per band.
  */
 
 /**
- * Whether [g] is restless this week: it ranges as far as it can, and weighs its places whether content or not.
- * A pack when hungry, without ground of its own, thirsty or astray; a band when hungry, thirsty, astray, due
- * somewhere soon, or ill at ease where it is (in the cold: [coldRestless]; or the heat).
+ * Whether band [g] is restless this week: it ranges as far as it can, and weighs its places whether content or not: when
+ * hungry, thirsty, astray, due somewhere soon, or ill at ease where it is (in the cold: [coldRestless]; or the heat).
  */
-internal fun GroupWorld.restless(g: HexGroup, weather: Weather, thirsty: Boolean, astray: Boolean, dueSoon: Boolean): Boolean {
-    val s = g.species
-    return when (s.lifeway) {
-        Lifeway.BAND -> g.fed < Thresholds.HUNGRY || thirsty || astray || dueSoon ||
-            (g.band?.let { coldRestless(it.warmth(airAt(g.place, weather), it.fire, it.homeShelter(), days)) } ?: false) ||
-            s.hotC(weather.temperature[g.place]) / 10f > 0.5f
-        Lifeway.PACK -> g.fed < Thresholds.HUNGRY || g.home.none || thirsty || astray || pressedOff(g)
-    }
-}
+internal fun GroupWorld.restless(g: HexGroup, weather: Weather, thirsty: Boolean, astray: Boolean, dueSoon: Boolean): Boolean =
+    g.fed < Thresholds.HUNGRY || thirsty || astray || dueSoon ||
+        (g.band?.let { coldRestless(it.warmth(airAt(g.place, weather), it.fire, it.homeShelter(), days)) } ?: false) ||
+        g.species.hotC(weather.temperature[g.place]) / 10f > 0.5f
 
 /**
  * Whether [g] holds its home hex this step: every band does (docs/design/band-movement-removal.md). It never leaves its hex, whatever the
@@ -45,14 +37,11 @@ private fun coldRestless(w: Warmth) = w.extra >= COLD_RESTLESS || w.odds > 0f
 internal const val COLD_RESTLESS = 0.25f
 
 /**
- * What place [p] is worth to kind [s] this week, before crowding, hunters and the going. A pack: the game it may expect there, as its diet
- * values it. A band: the game it expects, small game and carrion as for a pack, and the plant food, as good camping ground ([campFactor]).
- * (Where they see or read sign, by what they find: see [knownGame].)
+ * What place [p] is worth to bands of kind [s] this week, before crowding, hunters and the going: the game they expect, small
+ * game and carrion, and the plant food, as good camping ground ([campFactor]). (Where they see or read sign, by what they find:
+ * see [knownGame].)
  */
-internal fun GroupWorld.lifewayValue(s: Species, p: Place): Float = when (s.lifeway) {
-    Lifeway.BAND -> dietValue(s, p, preyHere(s, p)) * campFactor(p) + campPlants(p)
-    Lifeway.PACK -> dietValue(s, p, preyHere(s, p))
-}
+internal fun GroupWorld.bandPlaceValue(s: Species, p: Place): Float = dietValue(s, p, preyHere(s, p)) * campFactor(p) + campPlants(p)
 
 /**
  * The food term of the hand-written score of place [p] (in hex [h]) for [g], with its own kind's crowding there: the

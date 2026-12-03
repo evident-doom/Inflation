@@ -1,6 +1,5 @@
 package inflation.run
 
-import inflation.ecology.Lifeway
 import inflation.KindStock
 import inflation.StockName
 import inflation.ecology.ByBeast
@@ -67,7 +66,7 @@ object Nominal {
     const val PLANTS_MIN_KG_M2 = 1.0; const val PLANTS_MAX_KG_M2 = 20.0
     const val BIOME_PLANTS_MAX_KG_M2 = 60.0
     /**
-     * All big animals (residents, packs and bands) over the land, t/km², at most what the land's rain carries:
+     * All big animals (residents and bands) over the land, t/km², at most what the land's rain carries:
      * large herbivores' biomass in African savannas rises with the rain as log10(kg/km²) = 1.685 log10(mm) - 0.537
      * (Coe, Cumming & Phillipson 1976), some 14 t/km² at 600 mm; the richest of all are no richer (the runs: 0.8–1.9).
      */
@@ -94,20 +93,17 @@ object Nominal {
      */
     const val BEASTS_TAKE_PEOPLE_MAX = 0.001
     /**
-     * All big hunting kinds' biomass (packs, lone hunters and resident hunters, not people) against the plant-eaters':
+     * All big hunting kinds' biomass (resident hunters, not people) against the plant-eaters':
      * 10 t of prey carries some 90 kg of each kind of carnivore that hunts it (Carbone & Gittleman 2002), so the
      * hunters together at most some 3%; the Serengeti's lions, hyenas, leopards and cheetahs weigh some 0.3% of its
      * plant-eaters (from memory, rough). Below 0.05% the hunters are as good as gone (the runs: 0.15–0.22%).
      */
     const val PREDATORS_MIN = 0.0005; const val PREDATORS_MAX = 0.03
     /**
-     * Hunting kinds in groups, over a year: fed at least as the plant-eaters ([FED_YEAR_MIN]); at least half their
-     * packs holding ground of their own (wolves: floaters are some 10–15% of a population, Mech & Boitani 2003, from
-     * memory; the runs: 88–100%), but for the [Catalogue.roamingResidents], whose packs are the roamers and hold none;
-     * and a kind of at least [HUNTERS_FLOOR] heads kills something every year.
+     * Hunting kinds in groups, over a year: fed at least as the plant-eaters ([FED_YEAR_MIN]); and a kind of at least
+     * [HUNTERS_FLOOR] heads kills something every year.
      */
     const val HUNTERS_FED_YEAR_MIN = FED_YEAR_MIN
-    const val HOLDING_MIN = 0.5
     const val HUNTERS_FLOOR = 20.0
     /**
      * The least the bands must keep, as the Natufians of the Levant had it (Olli, 2026-10-19: for now at least): every
@@ -364,9 +360,7 @@ object Nominal {
                 Key.isSmallLife(k) || Key.isWaterLife(k) -> drift(t, k, years, ::yearly, SMALL_AND_WATER_LIFE, gone = true)
                 Key.peopleWay(k) != null -> { weekly(0.0, 1.0, ""); eachYear(PEOPLE_MIN.getValue(Key.peopleWay(k)!!), 1.0, "of the bands over the year") }
                 Key.huntersOf(k) == HexHistory.Hunters.FED -> eachYear(HUNTERS_FED_YEAR_MIN, Double.POSITIVE_INFINITY, "of its need got over the year")
-                Key.huntersOf(k) == HexHistory.Hunters.HOLDING && Catalogue.roamingResidents.none { it.name == Key.huntersKind(k) } -> { weekly(0.0, 1.0, ""); eachYear(HOLDING_MIN, 1.0, "of packs holding ground over the year") }
-                // (Not of the kinds that live settled with roaming packs: the packs' kills, a few packs' at most, are not the kind's.)
-                Key.huntersOf(k) == HexHistory.Hunters.KILLS && Catalogue.roamingResidents.none { it.name == Key.huntersKind(k) } -> {
+                Key.huntersOf(k) == HexHistory.Hunters.KILLS -> {
                     val kind = Key.huntersKind(k)!!
                     for (y in 0 until years) if (yearly(Key.animals(kind), y) >= HUNTERS_FLOOR) t.check(yearly(k, y) > 0, k) { "killed nothing in year ${y + 1}" }
                 }
@@ -513,7 +507,7 @@ object Nominal {
             }
             t.check(out == 0, "residents") { "over %s t/km² in %d places, most %s t/km² at place %d".format(fmt(RESIDENTS_MAX_T_KM2), out, fmt(most / 1000), at) }
         }
-        // Herds, packs and bands: sound numbers, in a place of the land, fed within 0..1, stores not below zero.
+        // Herds and bands: sound numbers, in a place of the land, fed within 0..1, stores not below zero.
         run {
             var bad = 0; var first: String? = null
             for (g in sim.groups.groups) {
@@ -529,15 +523,12 @@ object Nominal {
             }
             t.check(bad == 0, "groups") { "$bad groups unsound, first $first" }
         }
-        // The bands' least (as the Natufians), and the packs holding ground.
+        // The bands' least (as the Natufians).
         HexHistory.peopleWays(sim.groups)?.let { by ->
             for ((way, least) in PEOPLE_MIN) {
                 val v = by[way.ordinal]
                 if (!v.isNaN()) t.check(v >= least, "people, ${way.label}") { "%s of the bands' heads, under %s".format(fmt(v), fmt(least)) }
             }
-        }
-        for (s in sim.groups.kinds) if (s.lifeway == Lifeway.PACK && s !in Catalogue.roamingResidents) HexHistory.holdingGround(sim.groups, s)?.let { v ->
-            t.check(v >= HOLDING_MIN, "${s.name}, packs holding ground") { "%s of its packs, under %s".format(fmt(v), fmt(HOLDING_MIN)) }
         }
         // The books (audit=true): what no process explains, against the stock.
         sim.books?.let { b ->
@@ -568,7 +559,7 @@ object Nominal {
 
     /**
      * Each kind's heads per km² over the kind of country holding most of them ([inflation.world.HexCountry.kind]):
-     * residents as they stand, and the hunting packs (not the bands: people have [PEOPLE_MAX_KM2]). Kinds with no heads
+     * residents as they stand (not the bands: people have [PEOPLE_MAX_KM2]). Kinds with no heads
      * are left out.
      */
     fun fieldDensity(sim: HexSim): Map<inflation.ecology.Species, FieldDensity> {
@@ -583,11 +574,6 @@ object Nominal {
         for ((k, s) in fauna.kinds.withIndex()) {
             val heads = DoubleArray(nb)
             for (p in 0 until land.n) heads[kind[p]] += ((fauna.adults[k][p] + fauna.young[k][p]) * land.areaKm2[p]).toDouble()
-            put(s, heads)
-        }
-        for (s in sim.groups.kinds) if (s.lifeway == Lifeway.PACK && s !in fauna.kinds) {
-            val heads = DoubleArray(nb)
-            for (g in sim.groups.groups) if (g.alive && g.species == s) heads[kind[g.place.i]] += g.size.toDouble()
             put(s, heads)
         }
         return out

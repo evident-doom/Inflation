@@ -14,7 +14,7 @@ import inflation.world.Weather
 interface GroupControl {
     /** Where the group goes this week: an index into [MoveDecision.places] ([MoveDecision.model] for the model's). May wait for the player. */
     fun move(d: MoveDecision): Int
-    /** The group's ways as the model set them in [out] (0 the hand-written way, see [setWays] and [AnimalWay]): the player's pinned ones replace them. */
+    /** The group's ways as the model set them in [out] (0 the hand-written way, see [setWays]): the player's pinned ones replace them. */
     fun ways(g: HexGroup, out: FloatArray)
 }
 
@@ -36,7 +36,7 @@ class MoveDecision(
     val reachKm: Float,
     /** The place its memory of the season draws it to (-1 none). */
     val goal: Int,
-    /** What it knows of itself (a band: [Band.state], as its networks read it; a pack: [animalInputs]). */
+    /** What it knows of itself ([Band.state], as its networks read it). */
     val knows: FloatArray,
     /** The ways the model would set this week (0 the hand-written way each), and whether a learned network sets them. */
     val ways: FloatArray,
@@ -45,7 +45,6 @@ class MoveDecision(
 
 /** No ways network: the hand-written way for each (every output 0). */
 private val HAND_WRITTEN_WAYS = BandWays { _, _, out -> out.fill(0f) }
-private val HAND_WRITTEN_ANIMAL_WAYS = AnimalWays { _, _, out -> out.fill(0f) }
 
 /** Asks [control] where the followed group [g] goes, among the candidates weighed in [HexGroups.plan]; returns the place. */
 internal fun HexGroups.askControl(
@@ -60,24 +59,13 @@ internal fun HexGroups.askControl(
     val scores = hand.copyOf(n)
     val net = policy?.scores(g, features, scores)
     val model = places.indexOf(modelPlace).takeIf { it >= 0 } ?: places.indexOf(g.place.i).coerceAtLeast(0)
-    // Its ways, as the model would set them now: a band's from what it knew of itself as the week began, a pack's from the same as set them.
-    val knows: FloatArray; val out: FloatArray; val learnedWays: Boolean
-    val band = g.band
-    if (band != null) {
-        knows = band.state.takeIf { it.size == WAYS_IN }?.copyOf() ?: FloatArray(WAYS_IN).also { bandInputs(g, band, weather, it) }
-        out = FloatArray(WAYS_OUT); (ways ?: HAND_WRITTEN_WAYS).choose(g, knows.copyOf(), out); learnedWays = ways != null
-    } else {
-        knows = FloatArray(ANIMAL_WAYS_IN).also { animalInputs(g, weather, it) }
-        val w = hunterWays
-        out = FloatArray(ANIMAL_WAYS_OUT); (w ?: HAND_WRITTEN_ANIMAL_WAYS).choose(g, knows.copyOf(), out); learnedWays = w != null
-    }
+    // Its ways, as the model would set them now, from what it knew of itself as the week began.
+    val band = g.band ?: return modelPlace
+    val knows = band.state.takeIf { it.size == WAYS_IN }?.copyOf() ?: FloatArray(WAYS_IN).also { bandInputs(g, band, weather, it) }
+    val out = FloatArray(WAYS_OUT); (ways ?: HAND_WRITTEN_WAYS).choose(g, knows.copyOf(), out)
     val d = MoveDecision(g, date, places, features, scores, net, Array(n) { pathTo(places[it]) }, model, policy != null, restless, reach, goal,
-        knows, out, learnedWays)
-    val pick = ctl.move(d).takeIf { it in 0 until n } ?: model
-    // A pack's ways were set before it chose (bands set theirs as they forage): the player's pins take hold now.
-    if (band == null) setAnimalWays(g, weather, hunterWays ?: HAND_WRITTEN_ANIMAL_WAYS, FloatArray(ANIMAL_WAYS_IN),
-        FloatArray(ANIMAL_WAYS_OUT))
-    return places[pick]
+        knows, out, ways != null)
+    return places[ctl.move(d).takeIf { it in 0 until n } ?: model]
 }
 
 /** The followed band's ways under the player's hand: set every week (with the hand-written ways when there is no network), so the player's pins hold. */

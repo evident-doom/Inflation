@@ -55,8 +55,6 @@ class Tuning(
      * 1/e; 0: set to none once a step, as before (which takes more the shorter the step).
      */
     val thinFadeDays = f("thinFadeDays", 30f).also { require(it >= 0f) { "t.thinFadeDays is $it: 0 or more" } }
-    /** How far a beast's party hunts past its want to lay fat on, as gut and fat room allow (1, since fataim722), or not (0). */
-    val packFatAim = f("packFatAim", 1f).also { require(it in 0f..1f) { "t.packFatAim is $it: 0-1" } }
     /**
      * Days the residents and small life take at a time inside a step of several ticks (Olli chose 12 days 2026-11-12,
      * resdays760: about 20% faster at 60 days): 0, or one tick, for each tick; else a
@@ -64,13 +62,6 @@ class Tuning(
      * weather and date for the span.
      */
     val residentDays = i("residentDays", 12).also { require(it >= 0) { "t.residentDays is $it: 0 or a positive number of days" } }
-    /**
-     * A beast's days to eat a kilo of its kill against [inflation.ecology.EATING_RATE]'s: the days its feeding keeps it from
-     * hunting, now charged past a step's end ([inflation.ecology.HexGroup.huntOwed]). 0.7 brought weekly leopards back to where
-     * they were before that charge (retune736), but left cheetahs and leopards out of hunting time in a fifth of their weeks
-     * (chdiag774); 0.35 cuts that to 1-2%, and over 10 years cheetahs hold (36 -> 199 at y10), leopards +13%, the rest within 2% (eat775).
-     */
-    val packEating = f("packEating", 0.35f).also { require(it > 0f) { "t.packEating is $it: a positive multiple" } }
     val stepReach = f("stepReach", 0.5f).also { require(it in 0f..1f) { "t.stepReach is $it: 0-1" } }
     /**
      * A world begun once farming is known: the share of people's bands that start as villages on the best farm ground
@@ -115,15 +106,10 @@ class Tuning(
      */
     val neighbourMeetings = f("neighbourMeetings", 60f).also { require(it >= 0f) { "t.neighbourMeetings is $it: 0 or more" } }
     /**
-     * For test: the strategy every pack holding its ground settles its contacts by ([inflation.ecology.engage]),
-     * its stance on each part of its ground, as `lair:DEFEND,core:GIVE_WAY_TO_STRONGER,fringe:YIELD,outside:YIELD` (stances
-     * DEFEND, GIVE_WAY_TO_STRONGER, YIELD, AMBUSH, HIDE_AND_SCOUT, ATTACK; a part left out keeps GIVE_WAY_TO_STRONGER). Unset:
-     * the animals' rule everywhere, as at any meeting.
-     */
-    val packStrategy: String? = read("t.packStrategy")
-    /**
-     * For test: the strategy every band that holds its home hex settles its meetings by, as [packStrategy]
-     * (its lair its camp's hex, its core the hexes about). Two bands that are friends both ways greet whatever their
+     * For test: the strategy every band that holds its home hex settles its meetings by ([inflation.ecology.engage]), its
+     * stance on each part of its ground, as `lair:DEFEND,core:GIVE_WAY_TO_STRONGER,fringe:YIELD,outside:YIELD` (stances
+     * DEFEND, GIVE_WAY_TO_STRONGER, YIELD, AMBUSH, HIDE_AND_SCOUT, ATTACK; a part left out keeps GIVE_WAY_TO_STRONGER; its
+     * lair its camp's hex, its core the hexes about). Two bands that are friends both ways greet whatever their
      * strategies, but at a raid. Unset: the people's own rules, as at any meeting.
      */
     val bandStrategy: String? = read("t.bandStrategy")
@@ -225,12 +211,6 @@ class Tuning(
      */
     val bigScavengedHalf = f("bigScavengedHalf", 100f)
     /**
-     * Packs: extra yearly deaths among those without ground of their own (fights, injuries and hunger on others' ground).
-     * Was 0.4. Leopards in southern Africa's protected areas (Swanepoel et al. 2014, Oryx): subadults, the dispersing age,
-     * lived 0.86 of a year, adults 0.88; so the dispersers' extra is at most some 0.1.
-     */
-    val homelessDeaths = f("homelessDeaths", 0.1f)
-    /**
      * Residents: eggs in a nest on the ground taken a year, as a share of them, for each kg/km² of nest robbers
      * ([inflation.ecology.hatching], each robbing kind by its small-prey share; the small life's foxes all of theirs). Was
      * NEST_ROB_RATE: set so that some three nests in four are lost over an ostrich's 42 days where jackals, hyenas and foxes
@@ -309,9 +289,9 @@ class Tuning(
      */
     val rootingM2PerDay = f("rootingM2PerDay", 100f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
-     * Wolves and lions settled with roaming packs (docs/design/roaming-packs.md, [inflation.ecology.Catalogue.roamingResidents]):
-     * their settled's usual numbers, in packs of their usual size a hex; and the share of their young growing up that
-     * leave wherever they are born ([inflation.ecology.HexFauna.leaveShare]). For calibrating them against packs.
+     * Wolves and lions, settled with roamers ([inflation.ecology.Catalogue.roamingResidents]): their settled's usual numbers,
+     * in groups of their usual size a hex; and the share of their young growing up that leave wherever they are born
+     * ([inflation.ecology.HexFauna.leaveShare]).
      */
     val roamerUsual = f("roamerUsual", 1f)
     val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
@@ -339,11 +319,11 @@ class Tuning(
     val nearKm = d("nearKm", 60.0)
     val fadeKm = d("fadeKm", 50.0)
     /**
-     * Packs tied to their dens: months from the births a pack with young hunts near its den; how near, km. Not
-     * measured: wolves and hyenas keep to dens for two to three months, lions to their cubs' lairs about as long.
+     * Hunters' young in the den: months from the births a litter is kept hidden in its den or lair, where most chances of
+     * coming on it come to nothing ([inflation.ecology.YOUNG_HIDDEN]). Not measured: wolves and hyenas keep to dens for two to
+     * three months, lions to their cubs' lairs about as long.
      */
     val denMonths = i("denMonths", 3)
-    val denKm = f("denKm", 15f)
 
     // The hurricane test (see [inflation.ecology.HexHurricane]); off by default.
     /** How many storms roam the land (0 = none). */

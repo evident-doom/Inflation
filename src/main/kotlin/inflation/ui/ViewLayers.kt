@@ -48,7 +48,7 @@ internal class ViewLayers(private val sim: HexSim) {
         CARRION("Carrion", "kg/km²", 0.4f, 0.1f, 0.4f),
         RESIDENTS("Residents (all)", "head/km²", 1f, 0.1f, 0.6f),
         DEATHS("Where animals die", "kg/km² a week", 0.6f, 0f, 0f), PEOPLE_DEATHS("How often people die", "deaths a year per 1000 people living there, over about the last year", 0.6f, 0f, 0.3f),
-        KILLS("Kills by packs and people", "kg/km² a week", 0.85f, 0.05f, 0.05f),
+        KILLS("Kills by beasts and people", "kg/km² a week", 0.85f, 0.05f, 0.05f),
         HUNTERS_PER_PREY("Hunters per prey", "kg hunters per 100 kg big game (blank under 1 kg/km² of game)", 0.9f, 0.2f, 0.1f),
         HUNGRY_BY_PLENTY("Hungry next to plenty", "grazers short /km² x kg/m² they could eat within 2 hexes", 1f, 0.2f, 0.8f),
         CARRION_WEEKS("Weeks to clear: carrion", "weeks", 0.4f, 0.1f, 0.4f), LITTER_WEEKS("Weeks to clear: litter", "weeks", 0.45f, 0.3f, 0.1f),
@@ -268,7 +268,7 @@ internal class ViewLayers(private val sim: HexSim) {
             now[key(m, PlaceRecord.Cause.entries.size)] = all
         }
 
-        // Kills by packs and people: what was added to the places' fear this week (it fades by [HexFauna.FEAR_KEEP] a week).
+        // Kills by beasts and people: what was added to the places' fear this week (it fades by [HexFauna.FEAR_KEEP] a week).
         val before = fearBefore
         val killed = hexSum { p -> if (before == null) 0f else max(0f, fauna.fear[p] - before[p] * HexFauna.FEAR_KEEP) * land.areaKm2[p] }
         fearBefore = fauna.fear.copyOf()
@@ -295,7 +295,7 @@ internal class ViewLayers(private val sim: HexSim) {
         now[Measure.HUNTING_GROUND.name] = FloatArray(nh) { if (area[it] > 0) hunted[it] else Float.NaN }
         now[Measure.GATHERING_GROUND.name] = FloatArray(nh) { if (area[it] > 0) gathered[it] else Float.NaN }
 
-        // Hunters per prey: kg of hunting animals (packs and hunting residents; not people) against kg of game, over a hex and its ring.
+        // Hunters per prey: kg of hunting animals (hunting residents; not people) against kg of game, over a hex and its ring.
         // Where there is next to no big game the ratio is two near-zero numbers (jackals living on rodents), so it is left blank.
         val hunterKg = DoubleArray(nh); val preyKg = DoubleArray(nh)
         for ((k, s) in fauna.kinds.withIndex()) for (p in 0 until n) {
