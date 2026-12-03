@@ -14,8 +14,8 @@ import kotlin.math.roundToInt
 // those bands had a better place within reach, or beyond it, week by week as they chose (doomTrace). See
 // docs/tracing-groups.md for the method and scripts/doomtrace.py for reading what it prints.
 
-/** The doom trace as a [GroupWatch]. */
-internal object DoomWatch : GroupWatch {
+/** The doom trace as a [GroupWatch], one for each world ([newGroupWatch]). */
+internal class DoomWatch : GroupWatch {
     /** Each band's hunger deaths this year (by id), for doomList. */
     private val hungerDied = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     /** Each band's hunger deaths this week (by id), for the lean table ([lean]). */
