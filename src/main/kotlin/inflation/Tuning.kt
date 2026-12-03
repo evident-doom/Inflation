@@ -192,13 +192,16 @@ class Tuning(
      */
     val securedShare = f("securedShare", 0.15f).also { require(it > 0f) { "t.securedShare is $it: it must be more than 0" } }
     /**
-     * Resident hunters: the times their usual numbers ([inflation.ecology.HexFauna.usualAt]) of their kind at a place at
-     * which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4: as the
-     * plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past their rivals' ceiling
-     * (twice usual) and the thinner land about drained into it (range-gaps 2026-11-29: lynx and lions on a third of the
-     * room next door, a hundredth of it farther off). Lower: a place held by its kind is worth the less to a newcomer.
+     * Resident hunters: the times what their territories hold ([inflation.ecology.HexFauna.roomAt]) of their kind at a place
+     * at which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4, against
+     * their usual numbers: as the plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past
+     * their rivals' ceiling (twice usual) and the thinner land about drained into it (range-gaps 2026-11-29: lynx and lions
+     * on a third of the room next door, a hundredth of it farther off). 1, against their territories: a place's pull halves
+     * as its holders fill it, so the floaters go on to the ground none hold (at 4 against the usual, half and more of the
+     * leopards, jackals and cheetahs floated on rich ground, the lean land empty, bal6_1203). Lower: a place held by its
+     * kind is worth the less to a newcomer.
      */
-    val hunterCrowded = f("hunterCrowded", 4f)
+    val hunterCrowded = f("hunterCrowded", 1f)
     /**
      * Dispersing hunters ([inflation.ecology.disperse]): their dispersal length, the scale of nearness their settling weighs,
      * in widths of a home range where they leave (the square root of the km² a [inflation.ecology.Species.groupSize] holds at

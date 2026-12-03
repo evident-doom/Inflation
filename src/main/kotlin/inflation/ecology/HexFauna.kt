@@ -249,6 +249,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
     }
     /**
+     * The heads a km² kind [k] makes room for at place [p] as it moves, settles and leaves ([appeal], [disperse],
+     * [leaveShare]): a hunter's territories ([holdersAt]), the room it fights over, any other kind's usual numbers
+     * ([usualAt]). (Before, the hunters went by their usual numbers here too and fought by their territories: the lean
+     * land, where the territories held three times the usual, stood empty, and half and more of the leopards, jackals
+     * and cheetahs floated on the rich ground and died of rivals, bal6_1203.)
+     */
+    internal fun roomAt(k: Int, p: Place): Float = if (kinds[k].carnivore) holdersAt(k, p) else usualAt(k, p)
+    /**
      * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
      * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
      * [USUAL_FOOD_MOST]. Damuth's densities are means over the country a kind lives in, rich and poor ground together;
