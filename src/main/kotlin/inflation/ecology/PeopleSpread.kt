@@ -6,6 +6,7 @@ import inflation.world.Hex
 import inflation.world.Weather
 import inflation.world.Place
 import inflation.world.Date
+import inflation.world.SPRING_C
 import kotlin.math.max
 import kotlin.math.min
 
@@ -233,6 +234,7 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
  * - else past [SPLIT_SHARE]: those who camp there, that share of its people, become a band of their own with that hex for
  *   home ([splitOff]), if they and those left can each live alone ([SMALL_BAND] grown); the leavers take their share of
  *   goods and stores, keep their ties and carry its customs, as any split.
+ * None of it in the place's cold months (usual temperature below [SPRING_C]): a band winters where it has sheltered.
  * Houses, stores and fields at home pull its spread home ([spreadCost], [pinnedHome]), so they hold a band by what leaving
  * them costs, not by a lock; standing houses free for it beside pull it there ([flowSpreads]: before, a band off its houses
  * was moved back to them within a month and drifted off again, some 300 times a year each on w1202, flow4-shoals-ab).
@@ -246,6 +248,10 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
         if (!g.alive || !staysHome(g)) continue
         val from = hw.placeHex[g.place]
         if (b.spreadHex != from.i) continue
+        // (Not in its place's cold months: it winters where it has thatched its huts or lives in its houses, and leaving them then
+        // left its people in the open. flow825-ab: drifting and splitting in any month, exposure deaths rose 0 -> 4.6 per 1000
+        // on w1202-1. Olli's rule: housed bands don't leave their houses, above all in winter.)
+        if (weather.usualTemperature(weather.date.month, g.place) < SPRING_C) continue
         val l = b.lasting
         val d = l.mostBeside()
         if (d < 0) continue

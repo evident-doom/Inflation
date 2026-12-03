@@ -850,7 +850,9 @@ private fun HexGroups.becomeOne(date: Date, weather: Weather) {
     // feel one group become one too, the smaller joining the larger and walking over to its home ([joinOver])
     // (docs/design/band-flow.md part 4). The threshold lies well above a split's ([SPLIT_SHARE]), so a band just split off
     // does not join again until the two have come to share their ground. Each pair once, the lower id looking, homes up to
-    // two hexes apart (their rings meet no further).
+    // two hexes apart (their rings meet no further). Month by month, as homes drift: it reads half-year means, and the search
+    // every step cost the step.
+    if (!date.holdsAnyMonthStart(days)) return
     val byHex = HashMap<Hex, ArrayList<HexGroup>>()
     for (g in groups) if (g.alive && g.band != null && staysHome(g)) byHex.getOrPut(hw.placeHex[g.place]) { ArrayList() } += g
     for (a in groups.toList()) {
