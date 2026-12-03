@@ -328,15 +328,15 @@ internal const val SMALL_SENSE_SHARE = 0.05f
 /**
  * A beast's days to catch and eat a kilo of small game, shared by its hands ([smallSenseKm]'s kin): it pounces and bolts
  * a vole where people set and check snares and skin and cook it ([SMALL_HANDLING_DAYS_PER_KG]). With eating
- * ([inflation.Tuning.packEating]) at most some 2.5 kg a head a day, the need of a hunter of some 30 kg: above it none
+ * ([SMALL_EATING]) at most some 2.5 kg a head a day, the need of a hunter of some 30 kg: above it none
  * lives on small prey (Carbone et al. 1999 found the switch at 21.5 kg). (At people's 0.3, jackal pairs could not feed
  * their pups on it, and stood at a tenth of their field numbers, bal1203.)
  */
 internal const val BEAST_SMALL_HANDLING_DAYS_PER_KG = 0.2f
 /** [SMALL_HANDLING_DAYS_PER_KG] for people, [BEAST_SMALL_HANDLING_DAYS_PER_KG] for a beast. */
-internal fun smallHandlingDaysPerKg(s: Species) = if (s.lifeway == Lifeway.BAND) SMALL_HANDLING_DAYS_PER_KG else BEAST_SMALL_HANDLING_DAYS_PER_KG
+internal fun smallHandlingDaysPerKg(s: Species) = if (s.human) SMALL_HANDLING_DAYS_PER_KG else BEAST_SMALL_HANDLING_DAYS_PER_KG
 /** How far to each side of its way [s] finds small game, km: [SMALL_SENSE_KM] for people, its senses' [SMALL_SENSE_SHARE] for a beast. */
-internal fun smallSenseKm(s: Species) = if (s.lifeway == Lifeway.BAND) SMALL_SENSE_KM else s.senseKm * SMALL_SENSE_SHARE
+internal fun smallSenseKm(s: Species) = if (s.human) SMALL_SENSE_KM else s.senseKm * SMALL_SENSE_SHARE
 /**
  * Share of the small game a hunter would find on bare ground that full ground cover hides from it ([HexPlants.groundCover]):
  * burnt ground shows its burrows and tracks (Bird, Bird & Parker 2005, Hum. Ecol. 33:443: Martu burning raises the

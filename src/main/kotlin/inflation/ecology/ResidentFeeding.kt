@@ -182,16 +182,23 @@ internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foraging
  * party does ([GroupFood]): finding it, within [smallSenseKm] each side of its way as it walks its day's going, as much
  * of the small prey it reaches there ([HexSmallLife.smallPreyReached]) as standing cover lets it see ([SMALL_HIDE]) and its
  * size lets it catch ([smallCatch]); handling it, many tries a vole or hare ([SMALL_HANDLING_DAYS_PER_KG], shared by its
- * hands, [smallHandlingDaysPerKg]); and eating it ([inflation.Tuning.packEating], as a pack's). The handling and eating do
+ * hands, [smallHandlingDaysPerKg]); and eating it ([SMALL_EATING]). The handling and eating do
  * not shrink as the hunter grows, while its need does: at most some 2.5 kg a head a day with small prey everywhere, the
  * need of a hunter of some 30 kg (Carbone et al. 1999, Nature 402:286, found carnivores switch to prey as big as
  * themselves at 21.5 kg).
  */
+/**
+ * The share of its eating time a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare is eaten
+ * on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
+ * until the packs were removed (#826).
+ */
+internal const val SMALL_EATING = 0.35f
+
 internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float {
     val sweptPerDay = s.dailyTravelKm * 2f * smallSenseKm(s) * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
     val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
     if (!(caughtPerDay > 0f)) return Float.POSITIVE_INFINITY
-    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + tuning.packEating / (party * s.massKg * EATING_RATE)
+    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + SMALL_EATING / (party * s.massKg * EATING_RATE)
 }
 
 /**
