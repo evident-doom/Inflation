@@ -176,7 +176,7 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
 
 /**
  * The party-days a party of [party] heads of hunter [s] spends at place [p] for each kg of small game it eats, as a pack's
- * party does ([GroupFood]): finding it, within [SMALL_SENSE_KM] each side of its way as it walks its day's going, as much
+ * party does ([GroupFood]): finding it, within [smallSenseKm] each side of its way as it walks its day's going, as much
  * of the small prey it reaches there ([HexSmallLife.smallPreyReached]) as standing cover lets it see ([SMALL_HIDE]) and its
  * size lets it catch ([smallCatch]); handling it, many tries a vole or hare ([SMALL_HANDLING_DAYS_PER_KG], shared by its
  * hands); and eating it ([inflation.Tuning.packEating], as a pack's). The handling and eating do not shrink as the hunter
@@ -184,7 +184,7 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
  * 21 kg, where Carbone et al. 1999 (Nature 402:286) found carnivores switch to prey as big as themselves (21.5 kg).
  */
 internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float {
-    val sweptPerDay = s.dailyTravelKm * 2f * SMALL_SENSE_KM * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
+    val sweptPerDay = s.dailyTravelKm * 2f * smallSenseKm(s) * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
     val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
     if (!(caughtPerDay > 0f)) return Float.POSITIVE_INFINITY
     return 1f / caughtPerDay + SMALL_HANDLING_DAYS_PER_KG / party + tuning.packEating / (party * s.massKg * EATING_RATE)

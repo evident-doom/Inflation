@@ -338,6 +338,16 @@ internal const val SMALL_CATCH = 0.3f
 internal const val SMALL_HUNTER_KG = 15f
 internal const val SMALL_HANDLING_DAYS_PER_KG = 0.3f
 /**
+ * How far to each side of its way a beast finds small game, as a share of how far it sees or winds big game
+ * ([Species.senseKm]): a vole rustling or a hare in its form is met much closer than a herd, at some 100 m for a jackal or
+ * a leopard (foxes hear voles under the snow some tens of metres off, from memory). People find it at [SMALL_SENSE_KM]
+ * whatever their senses, by snares, nets and digging ([smallSenseKm]). (At people's 20 m, jackals could not feed on the
+ * small prey there was and fell to a twentieth, srate1203.)
+ */
+internal const val SMALL_SENSE_SHARE = 0.025f
+/** How far to each side of its way [s] finds small game, km: [SMALL_SENSE_KM] for people, its senses' [SMALL_SENSE_SHARE] for a beast. */
+internal fun smallSenseKm(s: Species) = if (s.lifeway == Lifeway.BAND) SMALL_SENSE_KM else s.senseKm * SMALL_SENSE_SHARE
+/**
  * Share of the small game a hunter would find on bare ground that full ground cover hides from it ([HexPlants.groundCover]):
  * burnt ground shows its burrows and tracks (Bird, Bird & Parker 2005, Hum. Ecol. 33:443: Martu burning raises the
  * returns on burrowed small prey; the size here is an estimate).
