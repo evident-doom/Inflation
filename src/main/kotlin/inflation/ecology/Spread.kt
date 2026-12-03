@@ -56,7 +56,7 @@ internal const val SPREAD_SOFTNESS = 0.1f
  *   the band's own) against its home's, less what a stay there costs ([spreadCost]): a share of the time e^((ln ratio -
  *   ln(1 + cost)) / [SPREAD_SOFTNESS]) of the home's. Not hexes it keeps from ([shuns]), at sea or with no ground.
  * - Its houses at home draw it home by what they save it there ([spreadCost]): a pull, not a lock, so hunger can still
- *   take it out about its ground. A band tied to a spot by fresh sowing or a palisade ([pinnedHome]) is drawn wholly home.
+ *   take it out about its ground. Standing houses free for it in a hex beside draw it there by as much ([housesAt]). A band tied to a spot by fresh sowing or a palisade ([pinnedHome]) is drawn wholly home.
  * - A band out on a party, or that has come to live in another hex, starts wholly at home there.
  * Its foraging reads the spread ([spreadParts]), and what houses are worth to it reads its time at home ([Band.homeTime],
  * [housePays]). Moving a band's home is left to [moveCamps] and the budding as before.
@@ -82,10 +82,16 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
             val target = HexRing.atHome()
             if (!pinnedHome(b)) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
-                val cost = ln(1f + spreadCost(g, b))
+                val away = spreadCost(g, b)
+                val houseYear = houseSaves(b) / (g.species.dailyIntakeKg * inflation.world.Date.DAYS_PER_YEAR)
                 for (d in 0 until 6) {
                     val q = hex.neighbour(h, d)
                     if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
+                    // (Standing houses free for it there, its own left behind among them, draw it there by what they would save
+                    // it, as its houses at home hold it: so a band whose home drifted off its houses is drawn back by them over
+                    // the seasons, not moved back in a month. Not where it fears raiders, [Band.keptFrom].)
+                    val roofed = if (b.keptFrom(q)) 0f else housesAt(g, q)
+                    val cost = ln(max(0.1f, 1f + away - roofed * houseYear))
                     val there = foodAt(g, q) / (people[q.i] + g.size)
                     // (No food at home: any hex beside with food draws it as strongly as the spread allows, not just as much as home.)
                     target[d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)

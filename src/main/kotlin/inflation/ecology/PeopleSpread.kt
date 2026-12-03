@@ -35,8 +35,6 @@ internal const val SEEP_ADULTS = 3
  */
 internal const val GAME_TAKE = 0.2f
 
-/** How far standing houses free for a band in a hex beside must roof its grown people for it to move its camp to them ([moveCamps]): half, a guess. */
-internal const val HOUSES_TAKEN_UP = 0.5f
 
 /**
  * Of a band past its easy size ([HexGroups.easySize]), the chance a year that those it holds beyond it leave ([discord]).
@@ -228,16 +226,17 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
 /**
  * At each month's start, bands that hold their home hex ([staysHome]) answer where their time has lain over the seasons
  * ([Band.lasting], docs/design/band-flow.md part 4), in place of moving whole for food only when hungry and tied to nothing
- * (the rule before, which left houses only ever spreading: a band with houses never moved). First, a band not living in
- * houses goes to standing houses free for it in a hex beside ([housesBeside]). Then, of the hex beside where most of its
- * lasting time lies:
+ * (the rule before, which left houses only ever spreading: a band with houses never moved). Of the hex beside where most
+ * of its lasting time lies:
  * - past [DRIFT_SHARE] of it, and more than at home: its home drifts there ([moveCamp], walking over), its spread re-centred
  *   on it ([recentred]). Its houses stay where they stand and weather away unused.
  * - else past [SPLIT_SHARE]: those who camp there, that share of its people, become a band of their own with that hex for
  *   home ([splitOff]), if they and those left can each live alone ([SMALL_BAND] grown); the leavers take their share of
  *   goods and stores, keep their ties and carry its customs, as any split.
  * Houses, stores and fields at home pull its spread home ([spreadCost], [pinnedHome]), so they hold a band by what leaving
- * them costs, not by a lock. Returns the bands made.
+ * them costs, not by a lock; standing houses free for it beside pull it there ([flowSpreads]: before, a band off its houses
+ * was moved back to them within a month and drifted off again, some 300 times a year each on w1202, flow4-shoals-ab).
+ * Returns the bands made.
  */
 @Part("people: camps moved")
 internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
@@ -245,18 +244,7 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
     for (g in groups.toList()) {
         val b = g.band ?: continue
         if (!g.alive || !staysHome(g)) continue
-        // (Houses first: a band not living in houses goes to standing houses free for it in a hex beside, if they would roof
-        // [HOUSES_TAKEN_UP] of its grown people, its own home's first. Olli, 13 Nov 2026: bands left houses standing empty
-        // a hex away, as nothing here looked at them.)
         val from = hw.placeHex[g.place]
-        if (!b.livesFixed()) {
-            val back = housesBeside(g, b)
-            if (!back.none && moveCamp(g, back, weather)) {
-                stats.meeting(Met.BANDS_BACK_TO_HOUSES)
-                note(g) { "moved its camp to the houses standing in the hex beside" }
-                continue
-            }
-        }
         if (b.spreadHex != from.i) continue
         val l = b.lasting
         val d = l.mostBeside()
@@ -291,21 +279,6 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
 
 /** [r]'s shares made whole again (all home if none is left). */
 private fun renormal(r: HexRing) { val s = r.sum(); if (s > 0f) for (k in r.a.indices) r.a[k] /= s else r.allHome() }
-
-/** The hex beside [g]'s camp whose standing houses, free for it, would roof [HOUSES_TAKEN_UP] of its grown people: its home's ([Band.houseHex]) first, else the most room; none if no such hex (or it fears raiders there, [Band.keptFrom]). */
-private fun HexGroups.housesBeside(g: HexGroup, b: Band): Hex {
-    val h = hw.placeHex[g.place]
-    var best = Hex.NONE; var most = HOUSES_TAKEN_UP
-    for (d in 0 until 6) {
-        val q = hex.neighbour(h, d)
-        if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q) || b.keptFrom(q)) continue
-        val room = housesAt(g, q)
-        if (room < HOUSES_TAKEN_UP) continue
-        val v = room + (if (q == b.houseHex) 1f else 0f)
-        if (v >= most) { most = v; best = q }
-    }
-    return best
-}
 
 /** A band leaving its parent's hex does not take its parent's houses as its home: they are the parent's. */
 private fun HexGroups.homeLeft(n: HexGroup) {
