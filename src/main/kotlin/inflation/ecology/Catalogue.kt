@@ -842,7 +842,7 @@ object Catalogue {
         defence = 0.3f, // (a cheetah is built to run, not to fight; it gives up its kill to any rival; an estimate)
         domestication = floatArrayOf(0.2f, 0.4f, 0.0f, 0.5f, 0.3f, 0.2f), // tamed for the hunt, never bred
         habitat = Habitat(cover = -0.8f, rugged = -0.5f),
-        stalking = 0.5f, // (it walks up in the open to some 50 m before its sprint; the sprint penalty, not the stalk, keeps it out of the woods; at 0.3 it starved out in its first decade once it could not live on voles, sense1203)
+        stalking = 0.7f, // (it walks up in the open to some 50 m before its sprint; the sprint penalty, not the stalk, keeps it out of the woods; at 0.3 and 0.5 it starved out in its first decade once it could not live on voles, sense1203, bal1203)
         ferocity = 0.6f,
         // (It lies up in thickets and among rocks; its cubs are hidden in tall grass and cover and moved every few days.)
         shelters = setOf(Niches.Shelter.THICKET, Niches.Shelter.CRAG), hidesYoung = true,
