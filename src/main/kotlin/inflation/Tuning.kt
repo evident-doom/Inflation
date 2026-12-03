@@ -184,9 +184,10 @@ class Tuning(
      * ([inflation.ecology.Hazards.crowdStarts]; the underfed [inflation.ecology.HexFauna.MALNOURISHED] times as readily as
      * they are short, by their condition, [inflation.ecology.Hazards.condition]). 1: as readily fed or not; 0: plagues break
      * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
-     * lineab1126, bearlong1126.
+     * lineab1126, bearlong1126. 0.25: with jackals at a real rate of small game, roe and gazelle stood at 25-50 a km², fed,
+     * held by nothing (sense1203).
      */
-    val crowdWellFed = f("crowdWellFed", 0f)
+    val crowdWellFed = f("crowdWellFed", 0.25f)
     /**
      * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
      * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the

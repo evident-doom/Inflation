@@ -339,12 +339,13 @@ internal const val SMALL_HUNTER_KG = 15f
 internal const val SMALL_HANDLING_DAYS_PER_KG = 0.3f
 /**
  * How far to each side of its way a beast finds small game, as a share of how far it sees or winds big game
- * ([Species.senseKm]): a vole rustling or a hare in its form is met much closer than a herd, at some 100 m for a jackal or
+ * ([Species.senseKm]): a vole rustling or a hare in its form is met much closer than a herd, at some 200 m for a jackal or
  * a leopard (foxes hear voles under the snow some tens of metres off, from memory). People find it at [SMALL_SENSE_KM]
  * whatever their senses, by snares, nets and digging ([smallSenseKm]). (At people's 20 m, jackals could not feed on the
- * small prey there was and fell to a twentieth, srate1203.)
+ * small prey there was and fell to a twentieth, srate1203; at a fortieth of their senses, they starved in the lean
+ * seasons all the same, sense1203.)
  */
-internal const val SMALL_SENSE_SHARE = 0.025f
+internal const val SMALL_SENSE_SHARE = 0.05f
 /** How far to each side of its way [s] finds small game, km: [SMALL_SENSE_KM] for people, its senses' [SMALL_SENSE_SHARE] for a beast. */
 internal fun smallSenseKm(s: Species) = if (s.lifeway == Lifeway.BAND) SMALL_SENSE_KM else s.senseKm * SMALL_SENSE_SHARE
 /**
