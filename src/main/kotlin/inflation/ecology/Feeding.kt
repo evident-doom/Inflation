@@ -22,8 +22,10 @@ internal interface Pantry {
  */
 internal class DryPantry : Pantry {
     var reach = 0f; var grass = 0f; var browse = 0f; var fruit = 0f; var mast = 0f; var roots = 0f
-    override fun grass(kg: Float): Float { val t = min(kg, reach * grass); grass -= t; return t }
-    override fun browse(kg: Float): Float { val t = min(kg, reach * browse); browse -= t; return t }
+    /** The share of the grass and browse fine enough for the kind's mouth ([Species.fineShare]). */
+    var fine = 1f
+    override fun grass(kg: Float): Float { val t = min(kg, reach * fine * grass); grass -= t; return t }
+    override fun browse(kg: Float): Float { val t = min(kg, reach * fine * browse); browse -= t; return t }
     override fun fruit(kg: Float): Float { val t = min(kg, reach * fruit); fruit -= t; return t }
     override fun mast(kg: Float): Float { val t = min(kg, reach * mast); mast -= t; return t }
     override fun roots(kg: Float): Float { val t = min(kg, reach * roots); roots -= t; return t }

@@ -57,7 +57,7 @@ import inflation.world.Height
 internal fun HexFauna.fedOnSpare(s: Species, p: Place, heads: Float, each: Float, reach: Float, snowMm: Float, dry: DryPantry, b: Bites): Float {
     val want = heads / land.areaKm2[p] * each
     if (!(want > 0f)) return 1f
-    dry.reach = reach; dry.grass = spareGrass[p]; dry.browse = spareBrowse[p]
+    dry.reach = reach; dry.fine = s.fineShare; dry.grass = spareGrass[p]; dry.browse = spareBrowse[p]
     dry.fruit = spareFruit[p]; dry.mast = spareMast[p]; dry.roots = spareRoots[p]
     // (As those there find their roots: by search, from what they left, [rootingMost].)
     val dig = if (s.diet.roots > 0f) rootingMost(s, heads / land.areaKm2[p], reach * spareRoots[p], days, tuning.rootingM2PerDay) else Float.POSITIVE_INFINITY

@@ -792,6 +792,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         }
         /** No kind has asked for anything yet. */
         fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
+        /** The share of the grass and browse fine enough for the kind's mouth ([Species.fineShare]). */
+        var fine = 1f
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
             var t = min(kg, access * spare)
             when (mode) {
@@ -800,8 +802,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
             }
             eat(t); return t
         }
-        override fun grass(kg: Float): Float = take(kg, spareG, askG, capG) { spareG -= it }
-        override fun browse(kg: Float): Float = take(kg, spareB, askB, capB) { spareB -= it }
+        override fun grass(kg: Float): Float = take(kg, fine * spareG, askG, capG) { spareG -= it }
+        override fun browse(kg: Float): Float = take(kg, fine * spareB, askB, capB) { spareB -= it }
         override fun fruit(kg: Float): Float = take(kg, spareF, askF, capF) { spareF -= it }
         override fun mast(kg: Float): Float = take(kg, spareM, askM, capM) { spareM -= it }
         override fun roots(kg: Float): Float = take(kg, spareR, askR, capR) { spareR -= it }

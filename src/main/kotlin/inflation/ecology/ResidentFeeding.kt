@@ -228,10 +228,10 @@ internal fun HexFauna.graze(weather: Weather) {
  * The shares of its want of grass and of browse kind [s] can crop at place [p] ([cropRate]), by how thick they stand:
  * the edible herbs, and the shoots within reach counted as the standing plants that would give as much in a week ([REACH]);
  * less in cover for a kind that watches for stalkers there rather than feeding ([inSight]), and the less of its day it walks
- * to water ([atWater]).
+ * to water ([atWater]). Of what stands, only what is fine enough for its mouth ([Species.fineShare]).
  */
-internal fun HexFauna.cropGrass(s: Species, p: Place) = cropRate(s, land.palatable[p] * land.plants.herb[p]) * inSight(s, p) * atWater(s, p)
-internal fun HexFauna.cropBrowse(s: Species, p: Place) = cropRate(s, land.plants.browse(p) / REACH) * inSight(s, p) * atWater(s, p)
+internal fun HexFauna.cropGrass(s: Species, p: Place) = cropRate(s, s.fineShare * land.palatable[p] * land.plants.herb[p]) * inSight(s, p) * atWater(s, p)
+internal fun HexFauna.cropBrowse(s: Species, p: Place) = cropRate(s, s.fineShare * land.plants.browse(p) / REACH) * inSight(s, p) * atWater(s, p)
 
 /**
  * [graze]'s plants at place [p] ([grass] and [browse] of them within reach), into [z], shared out among the kinds there by
@@ -301,7 +301,7 @@ private fun HexFauna.plantNeeds(p: Place, weather: Weather, z: Grazing) {
  */
 private fun HexFauna.forageIn(k: Int, p: Place, want: Float, w: Float, z: Grazing, snow: Float) {
     val s = kinds[k]
-    z.kind = k; z.access = z.avail[k]
+    z.kind = k; z.access = z.avail[k]; z.fine = s.fineShare
     val dig = if (s.diet.roots > 0f) rootingMost(s, w * (adults[k][p] + young[k][p]), z.avail[k] * z.roots0, days, tuning.rootingM2PerDay) else Float.POSITIVE_INFINITY
     forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig)
 }
@@ -377,7 +377,7 @@ private fun HexFauna.fatten(p: Place, z: Grazing, snow: Float) {
         val want = need[k]
         if (want <= 0f || z.got[k] < 1f || reserve[k][p] >= s.maxFatDays) continue
         val d = s.diet
-        z.access = z.avail[k]
+        z.access = z.avail[k]; z.fine = s.fineShare
         // (In energy, as [forage] works: see [Species.needScale].)
         val extra = surplusShare(FaunaKind(k), p) * want / s.needScale
         val gb = (d.grass + d.browse).coerceAtLeast(1e-6f)
