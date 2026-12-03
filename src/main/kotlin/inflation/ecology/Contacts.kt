@@ -8,18 +8,18 @@ import inflation.world.get
 import inflation.world.toHexArray
 import inflation.world.Weather
 
-// Contacts between groups whose grounds overlap (docs/design/pack-performance.md, "Contacts"): a pack that holds its ground is about its whole footprint all step ([footprint]), and any
+// Contacts between groups whose grounds overlap (docs/design/pack-performance.md, "Contacts"): a band that holds its home hex is about its whole ground all step ([HexGroup.footprint]), and any
 // other group whose ground for the step shares a hex with it is in contact with it. A contact is one thing between two
 // groups, not one per hex they share: how much their grounds overlap, the encounters to expect from it over the step, where
 // it is thickest, and the hexes they contest. It is settled once ([meetSettle]: one draw, at most one meeting a tick), and
 // what comes of it acts on the ground ([gaveWay]). The same on any number of cores and in any order of the groups, and
 // the same however the ground is cut into hexes, as far as the encounters go.
 //
-// Meant as the pattern for any groups whose spheres of influence meet: packs now; bandits, war parties, scouts later.
+// Meant as the pattern for any groups whose spheres of influence meet: bands now; bandits, war parties, scouts later.
 
 /**
  * A group's ground for the step: its [hexes] and the share of the step it is about each ([shares], summing to 1 or less).
- * A pack that holds its ground: its footprint, each hex by its weight's share. A group on its way: the hexes of its path,
+ * A band that holds its home hex: its ground, each hex by its weight's share. A group on its way: the hexes of its path,
  * each by the share of the step it spends there by its timetable.
  */
 internal class Sphere(val hexes: HexArray, val shares: FloatArray)
@@ -127,10 +127,10 @@ internal fun GroupWorld.contend(a: HexGroup, b: HexGroup) = !(staysHome(a) && st
 
 /**
  * Band [g], holding its home hex ([staysHome]): the ground its people range over from its camp ([HexGroup.footprint]), for
- * the step's meetings, laid out as a pack's territory is ([layGround]); it hunts as before. Its ground is its catchment, the
+ * the step's meetings, laid out by [layGround]; it hunts as before. Its ground is its catchment, the
  * land its people work from camp and back within the day: wider for a band on the move than for one living fixed by its
  * houses and fields ([BAND_MOBILE_KM2], [BAND_FIXED_KM2]: Vita-Finzi and Higgs 1970, site catchments of about two hours'
- * walk for hunter-gatherers and one for farmers, from memory). Unlike a pack it does not go about as one: most of its people
+ * walk for hunter-gatherers and one for farmers, from memory). It does not go about as one: most of its people
  * are at camp most of the time (the young, the old, those at work about the camp), only its foragers going out; the more so
  * for a band living fixed. So its camp's hex holds [BAND_MOBILE_HOME] or [BAND_FIXED_HOME] of its time
  * ([Footprint.weights]: the weights' shares are the time a group is in each hex, [sphereOf]), and the hexes about share
@@ -165,8 +165,8 @@ internal const val BAND_FIXED_HOME = 0.85f
  * cannot ford), until the land taken comes to the area. Only hexes with ground near [at]'s height and not given way on
  * lately ([gaveWay], those run out forgotten). So a ground keeps its size and takes its shape from the land: round on open
  * ground, along the valley in broken country, short of a barrier. Each hex weighted by its going: 1 at home, falling to a
- * hex's width beyond the farthest taken. [home] first, then the rest, easiest first (of equals, the lower hex). The one way
- * a pack's territory ([footprint]) and a band's ground ([bandGround]) are laid out, whatever the step's length.
+ * hex's width beyond the farthest taken. [home] first, then the rest, easiest first (of equals, the lower hex). The way
+ * a band's ground ([bandGround]) is laid out, whatever the step's length.
  */
 internal fun HexGroups.layGround(g: HexGroup, home: Hex, areaKm2: Float, today: Long, weather: Weather, at: inflation.world.Place = g.place) {
     g.yielded = g.yielded?.filter { Yield.until(it) > today }?.toLongArray()?.takeIf { it.isNotEmpty() }
@@ -184,23 +184,21 @@ internal fun HexGroups.layGround(g: HexGroup, home: Hex, areaKm2: Float, today: 
         hexes += reach.hexes[i]; dists += reach.dist[i]; land += landKm2(reach.hexes[i])
     }
     val fall = dists.last() + hex.hexKm.toFloat()
-    g.footprint = Footprint(hexes.toHexArray(), FloatArray(dists.size) { 1f - dists[it] / fall }, hunted = g.band == null)
+    g.footprint = Footprint(hexes.toHexArray(), FloatArray(dists.size) { 1f - dists[it] / fall })
 }
 
 /**
  * The ground a group ranges over from home this step ([layGround]): its [hexes], home first, each [weights] by its going
- * (their [shares] the time it is in each, [sphereOf]), and what the ground is for: [hunted], a pack's territory, which it
- * hunts and marks ([huntGround], [mark]); else a band's catchment, the ground it is met on only, its hunting by its own
- * rules ([bandGround]). The one value for both, laid by the one builder.
+ * (their [shares] the time it is in each, [sphereOf]): a band's catchment, the ground it is met on only, its hunting by its
+ * own rules ([bandGround]).
  */
-class Footprint(val hexes: HexArray, val weights: FloatArray, val hunted: Boolean) {
+class Footprint(val hexes: HexArray, val weights: FloatArray) {
     /** Each hex's share of the group's time: its weight over all of them. */
     fun shares(): FloatArray { var sum = 0f; for (w in weights) sum += w; return FloatArray(weights.size) { weights[it] / sum } }
 }
 
 /**
- * Whether this group spends its step at home, its people ranging out from there ([layGround]), rather than on a way: a pack
- * holding its ground, which ranges as one; a band at its camp, most of its people at home and its foragers going out
+ * Whether this group spends its step at home, its people ranging out from there ([layGround]), rather than on a way: a band at its camp, most of its people at home and its foragers going out
  * ([bandGround]). Its [Footprint.shares] are then the shares of its time in each hex ([sphereOf]).
  */
 internal val HexGroup.rangesFromHome get() = footprint != null && path.size == 1
@@ -212,9 +210,9 @@ internal val HexGroup.rangesFromHome get() = footprint != null && path.size == 1
 internal fun holdsGround(g: HexGroup) = g.rangesFromHome || g.standIn
 
 /**
- * Pack [g], holding its ground, gave way or lost at a meeting over [contested] (the hexes of the contact, or the meeting's
+ * Band [g], holding its ground, gave way or lost at a meeting over [contested] (the hexes of the contact, or the meeting's
  * hex alone): it keeps off them, its home apart, for [YIELD_DAYS] from [today]: it does not hunt or mark them, nor is it
- * about them for the meetings ([footprint]). Its home it loses only to a rival that beats it there ([rivalsMeet]).
+ * about them for the meetings ([HexGroup.footprint]). Its camp's hex it never gives up.
  * Nothing for a group that does not hold its ground: one on its way turns back instead.
  */
 internal fun GroupWorld.gaveWay(g: HexGroup, contested: HexArray, today: Long) {
@@ -229,7 +227,7 @@ internal fun GroupWorld.gaveWay(g: HexGroup, contested: HexArray, today: Long) {
     if (added.isNotEmpty()) stats.meeting(Met.HEXES_YIELDED, added.size)
 }
 
-/** Whether pack [g] keeps off hex [h] on day [today], having given way there ([gaveWay]). */
+/** Whether band [g] keeps off hex [h] on day [today], having given way there ([gaveWay]). */
 internal fun yields(g: HexGroup, h: Hex, today: Long): Boolean {
     val y = g.yielded ?: return false
     for (e in y) if (Yield.hex(e) == h.i && Yield.until(e) > today) return true
@@ -237,7 +235,7 @@ internal fun yields(g: HexGroup, h: Hex, today: Long): Boolean {
 }
 
 /**
- * One hex a pack gave way on and the day it keeps off it until ([HexGroup.yielded], [gaveWay]), packed in a `Long` as it
+ * One hex a band gave way on and the day it keeps off it until ([HexGroup.yielded], [gaveWay]), packed in a `Long` as it
  * is saved: the hex's index in the high half, the absolute day in the low. The one place the packing is written.
  */
 internal object Yield {
@@ -251,5 +249,5 @@ internal object Yield {
 /** The index of the hex of index [i] in [this], or -1. */
 private fun HexArray.indexOf(i: Int): Int { for (k in 0 until size) if (this[k].i == i) return k; return -1 }
 
-/** Days a pack that gave way keeps off the ground it gave up ([gaveWay]): a month; an estimate. */
+/** Days a band that gave way keeps off the ground it gave up ([gaveWay]): a month; an estimate. */
 internal const val YIELD_DAYS = 30L

@@ -37,7 +37,6 @@ import inflation.ecology.ceremonyKey
 import inflation.ecology.trace.saltFlowKey
 import inflation.ecology.Catalogue
 import inflation.ecology.trace.Met
-import inflation.ecology.Lifeway
 import inflation.ecology.CustomsPart
 import inflation.ecology.RiteWalk
 import inflation.ecology.livelihood
@@ -48,7 +47,6 @@ import inflation.ecology.Livelihood
 import inflation.ecology.homesApart
 import inflation.ecology.Regard
 import inflation.ecology.pressure
-import inflation.ecology.packPressure
 import inflation.ecology.livesFixed
 import inflation.ecology.hexSuit
 import inflation.ecology.bandPeopleByHex
@@ -219,7 +217,7 @@ class Census(private val sim: HexSim) {
     fun budget(): String {
         val m = stocks.matter()
         fun v(name: StockName) = m[name.label] ?: 0.0
-        return "plants %.0f, litter %.0f, soil organic %.0f, carrion %.2f, small animals %.2f, resident animals %.2f, packs and bands %.2f (thousand t)".format(
+        return "plants %.0f, litter %.0f, soil organic %.0f, carrion %.2f, small animals %.2f, resident animals %.2f, bands %.2f (thousand t)".format(
             v(StockName.PLANTS), v(StockName.LITTER), v(StockName.SOIL_ORGANIC_MATTER), v(StockName.CARRION), v(StockName.SMALL_ANIMALS), v(StockName.RESIDENT_ANIMALS), v(StockName.GROUPS))
     }
 
@@ -334,7 +332,7 @@ class Census(private val sim: HexSim) {
     fun printGroupSpread() {
         val live = groups.groups.filter { it.alive }
         val landHexes = hex.all.count { hw.land[it] > 0.5f }
-        println("     packs and bands (groups, mean size, hexes held of $landHexes land hexes): " +
+        println("     bands (groups, mean size, hexes held of $landHexes land hexes): " +
             groups.kinds.joinToString(", ") { s ->
             val gs = live.filter { it.species == s }
             "%s %d / %.0f / %.1f%%".format(s.name, gs.size, if (gs.isEmpty()) 0.0 else gs.sumOf { it.size }.toDouble() / gs.size,
@@ -365,11 +363,7 @@ class Census(private val sim: HexSim) {
                 } + "; mothers' reserves let them conceive %.0f%%".format(100.0 * live.filter { it.band != null && it.species == people }
                     .let { bs -> bs.sumOf { inflation.ecology.reserveFertility(people, it.fat).toDouble() * it.size } / bs.sumOf { it.size }.coerceAtLeast(1) }))
         }
-        val roaming = groups.kinds.filter { it in Catalogue.roamingResidents }
-        if (roaming.isNotEmpty()) println("     settled / roaming (heads, share roaming): " + roaming.joinToString(", ") { s ->
-            val settled = fauna.count(fauna.slot(s)); val packs = live.filter { it.species == s }.sumOf { it.size }.toDouble()
-            "%s %.0f / %.0f (%.0f%%)".format(s.name, settled, packs, 100.0 * packs / (settled + packs).coerceAtLeast(1.0))
-        })
+        val roaming = fauna.kinds.filter { it in Catalogue.roamingResidents }
         // (Whether the dispersers are where the hunting is: what their hexes are worth to the kind, against the settled's.)
         val pool = fauna.dispersing
         if (roaming.isNotEmpty() && pool != null) println("     dispersing (heads, hexes with a tenth of a head or more, worth of their hexes / of the settled's): " + roaming.joinToString(", ") { s ->
@@ -399,9 +393,6 @@ class Census(private val sim: HexSim) {
                         if (persecuted != null) killed += persecuted[p] * area
                     }
                     "%s %.2f / %.0f%% / %.0f".format(s.name, if (heads > 0.0) pressed / heads else 0.0, 100.0 * hard / land.coerceAtLeast(1.0), killed)
-                } + "; packs: " + groups.kinds.filter { it.carnivore && !it.human && fauna.slot(it).none }.joinToString(", ") { s ->
-                    val gs = live.filter { it.species == s }
-                    "%s %.2f".format(s.name, if (gs.isEmpty()) 0.0 else gs.sumOf { fauna.packPressure(s, inflation.ecology.boldness(it), it.place).toDouble() } / gs.size)
                 })
         }
     }
@@ -429,8 +420,8 @@ class Census(private val sim: HexSim) {
         val all = groups.groups.filter { it.alive }
         println("     hurricane test's year: bands at a recruiter %d, bands that took recruits %d, people recruited %d".format(
             met(Met.BANDS_AT_A_RECRUITER), met(Met.BANDS_RECRUITED), met(Met.PEOPLE_RECRUITED)) +
-            (storms?.let { "; storms killed bands %d arriving and %d on their way, %d people, packs %d".format(
-                met(Met.BANDS_STRUCK_ARRIVING), met(Met.BANDS_STRUCK_CROSSING), met(Met.PEOPLE_KILLED_BY_STORMS), met(Met.PACKS_STRUCK_BY_STORMS)) } ?: "") +
+            (storms?.let { "; storms killed bands %d arriving and %d on their way, %d people".format(
+                met(Met.BANDS_STRUCK_ARRIVING), met(Met.BANDS_STRUCK_CROSSING), met(Met.PEOPLE_KILLED_BY_STORMS)) } ?: "") +
             (storms?.let { "; band-weeks warned of a storm at camp %d, of them reached safety %d, no safe place in reach %d; bands killed with their camp struck %d (warned the week before %d, a safe place in reach then %d), walked into it %d".format(
                 met(Met.BANDS_WARNED_OF_PERIL), met(Met.BANDS_WARNED_REACHED_SAFETY), met(Met.BANDS_WARNED_NO_SAFE_PLACE),
                 met(Met.STORM_DEAD_CAMP_STRUCK), met(Met.STORM_DEAD_WARNED_BEFORE), met(Met.STORM_DEAD_SAFE_BEFORE), met(Met.STORM_DEAD_WALKED_IN)) } ?: "") +
@@ -533,13 +524,6 @@ class Census(private val sim: HexSim) {
             val all = c.sum().coerceAtLeast(1)
             "%s %.0f/%.0f/%.0f%%".format(s.name, 100.0 * c[0] / all, 100.0 * c[1] / all, 100.0 * c[2] / all)
         })
-        // (Packs that hold their ground: how many did this week, and how wide their footprints were.)
-        println("     packs holding their ground this week, of all packs (footprint hexes, mean and widest): " +
-            groups.kinds.filter { s -> groups.groups.any { it.alive && it.species == s && it.band == null } }.joinToString(", ") { s ->
-                val all = groups.groups.filter { it.alive && it.species == s && it.band == null }
-                val holding = all.mapNotNull { it.footprint?.hexes?.size }
-                "%s %d of %d (%.1f, %d)".format(s.name, holding.size, all.size, if (holding.isEmpty()) 0.0 else holding.average(), holding.maxOrNull() ?: 0)
-            })
         val banded = groups.kinds.filter { groups.planner.exploreCounts[it.index * 4] > 0 }
         if (banded.isNotEmpty()) println("     bands' moves, share of band-weeks (its best choice would move / moved / moved only by its will to explore's draw): " +
             banded.joinToString(", ") { s ->
@@ -572,27 +556,8 @@ class Census(private val sim: HexSim) {
 
     fun printKillsStolen(metYear: Map<TallyKey, Int>) {
         fun met(m: Met.Of, s: Species) = metYear[m.tally(s.name)] ?: 0
-        println("     kills stolen over the year (by: kills, kg / from: kills, kg): " + groups.kinds.filter { it.carnivore && !it.human }.joinToString(", ") { s ->
+        println("     kills stolen over the year (by: kills, kg / from: kills, kg): " + fauna.kinds.filter { it.carnivore }.joinToString(", ") { s ->
             "%s %d, %d / %d, %d".format(s.name, met(Met.Of.KILLS_STOLEN_BY, s), met(Met.Of.KG_STOLEN_BY, s), met(Met.Of.KILLS_STOLEN_FROM, s), met(Met.Of.KG_STOLEN_FROM, s))
-        })
-    }
-
-    /**
-     * The hunters' families: packs, how many hold ground and could breed, lone animals, adults and young; and from [metYear]
-     * (the year's meeting tallies summed over its weeks) how their packs came and went that year. Report only.
-     */
-    fun printHuntersFamilies(metYear: Map<TallyKey, Int>) {
-        println("     hunters' families (packs / holding ground / able to breed / alone / adults / young): " +
-            groups.kinds.filter { it.carnivore }.joinToString(", ") { s ->
-            val gs = groups.groups.filter { it.alive && it.species == s }
-            "%s %d / %d / %d / %d / %d / %d".format(s.name, gs.size, gs.count { !it.home.none }, gs.count { !it.home.none && it.adults >= 2 },
-                gs.count { it.adults == 1 }, gs.sumOf { it.adults }, gs.sumOf { it.young })
-        })
-        fun met(m: Met.Of, s: Species) = metYear[m.tally(s.name)] ?: 0
-        println("     packs' year (young left alone / split off / lone pairs / settled ground / ended / of them without ground): " +
-            groups.kinds.filter { it.carnivore && it.lifeway == Lifeway.PACK }.joinToString(", ") { s ->
-            "%s %d / %d / %d / %d / %d / %d".format(s.name, met(Met.Of.PACK_LEFT_ALONE, s), met(Met.Of.PACK_SPLIT_OFF, s), met(Met.Of.PACK_PAIRED, s),
-                met(Met.Of.PACK_SETTLED, s), met(Met.Of.PACK_ENDED, s), met(Met.Of.PACK_ENDED_HOMELESS, s))
         })
     }
 
@@ -1345,7 +1310,7 @@ class Census(private val sim: HexSim) {
         val main = sizes.indices.maxByOrNull { sizes[it] } ?: -1
         val islands = sizes.indices.filter { it != main && sizes[it] >= 3 }
         if (islands.isEmpty()) return
-        println("islands (%d of 3 hexes or more; hexes / packs and bands / resident kinds above 0.01 a km²): ".format(islands.size) +
+        println("islands (%d of 3 hexes or more; hexes / bands / resident kinds above 0.01 a km²): ".format(islands.size) +
             islands.sortedByDescending { sizes[it] }.take(8).joinToString("; ") { c ->
             val gs = groups.groups.filter { it.alive && comp[hw.placeHex[it.place]] == c }.map { it.species.name }.distinct()
             val res = fauna.kinds.indices.filter { k ->

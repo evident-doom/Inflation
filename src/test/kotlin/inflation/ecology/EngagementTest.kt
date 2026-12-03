@@ -11,11 +11,9 @@ import kotlin.test.assertTrue
  * people's strategies (bandits, war parties, scouts) will be settled by, pinned down so they cannot drift unseen.
  */
 class EngagementTest {
-    private val will = 1f
-
     @Test
     fun `one that does not see the other does nothing, whatever its stance`() {
-        for (st in Stance.entries) assertEquals(Act.LIE_LOW, actOf(st, sees = false, seen = true, own = 1f, other = 1f, will = will), "$st")
+        for (st in Stance.entries) assertEquals(Act.LIE_LOW, actOf(st, sees = false, seen = true, own = 1f, other = 1f), "$st")
     }
 
     @Test
@@ -40,18 +38,12 @@ class EngagementTest {
         )
         for ((c, act) in cases) {
             val (st, seen, s) = c
-            assertEquals(act, actOf(st, sees = true, seen = seen, own = s.first, other = s.second, will = will), "$st seen=$seen ${s.first} against ${s.second}")
+            assertEquals(act, actOf(st, sees = true, seen = seen, own = s.first, other = s.second), "$st seen=$seen ${s.first} against ${s.second}")
         }
     }
 
-    @Test
-    fun `a greater will to fight gives way later`() {
-        assertEquals(Act.WITHDRAW, actOf(Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 2f, will = 1f))
-        assertEquals(Act.FIGHT, actOf(Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 2f, will = 2f))
-    }
-
     private fun settle(stA: Stance, stB: Stance, aSees: Boolean = true, bSees: Boolean = true, sa: Float = 1f, sb: Float = 1f, raid: Boolean = false) =
-        settleEngagement(stA, stB, aSees, bSees, sa, sb, will, will, raid)
+        settleEngagement(stA, stB, aSees, bSees, sa, sb, raid)
 
     @Test
     fun `two that see each other - the yielder gives way, the stronger is given way to, near equals fight`() {
@@ -74,11 +66,11 @@ class EngagementTest {
 
     @Test
     fun `one that falls back but cannot outrun the other is caught and fights`() {
-        val e = settleEngagement(Stance.HIDE_AND_SCOUT, Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 5f, will, will, false, aEscapes = false)
+        val e = settleEngagement(Stance.HIDE_AND_SCOUT, Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 5f, false, aEscapes = false)
         assertEquals(Ending.FOUGHT, e.ending); assertTrue(!e.aStrikes)
-        assertEquals(Ending.A_GAVE_WAY, settleEngagement(Stance.HIDE_AND_SCOUT, Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 5f, will, will, false, aEscapes = true).ending)
+        assertEquals(Ending.A_GAVE_WAY, settleEngagement(Stance.HIDE_AND_SCOUT, Stance.GIVE_WAY_TO_STRONGER, true, true, 1f, 5f, false, aEscapes = true).ending)
         // (Against one that does not come on, there is nothing to outrun.)
-        assertEquals(Ending.A_GAVE_WAY, settleEngagement(Stance.HIDE_AND_SCOUT, Stance.YIELD, true, true, 1f, 5f, will, will, false, aEscapes = false).ending)
+        assertEquals(Ending.A_GAVE_WAY, settleEngagement(Stance.HIDE_AND_SCOUT, Stance.YIELD, true, true, 1f, 5f, false, aEscapes = false).ending)
     }
 
     @Test

@@ -6,7 +6,6 @@ import inflation.run.freshSim
 import inflation.ecology.HexSim
 import inflation.Args
 import inflation.Config
-import inflation.ecology.AnimalWays
 import inflation.ecology.BandWays
 import inflation.ecology.Catalogue
 import inflation.ecology.HexGroup
@@ -15,7 +14,6 @@ import inflation.Stream
 import inflation.world.WorldConfig
 import java.io.File
 import kotlin.random.Random
-import inflation.ecology.AnimalWay
 
 /**
  * Evolution strategies with mirrored noise: each generation a network is tried as [pairs] pairs of
@@ -51,23 +49,19 @@ class EvolutionStrategy(val pairs: Int, val sigma: Float) {
  * the network round-robin, and each variant is scored by the person-weeks its bands live, per
  * person at the start. It starts from the scaffold (a network of zeros chooses exactly as it does).
  *
- * With --role hunters it evolves the packs' ways instead ([AnimalWay], in hunter-ways.mlp), each variant
- * scored by the head-weeks its groups live per head at the start, averaged over the kinds of packs (so the
- * many jackals do not outweigh the few lions).
- *
- * Usage: hex-evolve-ways [--role bands|hunters] [--out DIR] [--seeds 1,2,..] [--size KM] [--years N] [--gens N] [--pairs N] [--nets DIR]
+ * Usage: hex-evolve-ways [--out DIR] [--seeds 1,2,..] [--size KM] [--years N] [--gens N] [--pairs N] [--nets DIR]
  *
  * Config keys: `evolveWays.sigma` (default 0.05), `evolveWays.rate` (0.02) and `evolveWays.hidden` (16).
  *
- * With --nets, every kind moves by the learned role networks in DIR (hunters.mlp and
- * people.mlp, each with its .identity, as [HexPpo] writes them) instead of the hand-written choices.
+ * With --nets DIR (people.mlp, as [HexPpo] writes it, must be there), bands camp by [CampPolicy] and their ways read their
+ * camp's terms.
  */
 object HexEvolveWays {
     @JvmStatic
     fun main(args: Array<String>) {
-        val a = Args(args, "hex-evolve-ways [--role bands|hunters] [--out DIR] [--seeds 1,2,..] [--size KM] [--years N] [--gens N] [--pairs N] [--nets DIR]")
+        val a = Args(args, "hex-evolve-ways [--out DIR] [--seeds 1,2,..] [--size KM] [--years N] [--gens N] [--pairs N] [--nets DIR]")
         val out = a.file("--out") ?: File("hex-ways")
-        val role = requireNotNull(WaysKind.named(a.string("--role") ?: WaysKind.BANDS.label)) { "--role is bands or hunters" }
+        val role = WaysKind.BANDS
         val seeds = a.string("--seeds")?.split(",")?.map { it.toLong() } ?: listOf(81L, 82L, 83L, 84L, 85L, 86L, 87L, 88L)
         val size = a.int("--size", 600)
         val years = a.int("--years", 5)
@@ -81,7 +75,7 @@ object HexEvolveWays {
     }
 }
 
-/** [HexEvolveWays] for one [role]'s ways, every kind moving by [movers] (by role) if given. */
+/** [HexEvolveWays] for one [role]'s ways, bands camping by [CampPolicy] if [movers] are given. */
 class WaysEvolution(private val role: WaysKind, private val movers: List<SharedMover>?) {
     private val inNames = role.inNames
     private val outNames = role.outNames
@@ -119,27 +113,21 @@ class WaysEvolution(private val role: WaysKind, private val movers: List<SharedM
         }
     }
 
-    /** One small world with all the animals for [years], each band (or pack, by the role) on one of [variants]; see [dealt]. */
+    /** One small world with all the animals for [years], each band on one of [variants]; see [dealt]. */
     /** Each variant's [fitness] on one world, and a [note] on how the world went. */
     class Result(val fitness: DoubleArray, val note: String)
 
     fun evaluate(cfg: WorldConfig, years: Int, variants: Array<Mlp>): Result {
         val run = freshSim(cfg, Catalogue.learned.distinct()).also { it.stats.census = inflation.Config.flag(inflation.Config.Key.CENSUS, false) }
         // (People's camps are hand-written since people's net major 11: [CampPolicy] camps them on their low ground and gives their ways their camp's terms.)
-        movers?.let { ms -> val ps = ms.mapIndexed { i, m -> if (i == Role.PEOPLE.ordinal) CampPolicy() else MoverPolicy(m, null, { 0f }, { 0 }) }; for (s in Catalogue.learned) run.groups.policies[s] = ps[Role.of(s).ordinal] }
+        if (movers != null) { val p = CampPolicy(); for (s in Catalogue.learned) run.groups.policies[s] = p }
         val steps = years * run.stepsPerYear
-        if (role == WaysKind.BANDS) {
-            val people = Catalogue.HUMAN
-            val nets = variants.map { NetWays(it) }
-            run.groups.ways = BandWays { g, inp, o -> nets[g.tag.coerceIn(0, nets.size - 1)].choose(g, inp, o) }
-            val start = run.groups.count(people)
-            val (fitness, _) = dealt(run, Random(cfg.seed), variants.size, steps) { it.species == people }
-            return Result(fitness, "seed ${cfg.seed}: people $start->${run.groups.count(people)}")
-        }
-        val nets = variants.map { NetAnimalWays(it) }
-        run.groups.hunterWays = AnimalWays { g, inp, o -> nets[g.tag.coerceIn(0, nets.size - 1)].choose(g, inp, o) }
-        val (fitness, started) = dealt(run, Random(cfg.seed), variants.size, steps) { !it.species.human }
-        return Result(fitness, "seed ${cfg.seed}: " + started.entries.joinToString(", ") { (s, st) -> "${s.name} ${st.sum().toInt()}->${run.groups.count(s)}" })
+        val people = Catalogue.HUMAN
+        val nets = variants.map { NetWays(it) }
+        run.groups.ways = BandWays { g, inp, o -> nets[g.tag.coerceIn(0, nets.size - 1)].choose(g, inp, o) }
+        val start = run.groups.count(people)
+        val (fitness, _) = dealt(run, Random(cfg.seed), variants.size, steps) { it.species == people }
+        return Result(fitness, "seed ${cfg.seed}: people $start->${run.groups.count(people)}")
     }
 }
 

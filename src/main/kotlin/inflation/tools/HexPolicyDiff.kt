@@ -1,6 +1,5 @@
 package inflation.tools
 
-import inflation.ecology.Lifeway
 import inflation.run.freshSim
 import inflation.Args
 import inflation.ecology.Catalogue
@@ -16,24 +15,24 @@ import inflation.ecology.Species
 
 /**
  * How differently movement networks choose from the hand-written behaviour and from one another:
- * worlds run on the hand-written behaviour, every choice of the given role is kept (candidates'
+ * worlds run on the hand-written behaviour, every band's choice is kept (candidates'
  * features, the band's view of itself, the hand-written scores), and each network is asked what it
  * would choose there. Prints, per network: how often its best place is the hand-written one, the
  * probability it gives that place, how often it stays, and how far its choices (as probabilities)
  * are from the first network's.
  *
- * Usage: hex-policy-diff [--role people] [--worlds N] [--size KM] [--weeks N] NET.mlp [NET.mlp ...]
+ * Usage: hex-policy-diff [--worlds N] [--size KM] [--weeks N] NET.mlp [NET.mlp ...]
  * (a network's .residual file is used if it lies beside it; name a file NET.mlp@0 to leave it out)
  */
 fun main(args: Array<String>) {
-    val a = Args(args, "hex-policy-diff [--role people] [--worlds N] [--size KM] [--weeks N] NET.mlp [NET.mlp ...]")
-    val role = a.string("--role") ?: "people"; val worlds = a.int("--worlds", 4); val size = a.int("--size", 1000); val weeks = a.int("--weeks", 26)
+    val a = Args(args, "hex-policy-diff [--worlds N] [--size KM] [--weeks N] NET.mlp [NET.mlp ...]")
+    val worlds = a.int("--worlds", 4); val size = a.int("--size", 1000); val weeks = a.int("--weeks", 26)
     val names = a.rest()
     a.done()
     val nets = names.map { name -> val (path, res) = name.split("@").let { it[0] to it.getOrNull(1)?.toFloat() }
         name to SharedMover.load(File(path)).also { m -> if (res != null) m.residual = res } }
     val kinds = Catalogue.learned
-    fun mine(s: Species) = if (role == "people") s.human else s.lifeway == Lifeway.PACK
+    fun mine(s: Species) = s.human
     class Seen(val kind: Species, val f: Array<FloatArray>, val band: FloatArray?, val hand: FloatArray, val temper: FloatArray)
     val seen = (0 until worlds).toList().parallelStream().map { w ->
         val run = freshSim(WorldConfig(seed = 7000L + w, widthKm = size, heightKm = size), kinds)
@@ -45,7 +44,7 @@ fun main(args: Array<String>) {
         repeat(weeks) { run.step() }
         kept.toList()
     }.toList().flatten().filter { it.f.size > 1 }
-    println("%d %s choices with more than one place, %.1f places each on average".format(seen.size, role, seen.map { it.f.size }.average()))
+    println("%d choices with more than one place, %.1f places each on average".format(seen.size, seen.map { it.f.size }.average()))
     var first: List<FloatArray>? = null
     for ((name, m) in nets) {
         val b = m.net.buffers()

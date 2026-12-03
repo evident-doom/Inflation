@@ -12,7 +12,7 @@ import inflation.world.HexLand
 import kotlin.math.exp
 import kotlin.math.max
 
-/** A pack, pride or band of people on the hexes: where it stands (a place: a hex, or its low or high ground) and who it is. */
+/** A band of people on the hexes (or a resident stand-in at the meetings, [standIn]): where it stands (a place: a hex, or its low or high ground) and who it is. */
 class HexGroup(val id: Int, val species: Species, var place: Place, var adults: Int, var young: Int) {
     val size get() = adults + young
     val alive get() = adults > 0
@@ -32,19 +32,6 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
     var climbedM = 0f
     /** Meat it took this week from other hunters it met on the way, kg (see [enemiesMeet]). */
     var meatMet = 0f
-    /**
-     * A beast's own kills it did not finish last step, kg at their credited weight (as [meatMet]): it comes back to them as to a
-     * cached carcass and eats them first this step, less what rotted while they waited ([takeHeldKill]). So a kill that outlasts
-     * the step feeds it into the next as at any step length (Olli 2026-11-11, "kill carried into next step": at 6 days a step
-     * weekly leopards ate 0.73 of their want, at 60 days 0.88-0.96, trace720).
-     */
-    var killHeld = 0f
-    /**
-     * A beast's days of hunting and eating that ran past its last step's end, owed to this one: a kill taken late in a step is
-     * eaten into the next, and those days are not hunted again (Olli 2026-11-11, "charge overrun to the next step": weekly
-     * packs ended the week busy 1.25 of its days, free days a 60-day step's packs did not have; trace734).
-     */
-    var huntOwed = 0f
     /** Whether [meatMet] is eaten, stored or left by now this week (for the books, which count it in hand until then; a loaded group's is spent). */
     @Transient var meatSpent = true
     /** For a hunter: the hex at the heart of the ground it holds, -1 while it holds none. */
@@ -63,33 +50,6 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
     var mergedSize = -1
     /** The group it merged into, the step it did (else -1): for following what became of its members. Not saved: read in the same step. */
     @Transient var mergedInto = -1
-    /** Census only ([WeekStats.packHunger]): whether a beast group made a kill of its own this step, and the kills its plan expected. Not saved. */
-    @Transient var stepKilled = true
-    @Transient var stepKillsExpected = 0f
-    /** Census only: a beast group's forage passes this step, why they stopped (0 fed, 1 out of days, 2 out of passes), its work days, days owed from the step before, days handling, days searching, and the kills expected in its first pass (huntSteps). Not saved. */
-    @Transient var stepStop = 0
-    @Transient var stepPasses = 0
-    @Transient var stepWorkDays = 0f
-    @Transient var stepOwed = 0f
-    @Transient var stepBusy = 0f
-    @Transient var stepSearch = 0f
-    @Transient var stepKills0 = 0f
-    /** Census only: a beast group's days handling its big-game kills this step, those kills and their kg, days handling other foods, and the eating days stronger scavengers gave back. Not saved. */
-    @Transient var stepGameDays = 0f
-    @Transient var stepGameKills = 0
-    @Transient var stepGameKg = 0f
-    @Transient var stepOtherDays = 0f
-    @Transient var stepScavDays = 0f
-    /** Census only: a beast group's days handling small game, carrion and bones this step, the kg it expected of each, and the kg it got. Not saved. */
-    @Transient var stepSmallDays = 0f
-    @Transient var stepSmallExp = 0f
-    @Transient var stepSmallGot = 0f
-    @Transient var stepCarrionDays = 0f
-    @Transient var stepCarrionExp = 0f
-    @Transient var stepCarrionGot = 0f
-    @Transient var stepBoneDays = 0f
-    @Transient var stepBoneExp = 0f
-    @Transient var stepBoneGot = 0f
     /**
      * A band's luck in its own week's births and deaths, summed since it began: born less died as
      * drawn, against as expected from the week's odds (for training, which judges people by what
@@ -130,8 +90,6 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
     var bred = 0f
     /** Whether it had young at the start of last week: so that losing the last of them is seen ([Species.rebreedMonths]). */
     var hadYoung = false
-    /** For a pack: its ways this week, 1 the hand-written way (see [AnimalWay]). */
-    val will = FloatArray(ANIMAL_WAYS_OUT) { 1f }
     /** For a band: food on hand, kg, by kind ([Store]). */
     val stores = enumFloats<Store>()
     /** The kg each kind of its food weighs for each kg of its worth (see [addFood]). */
@@ -151,8 +109,6 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
         }
     /** A band's skills, tools and camp: set for every group of people ([Species.human]) and only for them. */
     var band: Band? = null
-    /** For kinds that follow people's camps: the share of it bold enough to come close, 0..1 (-1 until first needed: its kind's share). */
-    var bold = -1f
     /** Its temperament ([Temperament]): a founder's by chance, an offshoot's from its parent. */
     var temper = Temperament.founder(id, 0L)
     /**
@@ -171,10 +127,6 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
      * by its will to explore either. (Made anew each week before it is read.)
      */
     @Transient var weighed = true
-    /**
-     * For a pack that holds its ground this step ([holdsGround]): the hexes of its territory it hunts and marks ([footprint]),
-     * and each one's weight; null for every other group. (Made anew each week before it is read.)
-     */
     /** The ground it ranges over from home this step ([Footprint], [layGround]); null for one on its way. */
     @Transient var footprint: Footprint? = null
     /**
@@ -183,7 +135,7 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
      */
     @Transient var standIn = false
     /**
-     * For a pack that holds its ground: the hexes it gave way on at meetings and keeps off until a day ([gaveWay]), each
+     * For a band that holds its ground: the hexes it gave way on at meetings and keeps off until a day ([gaveWay]), each
      * packed as [Yield] has it; null for none.
      */
     var yielded: LongArray? = null
@@ -325,9 +277,9 @@ object HexFeatures : NamedSlots() {
     val GRAZING_AND_KILLS = one("grazing and kills")
     /** For a band, 1 if it knows the hex (1 for animals). */
     val KNOWN_GROUND = one("known ground")
-    /** For a pack holding ground, how far beyond it the hex lies (0 within it, against its ground's size). */
+    /** How far beyond its own ground the hex lay, for the packs that are gone: kept for the layout until retraining, 0. */
     val BEYOND_OWN_GROUND = one("beyond own ground")
-    /** How fresh another pack of its kind's mark is there. */
+    /** How fresh another pack's mark was there, for the packs that are gone: kept for the layout until retraining, 0. */
     val OTHERS_MARKS = one("others' marks")
     /** For a band, the fish and shellfish it could take there in a week with its skill, against its week's need (0 for animals). */
     val FISH = one("fish and shellfish")

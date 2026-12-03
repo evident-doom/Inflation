@@ -31,12 +31,13 @@ import kotlin.math.sin
  */
 @Part("choosing: features of a place")
 internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTerms, p: Place, h: Hex) {
-    val d = c.at.d; val toGoal = c.at.toGoal; val pull = c.at.pull; val beyond = c.at.beyond; val foreign = c.at.foreign
+    val d = c.at.d; val toGoal = c.at.toGoal; val pull = c.at.pull
     val prey = c.at.prey; val crowded = c.at.crowded; val hunters = c.at.hunters
     val g = c.g; val s = g.species; val here = c.here; val month = c.month; val reach = c.reach; val goal = c.goal
     val fromHere = c.fromHere; val weather = c.weather; val date = c.date
-    // (The herds' slots, [Feature.HERDS_ABOUT], [Feature.KEEPS_HEADING] and [Feature.FORAGE_QUALITY], and the old habitat label's,
-    // [Feature.CLIMATE], stay 0: kept for the networks' layout until they are trained again. A kind weighs a place by what it
+    // (The herds' slots, [Feature.HERDS_ABOUT], [Feature.KEEPS_HEADING] and [Feature.FORAGE_QUALITY], the old habitat label's,
+    // [Feature.CLIMATE], and the gone packs' own ground and others' marks, [Feature.BEYOND_OWN_GROUND] and [Feature.OTHERS_MARKS],
+    // stay 0: kept for the networks' layout until they are trained again. A kind weighs a place by what it
     // finds there, not by a label of its country.)
     // What the place offers it, as the baseline weighs it: game, and for bands plant food and a safe camp.
     f[Feature.FOOD] = prey / (prey + PREY_HALF)
@@ -110,7 +111,6 @@ internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTe
     f[Feature.GRAZING_AND_KILLS] = min(1f, (gs.land.plants.grazing[p] + gs.land.plants.browsing[p]) / InputScale.GRAZING_FULL) +
         min(1f, KgM2(gs.fauna.small.carrion[p] + gs.fauna.small.bones[p]).perKm2.v / 20f)
     f[Feature.KNOWN_GROUND] = g.band?.let { if (it.knows(h)) 1f else 0f } ?: 1f
-    f[Feature.BEYOND_OWN_GROUND] = beyond; f[Feature.OTHERS_MARKS] = foreign
     // The fish and shellfish a band could take there, with its skill, and from a weir standing there that it may use,
     // against its need (the shore and the river are plain to see; how rich they are, less so where it is a stranger).
     f[Feature.FISH] = g.band?.let { b -> min(2f, catchWithin(g, b, h) * Nourishment.FISH * s.needScale / (g.size * s.dailyIntakeKg * gs.days).coerceAtLeast(1f)) *
@@ -156,7 +156,7 @@ internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTe
  */
 @Part("choosing: score a place")
 internal fun GroupPlanner.scorePlace(c: PlanContext, t: PlaceTerms, p: Place, h: Hex, parts: FloatArray? = null): Float {
-    val d = c.at.d; val toGoal = c.at.toGoal; val offGround = c.at.offGround; val pull = c.at.pull
+    val d = c.at.d; val toGoal = c.at.toGoal; val pull = c.at.pull
     val prey = c.at.prey; val crowded = c.at.crowded
     val g = c.g; val s = g.species; val here = c.here; val sensed = c.sensed; val month = c.month; val goal = c.goal
     val goalQ = c.goalQ; val fromHere = c.fromHere; val reach = c.reach
@@ -169,7 +169,7 @@ internal fun GroupPlanner.scorePlace(c: PlanContext, t: PlaceTerms, p: Place, h:
     // The cold or heat it bears there, and what the place drains from it (the extra food the
     // cold burns, the feeding or working time the flies take), weighed as the going is: in
     // shares of the week's need.
-    score -= 0.5f * t.discomfort + t.drain + offGround
+    score -= 0.5f * t.discomfort + t.drain
     if (parts != null) { parts[MoveTerm.COLD.ordinal] += score - last; last = score }
     // What it senses coming, as keenly as its kind does: a cold snap or heat wave, snow
     // too deep to dig through, and in a dry spell the rain on its way.
@@ -207,10 +207,8 @@ internal fun GroupPlanner.scorePlace(c: PlanContext, t: PlaceTerms, p: Place, h:
     // (Staying is staying in the camp's hex: its other ground is the same camp, with the same fouling.)
     if (h == here) score += STAY - (g.band?.let { gs.stayCost(g, it) } ?: 0f)
     if (parts != null) { parts[MoveTerm.STAY.ordinal] += score - last; last = score }
-    // Bold animals of kinds that follow people are drawn to their camps: refuse, scraps, warmth.
-    if (s.followsPeople && gs.peopleSlot >= 0) score += CAMP_LURE * boldness(g) * min(1f, knownHeads(gs.peopleSlot, p, h, sensed) / 25f)
     g.band?.let { b -> score += bandPull(g, b, month, h, here, p, keepOff, sensed, reach, weather) }
-    // A hungry pack gives up ground it has hunted out lately and looks further afield.
+    // A hungry group gives up ground it has hunted out lately and looks further afield.
     if (g.fed < Thresholds.HUNGRY && (h == here || h in g.recent)) score -= HUNGRY_LEAVE
     if (parts != null) parts[MoveTerm.BAND.ordinal] += score - last
     return score
@@ -273,7 +271,7 @@ internal fun GroupPlanner.deathsAt(c: PlanContext, p: Place, h: Hex, fed: Float,
 }
 
 /**
- * How many of pack [c]'s group the much stronger parties of other kinds would kill at place [p] (in hex [h]) in the
+ * How many of [c]'s group the much stronger parties of other kinds would kill at place [p] (in hex [h]) in the
  * week, as the meetings do ([enemiesMeet]): the groups of each kind it knows of in the hex ([knownHeads], in usual
  * groups), how likely it runs into each ([encounters]), does not slip away ([slipChance]), and then loses one of its
  * young, or failing that one of its grown. (A party of usual size and strength, of no particular will to kill; a band
@@ -396,7 +394,7 @@ internal fun GroupPlanner.knownHeads(k: Int, p: Place, h: Hex, sensed: HexArray)
 /**
  * The heads of its own kind per km² group [g] (of kind slot [kind]) foresees about it in hex [h]: its kind there as
  * it knows it ([knownHeads]) and itself, over the ground it would range from there (the hex, and the six round it
- * where its kind's home range reaches beyond one: [rangesWide]), as [liveWeek] counts its kin where it is.
+ * where its kind's home range reaches beyond one: [rangesWide]).
  */
 @Part("choosing: kin about")
 internal fun GroupPlanner.kinAround(g: HexGroup, kind: Int, h: Hex, sensed: HexArray): Float {

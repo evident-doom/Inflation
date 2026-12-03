@@ -1,6 +1,5 @@
 package inflation.learning
 
-import inflation.ecology.AnimalWays
 import inflation.ecology.BandWays
 import inflation.ecology.HexFeatures
 import inflation.ecology.HexGroup
@@ -26,16 +25,6 @@ fun waysInput(inputs: FloatArray, plan: FloatArray?, into: FloatArray) {
     inputs.copyInto(into, 0, 0, WAYS_IN)
     val n = into.size - WAYS_IN
     if (plan != null && plan.size == n) plan.copyInto(into, WAYS_IN) else into.fill(0f, WAYS_IN, into.size)
-}
-
-/** Sets packs' ways with a network: inputs as [inflation.ecology.animalInputs], outputs as [inflation.ecology.AnimalWay]. */
-class NetAnimalWays(private val net: Mlp) : AnimalWays {
-    private val buffers = ThreadLocal.withInitial { net.buffers() }
-    override fun choose(g: HexGroup, inputs: FloatArray, out: FloatArray) {
-        val b = buffers.get()
-        inputs.copyInto(b.a[0])
-        net.forwardAll(b).copyInto(out)
-    }
 }
 
 /**

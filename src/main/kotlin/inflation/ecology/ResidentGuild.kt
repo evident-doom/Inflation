@@ -9,10 +9,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The resident hunters at the week's meetings ([meet]), by the rules packs meet by (Olli 2026-10-31: packs and residents
- * by the same rules). For each resident hunter kind in each hex, one band of it stands in for all its bands there
- * ([bands] of them): it stays the week at its place, at home there, and the packs, bands and other resident hunters
- * whose timetables bring them by meet it as they would a pack, as often as they would meet that many bands
+ * The resident hunters at the week's meetings ([meet]). For each resident hunter kind in each hex, one band of it stands
+ * in for all its bands there ([bands] of them): it stays the week at its place, at home there, and the bands and other
+ * resident hunters whose timetables bring them by meet it as often as they would meet that many bands
  * ([encounters]), each meeting settled alone. It stands at the hex's place that holds the most of them. What the meetings
  * kill of the stand-ins comes off the kind's numbers there, over the hex's places by their heads ([done]); what they rob
  * or kill the residents eat.

@@ -2,7 +2,6 @@ package inflation.tools
 
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
-import inflation.ecology.Lifeway
 import inflation.ecology.Species
 import inflation.ecology.trace.Tally
 import inflation.run.Nominal
@@ -83,8 +82,6 @@ fun main(args: Array<String>) {
             if (s.carnivore) "%3.0f%%".format(pct(strife[k], headWeeks[k])) else "  -", pct(food, all), pct(sick, all), pct(pred, all),
             pct(smallH, all), pct(ppl, all), pct(riv, all), pct(age, all), held))
     }
-    for (s in sim.groups.kinds) if (s.lifeway == Lifeway.PACK && s !in fauna.kinds) { val fd = field[s] ?: continue
-        println("%-14s %8.4f %-20s | %s | (packs)".format(s.name, fd.perKm2, fd.country, verdict(s, fd.perKm2))) }
     // The three marks of a food web held from above: hunters' weight against the plant-eaters', the hunters' share of the
     // deaths of prey under [SMALL_PREY_KG], and how little of the plant-eaters' time stands past their crowding sickness.
     run {
@@ -92,7 +89,6 @@ fun main(args: Array<String>) {
         for (k in 0 until nk) { val s = fauna.kinds[k]; if (s.human) continue
             val kg = (0 until n).sumOf { ((fauna.adults[k][it] + fauna.young[k][it]) * land.areaKm2[it]).toDouble() } * s.massKg
             if (s.carnivore) hunterKg += kg else if (s.diet.animal < s.diet.plants) plantKg += kg }
-        for (g in sim.groups.groups) if (g.alive && !g.species.human) hunterKg += g.size * g.species.massKg.toDouble()
         var died = 0.0; var hunted = 0.0; var sickW = 0.0; var allW = 0.0
         for (k in 0 until nk) { val s = fauna.kinds[k]; if (s.carnivore || s.human) continue
             if (s.massKg < SMALL_PREY_KG) { died += deaths[k].values.sum()

@@ -108,45 +108,15 @@ internal fun HexGroups.eatTheWeek(w: ForageWeek) {
         band.seedCorn = band.seedCornIn(g)
         spare = 0f; meatEaten = ateMeatKg
     }
-    // Gorging: what is left of a kill is eaten beyond need, as far as the gut holds ([EATING_RATE] every day of the week,
-    // [ForageWeek.gutKg]) and reserves are short (the fat it would lay on, [FAT_EFFICIENCY], up to [Species.maxFatDays]).
-    if (HUNT_DIAG && band == null) {
-        diag(s, HuntStep.PACK_FAT_SHARE, g.fat / s.maxFatDays.coerceAtLeast(1e-3f)); diag(s, HuntStep.PACK_WANT_OVER_GUT, wantAll / w.gutKg.coerceAtLeast(1e-3f))
-        if (spare > 0f) { diag(s, HuntStep.GORGE_WEEKS, 1f); diag(s, HuntStep.GORGE_SPARE_KG, spare); diag(s, HuntStep.GORGE_GUT_ROOM_KG, max(0f, w.gutKg - wantAll))
-            if (g.fat >= s.maxFatDays) diag(s, HuntStep.GORGE_WEEKS_FAT_FULL, 1f)
-            else diag(s, HuntStep.GORGE_FAT_ROOM_KG, (s.maxFatDays - g.fat) / FAT_EFFICIENCY * g.dailyNeedKg / meatWorth) }
-    }
-    if (spare > 0f && g.fat < s.maxFatDays && band == null) {
-        val fatRoom = (s.maxFatDays - g.fat) / FAT_EFFICIENCY * g.dailyNeedKg / meatWorth
-        val gorge = min(spare, min(max(0f, w.gutKg - wantAll), fatRoom))
-        if (HUNT_DIAG) diag(s, HuntStep.GORGE_KG, gorge)
-        g.surplus = gorge * meatWorth / g.dailyNeedKg.coerceAtLeast(1e-3f)
-        spare -= gorge
-        small.deposit(DeadPool.DUNG, g.place, Kg(HexSmallLife.DUNG * gorge))
-        land.books?.let { bookEaten(it, gorge * meatShare(null), HexSmallLife.DUNG * gorge) }
-    }
     g.fed = (eaten / wantAll).coerceIn(0f, 1f)
     if (band != null && g.fed < Thresholds.HUNGRY) countHungryWeek(w, band)
     if (band != null) countSmallGame(w)
-    if (band == null) { g.stepKilled = meat + w.killFat > g.meatMet + w.heldKg; g.stepKillsExpected = w.killsExpected }
-    if (HUNT_DIAG && band == null) {
-        val killed = g.stepKilled
-        if (!killed) diag(s, HuntStep.PACK_WEEKS_NO_KILL, 1f)
-        if (g.fed < WELL_FED) diag(s, if (killed) HuntStep.PACK_WEEKS_HUNGRY_WITH_KILL else HuntStep.PACK_WEEKS_HUNGRY_NO_KILL, 1f)
-        diag(s, HuntStep.PACK_PASSES, w.passes.toFloat()); diag(s, HuntStep.PACK_SEARCH_DAYS, w.searchDays); diag(s, HuntStep.PACK_KILLS_EXPECTED, w.killsExpected)
-        if (g.fed < WELL_FED && !killed) { diag(s, HuntStep.HUNGRY_NO_KILL_PASSES, w.passes.toFloat()); diag(s, HuntStep.HUNGRY_NO_KILL_SEARCH_DAYS, w.searchDays)
-            diag(s, HuntStep.HUNGRY_NO_KILL_FAT_SHARE, g.fat / s.maxFatDays.coerceAtLeast(1e-3f))
-            diag(s, HuntStep.HUNGRY_NO_KILL_KILLS_EXPECTED, w.killsExpected); diag(s, HuntStep.HUNGRY_NO_KILL_WORK_DAYS, w.workDays) }
-        diag(s, HuntStep.PACK_KG_EATEN, eaten); diag(s, HuntStep.PACK_KG_LEFT, spare)
-    }
     if (band != null) note(g) {
         "ate %.0f of %.0f kg wanted (fed %.2f); larder left %.0f kg (%s); fat %.1f days; sodium short %.0f%%, salt %.1f kg; lean lost %.0f%%".format(
             eaten, wantAll, g.fed, g.larder, Store.entries.joinToString(" ") { "${it.name.lowercase()} %.0f".format(g.stores[it]) },
             g.fat, 100f * band.sodiumShort, band.goods[Material.SALT], 100f * band.leanLost)
     }
-    // (A beast keeps what it could not finish of its kills, to eat on into the next step: [HexGroup.killHeld].)
-    if (band == null && spare > 0f) { g.killHeld = spare; spare = 0f }
-    // What the pack could not finish is left for the scavengers; what it ate comes back in part as dung.
+    // What the group could not finish is left for the scavengers; what it ate comes back in part as dung.
     small.deposit(DeadPool.CARRION, g.place, Kg(spare))
     // (A band's meat eaten already holds the small game, scraps and fish it ate; what it stored is not yet eaten.)
     val animalEaten = if (band != null) meatEaten else meatEaten + smallGot + scraps + fish

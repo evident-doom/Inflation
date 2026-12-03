@@ -128,7 +128,7 @@ enum class StockName(val label: String) {
     PLANTS("plants"),
     SMALL_ANIMALS("small animals"),
     RESIDENT_ANIMALS("resident animals"),
-    GROUPS("packs and bands"),
+    GROUPS("bands"),
     SNOW("snow"),
     SOIL_WATER("soil water"),
     GROUND_WATER("ground water"),

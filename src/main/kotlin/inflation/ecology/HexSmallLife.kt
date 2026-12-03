@@ -465,7 +465,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     val herpLedger = enumTables<HerpLedger>(n)
     /**
      * Reptiles and amphibians taken by hunters since the ledger was cleared, kg/km², by who took
-     * them: the resident kind of that index, or (at [Taker.GROUPS]) the hunting packs and
+     * them: the resident kind of that index, or (at [Taker.GROUPS]) the
      * people.
      */
     val herpTakenBy = Array(Taker.KINDS_AND_GROUPS) { FloatArray(n) }

@@ -339,14 +339,12 @@ internal fun HexGroups.manureField(g: HexGroup, b: Band, h: Hex) {
 /**
  * Pens ([buildPen]): the fewest head a band pens; person-days and kg of brush and stakes to fence one head's room. A thorn or
  * brush corral gives a goat 1-2 m² (from memory, unsourced): a hundred goats in a ring some 45 m round, fenced at some 4-5
- * m a person-day with some 20 kg of brush a metre (estimates). The share of beasts of prey's chance at a herd a pen takes
- * away ([PEN_GUARD]: most attacks on kept stock come at night, from memory, unsourced), and of a herd's strays left
- * unwatched it keeps ([PEN_KEEPS]: the night's share). Estimates all.
+ * m a person-day with some 20 kg of brush a metre (estimates). The share of a herd's strays left unwatched it keeps
+ * ([PEN_KEEPS]: the night's share). Estimates all.
  */
 internal const val PEN_MIN_HEADS = 2f
 internal const val PEN_DAYS_PER_HEAD = 0.1f
 internal const val PEN_WOOD_KG_PER_HEAD = 9f
-internal const val PEN_GUARD = 0.5f
 internal const val PEN_KEEPS = 0.5f
 
 /**
@@ -358,27 +356,13 @@ internal const val SEED_GIFT = 0.1f
 internal const val STOCK_GIFT = 0.1f
 
 /**
- * Packs of kinds that follow people (wolves, jackals) and live by a band's camps grow bolder over
- * generations, the shy ones keeping away; from a bold pack the band now and then takes a pup and
- * raises it. Resident kinds that follow people live by it the same way ([followingResidents]). Its dogs eat what lies about the camp and a little of the band's food, breed as they are fed, help it hunt
+ * Resident kinds that follow people (wolves, jackals) live by a band's camps, grow bolder and give it pups
+ * ([followingResidents]). Its dogs eat what lies about the camp and a little of the band's food, breed as they are fed, help it hunt
  * small game and guard its camp.
  */
 @Part("people: keep dogs and animals")
 internal fun HexGroups.keepAnimals(g: HexGroup, b: Band) {
-    val h = hw.placeHex[g.place]
-    for (o in where.followersIn(h)) {
-        if (!o.alive) continue
-        val s = o.species
-        val bold = boldness(o)
-        o.bold = bold + overTicks(BOLD_DRIFT) * (1f - bold)
-        val tameable = s.domestication.average().toFloat()
-        if (o.young > 0 && drawn(DialSite.KEEP_TAME, b.keepWill, rnd.nextFloat(), TAME * b.keepWill * bold * tameable * years) { TAME * bold * tameable * years }) {
-            o.young--
-            b.dogs.kept[s.index] += 1f
-            stats.meeting(Met.Of.TOOK_A_PUP, s.name)
-        }
-    }
-    followingResidents(h, b)
+    followingResidents(hw.placeHex[g.place], b)
     var dogs = 0f; var need = 0f; var got = 0f
     val p = g.place
     // (A band feeds no more dogs than make a full pack for its hunters ([Dogs.dogShare]); the rest live on what they find.)
@@ -398,15 +382,14 @@ internal fun HexGroups.keepAnimals(g: HexGroup, b: Band) {
         need += want; got += ate
         // They whelp as they are fed and die as their kind does by people's camps. A camp that does not feed them they
         // leave rather than starve by it, as fast as hunger would kill them ([Hazards.hunger], off the body they burn going
-        // short, [Dogs.dogSpent]): they go off hungry as a pack of their own, of their wild kind, whose ground and prey then
-        // decide whether it lasts.
+        // short, [Dogs.dogSpent]): they go wild among the residents of their wild kind ([dogsGoWild]).
         val died = k * min(0.9f, DOG_DEATHS * years)
         small.deposit(DeadPool.CARRION, p, Kg(died * s.massKg))
         val burnt = b.dogs.spent()
         val leaving = Hazards.hunger(s, burnt[i], fed, days); burnt[i] = Hazards.spentAfter(s, burnt[i], fed, days)
         val left = binomial(k.toInt(), min(0.9f, leaving), rnd)
         if (left > 0) {
-            dogsGoWild(s, p, left, fatShare = 0f)?.let { bands.strays += it }
+            dogsGoWild(s, p, left)
             stats.meeting(Met.Of.DOGS_LEFT, s.name, left)
         }
         b.dogs.kept[i] = max(0f, k + k * DOG_BIRTHS * fed * years - died - left)
@@ -417,10 +400,9 @@ internal fun HexGroups.keepAnimals(g: HexGroup, b: Band) {
 }
 
 /**
- * [keepAnimals] for the resident kinds that follow people, as for packs (Olli 2026-11-02: residents and packs alike): each
- * band of them in the camp's hex [h] (heads over [Species.groupSize], as many as the meetings' stand-ins stand in for,
- * [ResidentParties]) lives by the camp as a pack would. They grow bolder as a pack does ([HexFauna.bold]), and from each
- * band the band [b] may take a pup with a pack's odds, off the kind's young there.
+ * [keepAnimals] for the resident kinds that follow people: each band of them in the camp's hex [h] (heads over
+ * [Species.groupSize], as many as the meetings' stand-ins stand in for, [ResidentParties]) lives by the camp. They grow
+ * bolder ([HexFauna.bold]), and from each band the band [b] may take a pup, off the kind's young there.
  */
 private fun HexGroups.followingResidents(h: Hex, b: Band) {
     for ((k, s) in fauna.kinds.withKinds()) {
@@ -448,12 +430,9 @@ private fun HexGroups.followingResidents(h: Hex, b: Band) {
     }
 }
 
-/** A group's boldness towards people: its kind's share until it has lived by them. */
-internal fun boldness(g: HexGroup) = if (g.bold < 0f) g.species.boldShare else g.bold
-
 /**
- * Taming: weekly drift towards boldness of a pack that lives by people's camps (centuries, not
- * years); yearly chance a band takes a pup from such a pack, at full boldness and tameability.
+ * Taming: weekly drift towards boldness of residents that live by people's camps (centuries, not
+ * years); yearly chance a band takes a pup from them, at full boldness and tameability ([followingResidents]).
  */
 internal const val BOLD_DRIFT = 0.0003f
 internal const val TAME = 0.5f

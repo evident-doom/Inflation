@@ -75,15 +75,6 @@ internal fun HexFauna.pressure(k: FaunaKind, p: Place): Float {
     return s.fearOfPeople * (1f - bold[k][p].coerceIn(0f, 1f)) * x / (1f + x)
 }
 
-/** How much people press a pack of [s] that is [boldness] bold at place [p], 0..1, by the people about only ([pressure]): packs' kinds keep no persecution. */
-internal fun HexFauna.packPressure(s: Species, boldness: Float, p: Place): Float {
-    val x = peopleNear[hw.placeHex[p]] / PEOPLE_HALF
-    return s.fearOfPeople * (1f - boldness.coerceIn(0f, 1f)) * x / (1f + x)
-}
-
-/** Whether pack [g] is pressed off its ground by people ([packPressure] past [PACK_BEARS]): it grows restless. */
-internal fun GroupWorld.pressedOff(g: HexGroup) = g.band == null && g.species.carnivore && fauna.packPressure(g.species, boldness(g), g.place) > PACK_BEARS
-
 /** People per km² within a day's walk at which they put a hunter off half as much as at the most (a village's country; foragers' about a tenth of it); an estimate. */
 private const val PEOPLE_HALF = 0.5f
 /** The share of its usual numbers killed lately by people at which a hunter kind is put off half as much as at the most; an estimate. */
@@ -92,5 +83,3 @@ private const val KILLED_HALF = 0.2f
 private const val PERSECUTION_DAYS = 120f
 /** The hunters' heads people count against a kind for each head of stock it takes from them ([retaliate]): a stock-killer is hunted down; an estimate. */
 private const val RETALIATION = 0.5f
-/** The pressure past which a pack leaves its ground ([pressedOff]); an estimate. */
-private const val PACK_BEARS = 0.25f

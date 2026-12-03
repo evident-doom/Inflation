@@ -1,5 +1,7 @@
 # Settled residents and roaming packs: wolves and lions
 
+> **Status 2026-12-03:** packs are gone. Since #822 every beast of prey lives as a resident; the pack lifeway, its ground, marks, scent, game and the hunters' (animal) ways network were removed. What still stands from here is the contact and engagement machinery, used by bands and the residents' stand-ins. Kept as history.
+
 Status: design agreed in outline (Olli 2026-11-02, answers under Decisions), not built.
 
 ## Why

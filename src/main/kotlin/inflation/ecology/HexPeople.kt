@@ -303,10 +303,10 @@ internal fun HexGroups.choreAsks(g: HexGroup, b: Band, date: Date, asks: EnumFlo
 
 /**
  * What a band that has died out leaves where it was: its food and the materials that rot go back to the ground,
- * its cache with them, its herd goes wild among the animals of its kind there, and its dogs go off as a pack of their
- * wild kind (wild dogs are wolves), bold of people, added to [freed].
+ * its cache with them, its herd goes wild among the animals of its kind there, and its dogs go wild among the residents of
+ * their wild kind (wild dogs are wolves), bold of people ([dogsGoWild]).
  */
-internal fun HexGroups.leaveDead(g: HexGroup, b: Band, freed: MutableList<HexGroup>) {
+internal fun HexGroups.leaveDead(g: HexGroup, b: Band) {
     val p = g.place
     val rots = ROTS.sumOf { b.goods[it].toDouble() }.toFloat()
     small.deposit(DeadPool.LITTER, p, Kg(massOf(g.stores, g.storeKgPer) + rots))
@@ -326,46 +326,25 @@ internal fun HexGroups.leaveDead(g: HexGroup, b: Band, freed: MutableList<HexGro
         val n = b.dogs.kept[i].toInt()
         b.dogs.kept[i] = 0f
         val s = Catalogue.all[i]
-        val pack = dogsGoWild(s, p, n)
-        if (pack != null || (n > 0 && !fauna.slot(s).none)) stats.meeting(Met.Of.DOGS_GONE_WILD, s.name, n)
-        if (pack != null) freed += pack
+        dogsGoWild(s, p, n)
+        if (n > 0 && !fauna.slot(s).none) stats.meeting(Met.Of.DOGS_GONE_WILD, s.name, n)
     }
 }
 
 /**
- * [n] dogs of kind [s] gone wild at [p]: a new pack of their wild kind, bold of people, without ground, with [fatShare]
- * of their kind's most fat; null if not one whole dog went, or the kind lives in no groups here. (The caller adds it to the groups.)
- * Of a resident kind, or one that lives settled ([Catalogue.roamingResidents]: dogs are wolves), they join its residents or its
- * settled at [p] instead, bold of people ([HexFauna.cameWild]), and it is null.
+ * [n] dogs of kind [s] gone wild at [p]: they join the residents of their wild kind there, bold of people ([HexFauna.cameWild];
+ * dogs are wolves), counted among its births (heads that came into the wild that no wild mother bore, so its heads add up);
+ * nothing where the kind is not kept here.
  */
-internal fun HexGroups.dogsGoWild(s: Species, p: Place, n: Int, fatShare: Float = 0.5f): HexGroup? {
-    if (n < 1) return null
-    // (Of a resident kind they join its residents there: heads come into the wild as a pack's would. So do they of a kind that
-    // lives settled, since 2026-11-12 no longer as a roaming pack: the resident predator model is the one kept.)
-    if (s !in kinds || s in Catalogue.roamingResidents) {
-        if (fauna.slot(s).none) return null
-        fauna.cameWild(s, p, n)
-        stats.births.merge(s, n, Int::plus)
-        return null
-    }
-    val pack = HexGroup(nextId++, s, p, n, 0); StaleCheck.made()
-    pack.temper = Temperament.founder(pack.id, seedBase)
-    pack.fat = fatShare * s.maxFatDays
-    pack.bold = 1f
-    // (No ground of its own: it settles by the rule every pack without ground follows ([settle]), only where no pack of its
-    // kind has fresh marks, and till then bears no young and dies as such packs do. Taking the camp's hex outright overwrote
-    // the marks of the pack already there and gave each a litter.)
-    // (Counted among its kind's births: heads that came into the wild that no wild mother bore, so its heads add up.)
+internal fun HexGroups.dogsGoWild(s: Species, p: Place, n: Int) {
+    if (n < 1 || fauna.slot(s).none) return
+    fauna.cameWild(s, p, n)
     stats.births.merge(s, n, Int::plus)
-    return pack
 }
 
 /** How much a band is put off country it does not know (beside the pull of better country it senses); hexes round its first camp it knows from the start. */
 internal const val UNKNOWN_COUNTRY = 0.2f
 internal const val KNOWN_AT_START = 3
-
-/** How strongly people's camps draw bold animals of kinds that follow people (refuse, scraps, warmth). */
-internal const val CAMP_LURE = 0.3f
 
 /**
  * People per km² around a camp (its hex and the six round it) at which they count as crowded, for the sicknesses that

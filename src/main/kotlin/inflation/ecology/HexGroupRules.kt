@@ -17,7 +17,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-// The numbers the packs and bands on the hexes live by.
+// The numbers the bands on the hexes live by.
 
 /** Days of going a tick's (6 days') net shift amounts to, at the usual pace or a trek's; a longer step reaches further ([GroupWorld.stepShift]). */
 internal const val SHIFT_DAYS = 2f
@@ -114,9 +114,6 @@ internal const val WELL_FED = 0.9f
  * or the place has the food (fruit, roots, prey, carrion).
  */
 internal const val SWITCH = 1f
-/** Scent marks: share of freshness kept from week to week; below what freshness a mark no longer keeps others off. */
-internal const val MARK_KEEP = 0.85f
-internal const val MARK_FRESH = 0.3f
 /**
  * Hunters of other kinds: strength ratio from which the stronger robs a kill (with this chance), and the
  * chance a much stronger party kills an adult of the other, or one of its young.
@@ -156,9 +153,6 @@ internal const val AMBUSH = 1f
 internal const val SEA_HEXES = 2
 internal const val SWIM_EFFORT = 10f
 internal const val DROWN = 0.05f
-/** Newcomers: a kind with fewer groups than this gets this many more once a year (see [HexGroups.newcomers]). */
-internal const val NEWCOMER_BELOW = 5
-internal const val NEWCOMERS = 3
 /** What a band takes a sign it cannot read to be: a middling value, neither good nor bad. */
 internal const val SIGN_GUESS = 0.3f
 /**
@@ -173,8 +167,6 @@ internal const val WEAK_SLOW = 0.6f
 internal const val HUNT_BLOCK_KM = 150f
 /** Parties that kept near home this week are worked in squares this wide, km (see [hunt]). */
 internal const val HUNT_FINE_KM = 50f
-/** How far a lone hunter goes looking for a mate in a week, km. */
-internal const val MATE_SEARCH_KM = 50.0
 /** How much the best shelter takes off a hunter's chance; how likely a group that senses danger first slips away. */
 internal const val SHELTER_EFFECT = 0.7f
 internal const val AVOID_SKILL = 0.6f
@@ -207,11 +199,6 @@ internal const val START_FOOD_POWER = 0.5f
  * to check), which a lognormal of sd 0.4 spans in nine bands of ten (an estimate fitted to that range).
  */
 internal const val START_BAND_SPREAD = 0.4f
-/**
- * The same for packs: wolf packs run from a pair to a dozen or more about a mean of 5-8, lion prides and hyena clans as widely
- * about theirs (Mech and Boitani 2003; Kruuk 1972; both from memory, to check): a lognormal of sd 0.5 (an estimate).
- */
-internal const val START_PACK_SPREAD = 0.5f
 /** Share of its larder a band gives one that is going hungry, when they meet. */
 internal const val BAND_GIFT = 0.3f
 /** Chance a band burns off the dry grass around its camp in a dry-season week (a tick; over a longer step [GroupWorld.overTicks]), to bring up green grass that draws game. */
@@ -237,16 +224,8 @@ internal const val SEASON_DISTANCE = 0.25f
 internal const val STAY = 0.05f
 /** Share of a remembered season's place's worth kept each week the band is elsewhere (about a tenth lost a year). */
 internal const val MEMORY_FADE = 0.998f
-/** How much a hungry pack is put off ground it has hunted out lately; weeks of hunger over which it widens its range to three times its usual ground. */
+/** How much a hungry group is put off ground it has hunted out lately. */
 internal const val HUNGRY_LEAVE = 0.5f
-internal const val GIVE_UP_WEEKS = 4
-/**
- * How much a fed pack's hand-written score is put off ground beyond its territory, and ground another pack of
- * its kind has freshly marked: enough that it keeps to its own about as if those places were not weighed
- * at all, while a learned policy sees both and may weigh them otherwise.
- */
-internal const val KEEP_TO_GROUND = 2f
-internal const val KEEP_OFF_MARKS = 2f
 /** Chance a chase at a fully catchable quarry succeeds. */
 internal const val CATCH = 0.35f
 /**
@@ -308,7 +287,7 @@ internal const val CLIMB_J_PER_KG_M = 33f
  */
 fun GroupWorld.sight(p: Place, weather: Weather): Float = sightAt(land, p, weather)
 
-/** [GroupWorld.sight] at place [p] of [land], for any hunter there (a pack's party or a resident's). */
+/** [GroupWorld.sight] at place [p] of [land], for any hunter there (a band's party or a resident's). */
 fun sightAt(land: HexLand, p: Place, weather: Weather): Float {
     val wet = 1f / (1f + weather.tickPrecipitation(p) / SIGHT_RAIN_MM)
     val haze = if (weather.temperature[p] > SIGHT_HAZE_C) 0.8f else 1f
@@ -496,9 +475,6 @@ fun GroupWorld.searchKm2(g: HexGroup, p: Place, weather: Weather) = sweptKm2(g.s
 /** Share of a kill's weight that is eaten. */
 internal const val MEAT_SHARE = 0.6f
 internal const val HOME_ADVANTAGE = 1.5f
-internal const val RIVAL_KILL = 0.02f
-/** Share of a beaten pack's young the winners kill when they take its ground. */
-internal const val INFANTICIDE = 0.25f
 /**
  * How watchful game is for coursing hunters in fully open country (times the other odds, at most 0.95 in all), and how a
  * chase goes when they come on it unseen, against [CATCH].
@@ -522,7 +498,7 @@ internal const val MOON_DARK = 0.3f
 internal const val EAGLE_PREY_KG = 24f
 /** Young up to this weight now, kg, foxes and the small carnivores take ([foxesOnYoung]): the newborn of roe deer, gazelle, sheep and goats and piglets, in their first weeks. */
 internal const val FOX_PREY_KG = 6f
-/** Strength ratio beyond which the weaker pack gives way without a fight. */
+/** Strength ratio beyond which the weaker party gives way without a fight. */
 internal const val FIGHT_RATIO = 1.5f
 
 /**

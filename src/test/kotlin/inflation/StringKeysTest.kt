@@ -145,7 +145,6 @@ class StringKeysTest {
         "world/HexMap.kt" to (7 to "the map's own layout: a column and row, a point, and the per-hex builders"),
         "ecology/HexCulture.kt" to (1 to "the hexes a band knows are kept as bits"),
         "world/LeastEffort.kt" to (1 to "the least-effort search's heap packs effort and hex into one long"),
-        "ecology/HexLifeAndDeath.kt" to (1 to "outbreaks starting are keyed by kind and hex in one long"),
         "ecology/HexRoutes.kt" to (1 to "lake shares keyed by lake and hex in one long"),
         "tools/fauna/Tallies.kt" to (1 to "a per-hex table walked by its index"),
         "ui/HexViewer.kt" to (1 to "a layer's per-hex values walked by their index"),
@@ -158,7 +157,6 @@ class StringKeysTest {
      */
     @Test
     fun `no new numbered slots`() = check("""\b(?:Float|Int|Double|Boolean|Long)Array\([2-9]\)|\[[A-Z][A-Z0-9_]*\]""", mapOf(
-        "ecology/HexAnimalWays.kt" to (6 to "the nets' output slots (Olli 2026-10-17: net slots stay Int)"),
         "ecology/PathWear.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/ResidentMoving.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/Spread.kt" to (1 to "HexRing's own array: home and the six directions"),

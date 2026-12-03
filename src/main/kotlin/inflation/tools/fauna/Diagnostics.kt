@@ -16,7 +16,7 @@ import inflation.world.Place
 
 /**
  * The extra lines a fauna check prints when the config asks for them:
- * - huntDiag=KIND,...: four times a year, that kind's hungry packs against its fed ones, and the thirsty, with their ground;
+ * - huntDiag=KIND,...: four times a year, that kind's hungry groups against its fed ones, and the thirsty, with their ground;
  * - fedDiag=true: four times in the first year, how well each kind is fed where it lives, and why;
  * - follow=KIND: one group of that kind week by week, as the viewer's follow mode does;
  * - shrubDiag=true: each year, the shrubs' kg gained and lost by each process ([inflation.world.HexPlants.shrubBook]),
@@ -81,11 +81,11 @@ class Diagnostics(private val sim: HexSim) {
         println("      (ground trodden by residents, km²: %.4g of %.4g)".format(res / 1e6, land.areaM2.sum() / 1e6))
     }
 
-    /** Packs of [kind] that went hungry this week against those that ate, and their ground; and the thirsty ones. */
+    /** Groups of [kind] that went hungry this week against those that ate, and their ground; and the thirsty ones. */
     private fun hunters(w: Int, kind: String) {
         val gs = groups.groups.filter { it.alive && it.species.name == kind }
         val (hungry, fed) = gs.partition { it.fed < Thresholds.HUNGRY }
-        println("     week $w $kind: ${hungry.size} of ${gs.size} packs hungry: ${ground(hungry)} | fed: ${ground(fed)}")
+        println("     week $w $kind: ${hungry.size} of ${gs.size} groups hungry: ${ground(hungry)} | fed: ${ground(fed)}")
         val thirsty = gs.filter { it.dry > it.species.daysWithoutWater }
         if (thirsty.isNotEmpty()) println("     week $w $kind: ${thirsty.size} thirsty: " + ground(thirsty) + "; water within reach %.0f%%, sea %.0f%%"
             .format(100.0 * thirsty.count { land.drink.water[it.place] >= 0.05f } / thirsty.size,
@@ -96,7 +96,7 @@ class Diagnostics(private val sim: HexSim) {
     private fun ground(l: List<HexGroup>): String {
         if (l.isEmpty()) return "-"
         fun mean(f: (HexGroup) -> Double) = l.map(f).average()
-        return "resident game %.0f kg/km², young per pack %.1f, holding ground %.0f%%, cover %.2f, water %.1f km, band %.1f".format(
+        return "resident game %.0f kg/km², young per group %.1f, holding ground %.0f%%, cover %.2f, water %.1f km, band %.1f".format(
             mean { g -> fauna.kinds.indices.sumOf { k -> ((fauna.adults[k][g.place] + fauna.young[k][g.place]) * fauna.kinds[k].massKg).toDouble() } },
             mean { it.young.toDouble() }, 100.0 * l.count { !it.home.none } / l.size,
             mean { land.plants.cover(it.place).toDouble() }, mean { land.drink.waterKm[it.place.i].toDouble() }, mean { hw.placeHeight[it.place].ordinal.toDouble() }) +
@@ -106,7 +106,7 @@ class Diagnostics(private val sim: HexSim) {
                 mean { it.path.size.toDouble() }, mean { it.dry.toDouble() })
     }
 
-    /** How well each resident kind is fed where it lives, and why, weighted by head count; and the packs and bands. */
+    /** How well each resident kind is fed where it lives, and why, weighted by head count; and the bands. */
     private fun fed(w: Int) {
         println("     week $w, residents: fed / share hungry / tether / access / green / reserve days")
         for ((k, s) in fauna.kinds.withIndex()) {
@@ -120,7 +120,7 @@ class Diagnostics(private val sim: HexSim) {
             if (heads > 0) println("       %-12s %.2f / %.0f%% / %.2f / %.2f / %.2f / %.0f".format(s.name, fed / heads, 100 * hungry / heads,
                 teth / heads, acc / heads, gr / heads, res / heads))
         }
-        println("     packs and bands: fed / reserve days / young per adult / days without water / cold degrees")
+        println("     bands: fed / reserve days / young per adult / days without water / cold degrees")
         for (s in groups.kinds) {
             val gs = groups.groups.filter { it.alive && it.species == s }
             val heads = gs.sumOf { it.size }.toDouble().coerceAtLeast(1.0)

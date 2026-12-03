@@ -31,7 +31,7 @@ enum class Stance {
     GREET,
     /** Holds the ground: never gives way, fights whoever does not, on the ground it holds best ([engage]: ground). */
     DEFEND,
-    /** Gives way to one stronger by more than its will to fight bears, fights near equals: the animals' rule ([rivalsMeet]). */
+    /** Gives way to one stronger by more than [FIGHT_RATIO], fights near equals: the animals' rule ([rivalsMeet]). */
     GIVE_WAY_TO_STRONGER,
     /** Gives way to whatever it sees coming. */
     YIELD,
@@ -86,14 +86,13 @@ internal fun groundOf(g: HexGroup, h: Hex): Ground {
     return Ground.OUTSIDE
 }
 
-/** Group [g]'s strategy: a pack holding its ground keeps the one set for test ([inflation.Tuning.packStrategy]), if any; every other the animals'. */
+/** Group [g]'s strategy: a band holding its ground keeps the one set for test ([inflation.Tuning.bandStrategy]), if any; every other the animals'. */
 internal fun GroupWorld.strategyOf(g: HexGroup): Strategy = when {
-    g.footprint == null -> Strategy.ANIMALS
-    g.band == null -> packStrategies.of(tuning.packStrategy) ?: Strategy.ANIMALS
+    g.footprint == null || g.band == null -> Strategy.ANIMALS
     else -> bandStrategies.of(tuning.bandStrategy) ?: Strategy.ANIMALS
 }
 
-/** A strategy set for test ([inflation.Tuning.packStrategy], [inflation.Tuning.bandStrategy]), read once while its text stays the same. */
+/** A strategy set for test ([inflation.Tuning.bandStrategy]), read once while its text stays the same. */
 private class ReadStrategies {
     private class Read(val text: String, val strategy: Strategy?)
     @Volatile private var last: Read? = null
@@ -103,12 +102,11 @@ private class ReadStrategies {
         return Strategy.parse(text).also { last = Read(text, it) }
     }
 }
-private val packStrategies = ReadStrategies()
 private val bandStrategies = ReadStrategies()
 
 /**
  * The hexes a meeting of [a] and [b] at [h] is over, for the engagement: a contact's ([contested]); else, where one side
- * holds its ground there (a pack about its footprint, a resident stand-in in its hex), the meeting's hex; null for two
+ * holds its ground there (a band about its ground, a resident stand-in in its hex), the meeting's hex; null for two
  * groups on their way, which meet by their timetables alone.
  */
 internal fun engagedOver(a: HexGroup, b: HexGroup, contested: HexArray?, h: Hex): HexArray? =
@@ -334,24 +332,23 @@ internal enum class Act { FIGHT, WITHDRAW, LIE_LOW }
 
 /**
  * What a side of stance [st] does at an engagement, by what it knows: whether it [sees] the other and is [seen] by it,
- * its strength [own] and the other's [other] as they stand there, and its will to fight [will] (how much stronger the
- * other must be before it gives way, against [FIGHT_RATIO]). One that does not see the other does nothing; else:
+ * and its strength [own] and the other's [other] as they stand there. One that does not see the other does nothing; else:
  * - DEFEND and ATTACK fight;
  * - YIELD withdraws;
- * - GIVE_WAY_TO_STRONGER and GREET withdraw from one stronger by more than their will bears, else fight;
+ * - GIVE_WAY_TO_STRONGER and GREET withdraw from one stronger by more than [FIGHT_RATIO], else fight;
  * - AMBUSH unseen falls on the other if it is the stronger with surprise ([ENGAGE_SURPRISE]), else lies low; seen, it
  *   gives way to the stronger;
  * - HIDE_AND_SCOUT unseen lies low and watches; seen, it falls back.
  */
-internal fun actOf(st: Stance, sees: Boolean, seen: Boolean, own: Float, other: Float, will: Float): Act {
+internal fun actOf(st: Stance, sees: Boolean, seen: Boolean, own: Float, other: Float): Act {
     if (!sees) return Act.LIE_LOW
     return when (st) {
         Stance.DEFEND, Stance.ATTACK -> Act.FIGHT
-        Stance.GREET -> if (other > FIGHT_RATIO * will * own) Act.WITHDRAW else Act.FIGHT
+        Stance.GREET -> if (other > FIGHT_RATIO * own) Act.WITHDRAW else Act.FIGHT
         Stance.YIELD -> Act.WITHDRAW
-        Stance.GIVE_WAY_TO_STRONGER -> if (other > FIGHT_RATIO * will * own) Act.WITHDRAW else Act.FIGHT
+        Stance.GIVE_WAY_TO_STRONGER -> if (other > FIGHT_RATIO * own) Act.WITHDRAW else Act.FIGHT
         Stance.AMBUSH -> if (!seen) (if (own * ENGAGE_SURPRISE >= other) Act.FIGHT else Act.LIE_LOW)
-            else if (other > FIGHT_RATIO * will * own) Act.WITHDRAW else Act.FIGHT
+            else if (other > FIGHT_RATIO * own) Act.WITHDRAW else Act.FIGHT
         // (Watching is falling back with eyes open: unseen it lies low and watches, seen it withdraws.)
         Stance.HIDE_AND_SCOUT -> if (!seen) Act.LIE_LOW else Act.WITHDRAW
     }
@@ -369,16 +366,15 @@ internal class Engaged(val ending: Ending, val surpriseA: Boolean, val surpriseB
 
 /**
  * The outcome of an engagement by the numbers: the two sides' stances [stA] and [stB], who sees whom ([aSees], [bSees]),
- * their strengths as they stand ([sa0], [sb0]: holding their ground included) and wills to fight ([willA], [willB]), and
- * whether [a] came to raid ([raid]). Each acts ([actOf]); one that falls on the other unseen strikes with surprise; one
+ * their strengths as they stand ([sa0], [sb0]: holding their ground included), and whether [a] came to raid ([raid]). Each acts ([actOf]); one that falls on the other unseen strikes with surprise; one
  * taken unawares can neither withdraw nor slip by; one that saw the other coming and withdraws gets away, giving the
  * ground, if it outruns the other ([aEscapes], [bEscapes]: drawn before, [escapes]); two that both withdraw, the weaker
  * gives it. Pure: the draws are made before ([sightingsOf]).
  */
-internal fun settleEngagement(stA: Stance, stB: Stance, aSees: Boolean, bSees: Boolean, sa0: Float, sb0: Float, willA: Float, willB: Float, raid: Boolean,
+internal fun settleEngagement(stA: Stance, stB: Stance, aSees: Boolean, bSees: Boolean, sa0: Float, sb0: Float, raid: Boolean,
                               aEscapes: Boolean = true, bEscapes: Boolean = true): Engaged {
-    val actA = actOf(stA, aSees, bSees, sa0, sb0, willA)
-    val actB = actOf(stB, bSees, aSees, sb0, sa0, willB)
+    val actA = actOf(stA, aSees, bSees, sa0, sb0)
+    val actB = actOf(stB, bSees, aSees, sb0, sa0)
     val surpriseA = actA == Act.FIGHT && !bSees; val surpriseB = actB == Act.FIGHT && !aSees
     fun ended(e: Ending) = Engaged(e, surpriseA, surpriseB, false, sa0, sb0)
     if (actA != Act.FIGHT && actB != Act.FIGHT) return when {
@@ -424,7 +420,7 @@ internal fun HexGroups.engage(met: Encounter, contested: HexArray, r: Random, we
     val sa0 = if (raid) raidParty(a) * a.species.massKg * ferocity(a) else strengthAt(a, h, gathered); val sb0 = strengthAt(b, h, gathered)
     val holdA = if (stA == Stance.DEFEND) holding(a, b, h) else 1f; val holdB = if (stB == Stance.DEFEND) holding(b, a, h) else 1f
     // (What each does and how it ends, by the numbers alone, [settleEngagement].)
-    val e = settleEngagement(stA, stB, aSees, bSees, sa0 * holdA, sb0 * holdB, a.will[AnimalWay.FIGHT], b.will[AnimalWay.FIGHT], raid,
+    val e = settleEngagement(stA, stB, aSees, bSees, sa0 * holdA, sb0 * holdB, raid,
         escapes(a, b, p, r), escapes(b, a, p, r))
     val surpriseA = e.surpriseA; val surpriseB = e.surpriseB
     if (surpriseA || surpriseB) stats.meeting(Met.ENGAGEMENTS_AMBUSHED)
@@ -447,11 +443,11 @@ internal fun HexGroups.engage(met: Encounter, contested: HexArray, r: Random, we
         else fight(b, bb, a, ba, planned = false, weather, h, gathered, edge = if (surpriseB) ENGAGE_SURPRISE else 1f)
         return true
     }
-    if (a.species == b.species) rivalsFight(enc, sa, sb) else enemiesClash(enc, sa, sb)
+    enemiesClash(enc, sa, sb)
     return true
 }
 
-/** The weight in a footprint at and above which a hex is a pack's core, below it its fringe ([groundOf]); an estimate. */
+/** The weight in a footprint at and above which a hex is a group's core, below it its fringe ([groundOf]); an estimate. */
 internal const val CORE_WEIGHT = 0.5f
 /** How much stronger one holding high ground is, at [ENGAGE_HIGH_M] or more above where the other comes from ([holding]); an estimate. */
 internal const val ENGAGE_HIGH = 0.5f

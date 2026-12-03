@@ -7,7 +7,7 @@ import kotlin.math.min
 // rule every meeting's outcome reads, the rivals', the hunters' of other kinds, the stand-ins' and the engagements'.
 // Before, rivals counted their grown heads, the rest a party's strength, and a band was met whole wherever it was met.
 //
-// A pack moves, hunts and fights together: all of its party is there ([foragers]). A band does not go about as one
+// A resident stand-in's party moves, hunts and fights together: all of it is there ([foragers]). A band does not go about as one
 // (Olli, 14 Nov 2026): most of its people are at its camp most of the time, and its foragers go out in small parties. Met
 // at its camp's hex, it is its able grown people ([Band.ableShare]: the wounded and lamed do not fight) at home, its
 // home share of them ([homeShare]: the rest are out, as a band's parties are, uncounted); met anywhere
@@ -19,7 +19,7 @@ import kotlin.math.min
 // ([strengthAt]) or by the strategies ([engage]), where holding a hex adds only its lie ([holding]).
 
 /**
- * How many of [g] are there where it is met at hex [h]: a pack's party; a band's able grown at its camp's hex or at a
+ * How many of [g] are there where it is met at hex [h]: a stand-in's party; a band's able grown at its camp's hex or at a
  * gathering ([gathered]), else one party out ([BAND_PARTY]).
  */
 internal fun HexGroups.presentAt(g: HexGroup, h: Hex, gathered: Boolean = false): Float {
@@ -34,7 +34,7 @@ internal fun HexGroups.presentAt(g: HexGroup, h: Hex, gathered: Boolean = false)
 /** How strong [g] is as it is met at hex [h], before any advantage of the ground: those there ([presentAt]), their weight and their weapons ([ferocity]). */
 internal fun HexGroups.presentStrength(g: HexGroup, h: Hex, gathered: Boolean = false): Float = presentAt(g, h, gathered) * g.species.massKg * ferocity(g)
 
-/** Whether hex [h] is [g]'s lair: a pack's home hex, a band's camp's hex. */
+/** Whether hex [h] is [g]'s lair: a stand-in's home hex, a band's camp's hex. */
 internal fun HexGroups.inLair(g: HexGroup, h: Hex): Boolean =
     (!g.home.none && h == g.home) || (g.band != null && h == hw.placeHex[g.place])
 

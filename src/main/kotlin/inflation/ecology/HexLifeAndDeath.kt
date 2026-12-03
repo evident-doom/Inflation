@@ -101,11 +101,10 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
         val bandGroups = groups.liveBands()
         bandGroups.forEachLiveBand { g, b -> bandWeek(g, b, weather, date) }
         bands.tallies.flush(if (stats.census) stats.hunting else null)
-        // (The bands alive now, strays made this week among them: an id is never given again, so a band met that is not among
+        // (The bands alive now: an id is never given again, so a band met that is not among
         // them will never be met again, and each band forgets it ([Band.forgetGone]).)
         val living = HashSet<Int>(2 * groups.size)
         for (g in groups) if (g.alive) living += g.id
-        for (g in bands.strays) if (g.alive) living += g.id
         Par.forEach("people: customs year", bandGroups.size) { k ->
             val g = bandGroups[k]; val b = g.band
             if (g.alive && b != null) {
@@ -114,37 +113,29 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
             }
         }
         bandGroups.forEachLiveBand { g, b -> riteWeek(g, b, weather) }
-        groups += bands.strays; bands.strays.clear()
         // Holy places fade while no one comes.
         if (tuning.rounds) { val keep = exp(-years / SANCTITY_YEARS); for (p in land.sanctity.indices) land.sanctity[p] *= keep }
         fightRaids(weather)
     }
-    // Hunters remember where they hunted, and a pack long hungry on its ground gives it up.
+    // Bands remember where they hunted, and count their weeks hungry.
     for (g in groups) {
         if (!g.alive) continue
         val h = hw.placeHex[g.place]
         if (g.recent[0] != h) { for (i in g.recent.size - 1 downTo 1) g.recent[i] = g.recent[i - 1]; g.recent[0] = h }
         g.lean = if (g.fed < Thresholds.HUNGRY) g.lean + 1 else 0
-        // A pack long hungry keeps its ground but ranges wider over it (see [HexGroups.plan]).
     }
-    val kinNow = HashMap<Long, Int>()
-    for (g in groups) if (g.alive) kinNow.merge(g.species.index.toLong() * hex.size + hw.placeHex[g.place].i, g.size, Int::plus)
     // Where each kind's groups are, for outbreaks to pass between them.
     for (a in fauna.groupHeads) a.fill(0)
     for (g in groups) if (g.alive) fauna.groupHeads[g.species.index][hw.placeHex[g.place]] += g.size
     // Each group on its own core, with its own random stream; what it leaves for others (carcasses,
-    // the counts, a split-off pack or band) is gathered and handed on after, in the groups' order.
+    // the counts, a split-off band) is gathered and handed on after, in the groups' order.
     val list = groups.toList()
     val outcome = arrayOfNulls<Outcome>(list.size)
     Par.forEach("groups: life and death", list.size) { k ->
         val g = list[k]
         if (g.alive) outcome[k] = Profile.kind("groups: life and death", if (g.band != null) "bands" else g.species.name) {
-            liveWeek(g, weather, date, kinNow, groupRandom(g.id, date.absoluteDay)) }
+            liveWeek(g, weather, date, groupRandom(g.id, date.absoluteDay)) }
     }
-    // Outbreaks that broke out this week rage from next week: started after every group has lived its
-    // week, so no group's plague depends on which core another group's ran on.
-    for (key in outbreaksStarting.sorted()) fauna.startOutbreak(Catalogue.all[(key / hex.size).toInt()], Hex((key % hex.size).toInt()))
-    outbreaksStarting.clear()
     val born = ArrayList<HexGroup>()
     // (The tallies each outcome books summed in the thread's own sums and put in the ledgers once: merged one by one into
     // the sorted ledgers they were a quarter of the booking, [WeekStats.summedByThread].)
@@ -163,18 +154,12 @@ internal fun HexGroups.demography(weather: Weather, date: Date) {
             bookOutcome(g, o, weather)
             mournDead(g, o, date, weather)
             o.split?.let { c ->
-                val n = splitOff(g, c.adults, c.young) // a young pack has no ground yet
+                val n = splitOff(g, c.adults, c.young)
                 // (A band that holds its home hex buds: the part that leaves settles where there is room near, [findHome].)
                 if (staysHome(n)) findHome(n, born, weather)
                 born += n
-                if (s.lifeway == Lifeway.PACK && g.band == null) stats.meeting(Met.Of.PACK_SPLIT_OFF, s.name)
                 if (g.band != null) stats.meeting(Met.BANDS_SPLIT)
                 leaveBelief(g, n)
-            }
-            if (o.leavers > 0) {
-                repeat(o.leavers) { born += splitOff(g, 1, 0) } // each goes alone, to find a mate and ground
-                stats.meeting(Met.YOUNG_HUNTERS_LEFT_THEIR_PACK, o.leavers)
-                stats.meeting(Met.Of.PACK_LEFT_ALONE, s.name, o.leavers)
             }
         }
     }
@@ -225,7 +210,6 @@ internal fun HexGroups.splitOff(g: HexGroup, adults: Int, young: Int): HexGroup 
     val share = (adults + young).toFloat() / (g.size + adults + young).coerceAtLeast(1)
     moveFood(g, n, g.larder * share)
     // Both halves keep what the band knew and share out its tools and goods.
-    n.bold = g.bold
     g.band?.let { b -> n.band = Band(fauna.kinds.size, fauna.totemKinds).also { nb -> b.splitInto(nb, adults, g.adults, share, rnd) { riteInherit(it) }; nb.livelihoodHold = livelihoodHoldInherit(b.livelihoodHold, n.id, seedBase); nb.sisu = Sisu.inherit(b.sisu, n.id, seedBase)
         // The halves were one band: each holds the other as close as can be, until living apart fades it.
         b.ties[n.id] = SPLIT_TIE; nb.ties[g.id] = SPLIT_TIE } }
@@ -271,12 +255,9 @@ internal fun adultsDied(g: HexGroup, n: Int, r: Random, elderRisk: Float = 1f) {
     }
 }
 
-/**
- * What a group's week left for others: carcasses (kg), births, deaths by cause, orphans, a split-off part (adults, young),
- * and the young grown up this week that leave a pack on their own ([leavers]).
- */
+/** What a group's week left for others: carcasses (kg), births, deaths by cause, orphans, a split-off part (adults, young). */
 internal class Outcome(val carrionKg: Float, val births: Int, val deaths: Int, val causes: List<Died>, val orphans: Int,
-    val split: Split?, val youngDied: Int = 0, val leavers: Int = 0)
+    val split: Split?, val youngDied: Int = 0)
 
 /** [n] of a group died of [cause] this week, of its young if [young], else of its grown. */
 internal data class Died(val cause: DeathReason, val n: Int, val young: Boolean = false)
@@ -545,7 +526,7 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
 
 /** One group's week of feeding on its reserves, births, deaths and growing up; with its own random stream [r]. */
 @Part("groups: live week of one")
-internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNow: HashMap<Long, Int>, r: kotlin.random.Random): Outcome {
+internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: kotlin.random.Random): Outcome {
     val s = g.species
     feedOnReserves(g)
     if (g.birthMonth < 0) g.birthMonth = s.birthMonth
@@ -567,8 +548,8 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNo
     val help = if (band != null) min(1f, band.elders * ELDER_MOTHERS / max(1, mothers)) else 0f
     // (Births follow one rule for every kind, groups and residents alike: each mother bears her
     // litter as her food and reserves can build it (people as they are fed), through the birth season; only where just the leading pair of a pack
-    // breeds ([Species.packLitter]: wolves) is there one litter a pack. A pack bears only on ground of its own.)
-    if (inSeason && g.adults >= 2 && !(s.lifeway == Lifeway.PACK && g.home.none)) {
+    // breeds ([Species.packLitter]: wolves) is there one litter a pack.)
+    if (inSeason && g.adults >= 2) {
         val births = if (s.packLitter > 0) {
             if (date.holdsMonthStart(days, g.birthMonth) && !g.home.none) (s.packLitter * breeding(s, s.packLitter.toFloat(), g.fat, g.fed, days) + r.nextFloat()).toInt() else 0
         } else {
@@ -598,7 +579,7 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNo
     // fights, hunts and by beasts last week; tended wounds heal faster, fester less and lame fewer.
     val festered = if (band != null) woundsWeek(band) else 0f
     // Beasts of prey about: now and then one takes a gatherer, a child or an old one alone.
-    val (stalked, stalker) = if (band != null) stalkedBy(g, band, kinNow) else Stalking.NONE
+    val (stalked, stalker) = if (band != null) stalkedBy(g, band) else Stalking.NONE
     val venom = venomOdds(s, g.place, weather)
     // Children of a closed band are inbred; medicine saves some of the sick and wounded.
     val inbred = if (band != null) INBREEDING_DEATHS * band.inbred * years else 0f
@@ -609,25 +590,19 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNo
     // Sicknesses of their own: the flux, marsh fever, the cough (see [Illness]); healers save some.
     val ill = if (band != null) illnessWeek(g, band, weather, r).also { for (i in Illness.entries) it[i] *= healed } else null
     val thirst = thirstWeek(g)
-    // Where its kind is crowded, an outbreak may break out.
-    val sick = sicknessWeek(g, weather, kinNow, r)
-    val disease = fauna.outbreakDeaths(s, g.place) + sick
-    // Packs without ground of their own die more: fights, injuries and hunger on others' ground.
-    val homeless = if (s.lifeway == Lifeway.PACK && g.home.none) tuning.homelessDeaths * years else 0f
+    val disease = fauna.outbreakDeaths(s, g.place)
     // Every hazard of the week, once: its cause and the odds it adds for a grown one and for a young one.
     val hazards = arrayListOf(
         Hazard(DeathCause.OTHER, backgroundOdds(s, band) * years,
             healed * cared * s.youngMortality * (if (s.human) tuning.humanYoung else 1f) * years))
-    placeHazards(g, g.place, weather, g.fed, thirst, sick, band?.fire ?: 0f, band?.homeShelter() ?: 0f) { c, a, y -> hazards += Hazard(c, a, y) }
+    placeHazards(g, g.place, weather, g.fed, thirst, 0f, band?.fire ?: 0f, band?.homeShelter() ?: 0f) { c, a, y -> hazards += Hazard(c, a, y) }
     band?.let { houseWorthWeek(g, it, weather, stalked) }
     // (Illness is the deadlier the more its people have burnt of their bodies: [famineIllness], before the step's burning is booked.)
     val famine = famineIllness(g, g.fed)
     val spentBefore = g.spent
-    if (!s.human) bookPackHunger(g, hazards)
     g.spent = Hazards.spentAfter(s, g.spent, g.fed, days)
     // (No beast to blame, none taken: a hazard of none weighs nothing in sharing the deaths, and is left out.)
     hazards.addAll(listOfNotNull(
-        Hazard(DeathCause.HOMELESS, homeless, homeless),
         Hazard(DeathCause.CAMP_FOULING, 0f, fouled), Hazard(DeathCause.SNAKES, venom, venom), Hazard(DeathCause.INBREEDING, 0f, inbred),
         stalker?.let {
             val young = band?.let { b -> dialed(DialSite.CHILDREN_TAKEN, b.childWatch,
@@ -715,17 +690,13 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, kinNo
         g.young = 0
         return Outcome(carrion, bornNow, da + oldAge + dy, causes, orphans, null, dy + orphans)
     }
-    // Young hunters grown up leave a pack already as big as its kind's usual one, each alone, to find a mate
-    // and ground of their own: how packs are founded (a pack that only grows until it splits seldom gets there).
-    val leavers = if (s.lifeway == Lifeway.PACK && band == null) min(grown, max(0, g.adults - s.groupSize)) else 0
-    g.adults -= leavers
     var split: Split? = null
     // Bands that feast together hold together longer.
     if (g.size > maxSize(g)) {
         split = Split(g.adults / 2, g.young / 2)
         g.adults -= split.adults; g.young -= split.young
     }
-    return Outcome(carrion, bornNow, da + oldAge + dy, causes, 0, split, dy, leavers)
+    return Outcome(carrion, bornNow, da + oldAge + dy, causes, 0, split, dy)
 }
 
 /** Reserves carry [g] through lean weeks; a group that ate (nearly) its fill lays them on, most in late summer and autumn. */
@@ -795,32 +766,6 @@ internal fun HexGroups.mergeAndPair(date: Date, weather: Weather) {
         stats.meeting(Met.SMALL_BANDS_JOINED_KIN)
     }
     becomeOne(date, weather)
-    // A hunter left on its own looks for a mate: lone adults of a kind within a few hexes pair up, and
-    // the pair holds the ground of the one that had any.
-    val lone = HashMap<Int, ArrayList<HexGroup>>()
-    for (g in groups) if (g.alive && g.species.lifeway == Lifeway.PACK && g.adults == 1) lone.getOrPut(g.species.index) { ArrayList() } += g
-    for ((_, list) in lone) {
-        // (Paired already, by place in the list: a group is in it once.)
-        val used = BooleanArray(list.size)
-        for ((ai, a) in list.withIndex()) {
-            if (used[ai]) continue
-            // (As far as it chooses to look, by the ground its kind can cross ([reachOf]); and only among its own lineage while
-            // variants are weighed against each other.)
-            val most = (MATE_SEARCH_KM * a.will[AnimalWay.MATE]).toFloat()
-            val reach = reachOf(a, hw.placeHex[a.place], most, weather)
-            var bi = -1
-            for (j in list.indices) { val c = list[j]; if (j != ai && !used[j] && c.tag == a.tag && reach.km(hw.placeHex[c.place], most) != null) { bi = j; break } }
-            if (bi < 0) continue
-            val b = list[bi]
-            used[ai] = true; used[bi] = true
-            a.adults += b.adults; a.young += b.young
-            a.fed = (a.fed + b.fed) / 2f; a.fat = (a.fat + b.fat) / 2f; a.spent = (a.spent + b.spent) / 2f; a.bred = (a.bred + b.bred) / 2f
-            if (a.home.none) claimGround(a, b.home)
-            stats.meeting(Met.Of.PACK_PAIRED, a.species.name)
-            b.mergedSize = b.size; b.mergedInto = a.id
-            b.adults = 0; b.young = 0
-        }
-    }
 }
 
 /**
@@ -947,31 +892,3 @@ internal fun HexGroups.remember(date: Date) {
 /** The hunger cases a year the census lists ([HexGroups.hungerCases]). */
 internal const val HUNGER_CASES = 30
 
-/** Census ([WeekStats.packHunger]): a beast group's step by how fed it was with its fat drawn on, before the step's burning is booked. Report only. */
-private fun HexGroups.bookPackHunger(g: HexGroup, hazards: List<Hazard>) {
-    val s = g.species
-    val onFat = Hazards.onFatOf(s, g.fed, g.fat, days)
-    val b = PackHunger.bucket(onFat)
-    val a = stats.packHunger.computeIfAbsent(s) { Array(PackHunger.BUCKETS * PackHunger.entries.size) { java.util.concurrent.atomic.DoubleAdder() } }
-    fun add(e: PackHunger, v: Float) = a[PackHunger.at(b, e)].add(v.toDouble())
-    val grown = g.adults.toFloat()
-    var ha = 0f; var hy = 0f
-    for (h in hazards) if (h.cause == DeathCause.HUNGER) { ha += h.adult; hy += h.young }
-    add(PackHunger.HEAD_YEARS, grown * years); add(PackHunger.YOUNG_YEARS, g.young * years)
-    // (Weighted by head-years, so their means over [PackHunger.HEAD_YEARS] do not grow with the steps in a year.)
-    val w = grown * years
-    add(PackHunger.FED, w * g.fed); add(PackHunger.ON_FAT, w * onFat); add(PackHunger.FAT_DAYS, w * g.fat)
-    add(PackHunger.SPENT_DAYS, w * g.spent)
-    if (g.home.none) add(PackHunger.HOMELESS_YEARS, w)
-    if (!g.stepKilled) add(PackHunger.NO_KILL_YEARS, w)
-    add(PackHunger.KILLS_EXPECTED, w * g.stepKillsExpected)
-    add(when (g.stepStop) { 0 -> PackHunger.STOP_FED; 1 -> PackHunger.STOP_DAYS; else -> PackHunger.STOP_PASSES }, w)
-    add(PackHunger.PASSES, w * g.stepPasses); add(PackHunger.WORK_DAYS, w * g.stepWorkDays); add(PackHunger.OWED_DAYS, w * g.stepOwed)
-    add(PackHunger.BUSY_DAYS, w * g.stepBusy); add(PackHunger.SEARCH_DAYS, w * g.stepSearch); add(PackHunger.KILLS_FIRST_PASS, w * g.stepKills0)
-    add(PackHunger.GAME_DAYS, w * g.stepGameDays); add(PackHunger.GAME_KILLS, w * g.stepGameKills); add(PackHunger.GAME_KG, w * g.stepGameKg)
-    add(PackHunger.OTHER_DAYS, w * g.stepOtherDays); add(PackHunger.SCAVENGED_DAYS, w * g.stepScavDays)
-    add(PackHunger.SMALL_DAYS, w * g.stepSmallDays); add(PackHunger.SMALL_EXP, w * g.stepSmallExp); add(PackHunger.SMALL_GOT, w * g.stepSmallGot)
-    add(PackHunger.CARRION_DAYS, w * g.stepCarrionDays); add(PackHunger.CARRION_EXP, w * g.stepCarrionExp); add(PackHunger.CARRION_GOT, w * g.stepCarrionGot)
-    add(PackHunger.BONE_DAYS, w * g.stepBoneDays); add(PackHunger.BONE_EXP, w * g.stepBoneExp); add(PackHunger.BONE_GOT, w * g.stepBoneGot)
-    add(PackHunger.GROWN_HUNGER, grown * min(1f, ha)); add(PackHunger.YOUNG_HUNGER, g.young * min(1f, hy))
-}

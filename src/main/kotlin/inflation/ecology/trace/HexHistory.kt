@@ -16,11 +16,11 @@ import java.io.File
  * a named series, recorded after each step.
  *
  * Series names are paths, "group/name", and the groups are:
- * - "animals": head counts of every resident kind and every kind in packs and bands;
+ * - "animals": head counts of every resident kind and of the people in bands;
  * - "biomass": thousand tonnes in each stock of matter the books keep ([HexSim.stocks]), and in the wider pools
- *   they make up (plants, small animals, resident animals, packs and bands); and the fish;
+ *   they make up (plants, small animals, resident animals, bands); and the fish;
  * - "small life" and "water life": the fields of each, in tonnes or head counts;
- * - "deaths/<kind>": deaths of that kind in the week by cause (and for people, "adult deaths/" and "young deaths/" apart); "births": young born to residents, packs
+ * - "deaths/<kind>": deaths of that kind in the week by cause (and for people, "adult deaths/" and "young deaths/" apart); "births": young born to residents
  *   and bands; "eggs taken": eggs of the ground nesters the nest robbers took; "kills": animals killed by hunters, by prey kind;
  * - "weather": mean temperature, rain, snow lying, droughts under way;
  * - "biome/<biome>": for each kind of country as it is now ([inflation.world.HexCountry]), its area, plants, herbs and shrubs per m², canopy and the head count of each kind.
@@ -82,7 +82,7 @@ class HexHistory {
         /** Share of the land waterlogged, and the land's mean edible share of its plants (by area). */
         const val WATERLOGGED = "land/waterlogged share"
         const val PALATABLE = "land/edible share"
-        /** Head count of [kind] (residents, or packs and bands). */
+        /** Head count of [kind] (residents, or bands). */
         fun animals(kind: String) = ANIMALS + kind
         /** The kind an [animals] key counts, or null for any other key. */
         fun animalKind(key: String) = if (key.startsWith(ANIMALS)) key.removePrefix(ANIMALS) else null
@@ -109,7 +109,7 @@ class HexHistory {
         fun kills(kind: String) = KILLS + kind
         /** Tonnes of sea and lake fish gone one [way] in the week. */
         fun fishFlow(way: String) = "$FISH_FLOWS$way, t"
-        /** Heads of bands' kept herds of [kind] beasts of prey took in the week, packs and residents ([raidHerd], [HexFauna.huntResidents]). */
+        /** Heads of bands' kept herds of [kind] beasts of prey took in the week ([HexFauna.huntResidents]). */
         fun keptTaken(kind: String) = KEPT_TAKEN + kind
         /** A field of the small life ([HexSmallLife]), in tonnes or head counts. */
         fun smallLife(name: String) = SMALL_LIFE + name
@@ -125,7 +125,7 @@ class HexHistory {
         fun people(w: PeopleWay) = PEOPLE + w.label
         /** What a [people] key measures, or null for any other key. */
         fun peopleWay(key: String) = if (key.startsWith(PEOPLE)) PeopleWay.entries.firstOrNull { key == people(it) } else null
-        /** How the hunting kind [kind] in groups (packs and bands) fares ([Hunters]). */
+        /** How the hunting kind [kind] in groups (bands) fares ([Hunters]). */
         fun hunters(kind: String, h: Hunters) = "$HUNTERS$kind/${h.label}"
         /** The kind a [hunters] key is about, or null for any other key. */
         fun huntersKind(key: String) = if (key.startsWith(HUNTERS)) key.split('/')[1] else null
@@ -133,7 +133,7 @@ class HexHistory {
         fun huntersOf(key: String) = if (key.startsWith(HUNTERS)) Hunters.entries.firstOrNull { key.endsWith("/" + it.label) } else null
         /** Whether a series counts events in each week (summed over a period) rather than a state (averaged). */
         fun isFlow(key: String) = isDeaths(key) || key.startsWith(ADULT_DEATHS) || key.startsWith(YOUNG_DEATHS) || key.startsWith(BIRTHS) || key.startsWith(KILLS) || key.startsWith(FISH_FLOWS) || key.startsWith(KEPT_TAKEN) || key == RAIN ||
-            huntersOf(key) == Hunters.KILLS || huntersOf(key) == Hunters.KEPT_KILLS
+            huntersOf(key) == Hunters.KILLS
     }
 
     /** What a [Key.people] series measures, by the bands' heads. */
@@ -156,10 +156,6 @@ class HexHistory {
         FED("food got of need"),
         /** Animals it killed (from herds and residents), in the week. */
         KILLS("kills"),
-        /** Bands' kept animals it killed, in the week ([raidHerd]). */
-        KEPT_KILLS("kept animals killed"),
-        /** The share of its packs that hold ground of their own (not of bands). */
-        HOLDING("share of packs holding ground"),
     }
 
     /** Each series' weekly values, in the order first recorded. */
@@ -208,7 +204,7 @@ class HexHistory {
     @Transient private var stocks: Stocks? = null
     private fun stocks(sim: HexSim) = stocks ?: sim.stocks().also { stocks = it }
 
-    /** The hunting kinds in groups: how fed, how many they killed, how many packs hold ground; and how the bands live. */
+    /** The hunting kinds in groups (people): how fed, how many they killed; and how the bands live. */
     private fun recordHunters(sim: HexSim) {
         val groups = sim.groups; val hunting = groups.stats.hunting
         for (s in groups.kinds) if (s.carnivore) {
@@ -217,8 +213,6 @@ class HexHistory {
             if (asked > 0) put(Key.hunters(s.name, Hunters.FED), ((v(Tally.diet(s, Tally.DietPart.MEAT)) + v(Tally.diet(s, Tally.DietPart.SMALL_PREY)) + v(Tally.diet(s, Tally.DietPart.CARRION)) +
                 v(Tally.diet(s, Tally.DietPart.PLANTS))) / asked).toFloat())
             put(Key.hunters(s.name, Hunters.KILLS), v(Tally.of(s, Tally.OfKind.KILLS_OF_RESIDENTS)).toFloat())
-            put(Key.hunters(s.name, Hunters.KEPT_KILLS), v(Tally.of(s, Tally.OfKind.KILLS_OF_KEPT)).toFloat())
-            if (!s.human) holdingGround(groups, s)?.let { put(Key.hunters(s.name, Hunters.HOLDING), it.toFloat()) }
         }
         peopleWays(groups)?.let { by -> for (w in PeopleWay.entries) if (!by[w.ordinal].isNaN()) put(Key.people(w), by[w.ordinal].toFloat()) }
         val meat = (hunting[Tally.of(Catalogue.HUMAN, Tally.OfKind.MEAT_EATEN)] ?: 0).toDouble()
@@ -407,13 +401,6 @@ class HexHistory {
     }
 
     companion object {
-        /** The share of kind [s]'s packs that hold ground of their own, or null where it has none. */
-        fun holdingGround(groups: HexGroups, s: Species): Double? {
-            var packs = 0; var holding = 0
-            for (g in groups.groups) if (g.alive && g.species == s) { packs++; if (!g.home.none) holding++ }
-            return if (packs > 0) holding.toDouble() / packs else null
-        }
-
         /**
          * How the bands live now, by heads, as [PeopleWay]'s shares (NaN for [PeopleWay.GAME], which is the week's
          * meals, not the bands' state), or null where there are no bands.

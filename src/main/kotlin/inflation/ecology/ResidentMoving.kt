@@ -723,20 +723,6 @@ private const val DRIFT_STEP = 1f
 /** The grown heads of kind [k] on the places of hex [h]. */
 fun HexFauna.grownIn(k: FaunaKind, h: Hex): Float { var v = 0f; for (q in hw.placesOf(h)) v += adults[k][q] * land.areaKm2[q]; return v }
 
-/**
- * Group [g] of a kind that also roams settles: it joins its kind's settled at its place, carrying its fat, body burnt,
- * season of births had and boldness of people in with them as any that move do ([carried]).
- */
-fun HexFauna.joinSettled(g: HexGroup) {
-    val k = slot(g.species); if (k.none) return
-    val p = g.place; val a = adults[k]; val area = land.areaKm2[p]; val carry = carried(k)
-    for (c in carry.indices) {
-        val had = when (Carry.entries[c]) { Carry.BRED -> g.bred; Carry.FAT -> g.fat; Carry.SPENT -> g.spent; Carry.BOLD -> boldness(g) }
-        carry[c][p] = bound(c, k, mixed(carry[c][p], a[p] * area, had, g.adults.toFloat()))
-    }
-    a[p] += g.adults / area; young[k][p] += g.young / area
-}
-
 /** A per-head number of [there] grown that had [was] and [came] that had [had], together. */
 private fun HexFauna.mixed(was: Float, there: Float, had: Float, came: Float) =
     if (there + came > 0f) (was * there + had * came) / (there + came) else was

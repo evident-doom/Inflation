@@ -54,16 +54,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The hunters on the hexes, as groups: packs and prides, and bands of people. Each week every group looks at the
- * places it can reach for the effort it is willing to spend (a few hexes when content, a forced
- * march when hungry, cold or on its season's trek), over the borders as its way of travelling
- * allows, and goes to the best by its own lights; the hexes it passes through are where it may
- * meet others. Hunters hunt the residents of the places they pass; packs hold ground and meet
- * rivals. Young are born in season, the hungry and the old die, and groups too big for their food split.
+ * People's bands on the hexes (every beast lives as residents, [HexFauna]; the resident hunters meet the bands through their
+ * stand-ins, [ResidentParties]). Each week every band weighs its home hex's ground, forages, meets the others about it, and
+ * bears and loses its people; bands too big for their food split.
  */
 class HexGroups(
     hw: HexWorld, land: HexLand, fauna: HexFauna, seed: Long,
-    /** The kinds that live as groups here (default: the hunting packs and people). */
+    /** The kinds that live as groups here (default: people, unless [inflation.Tuning.people] is off); only people do. */
     kindsHere: List<Species>? = null,
     /** Start every kind spread evenly over the land, wherever it suits it or not (to see them find their country). */
     uniformStart: Boolean = false,
@@ -90,11 +87,11 @@ class HexGroups(
     @Transient internal val beaten = ArrayList<Pair<HexGroup, Hex>>()
     internal var nextId = 0
     /**
-     * The kinds that live as groups: the hunters other than the residents' ([Catalogue.residentHunters]), and people (plant-eaters
-     * live only as residents). For comparison runs, people=false ([inflation.Tuning.people]) leaves people out.
+     * The kinds that live as groups: people only (every beast lives as residents, the beasts of prey too since 2026-11-12/#822).
+     * For comparison runs, people=false ([inflation.Tuning.people]) leaves them out.
      */
-    @Transient val kinds = (kindsHere ?: Catalogue.predators.filter { it !in Catalogue.residentHunters && (!it.human || tuning.people) })
-        .also { k -> require(k.all { it.carnivore }) { "plant-eaters live only as residents, not as groups: ${k.filter { !it.carnivore }.joinToString { it.name }}" } }
+    @Transient val kinds = (kindsHere ?: listOf(Catalogue.HUMAN).filter { tuning.people })
+        .also { k -> require(k.all { it.human }) { "only people live as groups, the rest as residents: ${k.filter { !it.human }.joinToString { it.name }}" } }
     /** Each kind's sense of where better country lies: prey, its ground, water, and the climate this month. */
     val bearings by lazy {
         HexBearings(hw, kinds, { s, p, m ->
@@ -135,8 +132,6 @@ class HexGroups(
      */
     @field:MovedInto("placeValue\$delegate", "expectHeads\$delegate", "expectMonth", "usualDensity", "usualHuntersKm2", "topStrength", "topKind", "manEaterKm2", "planCounts", "scratch")
     internal val planner = GroupPlanner(this)
-    /** Scent marks of the hunting kinds (saves from before it was split out kept them here as marks and markers). */
-    @field:MovedInto("marks", "markers") internal val scent = Scent()
     /** Learned choosers by kind; kinds without one use the hand-written score. */
     val policies = HashMap<Species, HexPolicy>()
     /** How bands set their ways each week; null for the scaffold's. Not saved: what drives a run is set by the config (ways=), not carried in a save. */
@@ -150,62 +145,50 @@ class HexGroups(
      * save fell in a rite's month: HexSnapshotTest, 2026-11-20.)
      */
     internal val riteGatherings = HashMap<Long, MutableList<HexGroup>>()
-    /** How packs set their ways each week ([AnimalWays]); null for the hand-written ways. */
-    @Transient var hunterWays: AnimalWays? = null
-    /** The packs of each kind that also lives settled standing at each place, as [fillPackGame] last found them (place × 64 + kind slot). Not saved. */
-    @Transient internal var packsAt: Map<Long, List<HexGroup>>? = null
-    /** [StaleCheck]'s stamp of [packsAt]. */
-    @Transient internal var packsAtStamp = 0L
     /** The food ([hexFood]) cutting the land hexes into quarters, for the census ([foodQuarterOf]); reckoned once a year. Not saved. */
     @Transient internal var foodCuts: FloatArray? = null
 
     init {
         // The residents swim the same straits.
         fauna.seaLinks = lazy { seaLinks }; fauna.seaGaps = lazy { seaGaps }
-        // Start each kind at its usual density over the land that suits it, in groups of its usual size.
+        // Start people at their usual density, in bands of their usual size.
         val area = land.areaKm2.sum()
         for (s in kinds) {
             val per = if (s.startKm2PerAnimal > 0f) s.startKm2PerAnimal else 50f
             // At the density it settles at over a long run, where one is known.
             val settled = Catalogue.settledPer1000Km2(s)
             // (People's bands can start larger, the same people in fewer of them: t.peopleBand.)
-            val unit = if (s.human) max(1, (unitSize(s) * tuning.peopleBand).toInt()) else unitSize(s)
+            val unit = max(1, (unitSize(s) * tuning.peopleBand).toInt())
             val usual = if (settled != null) max(if (settled > 0f) 1 else 0, (settled * area / 1000f / unit).toInt()) else (area / per / unit).toInt()
             // (People's start can be a multiple of the usual, to find what the land would carry: t.peopleStart.)
-            // (A kind that also lives settled starts all settled, as no packs: [Catalogue.roamingResidents].)
-            val count = if (s.human) (usual * tuning.peopleStart).toInt()
-                else if (s in Catalogue.roamingResidents) 0 else usual
+            val count = (usual * tuning.peopleStart).toInt()
             // (Bands that hold their home hex start where the food is, as many to a hex as its food draws, rich and poor
             // ground alike held in proportion: [startFood].)
-            val byFood = s.human && !uniformStart
-            val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else if (byFood) startFood() else startWeights(s)
+            val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else startFood()
             val total = weights.sum()
-            // (A kind with no ground that suits it starts with none, even where its settled density would give it one group:
-            // that group had nowhere to go but place 0, and a world without places has none at all.)
+            // (A world without places has none at all.)
             if (total <= 0f) continue
             // (Groups start of all sizes about the usual, the same heads in all: [startSizes].)
             val sizes = startSizes(s, unit, count)
             for (size in sizes) {
                 val p = inflation.drawWeighted(weights, total, rnd)
                 val g = spawn(s, Place(p), size)
-                if (s.human) {
-                    g.larder = START_LARDER_DAYS * g.dailyNeedKg
-                    val (x, y) = hex.centreKm(hw.placeHex[p])
-                    g.band = Band.start(fauna.kinds.size, fauna.totemKinds, land.drink.waterKm[p] < 3f, x, y, tuning, seedBase).also { b ->
-                        b.sisu = Sisu.founder(g.id, seedBase)
-                        dressForCountry(b, Place(p))
-                        b.elders = g.adults / 6
-                        // The rest of the adults spread over the three spans of adult life.
-                        b.ageStage.second = (g.adults - b.elders) / 3; b.ageStage.third = (g.adults - b.elders) / 3
-                        // It knows the country within a few hexes of its first camp.
-                        var ring = listOf(hw.placeHex[p]); val seen = hashSetOf(ring[0])
-                        repeat(KNOWN_AT_START) { ring = hex.nextRing(ring, seen) }
-                        for (h in seen) b.learn(h, hex.size)
-                        // And the plants of the country round it.
-                        for (h in seen) for (q in hw.placeList(h)) b.plants[Biome.entries[land.country.kind[q]]] = 0.9f
-                    }
+                g.larder = START_LARDER_DAYS * g.dailyNeedKg
+                val (x, y) = hex.centreKm(hw.placeHex[p])
+                g.band = Band.start(fauna.kinds.size, fauna.totemKinds, land.drink.waterKm[p] < 3f, x, y, tuning, seedBase).also { b ->
+                    b.sisu = Sisu.founder(g.id, seedBase)
+                    dressForCountry(b, Place(p))
+                    b.elders = g.adults / 6
+                    // The rest of the adults spread over the three spans of adult life.
+                    b.ageStage.second = (g.adults - b.elders) / 3; b.ageStage.third = (g.adults - b.elders) / 3
+                    // It knows the country within a few hexes of its first camp.
+                    var ring = listOf(hw.placeHex[p]); val seen = hashSetOf(ring[0])
+                    repeat(KNOWN_AT_START) { ring = hex.nextRing(ring, seen) }
+                    for (h in seen) b.learn(h, hex.size)
+                    // And the plants of the country round it.
+                    for (h in seen) for (q in hw.placeList(h)) b.plants[Biome.entries[land.country.kind[q]]] = 0.9f
                 }
-                if (s.lifeway == Lifeway.PACK && s !in Catalogue.roamingResidents) claimGround(g, hw.placeHex[p]) else inheritSeasons(g)
+                inheritSeasons(g)
                 groups += g
             }
         }
@@ -218,14 +201,13 @@ class HexGroups(
     }
 
     /**
-     * The adults of each of [s]'s groups at the start: [count] groups' worth of [unit] adults, shared out in groups whose sizes
-     * spread about [unit] as bands' camps and packs do (lognormal, [START_BAND_SPREAD] for people, [START_PACK_SPREAD] for
-     * packs), each of at least a pair (a lone hunter where its kind hunts alone) and at most what a group holds before it splits
-     * ([Species.maxGroupSize]). Its own stream of chance for each kind, from the world's seed.
+     * The adults of each of [s]'s bands at the start: [count] bands' worth of [unit] adults, shared out in bands whose sizes
+     * spread about [unit] as bands' camps do (lognormal, [START_BAND_SPREAD]), each of at least a pair and at most what a band
+     * holds before it splits ([Species.maxGroupSize]). Its own stream of chance for each kind, from the world's seed.
      */
     private fun startSizes(s: Species, unit: Int, count: Int): IntArray {
         val r = stream(seedBase, Stream.START_SIZES, s.name.hashCode().toLong(), 0L)
-        val spread = if (s.human) START_BAND_SPREAD else START_PACK_SPREAD
+        val spread = START_BAND_SPREAD
         val least = min(2, unit)
         var left = count * unit
         val sizes = ArrayList<Int>()
@@ -237,32 +219,6 @@ class HexGroups(
         return sizes.toIntArray()
     }
 
-    /**
-     * Newcomers: once a year, a kind of pack that has dwindled to a few groups (or died out)
-     * gets a few groups more, at places that suit it, as if wandering in from beyond the map. Its
-     * niche then decides whether they last. Only in training's play worlds ([newcomersOn]), to keep
-     * every kind in the data; never in checks or ordinary runs, where a collapse must show.
-     */
-    var newcomersOn = false
-    internal fun newcomers(date: Date) {
-        if (!newcomersOn || !date.holdsMonthStart(days, 0)) return
-        for (s in kinds) {
-            if (s.human) continue
-            val now = groups.count { it.alive && it.species == s }
-            if (now >= NEWCOMER_BELOW) continue
-            val weights = startWeights(s)
-            val total = weights.sum(); if (total <= 0f) continue
-            val unit = unitSize(s)
-            repeat(NEWCOMERS) {
-                val p = inflation.drawWeighted(weights, total, rnd)
-                val g = spawn(s, Place(p), unit)
-                // (Unlike at the start, any newcomer hunter, not only a pack, comes with ground of its own.)
-                claimGround(g, hw.placeHex[p])
-                groups += g
-            }
-            stats.meeting(Met.Of.NEWCOMERS, s.name, NEWCOMERS)
-        }
-    }
 
 
     /**
@@ -297,10 +253,6 @@ class HexGroups(
         b.skills[Skill.SEWING] += (1f - b.skills[Skill.SEWING]) * FOUNDER_COLD_SEWING * cold
     }
 
-    /** Where groups of [s] start or wander in: by area, how the ground and climate suit it, and water within its reach in a usual year. */
-    private fun startWeights(s: Species) = FloatArray(n) { p -> startWeight(s, Place(p)) }
-    private fun startWeight(s: Species, p: Place) = fauna.startWeight(s, p)
-
     /** A new group of [s] at place [p], [unit] adults and a third as many young, half-fat. */
     internal fun spawn(s: Species, p: Place, unit: Int): HexGroup {
         val g = HexGroup(nextId++, s, p, unit, max(0, unit / 3)); StaleCheck.made()
@@ -326,7 +278,7 @@ class HexGroups(
     @Transient @Volatile var control: GroupControl? = null
 
     /**
-     * Names the groups' stocks in [books]: the animals of each kind in packs and bands (the young at a
+     * Names the groups' stocks in [books]: the people in bands (the young at a
      * resident's [HexFauna.YOUNG_WEIGHT]), the meat hunters hold from the week's kills, and bands' food, caches, kept
      * animals and the goods that come from living things (wood, fibre, resin, hide, bone, sinew).
      */
@@ -334,8 +286,7 @@ class HexGroups(
         stocks.within(StockName.GROUPS) { for (s in kinds) stocks.ofKind(KindStock.GROUP, s.name) {
             var sum = 0.0; for (g in groups) if (g.alive && g.species == s) sum += (g.adults + HexFauna.YOUNG_WEIGHT * g.young) * s.massKg.toDouble(); sum } }
         stocks.add(Books.Stuff.MATTER, StockName.HUNTERS_MEAT_IN_HAND) {
-            var sum = 0.0; for (g in groups) { if (g.meatMet > 0f && !g.meatSpent) sum += g.meatMet * meatShare(g.band) / creditShare(g.band).toDouble()
-                if (g.killHeld > 0f) sum += g.killHeld * meatShare(null).toDouble() }; sum }
+            var sum = 0.0; for (g in groups) { if (g.meatMet > 0f && !g.meatSpent) sum += g.meatMet * meatShare(g.band) / creditShare(g.band).toDouble() }; sum }
         fun bands(f: (Band) -> Double) = run { var sum = 0.0; for (g in groups) if (g.alive) g.band?.let { sum += f(it) }; sum }
         stocks.add(Books.Stuff.MATTER, StockName.BANDS_FOOD) { var sum = 0.0; for (g in groups) if (g.alive && g.band != null) sum += massOf(g.stores, g.storeKgPer); sum }
         stocks.add(Books.Stuff.MATTER, StockName.BANDS_CACHES) { bands { it.cacheMass().toDouble() } }
@@ -383,39 +334,26 @@ class HexGroups(
         Phase("people: asking for goods") { askForGoods(it) },
         Phase("people: labour for favours") { callInLabour(it) },
         Phase("groups: births, deaths") {
-            mark(it)
-            settle(it)
             demography(it, it.date)
             roamersLeave(it)
         },
-        Phase("groups: the dead and newcomers") {
+        Phase("groups: the dead") {
             // (Groups that merged into another this week, kept for following what became of their choices.)
             merged.clear(); for (g in groups) if (!g.alive && g.mergedSize >= 0) merged += g
-            // (A band that died out leaves what it had; one that joined another took it along.)
-            val freed = ArrayList<HexGroup>()
             // (A band followed for the forecast trace that died out or joined another: what came till then.)
             if (FORECAST_TRACE.on) for (g in groups) if (!g.alive) g.band?.let { b -> b.forecastTrace?.let { t -> b.forecastTrace = null
                 System.err.print(t.report(if (g.mergedSize < 0) "died out" else "joined another band")) } }
             groupWatch?.weekEnd(this@HexGroups, it.date)
-            for (g in groups) if (!g.alive && g.mergedSize < 0) {
-                g.band?.let { b -> leaveDead(g, b, freed) }
-                if (g.species.lifeway == Lifeway.PACK && g.band == null) {
-                    stats.meeting(Met.Of.PACK_ENDED, g.species.name)
-                    if (g.home.none) stats.meeting(Met.Of.PACK_ENDED_HOMELESS, g.species.name)
-                }
-            }
-            // (What a beast that died or joined another held of its kills lies where it was: carrion, as it is held, [listStocks].)
-            for (g in groups) if (!g.alive && g.killHeld > 0f) { small.deposit(DeadPool.CARRION, g.place, Kg(g.killHeld * meatShare(null))); g.killHeld = 0f }
+            // (A band that died out leaves what it had; one that joined another took it along.)
+            for (g in groups) if (!g.alive && g.mergedSize < 0) g.band?.let { b -> leaveDead(g, b) }
             groups.removeIf { !it.alive }
-            groups += freed
-            newcomers(it.date)
         },
         Phase("groups: remembering places") { remember(it.date) },
         Phase("groups: foreseeing") { foresee(it) },
     )
 
     /**
-     * The week's start: each group's warmth, the month's sense of where game is, the ways packs set, the bands'
+     * The week's start: each group's warmth, the month's sense of where game is, the bands'
      * view of themselves; then each group plans and moves, in parallel, each by last week's world.
      */
     private fun chooseAndMove(weather: Weather, date: Date) {
@@ -453,8 +391,6 @@ class HexGroups(
         planner.takeStock()
         stepNow = stepOf(date)
         if (tuning.hurricanes > 0 || tuning.recruiters > 0) moveHurricanes(weather)
-        // Packs set their ways for the week (bands set theirs as they forage, see [hunt]).
-        setAnimalWays(weather)
         // Bands take stock of themselves and of the bands about them, for the people networks.
         fillBandStates(weather)
         // Plan and move, in parallel: each group's choice depends only on last week's world.
@@ -469,9 +405,7 @@ class HexGroups(
             // ways a network sets goes through the planner, held to the hex, and camps there too, so that its camp's terms, its
             // standing and its ways' draws are there to learn from: [GroupPlanner.plan], [inflation.learning.CampPolicy].)
             val plan = Profile.kind("choosing", if (g.band != null) "bands" else g.species.name) {
-                // (A content pack on its home hex weighs nothing either: it stays and works its footprint, [holdsGround].)
                 if (staysHome(g) && policyFor(g) == null) planner.stayPlan(g)
-                else if (planner.holdsGround(g, weather)) planner.groundPlan(g, date, weather)
                 else planner.plan(g, weather, date, predatorKg) }
             if (g.band != null) Profile.slow("plan: band", t0, date.absoluteDay) { g.probe(date.absoluteDay) }
             // (A band that holds its home hex is about the hexes round it as its foragers go: its ground for the meetings, [bandGround].)
@@ -558,15 +492,14 @@ class HexGroups(
             if (young > 0) stats.youngDeaths.merge(Tally.of(g.species, cause), young, Int::plus)
         }
         fauna.record?.group(g.species, g.place, cause, adults + young)
-        if (g.band != null) { stats.meeting(if (arrived) Met.BANDS_STRUCK_ARRIVING else Met.BANDS_STRUCK_CROSSING); stats.meeting(Met.PEOPLE_KILLED_BY_STORMS, adults + young) }
         if (g.band != null) {
+            stats.meeting(if (arrived) Met.BANDS_STRUCK_ARRIVING else Met.BANDS_STRUCK_CROSSING); stats.meeting(Met.PEOPLE_KILLED_BY_STORMS, adults + young)
             if (g.campPeril >= 1f) {
                 stats.meeting(Met.STORM_DEAD_CAMP_STRUCK)
                 if (g.campPerilBefore > 0f) stats.meeting(Met.STORM_DEAD_WARNED_BEFORE)
                 if (g.safestPerilBefore == 0f) stats.meeting(Met.STORM_DEAD_SAFE_BEFORE)
             } else if (g.chosenPeril >= 1f) stats.meeting(Met.STORM_DEAD_WALKED_IN)
         }
-        else stats.meeting(Met.PACKS_STRUCK_BY_STORMS)
     }
 
     /** A crossing of open water on [path] drowns some of [g], the more the nearer the strait is to all they can swim. */
@@ -586,8 +519,6 @@ class HexGroups(
 
     /** The groups that merged into another in the last step (gone from [groups]), with their numbers when they did ([HexGroup.mergedSize]). */
     @Transient val merged = ArrayList<HexGroup>()
-    /** Outbreaks breaking out among the groups this week, by kind and hex (see [liveWeek]), started once all have lived it. */
-    internal val outbreaksStarting: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     /** The worn ways between hexes ([PathWear]; saves from before it was split out kept them here as paths). */
     @field:MovedInto("paths") val wear = PathWear(hex)
     /**
@@ -693,7 +624,7 @@ class HexGroups(
 
 
     /**
-     * How big a group of [g]'s kind grows before it splits: packs and prides keep their kind's size; a roaming band as its
+     * How big a group of [g]'s kind grows before it splits: a roaming band as its
      * ways of settling quarrels and its feasts hold it together ([mobileMost]); a band at home in its houses as far as the way it
      * settles quarrels lets a settled people decide together ([settledMost]). A strained belief is one more quarrel ([strained]).
      */
