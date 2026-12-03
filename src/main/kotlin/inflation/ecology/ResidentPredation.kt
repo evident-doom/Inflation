@@ -92,12 +92,12 @@ internal fun HexFauna.noteHunted() {
  * on and killed at a pack's odds ([killChance], [seenFirst]), takes a pack's days to stalk, kill and eat, and is weighed
  * also by the days its danger costs ([dangerDays]); the party takes the best first while they raise its rate (Charnov's
  * rule, as [Offers.takeUp]) for as many of the week's days as it needs ([spent]: the party-days its hunting took this
- * week so far). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
+ * week so far), and none while its other food pays more a party-day ([minRate]). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
  * Of each kill it eats what a party can (a beast's whole prey, gorging included: [Nourishment.PREY]), the best of it first
  * ([bestFirst]), after the scavengers about have had their share ([scavengedShare]); what it cannot,
  * and the parts it leaves ([MEAT_SHARE]), are left as carrion. Returns what it ate.
  */
-internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather: Weather, spent: FloatArray): KgM2 {
+internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather: Weather, spent: FloatArray, minRate: Float = 0f): KgM2 {
     if (meat.v <= 0f) return KgM2.ZERO
     val hunter = kinds[k]
     val area = land.areaKm2[p]
@@ -184,7 +184,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     }
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
     val intake = gain / spentRate
-    if (!(intake > 0f)) return KgM2.ZERO
+    // (Not while its other food pays better a day spent: [minRate], kg a party-day, as a pack ranks its foods, [Offers].)
+    if (!(intake > 0f) || intake < minRate) return KgM2.ZERO
     val d = min(daysLeft, meat.perKm2.v * area / parties / intake)
     spent[0] += d
     var ate = 0f; var killedKg = 0f

@@ -161,7 +161,7 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
     var perKg = 0f; var parties = 0f
     if (!roots) {
         val area = land.areaKm2[p]
-        val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
+        val party = partyHeads(s)
         parties = adults[k][p] * area / party
         val left = days - spent[0]
         if (parties <= 0f || left <= 0f) return dug
@@ -173,6 +173,9 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
     if (parties > 0f) spent[0] += got.v * land.areaM2[p] / parties * perKg
     return dug + got
 }
+
+/** The heads of [s] that hunt together: its foraging party, or its group. */
+internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
 
 /**
  * The party-days a party of [party] heads of hunter [s] spends at place [p] for each kg of small game it eats, as a pack's
@@ -623,7 +626,11 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         val gotBones = bonesKg * boneWorth
         left -= gotBones
         val huntDays = FloatArray(1)
-        var gotMeat = if (left > 0f) huntResidents(k, p, KgM2(min(left, needAll * d.meat / all) * avail[k]), weather, huntDays).v else 0f
+        // (Game first, for its share, only while it pays more a party-day than the small game there ([smallDaysPerKg]): a pack
+        // ranks its foods so ([Offers]). Hunting game first whatever it paid, jackals spent five days of seven on it for a
+        // twentieth of their need, and starved with voles all about them, bal2_1203.)
+        val smallRate = if (d.smallPrey > 0f && d.roots <= 0f) { val party = partyHeads(s); 1f / smallDaysPerKg(s, p, party) } else 0f
+        var gotMeat = if (left > 0f) huntResidents(k, p, KgM2(min(left, needAll * d.meat / all) * avail[k]), weather, huntDays, minRate = smallRate).v else 0f
         left -= gotMeat
         var gotSmall = if (left > 0f) smallFood(k, p, KgM2(min(left, needAll * d.smallPrey / all) * avail[k]), weather, huntDays).v else 0f
         var gap = left - gotSmall
