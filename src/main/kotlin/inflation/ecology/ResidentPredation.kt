@@ -112,7 +112,11 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val cover = land.plants.cover(p)
     val open = VIGILANCE * (1f - cover) * (1f - hunter.stalking)
     val clear = 0.5f + 0.5f * seen / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
-    val partyKg = partyHeads * hunter.massKg
+    // (Its kills eaten by the party and its young, grown and half the young as a pack's are ([ForageWeek.gutKg]): the more mouths
+    // at a carcass, the sooner it is eaten. Counted for the grown alone, a cheetah with her cubs took 1.3 days over each
+    // gazelle and ran out of days in the week among a hundred gazelle a km², fed 0.85 and dying of hunger, bal5_1203.)
+    val grown = adults[k][p]
+    val partyKg = (partyHeads + if (grown > 0f) 0.5f * partyHeads * young[k][p] / grown else 0f) * hunter.massKg
     val eats = 1f / (partyKg * EATING_RATE)
     // (What the scavengers about take of each kill before the hunter has eaten it: [scavengedShare]. It goes on hunting
     // the sooner, and what they took lies as carrion for them.)
