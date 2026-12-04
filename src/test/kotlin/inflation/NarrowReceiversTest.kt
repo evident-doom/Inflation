@@ -27,7 +27,10 @@ class NarrowReceiversTest {
     }
 
     companion object {
-        /** The extensions on HexGroups as of 2026-12-03 (pack lifeway removed). */
-        const val HEXGROUPS_EXTENSIONS = 269
+        /**
+         * The extensions on HexGroups as of 2026-12-04: offerFoods split into its parts (offerGame, offerAlongWay,
+         * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse).
+         */
+        const val HEXGROUPS_EXTENSIONS = 273
     }
 }
