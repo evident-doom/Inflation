@@ -502,11 +502,37 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
         return consume(p, LifeForm.SHRUB, KgM2(s), shrubPart = ShrubPart.BROWSED) + consume(p, LifeForm.TREE, KgM2(t))
     }
 
+    /**
+     * The step's terms for every place ([step]): its length in years ([years]), the moisture's memory over it ([memory]), the
+     * share of the shoots it keeps ([shootsKept]), its weight in [grassMade] and [browseMade] ([madeWeight]), its length
+     * against [SET_AT_DAYS] ([perSet]) with the plants' warming over it ([warmUp]) and what frost leaves ([frostKept]), whether
+     * the days are lengthening, and with the audit on, the [books] of what grew, burnt and fell into the litter.
+     */
+    private class StepTerms(
+        val years: Float, val memory: Float, val shootsKept: Float, val madeWeight: Float,
+        val perSet: Float, val warmUp: Float, val frostKept: Float, val lengthening: Boolean, val books: StepBooks?,
+    )
+
+    /** The audit's books of what the plants grew, what burnt and what fell into the litter, kg ([Books]). */
+    private class StepBooks(books: Books) {
+        val grew = books.adder(Books.Stuff.MATTER, "plants grew")
+        val burnt = books.adder(Books.Stuff.MATTER, "burnt")
+        val fell = books.adder(Books.Stuff.MATTER, "litterfall (to the litter)")
+    }
+
+    /** A step of the plants: the season's warmth summed, the step's terms ([stepTerms]), the fires spread, then each place grows ([growPlace]). */
     internal fun step(weather: Weather) {
         for (p in land.places) {
             if (weather.date.month == 0 && weather.date.dayOfMonth <= days) { gdd[p] = 0f; grassAge[p] = 0f }
             gdd[p] += max(0f, weather.temperature[p] - 5f) * days
         }
+        val k = stepTerms(weather)
+        fire.spread(weather, k.years)
+        Par.forEach("plants: step", n) { i -> growPlace(Place(i), weather, k) }
+    }
+
+    /** The step's [StepTerms]; with the seed sources renewed when due, and the shoots and glades of a world saved before they were kept set. */
+    private fun stepTerms(weather: Weather): StepTerms {
         val years = Date.years(days); stepYears = years
         val memory = 1 - exp(-days / 360f)
         // (Seed sources afresh every [SEED_SOURCE_DAYS], at any tick length.)
@@ -529,166 +555,227 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
         val warmUp = 1f - 0.5f.pow(perSet)
         val frostKept = 0.3f.pow(perSet)
         val lengthening = weather.date.dayOfYear < Date.DAYS_PER_YEAR / 2
-        fire.spread(weather, years)
-        // (For the books: what grew, what burnt and what fell into the litter, kg.)
-        val books = land.books
-        val grewBook = books?.adder(Books.Stuff.MATTER, "plants grew"); val burntBook = books?.adder(Books.Stuff.MATTER, "burnt")
-        val fellBook = books?.adder(Books.Stuff.MATTER, "litterfall (to the litter)")
-        Par.forEach("plants: step", n) { i ->
-            val p = Place(i)
-            val before = biomass(p)
-            var grew = 0f
-            val t = weather.temperature[p]
-            val wet = hydro.soil[p] / hydro.soilCap[p]
-            moisture[p] += (((1 - land.slopeShade[p]) * hydro.soil[p] + land.slopeShade[p] * hydro.soilShade[p]) / hydro.soilCap[p] - moisture[p]) * memory
-            warmth[p] = if (t > warmth[p]) warmth[p] + (t - warmth[p]) * warmUp else warmth[p] + (t - warmth[p]) * memory * 0.1f
-            // Plants are adapted to their place: where summers are cool they grow fully at less warmth (alpine
-            // grasses at 5-10 °C); where summers are hot they need the usual warmth.
-            val season = growthWarmth(p, t)
-            val water0 = (wet / HexHydrology.UNSTRESSED).coerceIn(0f, 1f)
-            val waterShade = (hydro.soilShade[p] / hydro.soilCap[p] / HexHydrology.UNSTRESSED).coerceIn(0f, 1f)
-            // Grass that dries out in growing weather sets seed and cures to straw where it stands; it greens
-            // again when rain wets the soil enough to sprout it: a soaking rain ([GERMINATION_MM] in the week), or any
-            // rain on soil moist enough to keep the seedlings (as moist as the grass cured at). So do the annual grasses
-            // of hot, dry summers. Where summers are cool the sward is perennial: deep roots keep it growing until the
-            // soil is a quarter full, it browns as the soil dries further and greens again with the next rain, without
-            // curing for the year.
-            val rained = weather.rain(p.i) > 0f
-            val soaked = weather.rain(p.i) >= GERMINATION_MM
-            val wasCured = cured[p]
-            if (season > 0f && water0 < 0.5f) cured[p] = true else if ((rained && water0 >= 0.5f) || soaked) cured[p] = false
-            if (wasCured && !cured[p]) grassAge[p] = 0f
-            else if (!cured[p] && (lengthening || grassAge[p] >= LEAFY_DD)) grassAge[p] += max(0f, t) * days
-            // (Grazing, kg/km² a day, against the grass standing, kg/m².)
-            if (herb[p] > 0f) grassAge[p] *= 1f - (grazing[p] * days * 1e-6f / herb[p]).coerceIn(0f, 1f)
-            if (season > 0f && waterShade < 0.5f) curedShade[p] = true else if ((rained && waterShade >= 0.5f) || soaked) curedShade[p] = false
-            val shaded = land.slopeShade[p]
-            val sunnyGrowth = herbGrowth(p, season, wet, cured[p])
-            val shadyGrowth = herbGrowth(p, season, hydro.soilShade[p] / hydro.soilCap[p], curedShade[p])
-            // The seeps grow as long as the ground water flows, whatever the weather brings.
-            val seepGrowth = season * hydro.seeping(p)
-            // So does the turf of the wet valley floor, as far as the water table under it lies within its roots' reach:
-            // when the river falls in a drought, the table under the floodplain falls with it and the meadows brown.
-            val wetShare = hydro.wetFloor(p); val openShare = 1f - hydro.seepShare[p] - wetShare
-            val wetGrowth = season * (1f - hydro.floorTableM(p) / HexHydrology.TURF_REACH_M).coerceIn(0f, 1f)
-            // Greenness follows growth, with a lag: a flush takes some weeks to come and to cure.
-            // After a fire the burn greens up with young growth, rich forage, when the soil is moist enough to sprout
-            // it (the burnt straw no longer holds it back): a burn in the dry season stays black until the rain.
-            val sprout = herbGrowth(p, season, wet, false)
-            val sproutShade = herbGrowth(p, season, hydro.soilShade[p] / hydro.soilCap[p], false)
-            greenOpen[p] += (min(1f, sunnyGrowth + FLUSH * fire.burnt[p] * sprout) - greenOpen[p]) * GREEN_RATE
-            greenShade[p] += (min(1f, shadyGrowth + FLUSH * fire.burnt[p] * sproutShade) - greenShade[p]) * GREEN_RATE
-            greenSeep[p] += (seepGrowth - greenSeep[p]) * GREEN_RATE
-            greenWet[p] += (wetGrowth - greenWet[p]) * GREEN_RATE
-            green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + hydro.seepShare[p] * greenSeep[p] + wetShare * greenWet[p]
-            // The share of the shoots in reach the browsers take, of all that befalls them (eaten, or shed in their time,
-            // [shootsKept]): where the browsers eat most of what grows, the saplings' leaders and the seedlings go with it;
-            // where a lush wood grows more than they can eat, most come through. (It was a fixed kg/km² a day, saturated at
-            // a deer or so a km², so that any browsers at all held the woods' young back as hard as many: 2026-11-19.)
-            val eatenB = browsing[p] * days * 1e-6f
-            val browsed = if (eatenB > 0f) eatenB / (eatenB + browse(p) * (1f - shootsKept)) else 0f
-            val young = 1f - min(1f, tree[p] / YOUNG_STAND_KG)
-            val rooted = 1f - exp(-rooting[p] / ROOT_SCALE)
-            val treeSeedHere = max(treeSeed[p], 0.5f * animalSeed[p]) * (1f + 1.5f * rooted)
-            val shrubSeedHere = max(shrubSeed[p], animalSeed[p]) * (1f + 1.5f * rooted)
-            // Hooves kill the seedlings they come down on: a seedling lives if no hoof falls on its spot in the years it
-            // takes to grow up out of their way, the share of the ground stepped on in a year being last week's at its rate.
-            val trodRate = (trodden[p] / land.areaM2[p] / years * SEEDLING_YEARS).let { if (it.isNaN()) 0f else it }
-            val trod = exp(-trodRate)
-            // (The residents' treading is a tick's walking, set once a step: it falls again each tick of the step, [HexLand.lastTick].)
-            if (land.lastTick) trodden[p] = 0f
-            // The plants grow by the water they transpired ([HexHydrology.transpired]), at [WUE_KG_PER_MM], in growing weather
-            // and as the soil feeds them: no ceiling but the light their leaves take and the water. (The warmth is in the
-            // water already: the air takes more of it the warmer it is. Below the plants' growing warmth they grow nothing.)
-            val crowns = treeLight(p); val trees = treeShade(p, crowns); val shrubs = shrubLight(p, crowns); val herbs = herbLight(p, crowns)
-            val growing = if (season > 0f) 1f else 0f
-            val made = WUE_KG_PER_MM * growing * soil(p)
-            // Woody roots reach the water table under the wet valley floor where it is not sodden: there the shrubs and
-            // trees transpire as much as the air takes, whatever the weather (the gallery forests of dry country).
-            val table = hydro.demandMm[p] * max(0f, wetShare - hydro.saturatedFloor(p))
-            val woody = 1f - opened[p]
-            // Seedlings of shrubs and trees take only in a soaking rain in growing weather on a wet top soil, and live through
-            // their first dry season as far as the deep soil holds water for their roots, and hooves and browsers spare them:
-            // a stand comes up in the wet years.
-            val topFill = hydro.soilTop[p] / hydro.topCap(p)
-            val deepFill = (hydro.soil[p] - hydro.soilTop[p]) / (hydro.soilCap[p] - hydro.topCap(p))
-            val sprouting = if (season > 0f && soaked && topFill >= HexHydrology.UNSTRESSED)
-                season * (deepFill / HexHydrology.UNSTRESSED).coerceIn(0f, 1f) * woody * trod else 0f
-            val gTree = made * (hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees) * (1f - 0.95f * land.waterlogged[p]) * (1 - 0.8f * browsed * young) +
-                ESTABLISH_TREE * sprouting * treeSeedHere * (1 - 0.9f * browsed)
-            val treeShort = shortOfWater(droughtTree, p, trees, hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees, season, days, usualDryWeeks[p])
-            grew += growBy(tree, p, gTree, TREE_RENEWAL * years)
-            tree[p] *= 1f - treeShort * DROUGHT_DEATH_TREE * weeksIn(days)
-            closeGlades(p, crowns, treeLight(p), years, trodRate, browsed)
-            val sGrow = shrub[p]
-            // (What the browsers eat of a grown stand comes off it ([eatBrowse]), and with it the leaves it would have grown on.)
-            val gShrub = made * (hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs) * (1f - 0.6f * land.waterlogged[p]) +
-                ESTABLISH_SHRUB * sprouting * shrubSeedHere * (1 - 0.8f * browsed)
-            val shrubShort = shortOfWater(droughtShrub, p, shrubs, hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs, season, days)
-            grew += growBy(shrub, p, gShrub, SHRUB_RENEWAL * years)
-            shrubNote(if (shrub[p] >= sGrow) ShrubPart.GREW else ShrubPart.DIED_BACK, p, sGrow)
-            val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH_SHRUB * weeksIn(days); shrubNote(ShrubPart.DROUGHT, p, sDry)
-            // New shoots: what the woody plants grew (their new leaves and twigs, which the old ones are shed against).
-            shrubShoots[p] = shrubShoots[p] * shootsKept + land.palatable[p] * SHRUB_IN_REACH * SHRUB_BROWSE * gShrub
-            treeShoots[p] = treeShoots[p] * shootsKept + land.palatable[p] * TREE_IN_REACH * gTree
-            browseMade[p] += (land.palatable[p] * (SHRUB_IN_REACH * SHRUB_BROWSE * gShrub + TREE_IN_REACH * gTree) / years - browseMade[p]) * madeWeight
-            // In the cold the deciduous leaves fall: through the winter only twigs and buds are left to browse.
-            // (Where winters are mild enough to grow on, the leaves stay, as on the evergreen scrub of the south.)
-            if (tuning.leafFall > 0f && season <= 0f && t < growFrom[p]) { val k = exp(-tuning.leafFall * years); shrubShoots[p] *= k; treeShoots[p] *= k }
-            val herb0 = herb[p]
-            // The herbs of the open ground transpire from its soil while they grow (the annuals not once cured); those of the
-            // seeps and the wet valley floor as far as their water flows ([seepGrowth], [wetGrowth], warmth in them). The seeps
-            // and the sodden floor are open meadow, a closed sward in full light ([MEADOW_LAI]): no shrub or tree stands there
-            // (they drown), so the woods of the rest of the place do not shade it.
-            val active = (1 - shaded) * (if (cured[p]) perennialShare[p] else 1f) + shaded * (if (curedShade[p]) perennialShare[p] else 1f)
-            val sodden = min(wetShare, hydro.saturatedFloor(p))
-            val meadow = 1f - exp(-LIGHT_K * max(herbLeaf(p, 1f), MEADOW_LAI))
-            val herbWater = openShare * growing * active * hydro.transpired[LifeForm.HERB.ordinal][p] +
-                hydro.demandMm[p] * (meadow * (hydro.seepShare[p] * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
-            val gHerb = WUE_KG_PER_MM * soil(p) * herbWater * (1f - 0.2f * rooted)
-            grassMade[p] += (land.palatable[p] * gHerb / years - grassMade[p]) * madeWeight
-            // Green leaves are renewed as they grow, the old shed to the litter.
-            grew += growBy(herb, p, gHerb, HERB_RENEWAL * years * green[p])
-            // Cured grass weathers where it stands: the dead stems break and fall into the litter, and what
-            // stands is leached of its protein, week by week, until rain sprouts it again. New growth makes
-            // good what fell, and freshens the stand by its share of it.
-            val grown = max(0f, herb[p] - herb0)
-            hayFallen[p] = max(0f, hayFallen[p] - grown)
-            if (tuning.hayWeathering > 0f) {
-                val kept = exp(-tuning.hayWeathering * (1f + tuning.shadeLitter * canopy(p)) * years)
-                val fell = herb[p] * (1f - green[p]) * (1f - kept)
-                herb[p] -= fell; hayFallen[p] += fell
-                hayFresh[p] = if (herb[p] > 1e-6f) ((herb[p] - grown).coerceAtLeast(0f) * hayFresh[p] * kept + grown) / herb[p] else 1f
-            }
-            // Ash smothers the low plants and scorches leaves; as it weathers it enriches the soil.
-            if (ash[p] > 1f) {
-                val sAsh = shrub[p]
-                herb[p] *= exp(-ash[p] / ASH_SMOTHER_MM * years * 52f / 10f); shrub[p] *= exp(-ash[p] / (4f * ASH_SMOTHER_MM) * years * 52f / 10f)
-                shrubNote(ShrubPart.ASH, p, sAsh)
-                fertility[p] = min(1f, fertility[p] + ASH_FERTILITY * ash[p] * years)
-            }
-            frostAndFlood(p, t, frostKept, perSet)
-            fertility[p] += (land.soilFertility[p] - fertility[p]) * years / SOIL_RECOVERY_YEARS
-            val cover = min(1f, herb[p] / 0.3f + shrub[p] + canopy(p))
-            val bare = (1f - cover) * (1f - cover)
-            // (On the rain a week, whatever the tick: [EROSION] is set against 50 mm a week.)
-            if (bare > 0.01f) fertility[p] *= 1f - min(0.5f, EROSION * bare * weather.precipitation[p] / weeksIn(days) / 50f * land.slope[p] / 0.2f * years)
-            val sFire = shrub[p]
-            val burned = if (fire.burning[p] > 0f) fire.burn(p, fire.burning[p]) else 0f
-            shrubNote(ShrubPart.FIRE, p, sFire)
-            // What the plants lost (died back, weathered, frosted, drowned, smothered: all but the fire's) falls into the
-            // litter, and so do the leaves, stems and roots they renew: production beyond the stand's net growth, shed as it is made.
-            val fell = max(0f, before - biomass(p) - burned + grew)
-            // (Over a step of several ticks it adds up for the soil, which takes it in once a step: [HexLand.firstTick].)
-            litterfall[p] = if (land.firstTick) fell else litterfall[p] + fell
-            if (books != null) {
-                val m2 = land.areaM2[p].toDouble()
-                grewBook!!.add(grew * m2); burntBook!!.add(-burned * m2); fellBook!!.add(-fell * m2)
-            }
-            trample(p, years, perSet, fellBook)
-            // The young growth matures as it grows, over [FLUSH_WEEKS] of full growth; the black scar itself fades over years.
-            if (fire.burnt[p] > 0f) fire.burnt[p] = max(0f, fire.burnt[p] * exp(-sprout * weeksIn(days) / FLUSH_WEEKS) - 0.4f * years)
+        return StepTerms(years, memory, shootsKept, madeWeight, perSet, warmUp, frostKept, lengthening, land.books?.let { StepBooks(it) })
+    }
+
+    /**
+     * Place [p]'s step: its moisture and warmth follow the weather, its grass cures and greens ([greenUp]), its shrubs and trees
+     * ([growWoody]) and herbs ([growHerbs]) grow, ash, frost, floods and the rain on bare ground take their toll ([weatherSoil]),
+     * and what burnt, fell and was trampled is booked ([shedAndBurn]).
+     */
+    private fun growPlace(p: Place, weather: Weather, k: StepTerms) {
+        val before = biomass(p)
+        val t = weather.temperature[p]
+        val wet = hydro.soil[p] / hydro.soilCap[p]
+        moisture[p] += (((1 - land.slopeShade[p]) * hydro.soil[p] + land.slopeShade[p] * hydro.soilShade[p]) / hydro.soilCap[p] - moisture[p]) * k.memory
+        warmth[p] = if (t > warmth[p]) warmth[p] + (t - warmth[p]) * k.warmUp else warmth[p] + (t - warmth[p]) * k.memory * 0.1f
+        // Plants are adapted to their place: where summers are cool they grow fully at less warmth (alpine
+        // grasses at 5-10 °C); where summers are hot they need the usual warmth.
+        val season = growthWarmth(p, t)
+        val soaked = weather.rain(p.i) >= GERMINATION_MM
+        // The seeps grow as long as the ground water flows, whatever the weather brings.
+        val seepGrowth = season * hydro.seeping(p)
+        // So does the turf of the wet valley floor, as far as the water table under it lies within its roots' reach:
+        // when the river falls in a drought, the table under the floodplain falls with it and the meadows brown.
+        val wetShare = hydro.wetFloor(p)
+        val wetGrowth = season * (1f - hydro.floorTableM(p) / HexHydrology.TURF_REACH_M).coerceIn(0f, 1f)
+        val sprout = greenUp(p, t, wet, season, weather.rain(p.i) > 0f, soaked, wetShare, seepGrowth, wetGrowth, k.lengthening)
+        val rooted = 1f - exp(-rooting[p] / ROOT_SCALE)
+        // (The light each form's leaves take, under the crowns as they stood before this step's growth.)
+        val crowns = treeLight(p); val herbs = herbLight(p, crowns)
+        var grew = growWoody(p, t, season, soaked, wetShare, rooted, crowns, k)
+        grew += growHerbs(p, season, wetShare, seepGrowth, wetGrowth, rooted, herbs, k)
+        weatherSoil(p, t, weather, k)
+        shedAndBurn(p, before, grew, sprout, k)
+    }
+
+    /**
+     * Place [p]'s grass cures and greens again with the weather ([t] °C, the soil [wet], growing [season], whether it [rained]
+     * or [soaked]), on its sunny and shady slopes, its seeps ([seepGrowth]) and its wet valley floor ([wetShare], [wetGrowth]);
+     * its age is counted while the days are [lengthening] or it is past leafy. Returns its growth sprouted fresh on moist soil
+     * (for the young growth of a burn, [shedAndBurn]).
+     */
+    private fun greenUp(p: Place, t: Float, wet: Float, season: Float, rained: Boolean, soaked: Boolean, wetShare: Float,
+                        seepGrowth: Float, wetGrowth: Float, lengthening: Boolean): Float {
+        val water0 = (wet / HexHydrology.UNSTRESSED).coerceIn(0f, 1f)
+        val waterShade = (hydro.soilShade[p] / hydro.soilCap[p] / HexHydrology.UNSTRESSED).coerceIn(0f, 1f)
+        // Grass that dries out in growing weather sets seed and cures to straw where it stands; it greens
+        // again when rain wets the soil enough to sprout it: a soaking rain ([GERMINATION_MM] in the week), or any
+        // rain on soil moist enough to keep the seedlings (as moist as the grass cured at). So do the annual grasses
+        // of hot, dry summers. Where summers are cool the sward is perennial: deep roots keep it growing until the
+        // soil is a quarter full, it browns as the soil dries further and greens again with the next rain, without
+        // curing for the year.
+        val wasCured = cured[p]
+        if (season > 0f && water0 < 0.5f) cured[p] = true else if ((rained && water0 >= 0.5f) || soaked) cured[p] = false
+        if (wasCured && !cured[p]) grassAge[p] = 0f
+        else if (!cured[p] && (lengthening || grassAge[p] >= LEAFY_DD)) grassAge[p] += max(0f, t) * days
+        // (Grazing, kg/km² a day, against the grass standing, kg/m².)
+        if (herb[p] > 0f) grassAge[p] *= 1f - (grazing[p] * days * 1e-6f / herb[p]).coerceIn(0f, 1f)
+        if (season > 0f && waterShade < 0.5f) curedShade[p] = true else if ((rained && waterShade >= 0.5f) || soaked) curedShade[p] = false
+        val shaded = land.slopeShade[p]
+        val sunnyGrowth = herbGrowth(p, season, wet, cured[p])
+        val shadyGrowth = herbGrowth(p, season, hydro.soilShade[p] / hydro.soilCap[p], curedShade[p])
+        val openShare = 1f - hydro.seepShare[p] - wetShare
+        // Greenness follows growth, with a lag: a flush takes some weeks to come and to cure.
+        // After a fire the burn greens up with young growth, rich forage, when the soil is moist enough to sprout
+        // it (the burnt straw no longer holds it back): a burn in the dry season stays black until the rain.
+        val sprout = herbGrowth(p, season, wet, false)
+        val sproutShade = herbGrowth(p, season, hydro.soilShade[p] / hydro.soilCap[p], false)
+        greenOpen[p] += (min(1f, sunnyGrowth + FLUSH * fire.burnt[p] * sprout) - greenOpen[p]) * GREEN_RATE
+        greenShade[p] += (min(1f, shadyGrowth + FLUSH * fire.burnt[p] * sproutShade) - greenShade[p]) * GREEN_RATE
+        greenSeep[p] += (seepGrowth - greenSeep[p]) * GREEN_RATE
+        greenWet[p] += (wetGrowth - greenWet[p]) * GREEN_RATE
+        green[p] = openShare * ((1 - shaded) * greenOpen[p] + shaded * greenShade[p]) + hydro.seepShare[p] * greenSeep[p] + wetShare * greenWet[p]
+        return sprout
+    }
+
+    /**
+     * Place [p]'s shrubs and trees grow by the water they transpired, and take as seedlings in a soaking rain ([soaked]) where
+     * hooves and browsers spare them, die back in drought, and put out the shoots the browsers eat; in the cold ([t] °C out of
+     * [season]) the deciduous leaves fall. [crowns]: the light the trees' crowns took before they grew. Returns what they grew, kg/m².
+     */
+    private fun growWoody(p: Place, t: Float, season: Float, soaked: Boolean, wetShare: Float, rooted: Float, crowns: Float, k: StepTerms): Float {
+        val years = k.years
+        // The share of the shoots in reach the browsers take, of all that befalls them (eaten, or shed in their time,
+        // [shootsKept]): where the browsers eat most of what grows, the saplings' leaders and the seedlings go with it;
+        // where a lush wood grows more than they can eat, most come through. (It was a fixed kg/km² a day, saturated at
+        // a deer or so a km², so that any browsers at all held the woods' young back as hard as many: 2026-11-19.)
+        val eatenB = browsing[p] * days * 1e-6f
+        val browsed = if (eatenB > 0f) eatenB / (eatenB + browse(p) * (1f - k.shootsKept)) else 0f
+        val young = 1f - min(1f, tree[p] / YOUNG_STAND_KG)
+        val treeSeedHere = max(treeSeed[p], 0.5f * animalSeed[p]) * (1f + 1.5f * rooted)
+        val shrubSeedHere = max(shrubSeed[p], animalSeed[p]) * (1f + 1.5f * rooted)
+        // Hooves kill the seedlings they come down on: a seedling lives if no hoof falls on its spot in the years it
+        // takes to grow up out of their way, the share of the ground stepped on in a year being last week's at its rate.
+        val trodRate = (trodden[p] / land.areaM2[p] / years * SEEDLING_YEARS).let { if (it.isNaN()) 0f else it }
+        val trod = exp(-trodRate)
+        // (The residents' treading is a tick's walking, set once a step: it falls again each tick of the step, [HexLand.lastTick].)
+        if (land.lastTick) trodden[p] = 0f
+        // The plants grow by the water they transpired ([HexHydrology.transpired]), at [WUE_KG_PER_MM], in growing weather
+        // and as the soil feeds them: no ceiling but the light their leaves take and the water. (The warmth is in the
+        // water already: the air takes more of it the warmer it is. Below the plants' growing warmth they grow nothing.)
+        val trees = treeShade(p, crowns); val shrubs = shrubLight(p, crowns)
+        val growing = if (season > 0f) 1f else 0f
+        val made = WUE_KG_PER_MM * growing * soil(p)
+        // Woody roots reach the water table under the wet valley floor where it is not sodden: there the shrubs and
+        // trees transpire as much as the air takes, whatever the weather (the gallery forests of dry country).
+        val table = hydro.demandMm[p] * max(0f, wetShare - hydro.saturatedFloor(p))
+        val woody = 1f - opened[p]
+        // Seedlings of shrubs and trees take only in a soaking rain in growing weather on a wet top soil, and live through
+        // their first dry season as far as the deep soil holds water for their roots, and hooves and browsers spare them:
+        // a stand comes up in the wet years.
+        val topFill = hydro.soilTop[p] / hydro.topCap(p)
+        val deepFill = (hydro.soil[p] - hydro.soilTop[p]) / (hydro.soilCap[p] - hydro.topCap(p))
+        val sprouting = if (season > 0f && soaked && topFill >= HexHydrology.UNSTRESSED)
+            season * (deepFill / HexHydrology.UNSTRESSED).coerceIn(0f, 1f) * woody * trod else 0f
+        var grew = 0f
+        val gTree = made * (hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees) * (1f - 0.95f * land.waterlogged[p]) * (1 - 0.8f * browsed * young) +
+            ESTABLISH_TREE * sprouting * treeSeedHere * (1 - 0.9f * browsed)
+        val treeShort = shortOfWater(droughtTree, p, trees, hydro.transpired[LifeForm.TREE.ordinal][p] + table * trees, season, days, usualDryWeeks[p])
+        grew += growBy(tree, p, gTree, TREE_RENEWAL * years)
+        tree[p] *= 1f - treeShort * DROUGHT_DEATH_TREE * weeksIn(days)
+        closeGlades(p, crowns, treeLight(p), years, trodRate, browsed)
+        val sGrow = shrub[p]
+        // (What the browsers eat of a grown stand comes off it ([eatBrowse]), and with it the leaves it would have grown on.)
+        val gShrub = made * (hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs) * (1f - 0.6f * land.waterlogged[p]) +
+            ESTABLISH_SHRUB * sprouting * shrubSeedHere * (1 - 0.8f * browsed)
+        val shrubShort = shortOfWater(droughtShrub, p, shrubs, hydro.transpired[LifeForm.SHRUB.ordinal][p] + table * shrubs, season, days)
+        grew += growBy(shrub, p, gShrub, SHRUB_RENEWAL * years)
+        shrubNote(if (shrub[p] >= sGrow) ShrubPart.GREW else ShrubPart.DIED_BACK, p, sGrow)
+        val sDry = shrub[p]; shrub[p] *= 1f - shrubShort * DROUGHT_DEATH_SHRUB * weeksIn(days); shrubNote(ShrubPart.DROUGHT, p, sDry)
+        // New shoots: what the woody plants grew (their new leaves and twigs, which the old ones are shed against).
+        shrubShoots[p] = shrubShoots[p] * k.shootsKept + land.palatable[p] * SHRUB_IN_REACH * SHRUB_BROWSE * gShrub
+        treeShoots[p] = treeShoots[p] * k.shootsKept + land.palatable[p] * TREE_IN_REACH * gTree
+        browseMade[p] += (land.palatable[p] * (SHRUB_IN_REACH * SHRUB_BROWSE * gShrub + TREE_IN_REACH * gTree) / years - browseMade[p]) * k.madeWeight
+        // In the cold the deciduous leaves fall: through the winter only twigs and buds are left to browse.
+        // (Where winters are mild enough to grow on, the leaves stay, as on the evergreen scrub of the south.)
+        if (tuning.leafFall > 0f && season <= 0f && t < growFrom[p]) { val kept = exp(-tuning.leafFall * years); shrubShoots[p] *= kept; treeShoots[p] *= kept }
+        return grew
+    }
+
+    /**
+     * Place [p]'s herbs grow by the water they transpired, on its open ground, its seeps ([seepGrowth]) and its wet valley floor
+     * ([wetShare], [wetGrowth]), taking [herbs] of the light there; then its cured grass weathers ([weatherHay]). Returns what
+     * they grew, kg/m².
+     */
+    private fun growHerbs(p: Place, season: Float, wetShare: Float, seepGrowth: Float, wetGrowth: Float, rooted: Float, herbs: Float, k: StepTerms): Float {
+        val herb0 = herb[p]
+        val shaded = land.slopeShade[p]
+        val growing = if (season > 0f) 1f else 0f
+        val openShare = 1f - hydro.seepShare[p] - wetShare
+        // The herbs of the open ground transpire from its soil while they grow (the annuals not once cured); those of the
+        // seeps and the wet valley floor as far as their water flows ([seepGrowth], [wetGrowth], warmth in them). The seeps
+        // and the sodden floor are open meadow, a closed sward in full light ([MEADOW_LAI]): no shrub or tree stands there
+        // (they drown), so the woods of the rest of the place do not shade it.
+        val active = (1 - shaded) * (if (cured[p]) perennialShare[p] else 1f) + shaded * (if (curedShade[p]) perennialShare[p] else 1f)
+        val sodden = min(wetShare, hydro.saturatedFloor(p))
+        val meadow = 1f - exp(-LIGHT_K * max(herbLeaf(p, 1f), MEADOW_LAI))
+        val herbWater = openShare * growing * active * hydro.transpired[LifeForm.HERB.ordinal][p] +
+            hydro.demandMm[p] * (meadow * (hydro.seepShare[p] * seepGrowth + sodden * wetGrowth) + herbs * (wetShare - sodden) * wetGrowth)
+        val gHerb = WUE_KG_PER_MM * soil(p) * herbWater * (1f - 0.2f * rooted)
+        grassMade[p] += (land.palatable[p] * gHerb / k.years - grassMade[p]) * k.madeWeight
+        // Green leaves are renewed as they grow, the old shed to the litter.
+        val grew = growBy(herb, p, gHerb, HERB_RENEWAL * k.years * green[p])
+        weatherHay(p, max(0f, herb[p] - herb0), k.years)
+        return grew
+    }
+
+    /**
+     * Cured grass weathers where it stands: the dead stems break and fall into the litter, and what
+     * stands is leached of its protein, week by week, until rain sprouts it again. New growth ([grown], kg/m²) makes
+     * good what fell, and freshens the stand by its share of it.
+     */
+    private fun weatherHay(p: Place, grown: Float, years: Float) {
+        hayFallen[p] = max(0f, hayFallen[p] - grown)
+        if (tuning.hayWeathering > 0f) {
+            val kept = exp(-tuning.hayWeathering * (1f + tuning.shadeLitter * canopy(p)) * years)
+            val fell = herb[p] * (1f - green[p]) * (1f - kept)
+            herb[p] -= fell; hayFallen[p] += fell
+            hayFresh[p] = if (herb[p] > 1e-6f) ((herb[p] - grown).coerceAtLeast(0f) * hayFresh[p] * kept + grown) / herb[p] else 1f
         }
+    }
+
+    /**
+     * What befalls place [p]'s plants and soil from outside at [t] °C: ash smothers the plants and enriches the soil, frost and
+     * floods kill back ([frostAndFlood]), the soil's fertility comes back to its own, and the rain washes it off bare slopes.
+     */
+    private fun weatherSoil(p: Place, t: Float, weather: Weather, k: StepTerms) {
+        val years = k.years
+        // Ash smothers the low plants and scorches leaves; as it weathers it enriches the soil.
+        if (ash[p] > 1f) {
+            val sAsh = shrub[p]
+            herb[p] *= exp(-ash[p] / ASH_SMOTHER_MM * years * 52f / 10f); shrub[p] *= exp(-ash[p] / (4f * ASH_SMOTHER_MM) * years * 52f / 10f)
+            shrubNote(ShrubPart.ASH, p, sAsh)
+            fertility[p] = min(1f, fertility[p] + ASH_FERTILITY * ash[p] * years)
+        }
+        frostAndFlood(p, t, k.frostKept, k.perSet)
+        fertility[p] += (land.soilFertility[p] - fertility[p]) * years / SOIL_RECOVERY_YEARS
+        val cover = min(1f, herb[p] / 0.3f + shrub[p] + canopy(p))
+        val bare = (1f - cover) * (1f - cover)
+        // (On the rain a week, whatever the tick: [EROSION] is set against 50 mm a week.)
+        if (bare > 0.01f) fertility[p] *= 1f - min(0.5f, EROSION * bare * weather.precipitation[p] / weeksIn(days) / 50f * land.slope[p] / 0.2f * years)
+    }
+
+    /**
+     * Place [p]'s fire burns ([fire]), its losses since [before] (kg/m², with [grew] grown) fall into the litter and are booked,
+     * the herds trample it ([trample]), and a burn's young growth ([sprout]) matures.
+     */
+    private fun shedAndBurn(p: Place, before: Float, grew: Float, sprout: Float, k: StepTerms) {
+        val sFire = shrub[p]
+        val burned = if (fire.burning[p] > 0f) fire.burn(p, fire.burning[p]) else 0f
+        shrubNote(ShrubPart.FIRE, p, sFire)
+        // What the plants lost (died back, weathered, frosted, drowned, smothered: all but the fire's) falls into the
+        // litter, and so do the leaves, stems and roots they renew: production beyond the stand's net growth, shed as it is made.
+        val fell = max(0f, before - biomass(p) - burned + grew)
+        // (Over a step of several ticks it adds up for the soil, which takes it in once a step: [HexLand.firstTick].)
+        litterfall[p] = if (land.firstTick) fell else litterfall[p] + fell
+        k.books?.let { b ->
+            val m2 = land.areaM2[p].toDouble()
+            b.grew.add(grew * m2); b.burnt.add(-burned * m2); b.fell.add(-fell * m2)
+        }
+        trample(p, k.years, k.perSet, k.books?.fell)
+        // The young growth matures as it grows, over [FLUSH_WEEKS] of full growth; the black scar itself fades over years.
+        if (fire.burnt[p] > 0f) fire.burnt[p] = max(0f, fire.burnt[p] * exp(-sprout * weeksIn(days) / FLUSH_WEEKS) - 0.4f * k.years)
     }
 
     /**
