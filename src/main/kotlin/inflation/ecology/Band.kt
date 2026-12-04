@@ -413,7 +413,7 @@ class Band(kinds: Int, totems: Int = kinds) {
     val knownHomes = HashMap<Int, Hex>()
     /** Bumped wherever [knownHomes] changes, so that what is worked out from it ([keepOffHomes]) is worked out again only then. */
     @Transient var homesVersion = 0
-    /** The hexes of the known homes of bands this band is not close to, sorted, as of [keepOffVersion] and the close bands [keepOffClose] ([GroupPlanner.planInner]). */
+    /** The hexes of the known homes of bands this band is not close to, sorted, as of [keepOffVersion] and the close bands [keepOffClose] ([GroupPlanner.keepOffHexes]). */
     @Transient var keepOffHomes: HexArray? = null
     @Transient var keepOffVersion = -1
     @Transient var keepOffClose = IntArray(0)

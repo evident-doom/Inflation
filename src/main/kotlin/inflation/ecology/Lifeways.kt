@@ -10,7 +10,7 @@ import inflation.world.Weather
 
 /*
  * How a band chooses where to go: when it is restless, what a place is worth to it, and how its food there counts in the
- * hand-written score; [HexGroups.planInner] asks them once per band.
+ * hand-written score; [GroupPlanner.plan] asks them once per band.
  */
 
 /**
