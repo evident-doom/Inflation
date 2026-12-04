@@ -62,6 +62,22 @@ import inflation.ecology.DisputeWay
 
 /** Bands by kind of country over the last year ([lastYear]'s tallies): how many, how they fed and on what, how they lived and died. */
 fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
+    // (The kinds of country bands lived in last year, most band-weeks first: what the tables by country go over.)
+    val cs = lastYear.keys.mapNotNull { Tally.bandsCountry(it, Tally.Bands.BAND_WEEKS) }.sortedByDescending { lastYear[Tally.bandsIn(it, Tally.Bands.BAND_WEEKS)] ?: 0 }
+    printCountryFoodAndDeaths(lastYear, stepsPerYear, cs)
+    printBandsWays(lastYear, stepsPerYear)
+    printBandsStores(lastYear, stepsPerYear)
+    printBandsMoves(lastYear, stepsPerYear)
+    printBandsWarnings(lastYear, stepsPerYear)
+    printBandsSettled()
+    printBandsHerdsAndFed(lastYear, stepsPerYear)
+    printBandsGoods(lastYear, stepsPerYear)
+    printBandsFood(lastYear, stepsPerYear, cs)
+    printCountryHearthAndCold(lastYear, cs)
+}
+
+/** [printBandsByCountry]: Camp moves by the way of life lived; bands by kind of country: their food, births and deaths. [cs] the kinds of country, most band-weeks first. */
+private fun Census.printCountryFoodAndDeaths(lastYear: Map<TallyKey, Int>, stepsPerYear: Int, cs: List<Biome>) {
     // (Camp moves by the way of life lived ([livelihood]), to set against the record: mobile foragers some 5-15 a year, farmers
     // seldom (Kelly, The Foraging Spectrum, from memory; review/2026-11-06-why-people-moved.md).)
     println("camp moves by the way of life lived, last year (share of band-weeks; camp moves a band a year): " + Livelihood.entries.joinToString(", ") { l ->
@@ -70,7 +86,6 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
         "%s %.0f%%: %.2f".format(l.name.lowercase(), 100 * bw / all, stepsPerYear * (lastYear[Tally.bandsLivelihood(l, Tally.Bands.MOVES)] ?: 0) / bw.coerceAtLeast(1.0))
     })
     fun weeks(c: Biome) = lastYear[Tally.bandsIn(c, Tally.Bands.BAND_WEEKS)] ?: 0
-    val cs = lastYear.keys.mapNotNull { Tally.bandsCountry(it, Tally.Bands.BAND_WEEKS) }.sortedByDescending { weeks(it) }
     val allWeeks = cs.sumOf { weeks(it).toDouble() }.coerceAtLeast(1.0)
     println("bands by kind of country, last year (share of band-weeks; food got of food wanted; meat / plants / fish): " + cs.joinToString(", ") { c ->
         fun v(k: Tally.Bands) = (lastYear[Tally.bandsIn(c, k)] ?: 0).toDouble()
@@ -86,6 +101,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
         "%s %.3f / %.3f, foreseen %.3f (%.3f / %.3f), perseverance %.2f (%s)".format(c.label, (lastYear[Tally.bandsIn(c, Tally.Bands.BORN)] ?: 0) / years.coerceAtLeast(1e-9), died.values.sum() / years.coerceAtLeast(1e-9), foreseen,
             per(Tally.Bands.FORESEEN_HUNGER), per(Tally.Bands.FORESEEN_EXPOSURE), sisu,
             died.entries.sortedByDescending { it.value }.take(3).joinToString(" ") { "%s %.3f".format(it.key, it.value / years.coerceAtLeast(1e-9)) }) })
+}
+
+/** [printBandsByCountry]: Bands' time, clothing, how they live and their mind. */
+private fun Census.printBandsWays(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     run {
         val all = (lastYear[Tally.bandTime(Tally.TimeTotal.ALL)] ?: 0).toDouble().coerceAtLeast(1.0)
         println("bands' time, last year (share of their hands' days): " + (Activity.entries.map { it.label to Tally.bandTime(it) } +
@@ -116,6 +135,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             pw / bw, 100 * (lastYear[Tally.bandsMind(m, Tally.Bands.MOVES)] ?: 0) / bw,
             1000 * (lastYear[Tally.bandsMind(m, Tally.Bands.BORN)] ?: 0) / years, 1000 * died.values.sum() / years,
             died.entries.sortedByDescending { it.value }.joinToString(" ") { "%s %.1f".format(it.key, 1000 * it.value / years) }) })
+}
+
+/** [printBandsByCountry]: Bands' forecasts against what came, their larders, their stores by kind and their drying. */
+private fun Census.printBandsStores(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     // How bands' forecasts of the year ahead held: in each band of foreseen deaths, the share of people-weeks, the deaths
     // foreseen, and those that came in the year after (all, and of hunger), per person ([bookCalibration]).
     println("bands' forecasts against what came, last year (by mind, then by the share foreseen dead a year ahead: share of people-weeks; foreseen dead / died in the year after / of hunger, per person): " + Mind.entries.joinToString("; ") { m ->
@@ -161,6 +184,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
                 v(Tally.Drying.FRESH) / years, v(Tally.Drying.BY_WAY) / years, v(Tally.Drying.BY_DAYS) / years, v(Tally.Drying.DRIED) / years,
                 v(Tally.Drying.WAY) / 10 / fresh, v(Tally.Drying.RATE) / 10 / fresh, 100 * v(Tally.Drying.DAYS_BOUND) / weeks, weeks))
     }
+}
+
+/** [printBandsByCountry]: Bands around their camp moves and by how often they moved lately; unlucky camps. */
+private fun Census.printBandsMoves(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     // Whether bands starve for moving camp or move for starving: how fed they were and what their larders held in the weeks
     // around a move ([moveCensus]).
     println("bands around camp moves, last year (by mind, weeks from the move, -$MOVE_WEEKS to $MOVE_WEEKS: share of the need eaten / larder days / forage yield, days of the need a day of all hands' foraging brings; and the moves counted): " + Mind.entries.joinToString("; ") { m ->
@@ -218,6 +245,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
         Tally.Living.entries.flatMap { l -> Tally.DeadWay.entries.map { d -> l to d } }.joinToString("; ") { (l, d) ->
             "${l.label}, ${d.label}: " + Tally.Unluck.entries.joinToString(" ") { u -> "${lastYear[Tally.unlucky(l, d, u)] ?: 0}" }
         })
+}
+
+/** [printBandsByCountry]: Bands' hunger and thirst deaths against what they foresaw; the year's first hunger deaths; hungry bands that moved or stayed. */
+private fun Census.printBandsWarnings(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     // Whether bands saw their hunger and thirst deaths coming: what they foresaw for the week as they chose their place,
     // the week they died and the weeks before ([bookWarning]), and the people-weeks by what they foresaw ([weekWarning]).
     for (d in WarnDeaths.entries) {
@@ -258,6 +289,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             if (pw <= 0.0) "%s %.0f: -".format(c.label, v(Tally.HungryFollowed.ENTERED)) else "%s %.0f: %.2f; %.1f, %.1f".format(c.label, v(Tally.HungryFollowed.ENTERED), v(Tally.HungryFollowed.FED) / 1000 / pw.coerceAtLeast(1.0),
                 1000 * v(Tally.HungryFollowed.STARVED) / years, 1000 * v(Tally.HungryFollowed.DIED) / years)
         })
+}
+
+/** [printBandsByCountry]: Villages, wells and bands at home in their houses, as they stand now. */
+private fun Census.printBandsSettled() {
     run {
         // Villages: hexes where two or more bands live settled, or one band at home larger than a camp ([villages]).
         val f = groups.bands.villageFlows
@@ -298,6 +333,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             share { b -> b.rite.any { it >= 0 && hw.placeHex[it] == b.houseHex } }, share { it.holds(Tradition.FEASTS) }, share { it.sinceRaided < groups.ticksPerYear },
             halls.count { it.done }, halls.count { !it.done }, halls.filter { it.done }.map { it.size.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0))
     }
+}
+
+/** [printBandsByCountry]: Bands by whether they keep a herd, and by how well fed they were. */
+private fun Census.printBandsHerdsAndFed(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     println("bands by whether they keep a herd and how much of their hands' days it asks, last year (share of people-weeks; people a band; clad, mobile; children a person; fed; air where they stood, °C; births per 1000 people a year; grown deaths per 1000 grown a year, children's per 1000 children, by cause, largest first): " + Tally.Herding.entries.joinToString(", ") { h ->
         fun v(k: Tally.Bands) = (lastYear[Tally.bandsHerding(h, k)] ?: 0).toDouble()
         val pw = v(Tally.Bands.PEOPLE_WEEKS); val cw = v(Tally.Bands.CHILD_WEEKS); val bw = v(Tally.Bands.BAND_WEEKS).coerceAtLeast(1.0)
@@ -336,6 +375,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             (lastYear[Tally.bandsFed(f, Tally.Bands.SALT_HERE)] ?: 0).toDouble() / bw,
             100.0 * (lastYear[Tally.bandsFed(f, Tally.Bands.SALT_KNOWN)] ?: 0) / bw,
             (lastYear[Tally.bandsFed(f, Tally.Bands.SALT_KM)] ?: 0).toDouble() / (lastYear[Tally.bandsFed(f, Tally.Bands.SALT_KNOWN)] ?: 0).coerceAtLeast(1)) })
+}
+
+/** [printBandsByCountry]: Salt, ornaments, ceremonial work, labour for favours and goods given. */
+private fun Census.printBandsGoods(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
     // Where bands' salt came from and went, by where they stood: what makes salt cheap or dear ([bookSalt]).
     println("salt by where bands stood, last year (share of people-weeks; held, g a person; then kg a person a year: " +
         SaltFlow.entries.joinToString(", ") { it.label } + "; days a person a year gathering it): " + SaltWhere.entries.joinToString(" | ") { w ->
@@ -373,6 +416,10 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             "%s %.0f: %.2f, %.2f; %.3f".format(of, kg, c(GivenCount.TAKER_DAYS) / 10.0 / kg.coerceAtLeast(1e-9),
                 c(GivenCount.GIVER_DAYS) / 10.0 / kg.coerceAtLeast(1e-9), c(GivenCount.FAVOURS) / 100.0 / (c(GivenCount.TAKER_DAYS) / 10.0).coerceAtLeast(1e-9))
         })
+}
+
+/** [printBandsByCountry]: Bands' food: meat against what was eaten, plants, grain, sowing, and kills of big game. [cs] the kinds of country, most band-weeks first. */
+private fun Census.printBandsFood(lastYear: Map<TallyKey, Int>, stepsPerYear: Int, cs: List<Biome>) {
     run {
         // Meat brought in against meat eaten (each at what it feeds): what a kill beyond the band's hunger leaves to spoil.
         val h = Catalogue.HUMAN
@@ -418,6 +465,11 @@ fun Census.printBandsByCountry(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) 
             .filter { it.second[0] > 0.0 }.sortedByDescending { it.second[1] + it.second[2] }
             .joinToString(", ") { (name, n) -> "%s %.0f; %.0f; %.1f%%".format(name, n[0], n[1] + n[2], 100 * n[2] / (n[1] + n[2]).coerceAtLeast(1.0)) })
     }
+}
+
+/** [printBandsByCountry]: Bands by kind of country: their hearth fires and their weeks of heat debt. [cs] the kinds of country, most band-weeks first. */
+private fun Census.printCountryHearthAndCold(lastYear: Map<TallyKey, Int>, cs: List<Biome>) {
+    fun weeks(c: Biome) = lastYear[Tally.bandsIn(c, Tally.Bands.BAND_WEEKS)] ?: 0
     println("bands by kind of country, last year (hearth fire fed by the firewood got, share of the days spent fetching it): " + cs.joinToString(", ") { c ->
         val w = weeks(c).toDouble().coerceAtLeast(1.0)
         "%s %.0f%% / %.0f%%".format(c.label, (lastYear[Tally.bandsIn(c, Tally.Bands.HEARTH)] ?: 0) / w, (lastYear[Tally.bandsIn(c, Tally.Bands.FUEL_DAYS)] ?: 0) / w) })

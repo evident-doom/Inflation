@@ -253,7 +253,7 @@ private fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse:
     val need = z.need
     plantNeeds(p, weather, z)
     // (Fruit off the shrubs, the fallen mast picked up off the ground, and the roots dug: three stocks, each shared by those
-    // that eat it. The place's food is shared out patch by patch, [splitPatches]: all of it as one with [Tuning.patches] at 0.)
+    // that eat it. The place's food is shared out patch by patch, [splitPatches].)
     val patches = splitPatches(p, grass, browse, z)
     val bp = browseProtein(p)
     // (Each kind's crop of the grass and browse as they stand, and its depth of snow, the same in every turn.)
@@ -402,17 +402,10 @@ private fun HexFauna.fatten(p: Place, z: Grazing, snow: Float) {
  * place's ([grass] and [browse] within reach), into [z]; and each kind's share of its feeding in each ([Grazing.weight]):
  * by how it likes each ground ([Habitat.cover], [Habitat.wet]) times the food of its diet there. The high browse is for
  * the tall alone ([TALL_KG]: elk, camels, aurochs, elephants). Shared out patch by patch, the kinds of the open and of the wood each meet mostly their own
- * kind at their food. With [Tuning.patches] at 0, one patch of all of it, as before ([WHOLE_PLACE]). Returns the patches
- * in play, in order.
+ * kind at their food. Returns the patches, in order.
  */
 internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Grazing): List<Patch> {
     val fruit = food.fruit[p]; val mast = food.mast[p]; val roots = food.diggable(p)
-    if (tuning.patches <= 0f) {
-        val all = WHOLE_PLACE[0]
-        z.patchG[all] = grass; z.patchB[all] = browse; z.patchF[all] = fruit; z.patchM[all] = mast; z.patchR[all] = roots
-        for (k in kinds.indices) z.patchW[k][all] = 1f
-        return WHOLE_PLACE
-    }
     val pl = land.plants
     val g = pl.gladeArea(p); val m = pl.gladeUnderstory(p); val wet = land.floodShare[p].coerceIn(0f, 1f); val dry = 1f - wet
     val shrubs = max(0f, pl.shrubShoots[p]); val trees = max(0f, pl.treeShoots[p])
@@ -450,8 +443,6 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
  */
 internal enum class Patch { OPEN, WOOD, WET, CANOPY }
 
-/** [splitPatches] with [Tuning.patches] at 0: all of the place's food as one patch, kept in the first. */
-internal val WHOLE_PLACE = listOf(Patch.OPEN)
 /** [splitPatches]: the share of the trees' shoots out of reach of all but the tall (above some 2 m); an estimate. */
 internal const val CANOPY_HIGH = 0.5f
 /**

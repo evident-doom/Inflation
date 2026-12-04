@@ -271,12 +271,12 @@ class Tuning(
      */
     val coverReach = f("coverReach", 1f)
     /**
-     * Residents: 1 shares each place's food out patch by patch, the glade's open ground, the wood's floor, the floodplain's wet
-     * floor and the high browse in the crowns ([inflation.ecology.splitPatches]), each kind feeding in each by its liking for
-     * the ground and its food there, its liking for each ground taken to this power (above 1, each keeps the more to its own
-     * ground); 0 shares it as one (as before).
+     * Residents: each place's food is shared out patch by patch, the glade's open ground, the wood's floor, the floodplain's
+     * wet floor and the high browse in the crowns ([inflation.ecology.splitPatches]), each kind feeding in each by its liking
+     * for the ground and its food there; this is the power its liking for each ground is taken to (1 as it is, above 1 each
+     * keeps the more to its own ground, toward 0 the less).
      */
-    val patches = f("patches", 0f)
+    val patches = f("patches", 1f).also { require(it > 0f) { "t.patches is $it: a positive power" } }
     /**
      * Residents: how far hunger takes the defence off game the hunters test ([inflation.ecology.condition]): at fed f, game
      * keeps 1 - weakCatch x (1 - f) of its kind's defence, so the hunters take most where hunger would have; 0, none.
