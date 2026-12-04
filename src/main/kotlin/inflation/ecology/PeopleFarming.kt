@@ -518,7 +518,7 @@ internal fun HexGroups.keepHerds(g: HexGroup, b: Band, date: Date, time: BandTim
     val tended = b.herded
     b.herded = 1f
     // The herders the week's days nobody asked for would make besides.
-    var spare = time.unheld * herdSkill(b) / days
+    val spare = time.unheld * herdSkill(b) / days
     // And the herders its leanest month leaves room for, once its fire, shelters and food are had ([Band.freeShare]),
     // less those its herds take now: a herd grows towards what the band could herd in its worst month, and is culled
     // above it, so that it never takes the days that keep its people alive. (Measured from the band's weeks, not from
@@ -530,160 +530,16 @@ internal fun HexGroups.keepHerds(g: HexGroup, b: Band, date: Date, time: BandTim
     val pen = if (keptAt == p) penned(g, b, hw.placeHex[p]) else 0f
     val herders = b.herds.herd.indices.sumOf { k -> ((b.herds.herd[k] + young[k]) / headsAHerder(fauna.kinds[k])).toDouble() }.toFloat()
     val capacity = b.freeShare.takeIf { f -> f.all { it >= 0f } }?.let { f -> f.min() * time.total / days * herdSkill(b) }
-    var room = capacity?.let { it - herders }
+    val room = capacity?.let { it - herders }
     // (Above it, the band culls a month's share of the excess a week, as it eats: not all at once, to rot.)
     val over = if (capacity != null && herders > capacity) (1f - capacity / herders) * min(1f, years * Date.MONTHS_PER_YEAR) else 0f
-    fun tally(k: Int, f: HerdFlow, v: Float) { bands.herdFlows[f] += v; bands.kindFlows[k][f] += v }
     // Hunger before the herd: a band that went short this week, with too little in its larder to make the rest up, kills of
     // its grown beasts what its shortfall was, for next week's meals (kg of its need). Its herd's increase to come is the
     // cost. (Pets it keeps.)
-    var hungry = if (g.fed < WELL_FED) max(0f, (1f - g.fed) * g.dailyNeedKg * days - g.larder) else 0f
-    fun slaughter(k: Int, heads: Float, flow: HerdFlow, weight: Float = 1f) {
-        val s = fauna.kinds[k]
-        tally(k, flow, heads)
-        // (Kept at what it feeds, as the week's meat: [Nourishment.MEAT]; its hides, bone and sinew as a kill's ([Band.skin]);
-        // the rest of the carcass for the scavengers. Young weigh [weight] of a grown one.)
-        val meat = heads * weight * s.massKg * MEAT_SHARE
-        addFood(g.stores, g.storeKgPer, Store.FRESH, meat * Nourishment.MEAT * g.species.needScale, meat)
-        val left = heads * weight * s.massKg * (1f - MEAT_SHARE)
-        small.deposit(DeadPool.CARRION, keptAt, Kg(left - tallyHide(Tally.HideSource.HERDS, s, b.skin(s, heads, left))))
-    }
+    val hungry = if (g.fed < WELL_FED) max(0f, (1f - g.fed) * g.dailyNeedKg * days - g.larder) else 0f
     if (b.herds.herdTaken.size != b.herds.herd.size) b.herds.herdTaken = FloatArray(b.herds.herd.size)
-    for (k in b.herds.herd.indices) {
-        // (What beasts of prey took from it while they hunted this week: [raidHerd].)
-        if (b.herds.herdTaken[k] > 0f) { tally(k, HerdFlow.TAKEN, b.herds.herdTaken[k]); bands.takenWeek[k] += b.herds.herdTaken[k]; b.herds.takenSince += b.herds.herdTaken[k]; b.herds.herdTaken[k] = 0f }
-        var n = b.herds.herd[k]; var y = young[k]
-        b.herds.heldSince += (n + y) * years
-        if (n + y <= 0f) continue
-        val n0 = n
-        val s = fauna.kinds[k]
-        val tame = b.herds.herdTame[k]
-        // Grazing round the camp. (The young eat about half what a grown one does, as the residents' do.) A herd short of fat
-        // grazes on past its need to lay it on, as residents do ([SURPLUS_EAT], [HexFauna.graze]).
-        val fat = b.herds.fat(); val burnt = b.herds.spent()
-        var fatDays = fat[k] * s.maxFatDays
-        val surplus = SURPLUS_EAT * min(1f, max(0f, s.maxFatDays - fatDays + burnt[k]) / (FAT_EFFICIENCY * SURPLUS_EAT * days))
-        val f = herdForage(gz, s, (n + 0.5f * y) * (1f + surplus))
-        val got = land.plants.consume(gz, LifeForm.HERB, KgM2(f.grass)) + land.plants.eatBrowse(gz, KgM2(f.browse))
-        val needKg = f.need / (1f + surplus)
-        val fed = if (needKg > 0f) min(1f, got.v / needKg) else 1f
-        // Its body, as a resident's: short, it draws on its fat; fed, what it ate beyond its need wins back the body it burnt,
-        // and then lays on fat.
-        var onFat = fed
-        if (fed < 1f) { val draw = min(fatDays, (1f - fed) * days); fatDays -= draw; onFat = min(1f, fed + draw / days) }
-        else if (needKg > 0f) { var gain = FAT_EFFICIENCY * max(0f, got.v - needKg) / needKg * days
-            val back = min(burnt[k], gain); burnt[k] -= back; gain -= back; fatDays = min(s.maxFatDays, fatDays + gain) }
-        // (The days of its birth season the step holds, at any step length: [seasonDays].)
-        val seasonPart = seasonDays(s, s.birthMonth, date, days) / (s.birthMonths * Date.DAYS_PER_MONTH.toFloat())
-        // (Short of sodium where their forage is, its beasts bear fewer young, as far as its salt does not make it up: [feedHerdSalt].)
-        val salted = if (tuning.grazerSaltLack > 0f) saltBreeding(feedHerdSalt(b, s, n + 0.5f * y, fauna.forageSodiumAt[gz], days), tuning.grazerSaltLack) else 1f
-        // (Only its mothers of herded stock bear young, [Herd.herdBred]: young caught wild are pets. Those born are herded stock.)
-        val stock = bred[k]
-        // (Each mother bears the young due her this step as her food and reserves can build them, by the one rule: [breeding].)
-        val mothers = n * stock * herdMothers(s, tame, sows[k])
-        val due = s.youngPerFemale * salted * seasonPart
-        val born = if (seasonPart > 0f) mothers * due * breeding(s, due, fatDays, fed, days) else 0f
-        if (born > 0f) bred[k] = (stock * (n + y) + born) / (n + y + born)
-        // (The young are made of what their mothers ate: what the week's food did not build comes off the mothers' reserves.)
-        if (born > 0f && mothers > 0f) fatDays = max(0f, fatDays - fromReserves(s, born / mothers, fed, days) * mothers / (n + 0.5f * y))
-        // Its mothers give milk through the lactation after the birth season, as they are fed and as tame as they are.
-        if (lactating(s, date)) {
-            val milk = n * stock * herdMothers(s, tame, sows[k]) * tame * fed * milkKg(s) * days / LACTATION_DAYS
-            addFood(g.stores, g.storeKgPer, Store.FRESH, milk * Nourishment.MILK * g.species.needScale, milk)
-            tally(k, HerdFlow.MILK_KG, milk)
-        }
-        // (They die as the residents of their kind do where they graze ([HexFauna.hazards]): of hunger off their body, of the cold
-        // and heat, crowded with their kind on the ground they graze, wild ones there and all, of an outbreak among their kind
-        // there, of fire, flood and deep snow; the young harder ([Hazards.YOUNG_HARDER]). Not of thirst: their herders water
-        // them. And they fight among themselves, penned close ([fighting]).)
-        val hz = enumFloats<Danger>()
-        fauna.hazards(FaunaKind(k), gz, weather, date.month, onFat, 0f, crowdKm2(gz, k, n + y), hz, burnt[k])
-        burnt[k] = Hazards.spentAfter(s, burnt[k], onFat, days)
-        fat[k] = if (s.maxFatDays > 0f) fatDays / s.maxFatDays else 0f
-        val coldHeat = hz[Danger.COLD] + hz[Danger.HEAT]
-        val dying = s.backgroundMortality * years + hz[Danger.HUNGER] + coldHeat + hz.disease() +
-            hz[Danger.FIRE_A] + hz[Danger.FLOOD_A] + hz[Danger.SNOW_A] + fighting(s) * years
-        val dyingY = s.youngMortality * years + Hazards.YOUNG_HARDER * (hz[Danger.HUNGER] + coldHeat) + hz.disease() +
-            hz[Danger.FIRE_Y] + hz[Danger.FLOOD_Y] + hz[Danger.SNOW_Y] + fighting(s) * years
-        // (The herded stray as wild as they are ([straying]); those nobody went out with this week graze by the camp, and the
-        // wilder of them do not come home ([unherdedStrays]).)
-        // (Penned at night ([Built.PEN]), they cannot wander off in the dark: [PEN_KEEPS] of the strays are kept.)
-        val unwatched = (1f - tended) * (1f - PEN_KEEPS * pen) * overWeeks(unherdedStrays(s, tame) * b.lapse(Skill.TENDING), weeksIn(days))
-        val running = straying(s, tame) * b.lapse(Skill.TENDING) * years + unwatched
-        val lost = n * min(Hazards.MAX_GROWN_ODDS, dying + running); val lostY = y * min(Hazards.MAX_YOUNG_ODDS, dyingY + running)
-        // (The dead lie by the camp; those that run off or stray go wild among their kind.)
-        val died = if (dying + running > 0f) lost * dying / (dying + running) else 0f
-        val diedY = if (dyingY + running > 0f) lostY * dyingY / (dyingY + running) else 0f
-        val area = land.areaKm2[gz]
-        small.deposit(DeadPool.CARRION, gz, Kg((died + HexFauna.YOUNG_WEIGHT * diedY) * s.massKg))
-        fauna.adults[k][gz] += (lost - died) / area; fauna.young[k][gz] += (lostY - diedY) / area
-        n = max(0f, n - lost); y = max(0f, y + born - lostY)
-        // The young grow up as the residents' young do, over the years to maturity.
-        val up = y * min(1f, years / s.yearsToMaturity)
-        y -= up; if (n + up > 0f) sows[k] = (n * sows[k] + 0.5f * up) / (n + up); n += up
-        // (What the grown herd gained this week: its young grown up, less the grown ones lost. That much the band can eat
-        // without eating into its mothers, for only the grown ones bear young.)
-        val nUp = n; val gained = max(0f, n - n0)
-        tally(k, HerdFlow.BORN, born); tally(k, HerdFlow.DIED, died + diedY); val ran = lost - died + lostY - diedY; val strayed = if (running > 0f) ran * unwatched / running else 0f
-        tally(k, HerdFlow.RAN_OFF, ran - strayed); tally(k, HerdFlow.STRAYED, strayed)
-        val kg = (n + HexFauna.YOUNG_WEIGHT * y) * s.massKg
-        tally(k, HerdFlow.KG, kg); tally(k, HerdFlow.KG_TENDED, kg * tended); tally(k, HerdFlow.KG_FED, kg * fed)
-        // (For the census by kind: what it adds in a year, and what a herder's day of it brings against a lean month's foraging.)
-        tally(k, HerdFlow.INCREASE_KG, herdIncrease(b, k, fed, gz) * kg)
-        // Herders live on their herds' increase: the band eats what its herd adds in a year, week by week through the year
-        // (its births come in one season, its losses all year), and keeps it, its females with it, where its leanest
-        // month would still herd the herd grown ([room]; till it knows its months, where this week's spare days would). A herd whose increase brings a herder less than
-        // a day's foraging brings it eats down, a week's food at a time. Pets ([Herd.herdPet]) it keeps whole, for their own
-        // sake, and weighs as food only once they have grown.
-        val pet = b.herds.herdPet[k] > 0f
-        if (pet) { tally(k, HerdFlow.KG_PET, kg); b.herds.herdPet[k] = max(0f, b.herds.herdPet[k] - years) }
-        val worth = herdWorth(g, b, k)
-        val pays = worth >= 1f
-        if (pays) tally(k, HerdFlow.KG_PAYS, kg)
-        tally(k, when { worth < 0.5f -> HerdFlow.KG_WORTH_HALF; worth < 1f -> HerdFlow.KG_WORTH_UNDER; worth < 2f -> HerdFlow.KG_WORTH_OVER; else -> HerdFlow.KG_WORTH_TWICE }, kg)
-        if (worth.isFinite()) { tally(k, HerdFlow.KG_WORTH_KNOWN, kg); tally(k, HerdFlow.WORTH_KG, worth * kg) }
-        // (The keepers kill the males first, keeping a boar to [SOWS_A_MALE] sows, and the sows only once those are gone.)
-        fun eatGrown(heads: Float, flow: HerdFlow) {
-            if (heads <= 0f) return
-            val males = max(0f, n * (1f - sows[k]) - n * sows[k] / SOWS_A_MALE)
-            val fromSows = max(0f, heads - males)
-            slaughter(k, heads, flow)
-            sows[k] = if (n - heads > 0f) min(1f, max(0f, (n * sows[k] - fromSows) / (n - heads))) else 0.5f
-            n -= heads
-        }
-        if (over > 0f) { tally(k, HerdFlow.KG_OVER, kg); eatGrown(n * over, HerdFlow.EATEN_OVER) }
-        val increase = if (nUp > 0f) gained * n / nUp else 0f
-        // (The heads a year a herd of [m] grown, its young in the same share, adds at this week's feeding: its yearly
-        // increase ([herdIncrease]) at its crowding. A keeper grows a herd only while a bigger one adds more, and eats one
-        // bigger than the herd that adds most down towards it, a month's share of the excess a week, as above.)
-        val youngShare = if (n > 0f) y / n else 0f
-        fun adds(m: Float) = m * max(0f, herdIncrease(b, k, fed, gz, m * (1f + youngShare)))
-        val best = if (pet || n <= 0f || adds(n) <= 0f) n else n * (1..BEST_HERD_STEPS).maxBy { adds(n * it / BEST_HERD_STEPS) } / BEST_HERD_STEPS
-        val grows = pet || pays && increase / headsAHerder(s) <= (room ?: spare) && adds(n + increase) > adds(n)
-        if (grows && !pet) { if (room != null) room -= increase / headsAHerder(s) else spare -= increase / headsAHerder(s) }
-        b.herds.herdGrew[k] = grows
-        // (For the census: what held a paying herd back from growing, the leanest month's herders or a bigger herd adding no more.)
-        if (pays && !grows && !pet) tally(k, if (increase / headsAHerder(s) > (room ?: spare)) HerdFlow.KG_HELD_ROOM else HerdFlow.KG_HELD_BEST, kg)
-        val kept = if (grows) n else if (pays) max(0f, min(n - increase, n - (n - best) * min(1f, years * Date.MONTHS_PER_YEAR)))
-            else max(0f, n - g.dailyNeedKg * days / (s.massKg * MEAT_SHARE * Nourishment.MEAT * g.species.needScale))
-        if (n > kept) {
-            // (Of a paying herd, its increase is eaten as such, and what is eaten beyond it towards the herd that adds most is
-            // counted apart: [HerdFlow.EATEN_BEST].)
-            if (pays) { val ofIncrease = min(n - kept, increase); eatGrown(ofIncrease, HerdFlow.EATEN); eatGrown(n - kept - ofIncrease, HerdFlow.EATEN_BEST) }
-            else eatGrown(n - kept, HerdFlow.EATEN_UNPAID)
-        }
-        n = kept
-        if (hungry > 0f && !pet && n > 0f) {
-            val each = s.massKg * MEAT_SHARE * Nourishment.MEAT * g.species.needScale
-            val heads = min(n, hungry / each)
-            eatGrown(heads, HerdFlow.EATEN_HUNGRY); hungry -= heads * each
-        }
-        if (n + y < 0.5f) { fauna.adults[k][gz] += n / area; fauna.young[k][gz] += y / area; n = 0f; y = 0f; b.herds.herdPet[k] = 0f
-            sows[k] = 0.5f; fat[k] = 0.5f; burnt[k] = 0f; tally(k, if (pet) HerdFlow.ENDED_PET else if (pays) HerdFlow.ENDED else HerdFlow.ENDED_UNPAID, 1f) }
-        b.herds.herd[k] = n; young[k] = y
-        b.herds.herdTame[k] = tame + TAMING_RATE * b.edge(Skill.TENDING) * years * (1f - tame)
-        if (b.knowsSkill[Skill.TENDING]) b.practise(Skill.TENDING, 0.5f * PRACTICE)
-    }
+    val week = HerdWeek(this, g, b, date, weather, keptAt, gz, tended, pen, over, spare, room, hungry, young, sows, bred)
+    for (k in b.herds.herd.indices) week.keep(k)
 }
 
 /**
@@ -789,7 +645,7 @@ internal fun GroupWorld.herdFoodWeek(g: HexGroup, b: Band, date: Date): Float {
 }
 
 /** Whether mothers of kind [s] are in milk at [date]: through the lactation after the birth season. */
-private fun lactating(s: Species, date: Date) =
+internal fun lactating(s: Species, date: Date) =
     monthsFrom(s.birthMonth, date.month) * Date.DAYS_PER_MONTH < s.birthMonths * Date.DAYS_PER_MONTH + LACTATION_DAYS
 
 /**
