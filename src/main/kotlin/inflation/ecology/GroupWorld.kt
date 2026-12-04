@@ -65,6 +65,8 @@ abstract class GroupWorld(
     internal val hex = hw.hex
     internal val n = land.n
     internal val tuning get() = land.tuning
+    /** The diagnostics the world runs with ([inflation.Diagnostics]). */
+    internal val diagnostics get() = land.diagnostics
     internal val rnd = stream(seed, Stream.GROUPS)
     internal val seedBase = seed
     /** This week's tallies ([HexSim.stats]). */

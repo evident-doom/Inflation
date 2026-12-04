@@ -210,14 +210,14 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
                 val from = if (part[i] == GameOffer.KEPT_YOUNG) b.herds.youngHerd() else b.herds.herd
                 val heads = min(from[j], kills)
                 from[j] -= heads
-                if (HUNT_DIAG) campTaken[j][if (part[i] == GameOffer.KEPT_YOUNG) 0 else 1].add(heads.toDouble())
+                if (diagnostics.huntSteps) campTaken[j][if (part[i] == GameOffer.KEPT_YOUNG) 0 else 1].add(heads.toDouble())
                 if (b.herds.herdTaken.size != b.herds.herd.size) b.herds.herdTaken = FloatArray(b.herds.herd.size)
                 b.herds.herdTaken[j] += heads
                 retaliate(k.i, p, heads)
                 keptTakenBy.computeIfAbsent(hunter) { DoubleAdder() }.add(heads.toDouble())
             }
         }
-        if (HUNT_DIAG && camps != null && (part[i] == GameOffer.GROWN || part[i] == GameOffer.YOUNG)) campTaken[j][if (part[i] == GameOffer.YOUNG) 2 else 3].add(kills.toDouble())
+        if (diagnostics.huntSteps && camps != null && (part[i] == GameOffer.GROWN || part[i] == GameOffer.YOUNG)) campTaken[j][if (part[i] == GameOffer.YOUNG) 2 else 3].add(kills.toDouble())
         fought += perKm2 * foughtBack(hunter, s, kg)
         killedKg += kills * kg
         val eaten = kills * eat[i]

@@ -9,10 +9,11 @@ import inflation.Profile
  */
 class Phase(val name: String, val run: (Weather) -> Unit)
 
-/** Runs [phases] in their order, each timed and checked against [books] under its name. */
-fun runPhases(phases: List<Phase>, weather: Weather, books: Books?) {
+/** Runs [phases] in their order, each timed and checked against [books] under its name, then [after] it (a diagnostic's, by name). */
+fun runPhases(phases: List<Phase>, weather: Weather, books: Books?, after: ((String) -> Unit)? = null) {
     for (p in phases) {
         Profile.time(p.name) { p.run(weather) }
         books?.check(p.name)
+        after?.invoke(p.name)
     }
 }

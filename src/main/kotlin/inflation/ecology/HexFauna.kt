@@ -71,6 +71,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     /** Days the step covers ([StepClock]). */
     internal val days get() = clock.days
     internal val tuning get() = land.tuning
+    /** The diagnostics the world runs with ([inflation.Diagnostics]). */
+    internal val diagnostics get() = land.diagnostics
     internal val hex = hw.hex
     val n = land.n
     /**

@@ -1,7 +1,6 @@
 package inflation.ecology.trace
 
 import inflation.ecology.*
-import inflation.Config
 import inflation.ecology.GroupPlanner.PlanContext
 import inflation.world.Hex
 import inflation.world.Place
@@ -14,8 +13,12 @@ import kotlin.math.roundToInt
 // those bands had a better place within reach, or beyond it, week by week as they chose (doomTrace). See
 // docs/tracing-groups.md for the method and scripts/doomtrace.py for reading what it prints.
 
-/** The doom trace as a [GroupWatch], one for each world ([newGroupWatch]). */
-internal class DoomWatch : GroupWatch {
+/**
+ * The doom trace as a [GroupWatch], one for each world ([newGroupWatch]): with [list] (doomList), the bands that lost people
+ * to hunger, each year and as they die out ([listDoomed]); the bands in [traced] (doomTrace=id,id,...) followed week by
+ * week ([traceDoomed]).
+ */
+internal class DoomWatch(private val list: Boolean, private val traced: Set<Int>) : GroupWatch {
     /** Each band's hunger deaths this year (by id), for doomList. */
     private val hungerDied = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     /** Each band's hunger deaths this week (by id), for the lean table ([lean]). */
@@ -29,15 +32,15 @@ internal class DoomWatch : GroupWatch {
     /** The year whose hunger deaths are being counted. */
     private var year = Long.MIN_VALUE
     override fun chose(planner: GroupPlanner, c: PlanContext, best: Place, byNet: Boolean) {
-        if (c.g.id in DOOM_TRACE) planner.traceDoomed(c, best, byNet)
+        if (c.g.id in traced) planner.traceDoomed(c, best, byNet)
     }
     override fun outcome(g: HexGroup, o: Outcome) {
-        if (!DOOM_LIST || g.band == null) return
+        if (!list || g.band == null) return
         val n = o.causes.sumOf { if (it.cause == DeathCause.HUNGER) it.n else 0 }
         if (n > 0) { hungerDied.merge(g.id, n, Int::plus); hungerWeek.merge(g.id, n, Int::plus) }
     }
     override fun weekEnd(gs: HexGroups, date: inflation.world.Date) {
-        if (!DOOM_LIST) return
+        if (!list) return
         val groups = gs.groups
         for (g in groups) if (!g.alive && g.mergedSize < 0) listDoomedEnd(g, date, hungerDied[g.id] ?: 0)
         // (The lean table: every band this week, by the kind of country it is in and the month.)
@@ -112,10 +115,6 @@ private fun printPrey(date: inflation.world.Date, prey: Map<Int, DoubleArray>) {
     }
 }
 
-/** doomList=true: prints the bands that lost people to hunger, each year and as they die out ([listDoomed]). */
-internal val DOOM_LIST = Config.flag(Config.Key.DOOM_LIST, false)
-/** doomTrace=id,id,...: the bands followed week by week ([traceDoomed]). */
-internal val DOOM_TRACE: Set<Int> = Config.string(Config.Key.DOOM_TRACE)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet() ?: emptySet()
 /** Hunger deaths over a year at which a band is listed. */
 internal const val DOOM_LEAST = 2
 /** doomList: of the bands with no hunger deaths in a year, those whose id this divides are listed as a control. */

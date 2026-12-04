@@ -1,7 +1,6 @@
 package inflation.tools
 
 import inflation.ecology.FaunaKind
-import inflation.ecology.PhaseWatch
 import inflation.ecology.neighbourPlaces
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
@@ -20,10 +19,9 @@ fun main(args: Array<String>) {
     fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args[it + 1] }
     val years = opt("--years")?.toInt() ?: 5
     val rest = args.toMutableList().also { i -> for (o in listOf("--years", "--kinds")) { val j = i.indexOf(o); if (j >= 0) { i.removeAt(j); i.removeAt(j) } } }
-    // (Set before the world is built, which builds its phases watched: [PhaseWatch].)
     var hook: ((String) -> Unit)? = null
-    PhaseWatch.after = { phase -> hook?.invoke(phase) }
     val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
+    sim.afterPhase = { phase -> hook?.invoke(phase) }
     val land = sim.land; val fauna = sim.fauna; val n = land.n
     val kinds = fauna.kinds
     val names = opt("--kinds")?.split(",")?.map { it.trim() }

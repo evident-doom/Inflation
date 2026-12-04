@@ -26,7 +26,6 @@ import inflation.store.MovedInto
 import inflation.wrapMonth
 import inflation.saturate
 import inflation.monthsFrom
-import inflation.Config
 import kotlin.math.roundToLong
 
 import inflation.world.Date
@@ -136,7 +135,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         var best = g.place; var bestScore = Float.NEGATIVE_INFINITY
         val policy = gs.policyFor(g)
         // (moveTrace: a band choosing by the hand-written score books what moved it, [bookMove].)
-        val traced = MOVE_TRACE && g.band != null && policy == null
+        val traced = gs.diagnostics.moveTrace && g.band != null && policy == null
         if (traced) buf.stayParts.fill(0f)
         // (For a followed group: every place it weighed, and how it scored.)
         // planDiag=kind: once a month, one group's reasons, for the place it chose and the best-placed step toward its season's place.
@@ -581,9 +580,6 @@ internal const val MOVE_TRACE_WEEKS = 0
 internal const val MOVE_TRACE_MOVES = 1
 internal const val MOVE_TRACE_SUMS = 2
 internal val MOVE_TRACE_LEADS = MOVE_TRACE_SUMS + MoveTerm.entries.size
-
-/** moveTrace=true: [GroupPlanner.bookMove] each band-week chosen by the hand-written score. Report-only. */
-internal val MOVE_TRACE = Config.flag(Config.Key.MOVE_TRACE, false)
 
 /**
  * What each place input of the movement nets reads as 1 (a scale, not a limit: the input is the amount over it). Changing

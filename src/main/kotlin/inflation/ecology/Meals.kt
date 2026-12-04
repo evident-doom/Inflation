@@ -308,10 +308,10 @@ private fun GroupWorld.countResidentsMet(g: HexGroup, ground: HuntGround, met: F
         val p = ground.place[j]
         val swept = ground.km2[j]
         for (k in 0 until nk) counts[fauna.kinds[k].index] += (fauna.adults[k][p] + fauna.young[k][p]) * swept * met[j * nk + k] * searched
-        if (HUNT_DIAG) for (k in 0 until nk) { val ps = fauna.kinds[k]
+        if (diagnostics.huntSteps) for (k in 0 until nk) { val ps = fauna.kinds[k]
             diag(ps, HuntStep.RESIDENT_BANDS_MET, (fauna.adults[k][p] + fauna.young[k][p]) * swept * Niches.meets(g.species, ps) / ps.groupSize * searched) }
     }
-    if (HUNT_DIAG) for (k in 0 until nk) diag(fauna.kinds[k], HuntStep.RESIDENT_BANDS_MET_UNSEEN, counts[fauna.kinds[k].index])
+    if (diagnostics.huntSteps) for (k in 0 until nk) diag(fauna.kinds[k], HuntStep.RESIDENT_BANDS_MET_UNSEEN, counts[fauna.kinds[k].index])
     g.metGame(counts, today)
 }
 
