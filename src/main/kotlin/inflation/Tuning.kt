@@ -300,9 +300,11 @@ class Tuning(
     val residentFloor = f("residentFloor", 0.01f)
     /**
      * Rooting residents: the ground an animal of 90 kg searches for roots and bulbs in a day, m² ([inflation.ecology.rootingMost]):
-     * an estimate from the ground wild boar turn over (8-11% of an oak forest's floor a year at a few boar a km²).
+     * an estimate from the ground wild boar turn over (8-11% of an oak forest's floor a year at a few boar a km²). 50: that
+     * estimate, some 50 m² dug a boar a day ([inflation.ecology.ROOTING_DAYS_PER_KG]); at 100 boar stood at 18 a km² over the
+     * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
      */
-    val rootingM2PerDay = f("rootingM2PerDay", 100f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
+    val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
      * Wolves and lions, settled with roamers ([inflation.ecology.Catalogue.roamingResidents]): their settled's usual numbers,
      * in groups of their usual size a hex; and the share of their young growing up that leave wherever they are born
