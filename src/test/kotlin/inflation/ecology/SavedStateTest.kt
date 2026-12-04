@@ -74,6 +74,9 @@ class SavedStateTest {
         // (Grass seed ripens in early summer and is shed over the weeks after: a year from April to April may begin and end
         // with none lying, once the woods' dead herbs fall and rot under the crowns ([inflation.Tuning.shadeLitter]).)
         "fauna.food.seeds",
+        // (Mast falls in the autumn and the boar, bears and deer eat it out over the winter: a year from April to April may
+        // begin and end with none lying, as once the plagues of crowding broke out half as readily among the fed, bal9_1204.)
+        "fauna.food.mast",
     )
 
     @Test
