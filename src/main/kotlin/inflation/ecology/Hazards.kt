@@ -39,7 +39,7 @@ object Hazards {
      * on their fat for the rest, so it is gone: what they still lack they burn of their body's protein ([spentAfter]), and
      * an animal dies when it has burnt what carries it ([starveDays]), some sooner and some later ([starvedShare]).
      */
-    fun hunger(s: Species, spent: Float, fed: Float, days: Int) = starvedRise(s, spent, spentAfter(s, spent, fed, days))
+    fun hunger(s: Species, spent: Float, fed: Float, days: Int, lean: Float = 1f) = starvedRise(s, spent, spentAfter(s, spent, fed, days, lean))
 
     /**
      * The share of animals of [s] alive having burnt [spent] days of their body's protein that die of it by [after] burnt
@@ -53,10 +53,10 @@ object Hazards {
 
     /**
      * The days of its body's protein an animal of [s] has burnt after a step of [days] fed [fed] past its fat, having burnt
-     * [spent] before: what it lacks beyond what it saves by spending less ([economy]).
+     * [spent] before: what it lacks beyond what it saves by spending less ([economy]) in a season [lean] lean.
      */
-    fun spentAfter(s: Species, spent: Float, fed: Float, days: Int) =
-        if (fed < WELL_FED) spent + max(0f, 1f - economy(s) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
+    fun spentAfter(s: Species, spent: Float, fed: Float, days: Int, lean: Float = 1f) =
+        if (fed < WELL_FED) spent + max(0f, 1f - economy(s, lean) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
 
     /**
      * The share of its need an animal of [s] short of food saves by spending less: plant-eaters lower their body heat and
@@ -64,9 +64,12 @@ object Hazards {
      * rate; deeper when food is short: Arnold, "Review: Seasonal differences in the physiology of wild northern ruminants",
      * Animal 2020), Arabian oryx in the dry summer to half the spring's (field metabolic rate by doubly labelled water,
      * Williams, Ostrowski, Bedin and Ismail, J Exp Biol 2001). People too ([HUMAN_ECONOMY]). Beasts of prey: not in the
-     * record here, none.
+     * record here, none. A plant-eater's only in the lean season, as far as [lean] (0 while its forage grows green, 1 in a
+     * winter's or a dry season's cure: [inflation.ecology.HexFauna.leanAt]): both records are of the lean season, and while
+     * the plants grow an animal short of food draws on its fat and its body. (Saved all year, the herds lived and bred on
+     * half their need: gazelle at 190-260 a km², onagers and horses at 10-30 times the field's most, fed 0.4-0.5, bal13_1204.)
      */
-    fun economy(s: Species) = if (s.human) HUMAN_ECONOMY else if (s.carnivore) 0f else LEAN_ECONOMY
+    fun economy(s: Species, lean: Float = 1f) = if (s.human) HUMAN_ECONOMY else if (s.carnivore) 0f else LEAN_ECONOMY * lean.coerceIn(0f, 1f)
     const val LEAN_ECONOMY = 0.4f
     /**
      * The share of their need half-starved people save: the 32 men of the Minnesota experiment (Keys et al., The Biology of
@@ -210,7 +213,7 @@ object Hazards {
      * it saves by spending less ([economy]) short of all it needs. Plant-eaters crop some 0.7 of their need as their
      * forage stands and live and breed on it; reckoned against the whole need, every one of them counted as underfed.
      */
-    fun hungerLine(s: Species) = 1f - economy(s)
+    fun hungerLine(s: Species, lean: Float = 1f) = 1f - economy(s, lean)
 
     /**
      * How much more seldom a plague breaks out where a crowd is fed [fed] than it did before [inflation.Tuning.crowdWellFed]

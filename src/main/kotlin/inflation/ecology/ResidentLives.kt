@@ -65,23 +65,24 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             // would die as crowded as it ends.)
             var crowdHeads = a[p] + y[p]
             var bornHere = 0f
+            val lean = leanAt(p); val line = breedingLine(s, lean)
             if (share > 0f) {
                 bred[k][p] += share
                 val hatch = hatching(s, p)
                 val laid = dueLaid(k, p, protein[k][p], share); val due = laid * hatch
-                val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days)
+                val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line)
                 crowdHeads += 0.5f * born
                 y[p] += born
                 bornHere = born
                 // (The eggs the robbers took are left as carrion at the nest, as the hens made them.)
                 // (As many of the eggs as of the hatched the hens' food and reserves build: [breeding]'s share of them.)
-                if (hatch < 1f && laid > 0f) { val robbed = 0.5f * a[p] * laid * (1f - hatch) * breeding(s, due, reserve[k][p], fedByFood[k][p], days) * area
+                if (hatch < 1f && laid > 0f) { val robbed = 0.5f * a[p] * laid * (1f - hatch) * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line) * area
                     val eggKg = HexFauna.newbornShare(s, s.birthMonth) * s.massKg
                     carcassKg[p] += robbed * eggKg; bornBook?.add((robbed * eggKg).toDouble()); eggsB[kb] += robbed.toDouble() }
                 bornB[kb] += (born * area).toDouble()
                 bornBook?.add((born * area * youngShare[k.i] * s.massKg).toDouble())
                 // The young are made of what their mothers ate: what the week's food did not build comes off the mothers' reserves (as in groups).
-                if (born > 0f && a[p] > 0f) reserve[k][p] = max(0f, reserve[k][p] - fromReserves(s, born / (0.5f * a[p]), f[p], days))
+                if (born > 0f && a[p] > 0f) reserve[k][p] = max(0f, reserve[k][p] - fromReserves(s, born / (0.5f * a[p]), f[p], days, line))
             }
             // Deaths.
             // Thirst by the groups' rule: an animal drinks where water is within half its days without
@@ -90,7 +91,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             if (drinks(s, p)) dk[p] = 0f
             else dk[p] += Hazards.dryDays(s, days, f[p], land.plants.green[p])
             hazards(k, p, weather, date.month, f[p], dk[p], crowdHeads + keptKm2(k, p), hz)
-            spent[k][p] = Hazards.spentAfter(s, spent[k][p], f[p], days)
+            spent[k][p] = Hazards.spentAfter(s, spent[k][p], f[p], days, lean)
             val hunger = hz[Danger.HUNGER]; val cold = hz[Danger.COLD]; val heat = hz[Danger.HEAT]; val thirst = hz[Danger.THIRST]; val disease = hz.disease()
             val crowd = hz[Danger.CROWD]
             // Where they are crowded far past the usual, now and then a plague breaks out among them.
@@ -98,7 +99,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             // (Mostly where they are hungry too, as their sickness of crowding: [Hazards.crowdStarts], [inflation.Tuning.crowdWellFed]; hunters
             // as plant-eaters, now their ground goes by their food, [HexFauna.holdersAt]: exempt, as fed as they always stood, plagues
             // held them in their stead, 0.2-0.4 of the cats a year, terb1202.)
-            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, Hazards.hungerLine(s)), tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
+            if (over > 0f && hash(p, k) < OUTBREAK_START * over * over * years * Hazards.crowdStarts(Hazards.condition(f[p], reserve[k][p], s.maxFatDays, line), tuning.crowdWellFed)) startOutbreak(s, hw.placeHex[p])
             val fireA = hz[Danger.FIRE_A]; val floodA = hz[Danger.FLOOD_A]; val snowA = hz[Danger.SNOW_A]
             val adultSum = s.backgroundMortality * years + hunger + cold + heat + thirst + disease + fireA + floodA + snowA + hz[Danger.STRIFE]
             val adultOdds = adultSum.coerceIn(0f, Hazards.MAX_GROWN_ODDS)
@@ -205,7 +206,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     val s = kinds[k]
     // (Hunger, cold and heat, and thirst kill residents by the same rules as packs and bands.)
     val sleeping = asleep(k, p)
-    out[Danger.HUNGER] = Hazards.hunger(s, spentBefore, fed, days)
+    out[Danger.HUNGER] = Hazards.hunger(s, spentBefore, fed, days, leanAt(p))
     // (Each tick's cold or heat over the step kills as it would have ([Weather.overTicks]: the weather keeps its ticks), and thirst as the dry days mounted through the step.)
     out[Danger.COLD] = if (sleeping) 0f else weather.overTicks(p) { Hazards.cold(s, feltC(s, p, it), month) }
     out[Danger.HEAT] = if (sleeping) 0f else weather.overTicks(p) { Hazards.heat(s, feltC(s, p, it)) }
