@@ -3,6 +3,7 @@ package inflation.ecology
 import inflation.ecology.HexFauna.Companion.ASH_DEATHS
 import inflation.ecology.HexFauna.Companion.ASH_HARM_MM
 import inflation.ecology.HexFauna.Companion.BREED_SHIFT_GAIN
+import inflation.ecology.HexFauna.Companion.DAYS_A_YEAR
 import inflation.ecology.HexFauna.Companion.FIRE_ADULT
 import inflation.ecology.HexFauna.Companion.FIRE_YOUNG
 import inflation.ecology.HexFauna.Companion.FIRE_PEOPLE
@@ -12,8 +13,15 @@ import inflation.ecology.HexFauna.Companion.FLOOD_DROWN_M
 import inflation.ecology.HexFauna.Companion.FLOOD_YOUNG
 import inflation.ecology.HexFauna.Companion.HABITAT
 import inflation.ecology.HexFauna.Companion.HIBERNATE_C
+import inflation.ecology.HexFauna.Companion.HIDING_LEAST
+import inflation.ecology.HexFauna.Companion.holdsByPrey
+import inflation.ecology.HexFauna.Companion.PLANT_HOLDERS_TIMES_USUAL
 import inflation.ecology.HexFauna.Companion.REACH
+import inflation.ecology.HexFauna.Companion.SMALL_HUNTER_SUPPORT
 import inflation.ecology.HexFauna.Companion.SNOW_DEATHS
+import inflation.ecology.HexFauna.Companion.TERRITORY_LEAST
+import inflation.ecology.HexFauna.Companion.USUAL_FOOD_LEAST
+import inflation.ecology.HexFauna.Companion.USUAL_FOOD_MOST
 import inflation.ecology.HexFauna.Companion.WATER_LAG_DAYS
 import inflation.world.Place
 import inflation.world.get
@@ -27,6 +35,8 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import java.util.concurrent.ConcurrentHashMap
+import inflation.Tuning
+import kotlin.math.pow
 
 // The residents and their country: how the climate, the ground and the water suit each kind, its winter sleep and breeding season, and the calamities of fire, flood and snow.
 
@@ -249,3 +259,91 @@ fun HexFauna.madeKnown() = land.plants.madeYears >= HexFauna.MADE_YEAR && food.m
 
 /** How much a newcomer of [s], resident or group, is drawn to place [p]: its ground, the climate and water in an ordinary year, by its area. */
 fun HexFauna.startWeight(s: Species, p: Place) = land.areaKm2[p] * suits(s, p) * climateSuits(s, p) * usualTether(s, p)
+
+/**
+ * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: for a hunter, as many as the
+ * food it lives on there lately holds ([huntersFood], [gameMean]): at [inflation.Tuning.gameSupport] of its weight in hunters for a hunter
+ * of game (territories shrink where game is rich and spread where it is thin: wolves' numbers follow their prey's
+ * biomass, Fuller 1989, lions' theirs, Hayward et al. 2007), at [SMALL_HUNTER_SUPPORT] for one living on small prey
+ * and carrion; for every other kind its [usual] density, by its food and cover.
+ */
+internal fun HexFauna.usualAt(k: Int, p: Place): Float {
+    val g = gameMean[k]
+    if (g.isEmpty()) return usual[k] * foodScale(k, p) * hidingShare(k, p)
+    val m = g[p.i]
+    val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) tuning.gameSupport else SMALL_HUNTER_SUPPORT
+    return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
+}
+
+/**
+ * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
+ * past them the floaters fight ([strife]). A hunter's ground is as big as it needs for its foods there to yield its
+ * year's need ([Species.dailyIntakeKg]), of which a holder secures [inflation.Tuning.securedShare] against its
+ * neighbours, the other hunters and the weather ([yieldMean], [foodYield]: as Jetz et al. 2004, Science 306:266, size
+ * home ranges by need over the food's supply). (Before: by the family's field line to its prey, Fuller's for wolves,
+ * Herfindal's for lynx, twice the usual numbers for the rest, which stood below what the food held: hunters fed in full
+ * died of rivals, never of hunger, hb1202. By the week's food alone, they ate out the game living on small prey,
+ * terp1203. The lines stay as checks: [Species.territories].) A plant-eater that holds ground (the bear,
+ * [Species.holdsGround]) keeps [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants fed it in full
+ * wherever it stood, and held by its food alone bears rose 50-70 times and ate the boar out of the woods (terr1202).
+ * What holds bears in the field, the seasonal mast and berries, is to come.
+ */
+internal fun HexFauna.holdersAt(k: Int, p: Place): Float {
+    if (!kinds[k].carnivore) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+    val y = yieldMean?.get(k)?.get(p.i) ?: Float.NaN
+    if (y.isNaN()) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
+    return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
+}
+
+/**
+ * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
+ * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
+ * [USUAL_FOOD_MOST]. Damuth's densities are means over the country a kind lives in, rich and poor ground together;
+ * here rich ground holds more and poor less, as many over all. 1 for every other kind, and until the means are reckoned.
+ */
+internal fun HexFauna.foodScale(k: Int, p: Place): Float {
+    val power = tuning.usualByFood; val m = foodMean[k]
+    if (power <= 0f || m.isEmpty()) return 1f
+    // (Against the kind's own country's food. A yardstick of what each place grows, t.usualMade, was dropped 2026-11-30:
+    // madeab1125 took boar, bear and roe to under half and gazelle and ostrich to nothing.)
+    val f = m[p.i]; val r = foodRef[k]
+    if (f.isNaN() || !(r > 0f)) return 1f
+    return (f / r).pow(power).coerceIn(USUAL_FOOD_LEAST, USUAL_FOOD_MOST)
+}
+
+/**
+ * The share of place [p] that plant-eater [k] can live on, if it is one that hides in thickets ([Niches.Shelter.THICKET])
+ * or escapes up crags ([Niches.Shelter.CRAG]): the ground its shelter covers there ([preyShelter]: the scrub and woods,
+ * the cliffs and broken ground, and the reeds and water for those that take to them), as far as [Tuning.coverReach]
+ * times it, at least [HIDING_LEAST]. A place's cover is a mean over its ground: at a third, a boar, a deer or an elk
+ * lies up in the third that is thicket and feeds out from it, and the open rest is not its country; counted as all of
+ * it, the boar held the steppe as thick as the oak woods (cover 0.56 where they stood on the steppe, shrubs 1 kg/m²).
+ * So with the crags: without them the wild goat, a cliff kind, stood at 5-13 a km² on the flat steppe and in the woods
+ * (eval 2026-11-19), its liking for broken ground counted only where the residents were first set down ([suits]).
+ * 1 for every other kind.
+ */
+internal fun HexFauna.hidingShare(k: Int, p: Place): Float {
+    val reach = tuning.coverReach; val s = kinds[k]
+    if (s.carnivore || reach <= 0f || Niches.Shelter.THICKET !in s.shelters && Niches.Shelter.CRAG !in s.shelters) return 1f
+    return (reach * preyShelter(s, p)).coerceIn(HIDING_LEAST, 1f)
+}
+
+/** Reckons [foodRef] from [foodMean] ([foodScale]). */
+internal fun HexFauna.reckonFoodRef() {
+    val w = foodRefWeights ?: Array(kinds.size) { k -> if (foodMean[k].isEmpty()) FloatArray(0) else FloatArray(n) { p -> val pl = Place(p); land.areaKm2[p] * climateSuits(kinds[k], pl) * usualTether(kinds[k], pl) } }
+        .also { foodRefWeights = it }
+    for (k in kinds.indices) {
+        val m = foodMean[k]; val wk = w[k]
+        if (m.isEmpty()) continue
+        var sw = 0.0; var swf = 0.0
+        for (p in 0 until n) { val f = m[p]; if (f.isNaN()) continue; sw += wk[p]; swf += wk[p] * f }
+        foodRef[k] = if (sw > 0.0) (swf / sw).toFloat() else 0f
+    }
+}
+
+/** [ruggedFits], made once (a loaded world has none until first asked). */
+@Synchronized internal fun HexFauna.ruggedFitMap(): ConcurrentHashMap<Float, FloatArray> = ruggedFits ?: ConcurrentHashMap<Float, FloatArray>().also { ruggedFits = it }
+
+/** [ruggedFitOf], made once. */
+@Synchronized internal fun HexFauna.ruggedFitTable(): java.util.concurrent.atomic.AtomicReferenceArray<FloatArray> =
+    ruggedFitOf ?: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>(Catalogue.all.size).also { ruggedFitOf = it }

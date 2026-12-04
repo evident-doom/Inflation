@@ -2,8 +2,10 @@ package inflation.tools
 
 import inflation.ecology.HexFauna
 import inflation.ecology.HexSim
+import inflation.ecology.holdersAt
 import inflation.ecology.Species
 import inflation.ecology.trace.Tally
+import inflation.ecology.usualAt
 import inflation.run.Nominal
 import inflation.world.Date
 import inflation.world.Place

@@ -17,11 +17,10 @@ import inflation.world.Height
 /**
  * Least effort to each hex within [reach] of [here] for [g] this week, into [buf] (its dist, via and reached), from the
  * step's shared search of the ground ([reachOf]): the hexes within its own reach, in index order, so the choice does not
- * depend on which group's search went furthest. ([restless] no longer parts the searches: within a reach they agree.)
+ * depend on which group's search went furthest.
  */
 @Part("choosing: reach (least-effort search)")
-@Suppress("UNUSED_PARAMETER")
-internal fun GroupPlanner.searchReach(g: HexGroup, here: Hex, reach: Float, restless: Boolean, weather: Weather, buf: Scratch) {
+internal fun GroupPlanner.searchReach(g: HexGroup, here: Hex, reach: Float, weather: Weather, buf: Scratch) {
     val dist = buf.dist; val via = buf.via; val reached = buf.reached
     for (i in 0 until reached.size) { val h = reached[i]; dist[h] = Float.MAX_VALUE; via[h] = Hex.NONE }
     reached.clear()

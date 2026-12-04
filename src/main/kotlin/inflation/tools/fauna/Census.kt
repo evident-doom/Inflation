@@ -1,5 +1,7 @@
 package inflation.tools.fauna
 
+import inflation.ecology.foodScale
+import inflation.ecology.hidingShare
 import inflation.ecology.huntedOdds
 import inflation.ecology.HexGroup
 import inflation.ecology.searchedAtLeast
@@ -16,6 +18,8 @@ import inflation.ecology.monthFit
 import inflation.ecology.set
 import inflation.ecology.get
 import inflation.ecology.PlantFrom
+import inflation.ecology.usualAt
+import inflation.ecology.youngKg
 import inflation.world.Hex
 import inflation.Par
 import inflation.StockName

@@ -6,7 +6,7 @@ import inflation.world.Place
 
 // Following groups through their choices, kept apart from the model: the model calls [groupWatch] at a few points (a
 // group's choice, its week's births and deaths, the week's end), and does nothing else for it; with no watch on, nothing.
-// A new trace is a new watch: its own file, its own config keys, and a case in [groupWatch]; the model is not touched.
+// A new trace is a new watch: its own file, its own config keys, and a case in [newGroupWatch]; the model is not touched.
 // So far: the doom trace ([DoomWatch]) and the peril trace ([PerilWatch]). See docs/tracing-groups.md.
 
 /**
@@ -20,8 +20,11 @@ internal interface GroupWatch {
     fun weekEnd(gs: HexGroups, date: inflation.world.Date) {}
 }
 
-/** The watch the run keeps, from its config: null (the model calls nothing) unless a trace is asked for. */
-internal val groupWatch: GroupWatch? = listOfNotNull(if (DOOM_LIST || DOOM_TRACE.isNotEmpty()) DoomWatch else null, if (PERIL_TRACE) PerilWatch else null)
+/**
+ * A world's watch, from the run's config ([HexGroups.groupWatch]): null (the model calls nothing) unless a trace is asked
+ * for. Each world has its own, so worlds run side by side in one process (training, ab runs) keep their counts apart.
+ */
+internal fun newGroupWatch(): GroupWatch? = listOfNotNull(if (DOOM_LIST || DOOM_TRACE.isNotEmpty()) DoomWatch() else null, if (PERIL_TRACE) PerilWatch() else null)
     .let { if (it.size <= 1) it.firstOrNull() else Watches(it) }
 
 /** More than one watch at once: each sees all, in turn. */

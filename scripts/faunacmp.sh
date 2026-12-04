@@ -45,7 +45,7 @@ run "$NEW" new "--save $WJ/new.gz"
 run "$BASE" base-on "--load $WJ/base.gz --save $WJ/base-on.gz"
 run "$NEW" new-on "--load $WJ/base.gz --save $WJ/new-on.gz"
 
-f() { grep -v -E "saved the world|[0-9] ms|cores busy|loaded in|\(0\.[0-9] s|setting up|^where a step|a step of weather|landform-|world kept in|^climate$|^rivers|^biomes|loading the|tectonics and volcanoes|erosion and sediment|recent deformation" "$1"; }
+f() { grep -v -E "saved the world|[0-9] ms|cores busy|loaded in|\(0\.[0-9] s|setting up|^where a step|a step of weather|landform-|world kept in|^climate$|^rivers|^biomes|loading the|tectonics and volcanoes|erosion and sediment|recent deformation|latest-data" "$1"; }
 same() { cmp -s <(gzip -dc "$1") <(gzip -dc "$2"); }
 resaved() { [ -f "$W/$1.re.gz" ] || run "$NEW" "$1.re" "--load $WJ/$1.gz --save $WJ/$1.re.gz" "$WORLD --years 0"; echo "$W/$1.re.gz"; }
 status=0

@@ -138,6 +138,8 @@ class HexGroups(
     @Transient var ways: BandWays? = null
     /** Counts how the bands' ways act (dialUse=FILE, see [DialUse]); null: not counted. Not saved. */
     @Transient var dialUse: DialUse? = null
+    /** This world's watch of the groups ([inflation.ecology.trace.GroupWatch]); null: no trace asked for. Not saved. */
+    @Transient internal val groupWatch = inflation.ecology.trace.newGroupWatch()
     /**
      * The bands that held a rite at each site this month and last ([gatherAtRite]), keyed by the rite's month (counted from
      * the world's start) and its site. Saved, so that a gathering under way when a save is taken goes on after a load: those

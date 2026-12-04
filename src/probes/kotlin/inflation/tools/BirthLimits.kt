@@ -3,6 +3,8 @@ package inflation.tools
 import inflation.ecology.FaunaKind
 import inflation.ecology.breeding
 import inflation.ecology.dueLaid
+import inflation.ecology.foodScale
+import inflation.ecology.hidingShare
 import inflation.ecology.saltBreeding
 import inflation.ecology.seasonShare
 import inflation.tools.fauna.FaunaCheckOptions
