@@ -82,7 +82,7 @@ class StringKeysTest {
         "learning/PpoTrainer.kt" to (1 to "a player is made for every world before the round"),
         "run/Nominal.kt" to (3 to "the kind or way of a series key already tested as that sort of key"),
         "tools/HexChoiceEffect.kt" to (1 to "a map entry tested just before"),
-        "tools/fauna/Census.kt" to (3 to "the band of a people group in a report"),
+        "tools/fauna/CensusBands.kt" to (3 to "the band of a people group in a report"),
         "tools/fauna/Tallies.kt" to (5 to "the band of a people group in a report"),
         "ui/GroupControlWindow.kt" to (1 to "Map.merge of a non-null value"),
         "ui/WrapLayout.kt" to (1 to "Swing's parent chain"),
