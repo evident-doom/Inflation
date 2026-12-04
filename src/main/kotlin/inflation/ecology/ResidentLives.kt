@@ -214,7 +214,10 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     // (Crowded by its own kind and by those that share its parasites, counted as so many of its own: [sharersKm2].)
     // Crowding breeds the plagues ([outbreakDeaths]); the numbers are held by food, the hunters, the weather and the
     // plagues, not by a sickness set by numbers alone (that backstop was off since nosick1128 and huntab1128, and is gone).
-    val others = sharersKm2(k, p); val u = usualAt(k.i, p)
+    // A hunter is crowded against what its territories hold ([roomAt]), the room it moves, settles and fights by: against
+    // its usual numbers, the leopards that filled the lean land stood crowded there and a quarter to two-fifths of their
+    // deaths were plagues, bal7_1203.
+    val others = sharersKm2(k, p); val u = roomAt(k.i, p)
     out[Danger.CROWD] = Hazards.crowding(heads + others, u)
     // Damp ground breeds flukes and foot rot in the kinds that do not bear it ([wetSickness]).
     out[Danger.SICK] = wetSickness(s, p, fed) * years
@@ -277,8 +280,9 @@ internal fun HexFauna.reckonShared() {
     val usuals = ThreadLocal.withInitial { FloatArray(kinds.size) }
     Par.forEachPlace("residents: shared crowding", n) { p ->
         // (Each against its usual numbers at the place, [usualAt]: on the ground's food for the plant-eaters, and the
-        // thicket kinds on the ground they hide in. Reckoned once a kind, as the step began.)
-        val u = usuals.get(); for (k in kinds.indices) u[k] = usualAt(k, p)
+        // thicket kinds on the ground they hide in; a hunter against what its territories hold, [roomAt]. Reckoned once a
+        // kind, as the step began.)
+        val u = usuals.get(); for (k in kinds.indices) u[k] = roomAt(k, p)
         // (And the nest robbers here: [HexFauna.hatching].)
         var rob = small.foxes[p.i]; for (k in nestRobberKinds) rob += (adults[k][p] + young[k][p]) * kinds[k].massKg * kinds[k].diet.smallPrey; nestRobbers[p.i] = rob
         for (k in kinds.indices) {
