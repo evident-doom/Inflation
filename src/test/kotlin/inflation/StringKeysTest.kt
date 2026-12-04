@@ -87,7 +87,6 @@ class StringKeysTest {
         "ui/GroupControlWindow.kt" to (1 to "Map.merge of a non-null value"),
         "ui/WrapLayout.kt" to (1 to "Swing's parent chain"),
         "world/FreeAir.kt" to (1 to "a resource that ships in the jar"),
-        "world/HexPlants.kt" to (3 to "audit books set when the audit is on and tested just before"),
     ), "`!!`", "Make the type say it (a non-null field, a smart cast, a typed accessor)", ".")
 
     @Test
