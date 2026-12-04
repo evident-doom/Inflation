@@ -174,9 +174,11 @@ class Tuning(
      * held by nothing (sense1203); at 0.25, still 20-35 (bal1203); at 0.5, roe 22-26 and gazelle 25-28, held by their food, their hunters
      * filled after a few hours' search a week (bal3_1203, hunt-offers); 1: roe 17-24, gazelle 8-15, but the plant-eaters spent
      * 71-73% of their head-weeks crowded and plagues were up to a third of their deaths (bal8_1204, with the hunters filling
-     * the land their territories hold); 0.5 again, the hunters now holding more.
+     * the land their territories hold); 0.5 again, the hunters now holding more: roe 8-12, gazelle 13, but plagues still
+     * 13-34% of the plant-eaters' deaths, 73% of their head-weeks crowded, hunters 22% of the deaths under 150 kg and
+     * hyenas past the field on the carrion (bal10_1204); 0.25, the hunters now standing at their territories.
      */
-    val crowdWellFed = f("crowdWellFed", 0.5f)
+    val crowdWellFed = f("crowdWellFed", 0.25f)
     /**
      * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
      * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
