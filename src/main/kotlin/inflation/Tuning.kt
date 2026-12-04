@@ -172,9 +172,11 @@ class Tuning(
      * out only where a crowd is short of food below its hunger line and thin ([inflation.ecology.Hazards.hungerLine]):
      * lineab1126, bearlong1126. 0.25: with jackals at a real rate of small game, roe and gazelle stood at 25-50 a km², fed,
      * held by nothing (sense1203); at 0.25, still 20-35 (bal1203); at 0.5, roe 22-26 and gazelle 25-28, held by their food, their hunters
-     * filled after a few hours' search a week (bal3_1203, hunt-offers).
+     * filled after a few hours' search a week (bal3_1203, hunt-offers); 1: roe 17-24, gazelle 8-15, but the plant-eaters spent
+     * 71-73% of their head-weeks crowded and plagues were up to a third of their deaths (bal8_1204, with the hunters filling
+     * the land their territories hold); 0.5 again, the hunters now holding more.
      */
-    val crowdWellFed = f("crowdWellFed", 1f)
+    val crowdWellFed = f("crowdWellFed", 0.5f)
     /**
      * Resident hunters of game: kg of a hunter its territories hold for each kg of the game of its size there
      * ([inflation.ecology.HexFauna.usualAt], [inflation.ecology.preyBiomass]). 0.002: the wolves' fit, some 3.3 wolves to the
