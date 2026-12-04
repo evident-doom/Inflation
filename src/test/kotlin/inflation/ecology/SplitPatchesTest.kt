@@ -1,6 +1,5 @@
 package inflation.ecology
 
-import inflation.Tuning
 import inflation.world.Place
 import inflation.world.World
 import inflation.world.WorldConfig
@@ -22,8 +21,7 @@ class SplitPatchesTest {
 
     @Test
     fun `the patches hold the place's food and each kind's feeding in full`() {
-        val settings = mapOf("t.patches" to "1")
-        val sim = HexSim(World.generate(cfg), tuning = Tuning(read = { settings[it] }))
+        val sim = HexSim(World.generate(cfg))
         sim.step()
         val f = sim.fauna
         val z = HexFauna.Grazing(f.kinds.size)
@@ -47,15 +45,5 @@ class SplitPatchesTest {
             }
         }
         assertTrue(withShoots > 0, "no place has shoots to browse")
-    }
-
-    @Test
-    fun `without patches the place is one patch`() {
-        val sim = HexSim(World.generate(cfg))
-        val f = sim.fauna
-        val z = HexFauna.Grazing(f.kinds.size)
-        assertEquals(WHOLE_PLACE, f.splitPatches(Place(0), 0.3f, 0.2f, z))
-        assertEquals(0.3f, z.patchG[Patch.OPEN]); assertEquals(0.2f, z.patchB[Patch.OPEN])
-        for (k in f.kinds.indices) assertEquals(1f, z.weight(k, Patch.OPEN))
     }
 }
