@@ -1,6 +1,7 @@
 package inflation.tools
 
 import inflation.ecology.breeding
+import inflation.ecology.usualAt
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 import inflation.world.get

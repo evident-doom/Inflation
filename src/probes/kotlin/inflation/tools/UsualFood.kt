@@ -1,6 +1,7 @@
 package inflation.tools
 
 import inflation.ecology.madeFor
+import inflation.ecology.usualAt
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 import inflation.world.Place

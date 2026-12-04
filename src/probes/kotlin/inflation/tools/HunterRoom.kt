@@ -1,7 +1,9 @@
 package inflation.tools
 
 import inflation.ecology.HexFauna
+import inflation.ecology.holdersAt
 import inflation.ecology.preyBiomass
+import inflation.ecology.usualAt
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 

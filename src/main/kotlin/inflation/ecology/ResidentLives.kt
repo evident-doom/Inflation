@@ -1,5 +1,8 @@
 package inflation.ecology
 
+import inflation.ecology.HexFauna.Companion.LEAVE_CROWD
+import inflation.ecology.HexFauna.Companion.newbornOfYoung
+import inflation.ecology.HexFauna.Companion.newbornShare
 import inflation.ecology.trace.*
 import inflation.ecology.HexFauna.Companion.EXTINCT
 import inflation.ecology.HexFauna.Companion.OUTBREAK_START
@@ -18,6 +21,8 @@ import inflation.world.Weather
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import inflation.Tuning
+import inflation.min
 
 // The residents' births and deaths: the young born in season, what kills grown and young, and the books of their deaths.
 
@@ -461,3 +466,33 @@ private fun HexFauna.breedBounds(blocks: Int): IntArray {
     b[blocks] = n
     return b
 }
+
+/** A young of kind [k]'s weight now, kg ([youngShare]). */
+internal fun HexFauna.youngKg(k: Int) = youngShare[k] * kinds[k].massKg
+
+/** A young of [s]'s weight now, kg, for a kind kept as residents; the groups' fixed [YOUNG_WEIGHT] for any other. */
+internal fun HexFauna.youngKgOf(s: Species): Float { val k = slots[s.index]; return if (k >= 0) youngKg(k) else YOUNG_WEIGHT * s.massKg }
+
+/**
+ * Of kind [k]'s young, this year's newborn: their share of the young ([newbornOfYoung], the cohorts alike), and their
+ * weight now, kg ([newbornShare]); and the older young's ([olderYoungKg]). The hunters and eagles take each at its own
+ * weight, as the foxes do ([foxesOnYoung]): pooled, an ostrich's 1.5 kg chicks stood as 38 kg birds beside the yearlings,
+ * out of the jackals' and eagles' reach, and a boar's piglets as 31 kg (young1201).
+ */
+internal fun HexFauna.newbornOf(k: Int) = newbornOfYoung(kinds[k], youngMonth)
+
+internal fun HexFauna.newbornKg(k: Int): Float = if (newbornOf(k) >= 1f) youngKg(k) else min(newbornShare(kinds[k], youngMonth) * kinds[k].massKg, youngKg(k))
+
+/** [newbornOf]: the weight of kind [k]'s young but this year's newborn, kg, so the two weigh as the young do ([youngKg]). */
+internal fun HexFauna.olderYoungKg(k: Int): Float {
+    val f = newbornOf(k); if (f <= 0f || f >= 1f) return youngKg(k)
+    return ((youngKg(k) - f * newbornKg(k)) / (1f - f)).coerceIn(newbornKg(k), kinds[k].massKg)
+}
+
+/**
+ * The share of a kind's young growing up at a place where its kind stands at [heads] per km² that leave it as roamers:
+ * [Tuning.roamerLeaveBase] of them wherever they are born (most young wolves leave the pack they were born in, and young male lions
+ * their pride), and more as the ground is crowded beyond its usual numbers ([usual], the territories there are), up to
+ * that and [LEAVE_CROWD] more at twice them, as young grown up leave a pack already as big as its kind's usual one ([liveWeek]).
+ */
+internal fun HexFauna.leaveShare(heads: Float, usual: Float) = tuning.roamerLeaveBase + LEAVE_CROWD * (heads / usual - 1f).coerceIn(0f, 1f)

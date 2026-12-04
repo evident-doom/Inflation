@@ -1,5 +1,6 @@
 package inflation.tools
 
+import inflation.ecology.holdersAt
 import inflation.ecology.Territories
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome

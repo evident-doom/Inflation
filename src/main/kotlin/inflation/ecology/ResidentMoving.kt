@@ -213,7 +213,7 @@ internal inline fun HexFauna.neighbourPlaces(k: FaunaKind, p: Place, f: (Int) ->
 /**
  * How good a place is for resident hunter [k] this week (the plant-eaters weigh places by [growthFor]): food per head,
  * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, how many of its kind
- * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times what its territories hold, [HexFauna.roomAt]), and the share
+ * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times what its territories hold, [roomAt]), and the share
  * that would live through the week's fire and plague there. For the hunters only ([fillArrive]).
  */
 internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {

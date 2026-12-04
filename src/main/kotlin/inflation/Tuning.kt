@@ -192,7 +192,7 @@ class Tuning(
      */
     val securedShare = f("securedShare", 0.15f).also { require(it > 0f) { "t.securedShare is $it: it must be more than 0" } }
     /**
-     * Resident hunters: the times what their territories hold ([inflation.ecology.HexFauna.roomAt]) of their kind at a place
+     * Resident hunters: the times what their territories hold ([inflation.ecology.roomAt]) of their kind at a place
      * at which its pull on them halves ([inflation.ecology.appeal]), as they move and as their dispersers drift. 4, against
      * their usual numbers: as the plagues' crowding ([inflation.ecology.HexFauna.CROWDED]), so a rich place drew them past
      * their rivals' ceiling (twice usual) and the thinner land about drained into it (range-gaps 2026-11-29: lynx and lions

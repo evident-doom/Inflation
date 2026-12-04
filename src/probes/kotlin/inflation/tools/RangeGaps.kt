@@ -1,5 +1,6 @@
 package inflation.tools
 
+import inflation.ecology.usualAt
 import inflation.EnumFloats
 import inflation.ecology.Danger
 import inflation.ecology.Growth

@@ -2,7 +2,10 @@ package inflation.tools
 
 import inflation.ecology.CATCH
 import inflation.ecology.EATING_RATE
+import inflation.ecology.newbornKg
+import inflation.ecology.newbornOf
 import inflation.ecology.Niches
+import inflation.ecology.olderYoungKg
 import inflation.ecology.SEARCHING
 import inflation.ecology.SEARCH_DAYS
 import inflation.ecology.SEARCH_HALF

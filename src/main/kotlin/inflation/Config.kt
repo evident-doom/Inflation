@@ -87,6 +87,7 @@ object Config {
         DOOM_LIST("doomList"),
         DOOM_TRACE("doomTrace"),
         PERIL_TRACE("perilTrace"),
+        STALE_CHECK("staleCheck"),
         FOLLOW("follow"),
         FOLLOW_HUNGRY("followHungry"),
         STRAND_DIAG("strandDiag"),
