@@ -4,6 +4,7 @@ import inflation.ecology.HexFauna
 import inflation.ecology.cropGrass
 import inflation.ecology.gutFill
 import inflation.ecology.selected
+import inflation.ecology.usualAt
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 import inflation.world.Place

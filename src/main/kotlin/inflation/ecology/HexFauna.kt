@@ -209,88 +209,12 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * [foodRef]'s weights by kind and place: [startWeight] without the cover it likes ([suits]), which changes as the plants
      * grow; of the fixed facts of the place alone (area, climate, water), so the same whenever reckoned, and after a reload.
      */
-    @Transient private var foodRefWeights: Array<FloatArray>? = null
-    /**
-     * The density at place [p] at which kind [k] holds all the ground there is, heads per km²: for a hunter, as many as the
-     * food it lives on there lately holds ([huntersFood], [gameMean]): at [inflation.Tuning.gameSupport] of its weight in hunters for a hunter
-     * of game (territories shrink where game is rich and spread where it is thin: wolves' numbers follow their prey's
-     * biomass, Fuller 1989, lions' theirs, Hayward et al. 2007), at [SMALL_HUNTER_SUPPORT] for one living on small prey
-     * and carrion; for every other kind its [usual] density, by its food and cover.
-     */
-    internal fun usualAt(k: Int, p: Place): Float {
-        val g = gameMean[k]
-        if (g.isEmpty()) return usual[k] * foodScale(k, p) * hidingShare(k, p)
-        val m = g[p.i]
-        val support = kinds[k].preySupport ?: if (holdsByPrey(kinds[k])) tuning.gameSupport else SMALL_HUNTER_SUPPORT
-        return if (m.isNaN()) usual[k] else max(TERRITORY_LEAST, support * m / kinds[k].massKg)
-    }
+    @Transient internal var foodRefWeights: Array<FloatArray>? = null
     /**
      * For each resident hunter, what its foods at each place yield in a year ([foodYield]), kg per km², a mean as
      * [gameMean]'s; empty for every other kind. Null until the first [reckonShared] (and in a save from before it).
      */
     var yieldMean: Array<FloatArray>? = null
-    /**
-     * How many of kind [k], a hunter or a plant-eater that holds ground, the territories at place [p] hold, heads per km²:
-     * past them the floaters fight ([strife]). A hunter's ground is as big as it needs for its foods there to yield its
-     * year's need ([Species.dailyIntakeKg]), of which a holder secures [inflation.Tuning.securedShare] against its
-     * neighbours, the other hunters and the weather ([yieldMean], [foodYield]: as Jetz et al. 2004, Science 306:266, size
-     * home ranges by need over the food's supply). (Before: by the family's field line to its prey, Fuller's for wolves,
-     * Herfindal's for lynx, twice the usual numbers for the rest, which stood below what the food held: hunters fed in full
-     * died of rivals, never of hunger, hb1202. By the week's food alone, they ate out the game living on small prey,
-     * terp1203. The lines stay as checks: [Species.territories].) A plant-eater that holds ground (the bear,
-     * [Species.holdsGround]) keeps [PLANT_HOLDERS_TIMES_USUAL] times its usual numbers: its week's plants fed it in full
-     * wherever it stood, and held by its food alone bears rose 50-70 times and ate the boar out of the woods (terr1202).
-     * What holds bears in the field, the seasonal mast and berries, is to come.
-     */
-    internal fun holdersAt(k: Int, p: Place): Float {
-        if (!kinds[k].carnivore) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
-        val y = yieldMean?.get(k)?.get(p.i) ?: Float.NaN
-        if (y.isNaN()) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
-        return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
-    }
-    /**
-     * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
-     * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
-     * [USUAL_FOOD_MOST]. Damuth's densities are means over the country a kind lives in, rich and poor ground together;
-     * here rich ground holds more and poor less, as many over all. 1 for every other kind, and until the means are reckoned.
-     */
-    internal fun foodScale(k: Int, p: Place): Float {
-        val power = tuning.usualByFood; val m = foodMean[k]
-        if (power <= 0f || m.isEmpty()) return 1f
-        // (Against the kind's own country's food. A yardstick of what each place grows, t.usualMade, was dropped 2026-11-30:
-        // madeab1125 took boar, bear and roe to under half and gazelle and ostrich to nothing.)
-        val f = m[p.i]; val r = foodRef[k]
-        if (f.isNaN() || !(r > 0f)) return 1f
-        return (f / r).pow(power).coerceIn(USUAL_FOOD_LEAST, USUAL_FOOD_MOST)
-    }
-    /**
-     * The share of place [p] that plant-eater [k] can live on, if it is one that hides in thickets ([Niches.Shelter.THICKET])
-     * or escapes up crags ([Niches.Shelter.CRAG]): the ground its shelter covers there ([preyShelter]: the scrub and woods,
-     * the cliffs and broken ground, and the reeds and water for those that take to them), as far as [Tuning.coverReach]
-     * times it, at least [HIDING_LEAST]. A place's cover is a mean over its ground: at a third, a boar, a deer or an elk
-     * lies up in the third that is thicket and feeds out from it, and the open rest is not its country; counted as all of
-     * it, the boar held the steppe as thick as the oak woods (cover 0.56 where they stood on the steppe, shrubs 1 kg/m²).
-     * So with the crags: without them the wild goat, a cliff kind, stood at 5-13 a km² on the flat steppe and in the woods
-     * (eval 2026-11-19), its liking for broken ground counted only where the residents were first set down ([suits]).
-     * 1 for every other kind.
-     */
-    internal fun hidingShare(k: Int, p: Place): Float {
-        val reach = tuning.coverReach; val s = kinds[k]
-        if (s.carnivore || reach <= 0f || Niches.Shelter.THICKET !in s.shelters && Niches.Shelter.CRAG !in s.shelters) return 1f
-        return (reach * preyShelter(s, p)).coerceIn(HIDING_LEAST, 1f)
-    }
-    /** Reckons [foodRef] from [foodMean] ([foodScale]). */
-    internal fun reckonFoodRef() {
-        val w = foodRefWeights ?: Array(kinds.size) { k -> if (foodMean[k].isEmpty()) FloatArray(0) else FloatArray(n) { p -> val pl = Place(p); land.areaKm2[p] * climateSuits(kinds[k], pl) * usualTether(kinds[k], pl) } }
-            .also { foodRefWeights = it }
-        for (k in kinds.indices) {
-            val m = foodMean[k]; val wk = w[k]
-            if (m.isEmpty()) continue
-            var sw = 0.0; var swf = 0.0
-            for (p in 0 until n) { val f = m[p]; if (f.isNaN()) continue; sw += wk[p]; swf += wk[p] * f }
-            foodRef[k] = if (sw > 0.0) (swf / sw).toFloat() else 0f
-        }
-    }
     /** The sodium in each place's forage, a share of its dry matter, or [LICK] by a salt lick ([forageSodium], [saltBreeding]). */
     @Transient internal val forageSodiumAt = forageSodium(hw, land)
     /**
@@ -485,23 +409,6 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal var youngMonth = 0
     /** The matter the residents' hunters make or lose as they kill young at their own weight ([newbornOf]) while the young are kept at their mean ([youngKg]): known, as the pool cannot hold the young left heavier or lighter. */
     @Transient internal var youngPoolLeak: java.util.concurrent.atomic.DoubleAdder? = null
-    /** A young of kind [k]'s weight now, kg ([youngShare]). */
-    internal fun youngKg(k: Int) = youngShare[k] * kinds[k].massKg
-    /** A young of [s]'s weight now, kg, for a kind kept as residents; the groups' fixed [YOUNG_WEIGHT] for any other. */
-    internal fun youngKgOf(s: Species): Float { val k = slots[s.index]; return if (k >= 0) youngKg(k) else YOUNG_WEIGHT * s.massKg }
-    /**
-     * Of kind [k]'s young, this year's newborn: their share of the young ([newbornOfYoung], the cohorts alike), and their
-     * weight now, kg ([newbornShare]); and the older young's ([olderYoungKg]). The hunters and eagles take each at its own
-     * weight, as the foxes do ([foxesOnYoung]): pooled, an ostrich's 1.5 kg chicks stood as 38 kg birds beside the yearlings,
-     * out of the jackals' and eagles' reach, and a boar's piglets as 31 kg (young1201).
-     */
-    internal fun newbornOf(k: Int) = newbornOfYoung(kinds[k], youngMonth)
-    internal fun newbornKg(k: Int): Float = if (newbornOf(k) >= 1f) youngKg(k) else min(newbornShare(kinds[k], youngMonth) * kinds[k].massKg, youngKg(k))
-    /** [newbornOf]: the weight of kind [k]'s young but this year's newborn, kg, so the two weigh as the young do ([youngKg]). */
-    internal fun olderYoungKg(k: Int): Float {
-        val f = newbornOf(k); if (f <= 0f || f >= 1f) return youngKg(k)
-        return ((youngKg(k) - f * newbornKg(k)) / (1f - f)).coerceIn(newbornKg(k), kinds[k].massKg)
-    }
     internal val fedByMonth = Array(kinds.size) { FloatArray(n * 12) { 0.7f } }
     /**
      * The share of the year's season of births the mothers of each kind in each place have had (0..1): it goes with them
@@ -543,13 +450,6 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     /** The ground about each hex its dispersers look over, by kind and hex ([dispersalAbout]): fixed by the map, worked out once and kept. Not saved. */
     @Transient internal val dispersalGround = java.util.concurrent.ConcurrentHashMap<Long, DispersalGround>()
 
-    /**
-     * The share of a kind's young growing up at a place where its kind stands at [heads] per km² that leave it as roamers:
-     * [Tuning.roamerLeaveBase] of them wherever they are born (most young wolves leave the pack they were born in, and young male lions
-     * their pride), and more as the ground is crowded beyond its usual numbers ([usual], the territories there are), up to
-     * that and [LEAVE_CROWD] more at twice them, as young grown up leave a pack already as big as its kind's usual one ([liveWeek]).
-     */
-    internal fun leaveShare(heads: Float, usual: Float) = tuning.roamerLeaveBase + LEAVE_CROWD * (heads / usual - 1f).coerceIn(0f, 1f)
     /** What a grown animal carries with it as it moves ([carried]). */
     internal enum class Carry { BRED, FAT, SPENT, BOLD }
     /** Life in the sea, lakes and rivers. */
@@ -605,11 +505,6 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Volatile @Transient internal var ruggedFits: ConcurrentHashMap<Float, FloatArray>? = ConcurrentHashMap()
     /** [ruggedFit] by kind ([Species.index]), as first asked for. (Filled from the parallel place loops: the slots are published safely.) */
     @Volatile @Transient internal var ruggedFitOf: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>? = null
-    /** [ruggedFits], made once (a loaded world has none until first asked). */
-    @Synchronized internal fun ruggedFitMap(): ConcurrentHashMap<Float, FloatArray> = ruggedFits ?: ConcurrentHashMap<Float, FloatArray>().also { ruggedFits = it }
-    /** [ruggedFitOf], made once. */
-    @Synchronized internal fun ruggedFitTable(): java.util.concurrent.atomic.AtomicReferenceArray<FloatArray> =
-        ruggedFitOf ?: java.util.concurrent.atomic.AtomicReferenceArray<FloatArray>(Catalogue.all.size).also { ruggedFitOf = it }
     /** Mean moonlight over this week's nights, 0 (new moon) to 1 (full): stalkers hunt by the dark. */
     var moon = 0.5f
 

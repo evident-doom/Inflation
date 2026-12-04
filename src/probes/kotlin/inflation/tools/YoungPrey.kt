@@ -6,6 +6,7 @@ import inflation.ecology.Niches
 import inflation.ecology.catchable
 import inflation.ecology.ownKillOdds
 import inflation.ecology.preyShelter
+import inflation.ecology.youngKg
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 

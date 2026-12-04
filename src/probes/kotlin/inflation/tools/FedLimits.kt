@@ -6,6 +6,7 @@ import inflation.ecology.grassUnderSnow
 import inflation.ecology.gutFill
 import inflation.ecology.reachOf
 import inflation.ecology.selected
+import inflation.ecology.usualAt
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
 
