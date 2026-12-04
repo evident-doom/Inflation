@@ -806,7 +806,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** Each thread's [Scratch], made once for the run rather than afresh for every kind every week. */
         internal val scratch = ThreadLocal.withInitial { Scratch() }
 
-        /** Share of the standing plants a week's grazing can take without eating the place bare. */
+        /**
+         * The share of standing plants a week's feeding takes where they stand thick: the week's shoots, fruit, mast and
+         * roots count as so many times their weight of standing plants in how fast they are cropped ([cropBrowse],
+         * [foodFor]). (Grass is offered whole as it stands, [graze].)
+         */
         const val REACH = 0.01f
         /** How strongly a kind is drawn to the ground it prefers. */
         const val HABITAT = 3f

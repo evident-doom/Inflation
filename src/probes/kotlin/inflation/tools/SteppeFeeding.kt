@@ -12,7 +12,7 @@ import inflation.world.get
 
 /**
  * What limits the plant-eaters' feeding in open country, by kind of country and quarter of the last year: whether the
- * week's grass pool ([HexFauna.REACH] of what stands) runs out, or the sward and the gut do. For the land: the edible herbs
+ * week's grass pool (all that stands) runs out, or the sward and the gut do. For the land: the edible herbs
  * standing (kg/m²), the share of it eaten a week, and the share of the land (area) where the week's pool was eaten to
  * under 5%. For each plant-eater there, by heads: heads a km², fed, the share of its grass want it can crop where it
  * stands ([cropGrass]), its gut's fill on the forage as it picks it ([gutFill], [selected]), and the share of its heads
@@ -55,7 +55,7 @@ fun main(args: Array<String>) {
             if (b !in shown) continue
             val pl = Place(p); val a = land.areaKm2[p].toDouble()
             val herb = (land.palatable[p] * land.plants.herb[p]).toDouble()
-            val pool = HexFauna.REACH * herb
+            val pool = herb
             val out = pool > 0.0 && fauna.grazeLeft[p] < 0.05 * pool
             val eaten = if (herb > 0.0) (pool - fauna.grazeLeft[p]).coerceAtLeast(0.0) / herb else 0.0
             ateYear[p] += (pool - fauna.grazeLeft[p]).coerceAtLeast(0.0); if (herb > peakHerb[p]) peakHerb[p] = herb
