@@ -29,8 +29,9 @@ class NarrowReceiversTest {
     companion object {
         /**
          * The extensions on HexGroups as of 2026-12-04: offerFoods split into its parts (offerGame, offerAlongWay,
-         * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse).
+         * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse); and
+         * liveWeek's weekHazards, which reads the band's ways ([inflation.ecology.dialed]) and its beasts of prey.
          */
-        const val HEXGROUPS_EXTENSIONS = 273
+        const val HEXGROUPS_EXTENSIONS = 274
     }
 }
