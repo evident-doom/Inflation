@@ -20,6 +20,19 @@ internal interface Pantry {
  * A place's food as it is only reckoned on (the residents' [HexFauna.roomFor]): what an animal would get of each, taken
  * off what is there, without eating it.
  */
+/**
+ * A pantry with as much of every food as is asked: what a kind eats from it is what its own limits let it eat in a week
+ * ([forage]'s cropping, gut and rooting), none of its foods running short. [HexFauna.eatPlants] measures the time its
+ * first round of shares left each kind by it.
+ */
+internal object Plenty : Pantry {
+    override fun grass(kg: Float) = kg
+    override fun browse(kg: Float) = kg
+    override fun fruit(kg: Float) = kg
+    override fun mast(kg: Float) = kg
+    override fun roots(kg: Float) = kg
+}
+
 internal class DryPantry : Pantry {
     var reach = 0f; var grass = 0f; var browse = 0f; var fruit = 0f; var mast = 0f; var roots = 0f
     /** The share of the grass and browse fine enough for the kind's mouth ([Species.fineShare]). */
@@ -85,13 +98,23 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
  * ([HexFauna.graze]) and for the room they reckon a place has for more of them ([HexFauna.roomFor]). [cropG] and [cropB] are
  * the shares of its want of grass and of browse it can crop where they stand ([cropRate]); [digMost] the roots it can find
  * and dig out in the week, kg per m² ([rootingMost]).
+ *
+ * Its gut, how far it makes up a shortfall with browse, and how far a poor digester of fibre makes one up with forage at all
+ * are bounds on its week: where this is a later round of the same week ([HexFauna.eatPlants]), [weekNeed] is the week's whole
+ * need and [priorGrass] and [priorBrowse] the grass and browse it already ate in it (kg per m², switched included), and each
+ * bound is the smaller of this round's share of it (by [need], the time the round has) and the week's less what it ate.
+ * Left out, this call is the whole week.
  */
 @IgnorableReturnValue internal fun forage(s: Species, d: Diet, placeQ: Float, need: Float, underSnow: Float, pantry: Pantry, out: Bites,
-    cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY): Bites {
+    cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY,
+    weekNeed: Float = need, priorGrass: Float = 0f, priorBrowse: Float = 0f): Bites {
     // (The forage as it picks it over, [selected]: a small kind eats better than the place's mean.)
     val q = s.selected(placeQ)
     // (Worked in energy, [Nourishment]'s units: a kg of green forage feeds a unit.)
     val want = need / s.needScale
+    // (The week's want, for the bounds on the week; and the forage it already ate in it.)
+    val weekWant = weekNeed / s.needScale
+    val prior = priorGrass + priorBrowse
     val total = d.plants.coerceAtLeast(1e-6f)
     // Horses and asses eat as much of poor forage as of good; ruminants eat less of it ([gutFill]).
     val fill = gutFill(s, q)
@@ -104,7 +127,8 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // grazer of 0.2 browse, met 0.53-0.63 of its need with shoots and ate 41-47% of all the residents' browse, and roe,
     // elk and deer starved (eval 2026-11-19, the plant model with real shrub and herb weights).)
     val sd = s.diet
-    val browseMost = (1f + SWITCH) * want * fill * sd.browse / sd.plants.coerceAtLeast(1e-6f)
+    val browseShare = (1f + SWITCH) * fill * sd.browse / sd.plants.coerceAtLeast(1e-6f)
+    val browseMost = min(browseShare * want, max(0f, browseShare * weekWant - priorBrowse))
     val browse = pantry.browse(min(cropB * want * fill * d.browse / total, browseMost))
     val fruit = pantry.fruit(want * d.fruit / total / Nourishment.FRUIT)
     // (Roots and the mast on the ground lie under the snow as the grass does, and are got at the same way: boar root less
@@ -121,12 +145,16 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // But the gut holds only so much bulk a day: on poor forage a ruminant cannot make up by eating
     // more of it (switching shifts what it eats, not how much its gut takes).
     // (Its need is reckoned in forage of middling quality, [inflation.Tuning.gutQRef]: on that it fills its need exactly.)
-    var room = max(0f, want * fill / inflation.Tuning.config.gutQRef - (grass + browse))
+    val gut = fill / inflation.Tuning.config.gutQRef
+    var room = max(0f, min(want * gut, weekWant * gut - prior) - (grass + browse))
     // (A kind that digests fibre poorly, a pig or a bear, makes up a shortfall with grass and browse only to (1 + SWITCH)
     // times their share of its diet: it cannot fill up on forage when its mast, roots and fruit fail, and goes hungry
     // with green forage about it, as wild boar do after a poor mast or under snow. Made up as far as the gut held, a
     // boar's quarter of forage rose to two fifths of its food and it never wanted.)
-    if (s.fibreDigestion < 1f) room = min(room, max(0f, (1f + SWITCH) * want * fill * (d.grass + d.browse) / total - (grass + browse)))
+    if (s.fibreDigestion < 1f) {
+        val forageShare = (1f + SWITCH) * fill * (d.grass + d.browse) / total
+        room = min(room, max(0f, min(forageShare * want, forageShare * weekWant - prior) - (grass + browse)))
+    }
     // (What it switches to nourishes it as well as its gut digests fibre, [Species.fibreDigestion].)
     val qf = q * s.fibreDigestion
     // (But grass the snow buries is made up with browse to at most (1 + SWITCH) times its usual share. A
