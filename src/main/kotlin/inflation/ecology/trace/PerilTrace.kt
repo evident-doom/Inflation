@@ -13,8 +13,8 @@ import inflation.world.get
 // see why bands die in the hurricane test with a place free of the storm within reach the week before. See
 // docs/tracing-groups.md and `scripts/doomtrace.py peril`.
 
-/** The peril trace as a [GroupWatch]. */
-internal object PerilWatch : GroupWatch {
+/** The peril trace as a [GroupWatch], one for each world ([newGroupWatch]). */
+internal class PerilWatch : GroupWatch {
     /** The bands printed this week (by id), to say at the week's end whether each lived. */
     private val followed = java.util.concurrent.ConcurrentHashMap<Int, Boolean>()
     override fun chose(planner: GroupPlanner, c: PlanContext, best: Place, byNet: Boolean) {

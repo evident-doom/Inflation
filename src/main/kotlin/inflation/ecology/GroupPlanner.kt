@@ -129,7 +129,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val dist = buf.dist; val via = buf.via; val reached = buf.reached
         // (A band that holds its home hex searches no other hex: it weighs its own low and high ground only, [staysHome]. Its
         // reach stays what it would be, for the terms that are reckoned against it: at 0 they came out 0/0.)
-        searchReach(g, here, if (gs.staysHome(g)) 0f else reach, restless, weather, buf)
+        searchReach(g, here, if (gs.staysHome(g)) 0f else reach, weather, buf)
         // (Warned of a peril at its camp: which way is out, beyond its week's reach too, [searchWayOut].)
         buf.wayOut = null
         if (gs.perilAhead(here) > 0f) searchWayOut(g, here, reach, weather, buf)
@@ -321,7 +321,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         }
         if (seen != null && g.id == gs.watched) logWatched(c, seen, best, policy != null)
         if (diag && seen != null) printPlanDiag(c, seen, best)
-        groupWatch?.chose(this, c, best, policy != null)
+        gs.groupWatch?.chose(this, c, best, policy != null)
         planCounts.incrementAndGet(s.index * 3 + (if (!g.weighed) 0 else if (best == g.place) 1 else 2))
         return Plan(best, pathTo(best.i))
     }
