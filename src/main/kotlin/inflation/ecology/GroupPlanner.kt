@@ -93,6 +93,33 @@ internal class GroupPlanner(internal val gs: HexGroups) {
     }
 
     private fun planInner(g: HexGroup, weather: Weather, date: Date, predatorKg: FloatArray): Plan {
+        val buf = scratch.get()
+        val c = lookAround(g, weather, date, predatorKg, buf)
+        val policy = gs.policyFor(g)
+        // (moveTrace: a band choosing by the hand-written score books what moved it, [bookMove].)
+        val traced = gs.diagnostics.moveTrace && g.band != null && policy == null
+        if (traced) buf.stayParts.fill(0f)
+        // planDiag=kind: once a month, one group's reasons, for the place it chose and the best-placed step toward its season's place.
+        val diag = c.goal >= 0 && date.dayOfMonth <= gs.days && PLAN_REASONS.wants(g.id.toLong(), of = g.species.name)
+        val seen = if (g.id == gs.watched || diag) ArrayList<Pair<Int, Float>>() else null
+        buf.candPlaces.clear(); buf.laterPlace.clear(); buf.explPlaces.clear()
+        // (A band leaving its camp's hex caches or leaves what it cannot carry: the lives that costs it through the year ahead
+        // count with each place it would move camp to, [Band.leavingDying]. Nor does a band warned of a deadly peril at its camp
+        // weigh what leaving costs: facing sure death it drops everything (Olli 2026-11-07, stacked minds); parts689: 5 of the
+        // 33 bands killed with free ground in reach stayed for it.)
+        val campHex = g.band?.campPlace?.takeIf { !it.none }?.let { gs.hw.placeHex[it] } ?: Hex.NONE
+        val w = Choosing(c, policy, traced, seen, capture = gs.control != null && g.id == gs.watched, campHex, leavingCost(g.band, campHex, c.here))
+        weighReached(w)
+        weighLater(w)
+        return settle(w, diag)
+    }
+
+    /**
+     * What [g] knows as it plans its week ([PlanContext]): how far it will go and why, the hexes in its reach by least effort
+     * ([searchReach]) and the way out of a peril at its camp ([searchWayOut]), its season's place, the homes it keeps off, and
+     * for a band the rarer materials it lacks and where it remembers them.
+     */
+    private fun lookAround(g: HexGroup, weather: Weather, date: Date, predatorKg: FloatArray, buf: Scratch): PlanContext {
         val s = g.species
         val here = gs.hw.placeHex[g.place]
         // What it sees of the others: in its own hex and the six around, which its week's ranging covers.
@@ -115,8 +142,6 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // living grasps the slightest chance (Olli 2026-11-05); stormwhy679: 85% of the band-weeks warned of a storm at camp had
         // no place free of it within a content week's reach.)
         val restless = gs.restless(g, weather, thirsty, astray, dueSoon) || gs.perilAhead(here) > 0f
-        // (Every group weighs its places every week.)
-        val capture = gs.control != null && g.id == gs.watched
         // (A band goes at the pace of its slowest: the old, the sick and the lamed hold it back.)
         val weak = weakShare(g)
         // (A step of several ticks reaches as far as their shifts would ([Tuning.stepReach]).)
@@ -124,55 +149,17 @@ internal class GroupPlanner(internal val gs: HexGroups) {
             (if (s.human) 1f / (1f + COVER_GOING * gs.land.plants.cover(g.place)) else 1f)
         val kind = gs.kindSlot[s.index]
         // Least effort to each hex within reach.
-        val buf = scratch.get()
-        val dist = buf.dist; val via = buf.via; val reached = buf.reached
         // (A band that holds its home hex searches no other hex: it weighs its own low and high ground only, [staysHome]. Its
         // reach stays what it would be, for the terms that are reckoned against it: at 0 they came out 0/0.)
         searchReach(g, here, if (gs.staysHome(g)) 0f else reach, weather, buf)
         // (Warned of a peril at its camp: which way is out, beyond its week's reach too, [searchWayOut].)
         buf.wayOut = null
         if (gs.perilAhead(here) > 0f) searchWayOut(g, here, reach, weather, buf)
-        var best = g.place; var bestScore = Float.NEGATIVE_INFINITY
-        val policy = gs.policyFor(g)
-        // (moveTrace: a band choosing by the hand-written score books what moved it, [bookMove].)
-        val traced = gs.diagnostics.moveTrace && g.band != null && policy == null
-        if (traced) buf.stayParts.fill(0f)
-        // (For a followed group: every place it weighed, and how it scored.)
-        // planDiag=kind: once a month, one group's reasons, for the place it chose and the best-placed step toward its season's place.
-        val diag = goal >= 0 && date.dayOfMonth <= gs.days && PLAN_REASONS.wants(g.id.toLong(), of = s.name)
-        val seen = if (g.id == gs.watched || diag) ArrayList<Pair<Int, Float>>() else null
-        val candPlaces = buf.candPlaces; candPlaces.clear(); val candFeats = buf.candFeats
-        // (Every place's whole score is wanted for a network, for capture and for a watched group; else only the best.)
-        // (A band draws its place by its will to explore, from every place it weighs, see [exploreChoice].)
-        val explores = g.band != null
-        val wantAll = seen != null || policy != null || capture || explores
-        // (A network that reads no hand-written score, for a group that does not explore and is not followed: the score and
-        // the deaths it weighs are not worked out at all, only what the network reads.)
-        val handless = policy != null && seen == null && !capture && !explores && !traced && !policy.readsBaseline(g)
-        buf.laterPlace.clear(); buf.explPlaces.clear()
         val season = 2 * Math.PI * (date.dayOfYear - Date.START_DAY) / Date.DAYS_PER_YEAR
         val goalHex = if (goal >= 0) gs.hw.placeHex[goal] else Hex.NONE
         // (How far off by the going, near it: [goalKm].)
         val fromHere = if (goal >= 0) gs.goalKm(g, goalHex, here, weather) else 0.0
-        val pullKm = reach.toDouble().coerceAtLeast(gs.hex.hexKm)
-        // (A band keeps off the known homes of bands it is not close to ([Regard.closeOf]): those hexes, once for the week.)
-        // (And off the place raiders drove it from, while it fears them: [Band.keptFrom].)
-        val keepOff = g.band?.let { b ->
-            // (A band knows of a thousand homes and is close to a few dozen bands: the close ones' ids are sorted once and
-            // searched, not looked up in its ties a home at a time. Close as [Regard.closeOf] has it: not max(0, tie) <= 0.)
-            val close = IntArray(b.ties.size); var nClose = 0
-            for ((id, t) in b.ties) if (!(max(0f, t) <= 0f)) close[nClose++] = id
-            close.sort(0, nClose)
-            // (The homes' hexes are worked out again only when its homes or the bands it is close to have changed.)
-            val cached = b.keepOffHomes
-            val homes = if (cached != null && b.keepOffVersion == b.homesVersion && b.keepOffClose.size == nClose &&
-                java.util.Arrays.equals(b.keepOffClose, 0, nClose, close, 0, nClose)) cached else {
-                val off = HexList(8)
-                for ((id, home) in b.knownHomes) if (java.util.Arrays.binarySearch(close, 0, nClose, id) < 0) off.add(home)
-                off.toHexArray().also { it.sort(); b.keepOffHomes = it; b.keepOffVersion = b.homesVersion; b.keepOffClose = close.copyOf(nClose) }
-            }
-            if (b.keptFrom(b.drivenFrom)) { val off = HexList(homes.size + 1); for (h in homes) off.add(h); off.add(b.drivenFrom); off.toHexArray().also { it.sort() } }
-            else homes }
+        val keepOff = g.band?.let { keepOffHexes(it) }
         // A band: how far it lacks each of the rarer materials, and the remembered place with the most of what it lacks.
         val lacked = g.band?.let { b -> FloatArray(PlaceMemory.RARE.size) { k -> gs.lacking(g, b, PlaceMemory.RARE[k]) } }
         var lackedHex = Hex.NONE; var lackedQ = 0f
@@ -181,115 +168,50 @@ internal class GroupPlanner(internal val gs: HexGroups) {
                 val q = lacked[k] * mem.foundAt(i, k)
                 if (q > lackedQ) { lackedQ = q; lackedHex = mem.hex[i] }
             } }
-        // (A band leaving its camp's hex caches or leaves what it cannot carry: the lives that costs it through the year ahead
-        // count with each place it would move camp to, [Band.leavingDying].)
-        val campHex = g.band?.campPlace?.takeIf { !it.none }?.let { gs.hw.placeHex[it] } ?: Hex.NONE
-        // (Nor does a band warned of a deadly peril at its camp weigh what leaving costs: facing sure death it drops everything
-        // (Olli 2026-11-07, stacked minds); parts689: 5 of the 33 bands killed with free ground in reach stayed for it.)
-        val leaving = leavingCost(g.band, campHex, here)
-        fun leavingAt(h: Hex) = if (leaving > 0f && h != campHex) leaving else 0f
-        // (And the week's food it would go without for the days a camp move takes from its work, where its larder cannot
-        // cover them: hunger it foresees at each place it would move camp to, [moveShort].)
-        fun fedThere(h: Hex, fed: Float, km: Float) = max(0f, fed - moveShort(g, h, campHex, km))
-        val c = PlanContext(g, kind, here, sensed, month, goal, goalQ, fromHere, reach, thirsty, restless, season, keepOff,
+        return PlanContext(g, kind, here, sensed, month, goal, goalQ, fromHere, reach, thirsty, restless, season, keepOff,
             weather, date, goalHex, predatorKg, buf, lacked, lackedHex, lackedQ, if (!lackedHex.none) gs.goalKm(g, lackedHex, here, weather) else 0.0)
-        val at = c.at
-        if (gs.hurricanes != null) { var least = Float.POSITIVE_INFINITY
-            for (ri in 0 until reached.size) least = min(least, gs.perilAhead(reached[ri]))
-            if (least.isFinite()) g.safestPeril = least }
-        for (ri in 0 until reached.size) {
-            val h = reached[ri]
-            val d = dist[h]
-            at.d = d
-            at.toGoal = if (goal >= 0) gs.goalKm(g, goalHex, h, weather) else 0.0
-            // The open water on the way there, as the share of it a crossing drowns (see [move]): worked out when first wanted.
-            var drowning = -1f
-            // Better country further off: the way the kind's sense of the land points.
-            at.pull = gs.bearings.along(kind, here, h, pullKm)
-            // (Its own kind about there, as it knows it.)
-            val kin = kinAround(g, kind, h, sensed)
-            val crowded = gs.crowdedBy(s, kin)
-            at.crowded = crowded
-            for (pi in gs.hw.placesOf(h)) {
-                val p = Place(pi)
-                val prey = knownGame(g, kind, p, h)
-                val fed = foreseenFed(g, prey, kin, crowded)
-                val hunters = huntersKm2(c, p, h)
-                at.prey = prey; at.fed = fed; at.hunters = hunters
-                val t = buf.terms.also { fillTerms(it, g, p, weather, date) }
-                if (handless) {
-                    // (A network sees the deaths it foresees there, as the hand-written score weighs them: see [Feature.DEATHS_FORESEEN].)
-                    if (drowning < 0f) drowning = crossingDeaths(s, h, here, via) + perilDeaths(h, here, via, buf)
-                    at.dying = deathsAt(c, p, h, fedThere(h, fed, d), d) + drowning
-                    val nc = candPlaces.size
-                    if (nc == candFeats.size) candFeats += FloatArray(Feature.size)
-                    fillFeatures(candFeats[nc].also { it.fill(0f) }, c, t, p, h)
-                    if (nc == buf.candScores.size) buf.candScores = buf.candScores.copyOf(2 * nc)
-                    candPlaces += p.i; buf.candScores[nc] = 0f
-                    continue
-                }
-                val tp = if (traced) buf.moveParts.also { it.fill(0f) } else null
-                var score = scorePlace(c, t, p, h, tp)
-                // (Above all, it keeps alive: see below.)
-                val beside = 0.02f * (gs.hashNoise(g.id, p) - 0.5f) + gs.temperPull(g, p, h, hunters, crowded)
-                // (Where only the best place is wanted, its deaths are worked out after, best first, see below.)
-                if (!wantAll) { buf.later(p, d, prey, fed, score, beside); continue }
-                if (drowning < 0f) drowning = crossingDeaths(s, h, here, via) + perilDeaths(h, here, via, buf)
-                val alive = score
-                val why = if (g.id == gs.watched) deathsWhy(c, p) else null
-                val fedT = fedThere(h, fed, d)
-                at.dying = deathsAt(c, p, h, fedT, d, why?.sink) + drowning
-                val steps = gs.survivalSteps(g, at.dying + leavingAt(h))
-                why?.log(fed, drowning, leavingAt(h), steps)
-                score -= steps
-                if (tp != null) { tp[MoveTerm.DEATHS.ordinal] = -steps; tp[MoveTerm.BESIDE.ordinal] = beside
-                    if (p == g.place) tp.copyInto(buf.stayParts) }
-                if (!score.isFinite()) tellNotANumber(c, t, p, h, drowning, alive)
-                if (explores) buf.explore(p, score + beside, alive - score, at.dying, fedT)
-                seen?.add(p.i to score)
-                if (policy != null || capture) {
-                    val nc = candPlaces.size
-                    if (nc == candFeats.size) candFeats += FloatArray(Feature.size)
-                    val f = candFeats[nc].also { it.fill(0f) }
-                    fillFeatures(f, c, t, p, h)
-                    if (nc == buf.candScores.size) buf.candScores = buf.candScores.copyOf(2 * nc)
-                    candPlaces += p.i; buf.candScores[nc] = score
-                    if (policy != null) continue
-                }
-                score += beside
-                if (capture) buf.candScores[candPlaces.size - 1] = score
-                if (score > bestScore) { bestScore = score; best = p; tp?.copyInto(buf.bestParts) }
-            }
+    }
+
+    /**
+     * The hexes band [b] keeps off this week, sorted: the known homes of bands it is not close to ([Regard.closeOf]), and the
+     * place raiders drove it from, while it fears them ([Band.keptFrom]).
+     */
+    private fun keepOffHexes(b: Band): HexArray {
+        // (A band knows of a thousand homes and is close to a few dozen bands: the close ones' ids are sorted once and
+        // searched, not looked up in its ties a home at a time. Close as [Regard.closeOf] has it: not max(0, tie) <= 0.)
+        val close = IntArray(b.ties.size); var nClose = 0
+        for ((id, t) in b.ties) if (!(max(0f, t) <= 0f)) close[nClose++] = id
+        close.sort(0, nClose)
+        // (The homes' hexes are worked out again only when its homes or the bands it is close to have changed.)
+        val cached = b.keepOffHomes
+        val homes = if (cached != null && b.keepOffVersion == b.homesVersion && b.keepOffClose.size == nClose &&
+            java.util.Arrays.equals(b.keepOffClose, 0, nClose, close, 0, nClose)) cached else {
+            val off = HexList(8)
+            for ((id, home) in b.knownHomes) if (java.util.Arrays.binarySearch(close, 0, nClose, id) < 0) off.add(home)
+            off.toHexArray().also { it.sort(); b.keepOffHomes = it; b.keepOffVersion = b.homesVersion; b.keepOffClose = close.copyOf(nClose) }
         }
-        // Above all, it keeps alive: the share of it that would die at a place this week weighs against all the rest
-        // (see [survivalSteps]). Its deaths only take away, so they are worked out best place first, and only while a place
-        // could still beat the best so far: the same place is chosen as if every place's were (the first weighed, of equals).
-        val nl = buf.laterPlace.size
-        if (nl > 0) {
-            val up = buf.laterUpper
-            val order = (0 until nl).sortedWith { a, b -> if (up[a] != up[b]) up[b].compareTo(up[a]) else a.compareTo(b) }
-            var bestK = Int.MAX_VALUE
-            for (k in order) {
-                if (up[k] < bestScore) break
-                val p = Place(buf.laterPlace[k]); val h = gs.hw.placeHex[p]
-                val total = buf.laterScore[k] - gs.survivalSteps(g, deathsAt(c, p, h, fedThere(h, buf.laterFed[k], buf.laterD[k]), buf.laterD[k]) +
-                    crossingDeaths(s, h, here, via) + perilDeaths(h, here, via, buf) + leavingAt(h)) + buf.laterBeside[k]
-                if (!total.isFinite()) {
-                    at.d = buf.laterD[k]; at.prey = buf.laterPrey[k]; at.crowded = Float.NaN; at.fed = buf.laterFed[k]
-                    tellNotANumber(c, null, p, h, crossingDeaths(s, h, here, via), buf.laterScore[k])
-                }
-                if (total > bestScore || (total == bestScore && k < bestK)) { bestScore = total; best = p; bestK = k }
-            }
-        }
+        return if (b.keptFrom(b.drivenFrom)) { val off = HexList(homes.size + 1); for (h in homes) off.add(h); off.add(b.drivenFrom); off.toHexArray().also { it.sort() } }
+        else homes
+    }
+
+    /**
+     * The place [w]'s group goes, from its weighing: the network's choice, else the best by the hand-written score, then a
+     * band's draw by its will to explore, a band holding its home hex on its low ground, or the control window's choice; with
+     * the census's counts, a band's camp terms for its ways, and the traces. [diag]: planDiag prints its reasons.
+     */
+    private fun settle(w: Choosing, diag: Boolean): Plan {
+        val c = w.c; val g = c.g; val s = g.species; val here = c.here; val buf = c.buf; val policy = w.policy
+        val candPlaces = buf.candPlaces; val candFeats = buf.candFeats
+        var best = w.best
         g.drawn = false; g.weighed = true
         if (policy != null && candPlaces.size > 0) {
             val nc = candPlaces.size
-            best = Place(candPlaces[policy.choose(g, Array(nc) { candFeats[it] }, buf.candScores.copyOf(nc), gs.policyRandom(g.id, date.absoluteDay))])
+            best = Place(candPlaces[policy.choose(g, Array(nc) { candFeats[it] }, buf.candScores.copyOf(nc), gs.policyRandom(g.id, c.date.absoluteDay))])
         }
         // (A choice the policy drew by chance to learn from stands; every other band draws by its will to explore, in training worlds as outside them.)
         val chosen = best
-        if (traced) bookMove(chosen != g.place, buf)
-        if (explores && !g.drawn) best = if (g.weighed) explored(g, policy, buf, best, date) else best
+        if (w.traced) bookMove(chosen != g.place, buf)
+        if (w.explores && !g.drawn) best = if (g.weighed) explored(g, policy, buf, best, c.date) else best
         // (A band that holds its home hex camps on its low ground by the hand-written rule, as one with no network does ([stayPlan]):
         // since people's net major 11 no network chooses its camp; the planner ran, held to the hex, for its camp's terms, which its
         // ways read (below). docs/design/band-movement-removal.md, Phase 6.)
@@ -305,19 +227,20 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // The hexes passed on the way to [p], by the cheapest chain.
         fun pathTo(p: Int): HexArray {
             val chain = ArrayList<Hex>(); var h = gs.hw.placeHex[p]
-            while (true) { chain += h; if (h == here) break; h = via[h].takeIf { !it.none } ?: break }
+            while (true) { chain += h; if (h == here) break; h = buf.via[h].takeIf { !it.none } ?: break }
             chain.reverse(); return chain.toHexArray()
         }
-        if (capture) best = Place(gs.askControl(g, weather, date, policy, buf.candPlaces, buf.candFeats, buf.candScores, best.i,
-            restless, reach, goal) { pathTo(it) })
+        if (w.capture) best = Place(gs.askControl(g, c.weather, c.date, policy, buf.candPlaces, buf.candFeats, buf.candScores, best.i,
+            c.restless, c.reach, c.goal) { pathTo(it) })
         // (For the census: what it foresaw of the week's deaths where it goes and where it might have gone, [recordWarning].)
-        if (explores && gs.stats.bandSplits) g.band?.let { gs.recordWarning(g, it, buf, best) }
+        if (w.explores && gs.stats.bandSplits) g.band?.let { gs.recordWarning(g, it, buf, best) }
         // (A band's ways read its camp's terms, the place features of the place it goes to: see [HexGroup.plan].)
         if (g.band != null) {
             var k = -1
             if (policy != null) for (i in 0 until candPlaces.size) if (candPlaces[i] == best.i) { k = i; break }
             g.plan = if (k >= 0) policy?.planned(g, candFeats[k]) else null
         }
+        val seen = w.seen
         if (seen != null && g.id == gs.watched) logWatched(c, seen, best, policy != null)
         if (diag && seen != null) printPlanDiag(c, seen, best)
         gs.groupWatch?.chose(this, c, best, policy != null)
@@ -329,7 +252,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
     @Transient internal val notANumber = java.util.concurrent.atomic.AtomicInteger()
 
     /**
-     * What a group weighing its places this week brings to each of them: worked out once in [planInner], read by
+     * What a group weighing its places this week brings to each of them: worked out once in [lookAround], read by
      * [scorePlace], [fillFeatures], [deathsAt] and the diagnostics. [buf] is the thread's scratch: the reach search's
      * hexes and the place being weighed ([at]).
      */
@@ -349,7 +272,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
     }
 
     /**
-     * What a group knows of the place it is weighing ([PlanContext.at]), filled in by [planInner] hex by hex and place by
+     * What a group knows of the place it is weighing ([PlanContext.at]), filled in by [weighReached] hex by hex and place by
      * place: the going there ([d], km), how far it would then be from its goal ([toGoal], km), the kind's
      * sense of better country that way ([pull]), the game it knows of ([prey]), its own kind's crowding ([crowded]),
      * the hunters about ([hunters], kg per km²) and how fed it foresees it would be ([fed]).
@@ -471,7 +394,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val terms = PlaceTerms()
         val at = PlaceLook()
         /**
-         * The places weighed by the hand-written score whose deaths are left till after ([planInner]): each place, its
+         * The places weighed by the hand-written score whose deaths are left till after ([weighLater]): each place, its
          * hex, the going there, the game and crowding it knows of there, and its score without its deaths (and with
          * its noise and temper).
          */

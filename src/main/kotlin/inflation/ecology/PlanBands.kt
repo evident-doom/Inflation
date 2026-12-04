@@ -47,7 +47,7 @@ internal fun GroupPlanner.catchWithin(g: HexGroup, b: Band, h: Hex): Float =
 /**
  * What draws band [b] (group [g]) to place [p] in hex [h] or puts it off, beyond what any group weighs: its
  * appointment, its dead, its houses, raids and the homes of others, gatherings, and country it does not know.
- * (Kept apart from [planInner] so that the planner stays small enough for the JIT to compile.)
+ * (Kept apart from [GroupPlanner.plan] so that the planner stays small enough for the JIT to compile.)
  */
 internal fun GroupPlanner.bandPull(g: HexGroup, b: Band, month: Int, h: Hex, here: Hex, p: Place, keepOff: HexArray?, sensed: HexArray, reach: Float,
                                    weather: inflation.world.Weather): Float {

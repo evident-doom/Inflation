@@ -26,7 +26,7 @@ import kotlin.math.sin
 
 /**
  * The features of place [p] (in hex [h]) for the group weighing its places in [c], into [f] (cleared): what a learned
- * policy sees of it ([Feature]). What it knows of the place ([PlanContext.at]) is worked out in [planInner] as the
+ * policy sees of it ([Feature]). What it knows of the place ([PlanContext.at]) is worked out in [weighReached] as the
  * hand-written score weighs it.
  */
 @Part("choosing: features of a place")
@@ -192,7 +192,7 @@ internal fun GroupPlanner.scorePlace(c: PlanContext, t: PlaceTerms, p: Place, h:
     // pays them back over the weeks it will keep it (as foragers weigh travel time against a patch's stay).
     g.band?.let { b -> score -= max(0f, gs.moveDays(g, d) - b.spareDays / forageHands(g)) / (gs.days * b.stayWeeks) }
     if (parts != null) { parts[MoveTerm.MOVE_DAYS.ordinal] += score - last; last = score }
-    // (Above all, it keeps alive: its deaths there are weighed against all this by the caller, see [planInner].)
+    // (Above all, it keeps alive: its deaths there are weighed against all this by the caller, see [weighReached].)
     // Bands remember where they did best each month and are drawn back there.
     if (goal >= 0 && s.human) {
         // The season's place draws a band on, the more so the better it promises and the worse it fares now.
