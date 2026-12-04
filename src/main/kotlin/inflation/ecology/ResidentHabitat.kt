@@ -305,6 +305,20 @@ internal fun HexFauna.holdersAt(k: Int, p: Place): Float {
 internal fun HexFauna.roomAt(k: Int, p: Place): Float = if (kinds[k].carnivore) holdersAt(k, p) else usualAt(k, p)
 
 /**
+ * How lean the season is at place [p] for a plant-eater, 0..1: 0 while its forage grows green, 1 when it has all cured or
+ * gone dormant in a dry season or a winter ([inflation.world.HexPlants.green]). How far it saves on its need ([Hazards.economy]).
+ */
+internal fun HexFauna.leanAt(p: Place): Float = 1f - land.plants.green[p.i].coerceIn(0f, 1f)
+
+/**
+ * What a resident mother of [s] must eat before she spares food for her young ([breeding]), in a season [lean] lean: a
+ * plant-eater her own hunger line ([Hazards.hungerLine]), below which she burns her body; a hunter [HexFauna.HUNGER_FROM]
+ * as before, eating no less in a lean season. (From [HexFauna.HUNGER_FROM], below the plant-eaters' own line, they bred
+ * while starving: at 10-30 times the field's most, fed 0.4-0.5, bal13_1204.)
+ */
+internal fun breedingLine(s: Species, lean: Float): Float = if (s.carnivore) HexFauna.HUNGER_FROM else Hazards.hungerLine(s, lean)
+
+/**
  * The heads a km² kind [k]'s crowding at place [p] is reckoned against ([Hazards.crowding], crowded at [HexFauna.CROWDED]
  * times it): a hunter's territories ([roomAt]); a plant-eater's, the heads whose year's intake is what the place grows of
  * its foods a year ([madeFor]), over [HexFauna.CROWDED]: so it is crowded, and its plagues bite, where it and those that
