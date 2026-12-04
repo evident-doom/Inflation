@@ -5,7 +5,7 @@ import inflation.ecology.HexSim
 import inflation.ecology.holdersAt
 import inflation.ecology.Species
 import inflation.ecology.trace.Tally
-import inflation.ecology.usualAt
+import inflation.ecology.crowdRoomAt
 import inflation.run.Nominal
 import inflation.world.Date
 import inflation.world.Place
@@ -14,7 +14,7 @@ import inflation.tools.fauna.FaunaCheckOptions
 /**
  * What holds each kind where it is, from a test world over [weeks]: its heads per km² over the country it lives in most
  * against the field ([Species.fieldKm2], within [Nominal.FIELD_SLACK] or not); for a resident, the share of its head-weeks
- * past its crowding sickness ([HexFauna.CROWDED] times its usual numbers at the place, [HexFauna.usualAt]) and, for a
+ * past its crowding sickness ([HexFauna.CROWDED] times the room it is crowded against at the place, [inflation.ecology.crowdRoomAt]) and, for a
  * hunter, past what its territories hold ([HexFauna.holdersAt]); how well fed; and its deaths over the run
  * by what killed them: food and weather (hunger, thirst, cold, heat, snow, fire, flood, short of protein), sickness, the
  * beasts of prey (resident hunters, packs, crocodiles, prey that fought back), the small hunters on the young (foxes,
@@ -56,7 +56,7 @@ fun main(args: Array<String>) {
             val s = fauna.kinds[k]
             for (p in 0 until n) {
                 val d = fauna.adults[k][p] + fauna.young[k][p]; if (d <= 0f) continue
-                val h = (d * land.areaKm2[p]).toDouble(); val u = fauna.usualAt(k, Place(p))
+                val h = (d * land.areaKm2[p]).toDouble(); val u = fauna.crowdRoomAt(k, Place(p))
                 headWeeks[k] += h; fedW[k] += h * fauna.fed[k][p]
                 if (d > HexFauna.CROWDED * u) crowded[k] += h
                 if ((s.carnivore || s.holdsGround) && fauna.adults[k][p] > fauna.holdersAt(k, Place(p))) strife[k] += h
