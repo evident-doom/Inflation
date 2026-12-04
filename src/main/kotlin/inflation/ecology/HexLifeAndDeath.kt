@@ -195,7 +195,7 @@ private fun HexGroups.leaveBelief(g: HexGroup, n: HexGroup) {
 @Part("groups: split off")
 internal fun HexGroups.splitOff(g: HexGroup, adults: Int, young: Int): HexGroup {
     val s = g.species
-    val n = HexGroup(nextId++, s, g.place, adults, young); StaleCheck.made()
+    val n = HexGroup(nextId++, s, g.place, adults, young); staleCheck.made()
     g.memory.copyInto(n.memory)
     n.fed = g.fed
     n.fat = g.fat

@@ -14,7 +14,8 @@ import kotlin.math.abs
  * A leak already known is booked by name where it happens ([leak]), so that the report lists it and only
  * what nobody has found yet is left over.
  *
- * Off by default: then nothing is summed, and a call site costs a test of [ON], a constant to the JIT.
+ * Off unless the world's diagnostics ask for them (audit=true, [Diagnostics.audit]): then the world has none, nothing is
+ * summed, and a call site costs a test for null.
  */
 class Books {
     /** What is kept: water, m³; dead and living matter, kg (reported in t). */
@@ -104,8 +105,6 @@ class Books {
     val partNames: Set<String> get() = parts.keys
 
     companion object {
-        /** Whether the books are kept in this run (config key audit). */
-        @JvmField val ON: Boolean = Config.flag(Config.Key.AUDIT, false)
         private const val LEAK = "leak: "
         /** The known leak of float stocks: a bite under half a float's step off a big stock leaves it as it was. */
         const val ROUNDING = "bites lost to float rounding"

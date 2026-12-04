@@ -3,10 +3,7 @@ package inflation.ecology.trace
 import inflation.ecology.*
 import kotlin.math.roundToInt
 
-/** Diagnostic (huntSteps): counts each step of the hunt by prey kind, into the history ("hunt diag/KIND/STEP"). */
-internal val HUNT_DIAG = inflation.Config.flag(inflation.Config.Key.HUNT_STEPS, false)
-
-/** A step of the hunt that [diag] counts. */
+/** A step of the hunt that [diag] counts (huntSteps, [inflation.Diagnostics.huntSteps]). */
 internal enum class HuntStep(val label: String) {
     RESIDENT_KILLS("resident kills"),
     // (A group's hunts of game in the wild, by the hunter ([huntGame]): the kills its rates gave unchecked, those left as the game
@@ -32,10 +29,10 @@ internal enum class HuntStep(val label: String) {
 
 /** Adds [n] to the hunt-step count [what] for prey [s] (kept in hundredths, see [HexHistory]). */
 internal fun GroupWorld.diag(s: Species, what: HuntStep, n: Float) {
-    if (HUNT_DIAG && n > 0f) stats.keep(HuntStep.key(s, what), (n * 100f).roundToInt())
+    if (diagnostics.huntSteps && n > 0f) stats.keep(HuntStep.key(s, what), (n * 100f).roundToInt())
 }
 
 /** Adds [n] to the hunt-step count [what] for [s] that kind [by] made. */
 internal fun GroupWorld.diag(s: Species, what: HuntStep, by: Species, n: Float) {
-    if (HUNT_DIAG && n > 0f) stats.keep(HuntStep.key(s, what, by), (n * 100f).roundToInt())
+    if (diagnostics.huntSteps && n > 0f) stats.keep(HuntStep.key(s, what, by), (n * 100f).roundToInt())
 }

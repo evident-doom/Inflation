@@ -71,6 +71,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     /** Days the step covers ([StepClock]). */
     internal val days get() = clock.days
     internal val tuning get() = land.tuning
+    /** The diagnostics the world runs with ([inflation.Diagnostics]). */
+    internal val diagnostics get() = land.diagnostics
     internal val hex = hw.hex
     val n = land.n
     /**
@@ -621,10 +623,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val avail = FloatArray(nk)
         // (Of each kind's need: what it got of plants; what it ate beyond, laid on.)
         val got = FloatArray(nk); val surplus = FloatArray(nk)
+        /** Of each kind's need: what its own limits let it eat this week where no food ran short ([Plenty]); and [forage]'s bites for it. */
+        val capacity = FloatArray(nk); val bPlenty = Bites()
         // (For the check: of what it got of plants, the shares of its need from fruit and from roots and mast.)
         val gotFruit = FloatArray(nk); val gotUnder = FloatArray(nk)
         // (For the check: the shares of its need from grass and from browse, and the browse it ate, kg/m².)
         val gotGrass = FloatArray(nk); val gotBrowse = FloatArray(nk); val browseKg = FloatArray(nk)
+        /** The grass each kind ate this week, kg/m², switched included: with [browseKg], what its gut already holds of the week ([forage]). */
+        val grassKg = FloatArray(nk)
         // (For the check: of its need, the shares from game it killed, small prey, and carrion and bones.)
         val gotMeat = FloatArray(nk); val gotSmall = FloatArray(nk); val gotCarrion = FloatArray(nk)
         /** Trace: kg/m² of carrion (not bones) each kind ate, and its whole need then, kg/m² of prey ([Fed.CARRION_KG]). */
@@ -641,7 +647,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val b = Bites()
         /** Zeroes what a place's week fills in, for the next place (the spare food, [access] and the eaten totals are set before they are read, [b] by each [forage]). */
         fun clear() {
-            need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
+            grassKg.fill(0f); need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); capacity.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
             eatG = 0f; eatB = 0f; eatF = 0f; eatM = 0f; eatR = 0f; eatMRooting = 0f
             askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); mode = FREE
         }
@@ -662,6 +668,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         fun weight(k: Int, patch: Patch) = patchW[k][patch]
         /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
         var roots0 = 0f
+        /**
+         * The share of the place's ground the roots being shared out lie in ([patchArea]): a kind searches the patch's own ground
+         * for them, at their density there; 0 where none can be dug this round (the time to dig was spent in the first).
+         */
+        var digArea = 1f
         /** The spare food is patch [patch]'s. */
         fun spareFromPatch(patch: Patch) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
         /** What is left of the spare food stays in patch [patch]. */

@@ -21,10 +21,11 @@ internal interface GroupWatch {
 }
 
 /**
- * A world's watch, from the run's config ([HexGroups.groupWatch]): null (the model calls nothing) unless a trace is asked
+ * A world's watch, from its diagnostics [d] ([HexGroups.groupWatch]): null (the model calls nothing) unless a trace is asked
  * for. Each world has its own, so worlds run side by side in one process (training, ab runs) keep their counts apart.
  */
-internal fun newGroupWatch(): GroupWatch? = listOfNotNull(if (DOOM_LIST || DOOM_TRACE.isNotEmpty()) DoomWatch() else null, if (PERIL_TRACE) PerilWatch() else null)
+internal fun newGroupWatch(d: inflation.Diagnostics): GroupWatch? =
+    listOfNotNull(if (d.doomList || d.doomTrace.isNotEmpty()) DoomWatch(d.doomList, d.doomTrace) else null, if (d.perilTrace) PerilWatch() else null)
     .let { if (it.size <= 1) it.firstOrNull() else Watches(it) }
 
 /** More than one watch at once: each sees all, in turn. */

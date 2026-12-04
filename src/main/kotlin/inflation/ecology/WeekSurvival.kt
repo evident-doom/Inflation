@@ -1,7 +1,6 @@
 package inflation.ecology
 
 import inflation.ecology.trace.*
-import inflation.Config
 import inflation.EnumFloats
 import inflation.enumFloats
 import inflation.world.Weather
@@ -130,7 +129,7 @@ internal fun HexGroups.survivalDays(g: HexGroup, b: Band, weather: Weather, time
     if (WARM_DIAG.on) { b.planAir = air; b.planCover = b.cover(air.meanC, b.planFire, home, planShelter); b.planSisu = b.sisu }
     b.planLeft = if (time.total > 0f) time.left / time.total else 0f
     b.planShelterFirst = if (asks[WeekWork.SHELTER] > 0f) min(1f, d[WeekWork.SHELTER] / asks[WeekWork.SHELTER]) else -1f
-    if (THATCH_TRACE && asks[WeekWork.SHELTER] - d[WeekWork.SHELTER] > 1e-3f) {
+    if (diagnostics.thatchTrace && asks[WeekWork.SHELTER] - d[WeekWork.SHELTER] > 1e-3f) {
         // (What thatching on to the full would have done by its own reckoning, its fire as planned: [bookThatchTrace].)
         val had = enumFloats<Tally.Thatch>(); val full = enumFloats<Tally.Thatch>(); val thatched = d.copyOf(); thatched[WeekWork.SHELTER] = asks[WeekWork.SHELTER]
         val averted = deaths(d, had) - deaths(thatched, full)
@@ -157,8 +156,6 @@ private fun HexGroups.bookThatchTrace(shelter: Float, people: Float, had: EnumFl
     add(if (averted <= AVERTS_NONE) Tally.Thatch.NOT_WORTH else if (extra <= left) Tally.Thatch.WORTH_FITS else Tally.Thatch.WORTH_SHORT, 1f)
 }
 
-/** thatchTrace=true: [bookThatchTrace] each band-week. Report-only; costs two more reckonings a band-week. */
-internal val THATCH_TRACE = Config.flag(Config.Key.THATCH_TRACE, false)
 
 /** The work [survivalDays] shares a week out to, each by the activity it is done as: the food, and the three for warmth. */
 private enum class WeekWork(val act: Activity) { FOOD(Activity.FOOD), FIRE(Activity.FIREWOOD), SHELTER(Activity.SHELTER), CLOTHES(Activity.TOOLS) }
