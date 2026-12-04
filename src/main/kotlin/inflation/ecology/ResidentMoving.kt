@@ -213,7 +213,7 @@ internal inline fun HexFauna.neighbourPlaces(k: FaunaKind, p: Place, f: (Int) ->
 /**
  * How good a place is for resident hunter [k] this week (the plant-eaters weigh places by [growthFor]): food per head,
  * its ground, water within reach, the weather against its comfort, deep snow, the fear of stronger hunters, how many of its kind
- * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times its usual numbers), and the share
+ * hold it already (halving its pull at [inflation.Tuning.hunterCrowded] times what its territories hold, [roomAt]), and the share
  * that would live through the week's fire and plague there. For the hunters only ([fillArrive]).
  */
 internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
@@ -226,7 +226,7 @@ internal fun HexFauna.appeal(k: FaunaKind, p: Place, weather: Weather): Float {
     val snowed = if (weather.snowpack[p] > s.snowLimitMm) 0.3f else 1f
     return fareFor(s, p) * tether(s, p) * unbitten(p) * snowed * (1f - FEAR_WEIGHT * pressure(k, p)) * (1f - outranked(s, p)) *
         (1f - land.fire.stepBurning[p] * FIRE_ADULT) * (1f - outbreakDeaths(s, p)) /
-        (1f + heads / (tuning.hunterCrowded * usualAt(k.i, p))) / (1f + discomfort)
+        (1f + heads / (tuning.hunterCrowded * roomAt(k.i, p))) / (1f + discomfort)
 }
 
 /** Whether [s] can drink at place [p] ([Hazards.canDrink]). */
@@ -533,9 +533,9 @@ private fun HexFauna.disperseAtOnce(k: FaunaKind, pool: FloatArray, carcass: Flo
     val binOf = IntArray(hex.size); val keyOf = LongArray(hex.size)
     for (h in hex.all) {
         var heads = 0f; var area = 0f
-        // (The room its territories leave on the hex, as the game there holds them: [usualAt].)
+        // (The room its territories leave on the hex, as its foods there hold them: [roomAt].)
         var holds = 0f
-        for (q in hw.placesOf(h)) { heads += (a[q] + y[q]) * land.areaKm2[q]; area += land.areaKm2[q]; holds += usualAt(k.i, Place(q)) * land.areaKm2[q] }
+        for (q in hw.placesOf(h)) { heads += (a[q] + y[q]) * land.areaKm2[q]; area += land.areaKm2[q]; holds += roomAt(k.i, Place(q)) * land.areaKm2[q] }
         holdsOf[h] = holds; room[h] = max(0f, holds * (1f - pressureOnHex(k, h)) - heads)
         // (How fast they settle in that room, a day: on ground none hold in [inflation.Tuning.dispersalSearchDays], on ground as full
         // as it holds in [Species.dispersalDays], in between by the share of it empty.)
