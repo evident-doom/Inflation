@@ -144,20 +144,43 @@ private const val PLANT_OFFERS = 7
 /** Foods offered at a band's camp: its children's small game, fish, shellfish, the spring run and the weir's catch. */
 private const val CAMP_OFFERS = 5
 
-/** [forage]'s foods on offer to [w]'s party in a pass, into [o]: along its way, round its camp and, for a band, in the water by it. */
+/**
+ * [forage]'s foods on offer to [w]'s party in a pass, into [o]: big game over its hunting ground ([offerGame]), the rest along
+ * its way ([offerAlongWay]), a band's children's small game by the camp, the plants where it gathers ([offerPlantsAt]) and, for
+ * a band, the fish in the water by its camp ([offerWater]).
+ */
 @Part("foraging: offer foods")
 internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
-    val g = w.g; val band = w.band; val nk = w.nk; val sweep = w.sweep; val days = this.days
-    val adults = fauna.adults; val young = fauna.young
+    val g = w.g; val band = w.band
     o.m = 0
+    offerGame(w, o)
+    offerAlongWay(w, o)
+    // A band's children snare small game on the ground by the camp, a party of their own: they stay near it, and what they
+    // can take there is their own pay, not weighed against the grown gatherers' (whose time is worth more), nor out of their days.
+    if (band != null && w.childHands > 0f) { val p = g.place
+        offer(w, o, Food.SMALL_GAME, 0, p, small.smallPreyKg(p) * min(land.areaKm2[p], w.childSmallSweep * smallSeen(p)) * w.smallCatch / days, 1f, w.childSmallDays, child = true) }
+    // (The ground it walked, then the country round its camp, which holds none of it.)
+    if (w.eatsPlants) for (qi in 0 until w.gatherAt.size + w.roundCamp.size) offerPlantsAt(w, o, qi)
+    // Bands fish the river, the lake or the sea by their camp, as their skill and nets allow ([Band.fishing]); and gather
+    // shellfish off the shore, which wants neither ([FoodSource.SHELLFISH]).
+    if (band != null) offerWater(w, o, band)
+}
+
+/**
+ * Big game over [w]'s hunting ground, into [o]: each kind it may hunt at each place of it, at the rate it comes on them,
+ * weighed by what a kill is worth to it and the hunters it may cost ([offerFoods]).
+ */
+private fun HexGroups.offerGame(w: ForageWeek, o: Offers) {
+    val g = w.g; val band = w.band; val nk = w.nk; val days = this.days
+    val adults = fauna.adults; val young = fauna.young
     // (What a kill is worth to it: see below. Its butchers' skill grows with each kill, so once a pass.)
     val credit = creditShare(band)
     val most = if (band == null) max(w.wantAll, w.gutKg) else killKeeps(band, w.wantAll, w.weather.temperature[g.place])
     // (A beast weighs a kill also by the food the dead one would have taken from it: a week of its intake, as far as their
     // diets overlap, valued as its own. A rival of its own food is the more worth killing; a plant-eater is not one.)
     val spared = FloatArray(nk) { k -> if (band != null) 0f else { val ps = fauna.kinds[k]; w.d.overlap(ps.diet) * ps.dailyIntakeKg * days } }
-    // Big game over its hunting ground. (A band's hunters fan out over less of it than the whole band would, as for a
-    // smaller party: see [searchKm2] and [ForageWeek.ground].)
+    // (A band's hunters fan out over less of its ground than the whole band would, as for a smaller party: see [searchKm2]
+    // and [ForageWeek.ground].)
     for (j in 0 until w.ground.size) {
         val p = w.ground.place[j]; val huntSwept = w.ground.km2[j]
         for (c in w.gameFrom[j] until w.gameFrom[j + 1]) {
@@ -186,7 +209,11 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
             if (o.m > before) o.met[before] = dens * huntSwept * w.met[i] / days
         }
     }
-    // The rest along its way.
+}
+
+/** The foods along [w]'s way, into [o]: small game, carrion, and bones cracked or rendered ([offerFoods]). */
+private fun HexGroups.offerAlongWay(w: ForageWeek, o: Offers) {
+    val g = w.g; val band = w.band; val sweep = w.sweep; val days = this.days
     for (h in g.path) {
         val p = hw.placeNear(g.place, h).takeIf { !it.none } ?: continue
         val area = land.areaKm2[p]
@@ -213,119 +240,125 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
                 offer(w, o, Food.BONES, 0, p, KgM2(found * small.bones[p]).perKm2.over(swept).v / days, 1f, w.renderDays + w.eats * GREASE_YIELD)
         }
     }
-    // A band's children snare small game on the ground by the camp, a party of their own: they stay near it, and what they
-    // can take there is their own pay, not weighed against the grown gatherers' (whose time is worth more), nor out of their days.
-    if (band != null && w.childHands > 0f) { val p = g.place
-        offer(w, o, Food.SMALL_GAME, 0, p, small.smallPreyKg(p) * min(land.areaKm2[p], w.childSmallSweep * smallSeen(p)) * w.smallCatch / days, 1f, w.childSmallDays, child = true) }
-    // (The ground it walked, then the country round its camp, which holds none of it.)
-    if (w.eatsPlants) for (qi in 0 until w.gatherAt.size + w.roundCamp.size) {
-        val q = if (qi < w.gatherAt.size) w.gatherAt[qi] else w.roundCamp[qi - w.gatherAt.size]
-        // (A band living at its home works each hex of its ground as its camps lay over it, [ForageWeek.spreadPart].)
-        val part = w.spreadPart?.get(qi) ?: if (qi < w.gatherAt.size) 1f else w.roundShare
-        // A band can strip so much of a place in a week, as its skill allows; an animal finds what lies along its way.
-        // (On strange ground people find little of it.)
-        val knowHere = band?.let { plantKnow(it, hw.placeHex[q]) } ?: 1f
-        // (Gatherers who go further from camp cover more of the ground.)
-        val reachAll = band?.let { b -> dialed(DialSite.GATHER_REACH, b.gatherRange, min(0.9f, b.gatherShare() * knowHere * b.gatherRange) * part,
-            cut = b.gatherShare() * knowHere * b.gatherRange > 0.9f) { min(0.9f, b.gatherShare() * knowHere) * part } }
-            ?: min(1f, w.smallSweep * g.path.size / land.areaKm2[q])
-        // (Worked from camps there and about it, a hex may give more than a camp's own share: never more than [0.9] of it.)
-        val reach = if (w.spreadPart != null) min(0.9f, reachAll) else reachAll
-        // (The unskilled, and strangers to its plants, are slow at it.)
-        val slow = band?.slowness(Skill.GATHER, knowHere) ?: 1f
-        val eats = w.eats
-        val pickQ = (w.pickDays - eats) * slow + eats; val seedQ = (w.seedDays - eats) * slow + eats
-        val fruitQ = (w.fruitDays - eats) * slow + eats
-        val seedReach = band?.let { b -> (b.gatherShare() * knowHere * part).let { if (w.spreadPart != null) min(1f, it) else it } } ?: reach
-        // (Gatherers take the near ground first: the share they reach of a place as a disc about the camp, two thirds of
-        // its radius out on average; a place round the camp lies half a hex further. The walk takes no skill.)
-        val off = (w.spreadOff?.get(qi) ?: if (qi < w.gatherAt.size) 0f else 1f) * hex.hexKm.toFloat() / 2f
-        fun walkKm(share: Float) = 2f / 3f * sqrt(share * land.areaKm2[q] / PI.toFloat()) + off
-        val walk = walkKm(reach)
-        val seedWalk = walkKm(seedReach)
-        // (Gatherers go out and back once a day whatever they bring home: the walk costs each kg its share of a full load
-        // ([GATHER_LOAD_KG]) or of the day's take in the field, which is less where the work is slow. [field] is the
-        // party-days a kg takes out there, finding and taking it (seed and grain: all their handling, threshing and grinding
-        // with it, an over-count). Hadza women walk some 5.8 km a day, Pontzer et al. 2012.)
-        val dayWalk = if (band != null) 2f / DAY_WALK_KM else 0f
-        // (Food too thin to find in any time, [field] infinite, is walked to as before: it is not taken up.)
-        fun walked(t: Food, km: Float, field: Float) = km * max(w.walkDaysPerKm / dryShare(t),
-            (field - w.eats).let { f -> if (f.isFinite()) dayWalk * max(0f, f) else 0f })
-        // (A band's gatherers must find fruit before they pick it, as they must roots: the thinner it grows, the longer a
-        // kilo; see [PLANT_SIGHT_M2_PER_DAY].)
-        val food = fauna.food
-        // (A plant food on offer at [q]: [share] of the ground reached, of [density] kg a km², for [workDays] a kg.)
-        fun plant(f: Food, src: FoodSource, share: Float, density: Float, workDays: Float, seek: Float = 0f, walked: Float = 0f, rich: Float = 1f) {
-            val h = workDays; val sk = seek; val wk = walked
-            // (A band strips its share of what is left each tick: over a step of several, the more of it, [overTicks].)
-            val got = if (band != null) overTicks(share) else share
-            offer(w, o, f, 0, Place(q), land.total(Place(q), KgM2(got * density)).v / days, 1f, h, rich = rich, seek = sk, walk = wk, src = src)
-        }
-        fun sought(density: Float) = if (band != null && density > 0f) 1f / (PLANT_SIGHT_M2_PER_DAY * density * w.gatherers) else 0f
-        plant(Food.FRUIT, FoodSource.PLAIN, reach, food.fruit[q], fruitQ + sought(food.fruit[q]) + walked(Food.FRUIT, walk, fruitQ + sought(food.fruit[q])), sought(food.fruit[q]), walked(Food.FRUIT, walk, fruitQ + sought(food.fruit[q])))
-        // (Roots likewise, searched out over less ground a day, [ROOT_SEARCH_M2_PER_DAY]; none are dug in frozen ground,
-        // [HexFood.diggable]. The mast lying under the trees is picked up a nut at a time, as fruit is picked ([FoodSource.MAST]);
-        // its bitter share must be leached before it is eaten, by bands that know how and have water by them
-        // ([MAST_LEACH_DAYS_PER_KG]). An animal roots for both as one.)
-        if (band != null) {
-            val bulbs = food.diggable(Place(q))
-            val rootSearch = if (bulbs > 0f) 1f / (ROOT_SEARCH_M2_PER_DAY * bulbs * w.gatherers) else 0f
-            plant(Food.ROOTS, FoodSource.PLAIN, reach, bulbs, ROOT_DIGGING * pickQ + rootSearch + walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch), rootSearch, walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch))
-            val bitter = if (band.leachesMast(land.drink.water[q] >= Thresholds.WET || land.drink.waterKm[q] < 3f)) MAST_BITTER else 0f
-            val eaten = 1f - MAST_BITTER + bitter
-            val leach = bitter / eaten * MAST_LEACH_DAYS_PER_KG / w.gatherers * band.slowness(Skill.LEACHING)
-            plant(Food.ROOTS, FoodSource.MAST, reach * eaten, food.mast[q], fruitQ + leach + sought(food.mast[q]) + walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), sought(food.mast[q]), walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), MAST_RICH)
-        } else plant(Food.ROOTS, FoodSource.PLAIN, reach, food.underground(Place(q)), ROOT_DIGGING * pickQ + walked(Food.ROOTS, walk, 0f))
-        plant(Food.FINDS, FoodSource.PLAIN, reach, food.finds[q], ROOT_DIGGING * pickQ + walked(Food.FINDS, walk, ROOT_DIGGING * pickQ), walked = walked(Food.FINDS, walk, ROOT_DIGGING * pickQ))
-        // Grass seed must be reaped, threshed and ground: worth it only with the tools and the hands.
-        // (The small seeds of wild grasses are beaten out, parched and winnowed at their own rate, [smallSeedDaysPerKg]; both
-        // must be found, as fruit is. A band beats them out the sooner the thicker they stand, [standHandling]: over the place,
-        // as the grass grows.)
-        // (Its days a kilo against wild cereal's in a stand of [REF_STAND_KG_M2], whose days [seedQ] holds.)
-        val refReap = reapDaysPerKg(band, tuning)
-        val seedStand = if (band != null) smallSeedDaysPerKg(band, food.seeds[q]) / refReap else 1f
-        plant(Food.SEED, FoodSource.PLAIN, seedReach, food.seeds[q], (seedQ - eats) * seedStand + eats + sought(food.seeds[q]) + walked(Food.SEED, seedWalk, (seedQ - eats) * seedStand + eats + sought(food.seeds[q])),
-            sought(food.seeds[q]), walked(Food.SEED, seedWalk, (seedQ - eats) * seedStand + eats + sought(food.seeds[q])))
-        // Wild and sown cereals: reaped like grass seed, but richer where they stand. A band's reapers cut a kilo the
-        // sooner the thicker it stands ([reapDaysPerKg]): the wild stand as thick as its grain stands in it, a sown field
-        // ([FoodSource.FIELD]) as thick as it stands in the plot. (An animal eats the grain where it finds it.)
-        fun grainQ(stand: Float) = if (band != null) (seedQ - eats) * reapDaysPerKg(band, tuning, stand) / refReap + eats else seedQ
-        val wild = food.grain[q]; val sown = food.fieldGrain[q]
-        plant(Food.GRAIN, FoodSource.PLAIN, seedReach, wild, grainQ(food.wildStand(Place(q))) + sought(wild) + walked(Food.GRAIN, seedWalk, grainQ(food.wildStand(Place(q))) + sought(wild)), sought(wild),
-            walked(Food.GRAIN, seedWalk, grainQ(food.wildStand(Place(q))) + sought(wild)))
-        if (sown > 0f && !food.fieldRipening(Place(q)) && mayReap(g, Place(q))) plant(Food.GRAIN, FoodSource.FIELD, seedReach, sown, grainQ(food.fieldStand(Place(q))) + sought(sown) + walked(Food.GRAIN, seedWalk, grainQ(food.fieldStand(Place(q))) + sought(sown)),
-            sought(sown), walked(Food.GRAIN, seedWalk, grainQ(food.fieldStand(Place(q))) + sought(sown)))
+}
+
+/**
+ * The plant foods at [w]'s [qi]th place to gather on ([ForageWeek.gatherAt], then [ForageWeek.roundCamp]), into [o]: fruit,
+ * roots, a band's mast, finds, grass seed and wild and sown grain, at the share of the place it reaches and the days a kilo
+ * takes it to find, take, walk home and make ready ([offerFoods]).
+ */
+private fun HexGroups.offerPlantsAt(w: ForageWeek, o: Offers, qi: Int) {
+    val g = w.g; val band = w.band; val days = this.days
+    val q = if (qi < w.gatherAt.size) w.gatherAt[qi] else w.roundCamp[qi - w.gatherAt.size]
+    // (A band living at its home works each hex of its ground as its camps lay over it, [ForageWeek.spreadPart].)
+    val part = w.spreadPart?.get(qi) ?: if (qi < w.gatherAt.size) 1f else w.roundShare
+    // A band can strip so much of a place in a week, as its skill allows; an animal finds what lies along its way.
+    // (On strange ground people find little of it.)
+    val knowHere = band?.let { plantKnow(it, hw.placeHex[q]) } ?: 1f
+    // (Gatherers who go further from camp cover more of the ground.)
+    val reachAll = band?.let { b -> dialed(DialSite.GATHER_REACH, b.gatherRange, min(0.9f, b.gatherShare() * knowHere * b.gatherRange) * part,
+        cut = b.gatherShare() * knowHere * b.gatherRange > 0.9f) { min(0.9f, b.gatherShare() * knowHere) * part } }
+        ?: min(1f, w.smallSweep * g.path.size / land.areaKm2[q])
+    // (Worked from camps there and about it, a hex may give more than a camp's own share: never more than [0.9] of it.)
+    val reach = if (w.spreadPart != null) min(0.9f, reachAll) else reachAll
+    // (The unskilled, and strangers to its plants, are slow at it.)
+    val slow = band?.slowness(Skill.GATHER, knowHere) ?: 1f
+    val eats = w.eats
+    val pickQ = (w.pickDays - eats) * slow + eats; val seedQ = (w.seedDays - eats) * slow + eats
+    val fruitQ = (w.fruitDays - eats) * slow + eats
+    val seedReach = band?.let { b -> (b.gatherShare() * knowHere * part).let { if (w.spreadPart != null) min(1f, it) else it } } ?: reach
+    // (Gatherers take the near ground first: the share they reach of a place as a disc about the camp, two thirds of
+    // its radius out on average; a place round the camp lies half a hex further. The walk takes no skill.)
+    val off = (w.spreadOff?.get(qi) ?: if (qi < w.gatherAt.size) 0f else 1f) * hex.hexKm.toFloat() / 2f
+    fun walkKm(share: Float) = 2f / 3f * sqrt(share * land.areaKm2[q] / PI.toFloat()) + off
+    val walk = walkKm(reach)
+    val seedWalk = walkKm(seedReach)
+    // (Gatherers go out and back once a day whatever they bring home: the walk costs each kg its share of a full load
+    // ([GATHER_LOAD_KG]) or of the day's take in the field, which is less where the work is slow. [field] is the
+    // party-days a kg takes out there, finding and taking it (seed and grain: all their handling, threshing and grinding
+    // with it, an over-count). Hadza women walk some 5.8 km a day, Pontzer et al. 2012.)
+    val dayWalk = if (band != null) 2f / DAY_WALK_KM else 0f
+    // (Food too thin to find in any time, [field] infinite, is walked to as before: it is not taken up.)
+    fun walked(t: Food, km: Float, field: Float) = km * max(w.walkDaysPerKm / dryShare(t),
+        (field - w.eats).let { f -> if (f.isFinite()) dayWalk * max(0f, f) else 0f })
+    // (A band's gatherers must find fruit before they pick it, as they must roots: the thinner it grows, the longer a
+    // kilo; see [PLANT_SIGHT_M2_PER_DAY].)
+    val food = fauna.food
+    // (A plant food on offer at [q]: [share] of the ground reached, of [density] kg a km², for [workDays] a kg.)
+    fun plant(f: Food, src: FoodSource, share: Float, density: Float, workDays: Float, seek: Float = 0f, walked: Float = 0f, rich: Float = 1f) {
+        val h = workDays; val sk = seek; val wk = walked
+        // (A band strips its share of what is left each tick: over a step of several, the more of it, [overTicks].)
+        val got = if (band != null) overTicks(share) else share
+        offer(w, o, f, 0, Place(q), land.total(Place(q), KgM2(got * density)).v / days, 1f, h, rich = rich, seek = sk, walk = wk, src = src)
     }
-    // Bands fish the river, the lake or the sea by their camp, as their skill and nets allow ([Band.fishing]); and gather
-    // shellfish off the shore, which wants neither ([FoodSource.SHELLFISH]).
+    fun sought(density: Float) = if (band != null && density > 0f) 1f / (PLANT_SIGHT_M2_PER_DAY * density * w.gatherers) else 0f
+    plant(Food.FRUIT, FoodSource.PLAIN, reach, food.fruit[q], fruitQ + sought(food.fruit[q]) + walked(Food.FRUIT, walk, fruitQ + sought(food.fruit[q])), sought(food.fruit[q]), walked(Food.FRUIT, walk, fruitQ + sought(food.fruit[q])))
+    // (Roots likewise, searched out over less ground a day, [ROOT_SEARCH_M2_PER_DAY]; none are dug in frozen ground,
+    // [HexFood.diggable]. The mast lying under the trees is picked up a nut at a time, as fruit is picked ([FoodSource.MAST]);
+    // its bitter share must be leached before it is eaten, by bands that know how and have water by them
+    // ([MAST_LEACH_DAYS_PER_KG]). An animal roots for both as one.)
     if (band != null) {
-        val h = hw.placeHex[g.place]
-        offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, band.fishing(), HexWater.Catch.FISH) / days, 1f, FISH_HANDLING_DAYS_PER_KG / w.gatherHands * band.slowness(Skill.FISH) + w.eats)
-        offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, 1f, HexWater.Catch.SHELLFISH) / days, 1f, SHELLFISH_DAYS_PER_KG / w.gatherHands + w.eats, src = FoodSource.SHELLFISH)
-        // And the spring run's fish going up the river by the camp, speared or dip-netted from the bank ([FoodSource.RUN]): a
-        // kilo takes the wait for fish to come within reach ([HexWater.runWithinReach]), slower for unskilled hands, and its
-        // landing and gutting ([WEIR_HANDLING_DAYS_PER_KG]). The more fish go by, the less the wait: where the run crowds a
-        // narrow river it pays as nothing else does, and elsewhere hardly at all.
-        val runKg = fauna.water.fishWithin(h, band.fishing(), HexWater.Catch.RUN)
-        val reachKg = fauna.water.runWithinReach(h)
-        if (runKg > 0f && reachKg > 0f)
-            offer(w, o, Food.FISH, 0, g.place, runKg / days, 1f, (band.slowness(Skill.FISH) / reachKg + WEIR_HANDLING_DAYS_PER_KG) / w.gatherHands + w.eats, src = FoodSource.RUN)
-        // And fish trapped at a weir across the river by the camp, where one stands that it may use ([FoodSource.WEIR]): the
-        // tending of its traps over what they take, and the landing and gutting of each kilo ([weirDays]). A weir pays
-        // only where many fish pass; it wants no fishing skill.
-        val width = fauna.water.riverWidthM(h)
-        val blocked = weirAt(g, h)
-        if (blocked > 0f) {
-            val kg = fauna.water.weirWithin(h, blocked)
-            if (kg > 0f) offer(w, o, Food.FISH, 0, g.place, kg / days, 1f, weirDays(blocked * width, kg) / w.gatherHands + w.eats, src = FoodSource.WEIR)
-        }
-        // (What fish from a whole weir there would pay it, as it weighs them, a day of handling: whether one would be worth
-        // building, see [weirAsk].)
-        val whole = weirLengthM(h)
-        val wholeKg = if (whole > 0f) fauna.water.weirWouldTake(h, whole / width) else 0f
-        w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
-            w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
+        val bulbs = food.diggable(Place(q))
+        val rootSearch = if (bulbs > 0f) 1f / (ROOT_SEARCH_M2_PER_DAY * bulbs * w.gatherers) else 0f
+        plant(Food.ROOTS, FoodSource.PLAIN, reach, bulbs, ROOT_DIGGING * pickQ + rootSearch + walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch), rootSearch, walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch))
+        val bitter = if (band.leachesMast(land.drink.water[q] >= Thresholds.WET || land.drink.waterKm[q] < 3f)) MAST_BITTER else 0f
+        val eaten = 1f - MAST_BITTER + bitter
+        val leach = bitter / eaten * MAST_LEACH_DAYS_PER_KG / w.gatherers * band.slowness(Skill.LEACHING)
+        plant(Food.ROOTS, FoodSource.MAST, reach * eaten, food.mast[q], fruitQ + leach + sought(food.mast[q]) + walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), sought(food.mast[q]), walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), MAST_RICH)
+    } else plant(Food.ROOTS, FoodSource.PLAIN, reach, food.underground(Place(q)), ROOT_DIGGING * pickQ + walked(Food.ROOTS, walk, 0f))
+    plant(Food.FINDS, FoodSource.PLAIN, reach, food.finds[q], ROOT_DIGGING * pickQ + walked(Food.FINDS, walk, ROOT_DIGGING * pickQ), walked = walked(Food.FINDS, walk, ROOT_DIGGING * pickQ))
+    // Grass seed must be reaped, threshed and ground: worth it only with the tools and the hands.
+    // (The small seeds of wild grasses are beaten out, parched and winnowed at their own rate, [smallSeedDaysPerKg]; both
+    // must be found, as fruit is. A band beats them out the sooner the thicker they stand, [standHandling]: over the place,
+    // as the grass grows.)
+    // (Its days a kilo against wild cereal's in a stand of [REF_STAND_KG_M2], whose days [seedQ] holds.)
+    val refReap = reapDaysPerKg(band, tuning)
+    val seedStand = if (band != null) smallSeedDaysPerKg(band, food.seeds[q]) / refReap else 1f
+    plant(Food.SEED, FoodSource.PLAIN, seedReach, food.seeds[q], (seedQ - eats) * seedStand + eats + sought(food.seeds[q]) + walked(Food.SEED, seedWalk, (seedQ - eats) * seedStand + eats + sought(food.seeds[q])),
+        sought(food.seeds[q]), walked(Food.SEED, seedWalk, (seedQ - eats) * seedStand + eats + sought(food.seeds[q])))
+    // Wild and sown cereals: reaped like grass seed, but richer where they stand. A band's reapers cut a kilo the
+    // sooner the thicker it stands ([reapDaysPerKg]): the wild stand as thick as its grain stands in it, a sown field
+    // ([FoodSource.FIELD]) as thick as it stands in the plot. (An animal eats the grain where it finds it.)
+    fun grainQ(stand: Float) = if (band != null) (seedQ - eats) * reapDaysPerKg(band, tuning, stand) / refReap + eats else seedQ
+    val wild = food.grain[q]; val sown = food.fieldGrain[q]
+    plant(Food.GRAIN, FoodSource.PLAIN, seedReach, wild, grainQ(food.wildStand(Place(q))) + sought(wild) + walked(Food.GRAIN, seedWalk, grainQ(food.wildStand(Place(q))) + sought(wild)), sought(wild),
+        walked(Food.GRAIN, seedWalk, grainQ(food.wildStand(Place(q))) + sought(wild)))
+    if (sown > 0f && !food.fieldRipening(Place(q)) && mayReap(g, Place(q))) plant(Food.GRAIN, FoodSource.FIELD, seedReach, sown, grainQ(food.fieldStand(Place(q))) + sought(sown) + walked(Food.GRAIN, seedWalk, grainQ(food.fieldStand(Place(q))) + sought(sown)),
+        sought(sown), walked(Food.GRAIN, seedWalk, grainQ(food.fieldStand(Place(q))) + sought(sown)))
+}
+
+/**
+ * What [band] fishes in the water by its camp, into [o]: the river, lake or sea's fish, shellfish off the shore, the spring
+ * run's fish and a weir's catch; and what a whole weir there would pay it ([ForageWeek.weirProbe]) ([offerFoods]).
+ */
+private fun HexGroups.offerWater(w: ForageWeek, o: Offers, band: Band) {
+    val g = w.g; val days = this.days
+    val h = hw.placeHex[g.place]
+    offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, band.fishing(), HexWater.Catch.FISH) / days, 1f, FISH_HANDLING_DAYS_PER_KG / w.gatherHands * band.slowness(Skill.FISH) + w.eats)
+    offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, 1f, HexWater.Catch.SHELLFISH) / days, 1f, SHELLFISH_DAYS_PER_KG / w.gatherHands + w.eats, src = FoodSource.SHELLFISH)
+    // And the spring run's fish going up the river by the camp, speared or dip-netted from the bank ([FoodSource.RUN]): a
+    // kilo takes the wait for fish to come within reach ([HexWater.runWithinReach]), slower for unskilled hands, and its
+    // landing and gutting ([WEIR_HANDLING_DAYS_PER_KG]). The more fish go by, the less the wait: where the run crowds a
+    // narrow river it pays as nothing else does, and elsewhere hardly at all.
+    val runKg = fauna.water.fishWithin(h, band.fishing(), HexWater.Catch.RUN)
+    val reachKg = fauna.water.runWithinReach(h)
+    if (runKg > 0f && reachKg > 0f)
+        offer(w, o, Food.FISH, 0, g.place, runKg / days, 1f, (band.slowness(Skill.FISH) / reachKg + WEIR_HANDLING_DAYS_PER_KG) / w.gatherHands + w.eats, src = FoodSource.RUN)
+    // And fish trapped at a weir across the river by the camp, where one stands that it may use ([FoodSource.WEIR]): the
+    // tending of its traps over what they take, and the landing and gutting of each kilo ([weirDays]). A weir pays
+    // only where many fish pass; it wants no fishing skill.
+    val width = fauna.water.riverWidthM(h)
+    val blocked = weirAt(g, h)
+    if (blocked > 0f) {
+        val kg = fauna.water.weirWithin(h, blocked)
+        if (kg > 0f) offer(w, o, Food.FISH, 0, g.place, kg / days, 1f, weirDays(blocked * width, kg) / w.gatherHands + w.eats, src = FoodSource.WEIR)
     }
+    // (What fish from a whole weir there would pay it, as it weighs them, a day of handling: whether one would be worth
+    // building, see [weirAsk].)
+    val whole = weirLengthM(h)
+    val wholeKg = if (whole > 0f) fauna.water.weirWouldTake(h, whole / width) else 0f
+    w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
+        w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
 }
 
 /** [forage]'s taking of the foods [w]'s party took up in [o], at those rates for the [f] share of its working days. */
