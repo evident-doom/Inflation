@@ -524,11 +524,56 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
     }
 }
 
-/** One group's week of feeding on its reserves, births, deaths and growing up; with its own random stream [r]. */
+/**
+ * One group's week of feeding on its reserves, births ([bearYoung]), deaths ([weekHazards], [drawDeaths]) and growing up;
+ * with its own random stream [r].
+ */
 @Part("groups: live week of one")
 internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: kotlin.random.Random): Outcome {
     val s = g.species
     feedOnReserves(g)
+    val born = bearYoung(g, date, r)
+    val odds = weekHazards(g, weather, r, born.help)
+    val (da, dy, oldAge) = drawDeaths(g, r, born, odds)
+    val band = g.band; val bornNow = born.now; val hazards = odds.hazards
+    // The sick and the newborn teach their carers.
+    band?.let { b -> if (odds.disease > 0f || da > 0) b.practise(Skill.HERBS, 0.2f * PRACTICE); if (bornNow > 0) b.practise(Skill.MIDWIFERY) }
+    g.young -= dy
+    // The dead lie where they fell, for the scavengers and the soil.
+    var carrion = (da + oldAge + HexFauna.YOUNG_WEIGHT * dy) * s.massKg
+    // The week's deaths are shared among the causes by how much each weighed, the grown and the young apart ("other": age, accidents, ordinary illness).
+    val causes = shareDeaths(hazards, da, dy, r)
+    if (oldAge > 0) causes += Died(DeathCause.OLD_AGE, oldAge)
+    // (Growing up and growing old take years ahead from a band by no one's choice: for training, they count as its luck.)
+    val yearsBefore = if (s.human) FutureYears.of(g) else 0f
+    val grown = growUp(g, r)
+    if (s.human) g.yearsLuck -= yearsBefore - FutureYears.of(g)
+    land.books?.adder(Books.Stuff.MATTER, "groups born and grew up")?.add(((HexFauna.YOUNG_WEIGHT * bornNow + (1f - HexFauna.YOUNG_WEIGHT) * grown) * s.massKg).toDouble())
+    if (g.adults == 0) {
+        // Young left without a grown animal of their kind die.
+        val orphans = g.young
+        carrion += HexFauna.YOUNG_WEIGHT * orphans * s.massKg
+        g.young = 0
+        return Outcome(carrion, bornNow, da + oldAge + dy, causes, orphans, null, dy + orphans)
+    }
+    var split: Split? = null
+    // Bands that feast together hold together longer.
+    if (g.size > maxSize(g)) {
+        split = Split(g.adults / 2, g.young / 2)
+        g.adults -= split.adults; g.young -= split.young
+    }
+    return Outcome(carrion, bornNow, da + oldAge + dy, causes, 0, split, dy)
+}
+
+/** [bearYoung]'s births: the young born [now] and the births [expected] of the week's mothers; and how far the elders [help] them. */
+private class Births(val now: Int, val expected: Float, val help: Float)
+
+/**
+ * [g]'s births this week ([liveWeek]): in its birth season, each mother bears as her food and reserves can build her young, the
+ * elders of a band helping; a pack bears one litter. Its birth month moves for a kind that breeds again after losing its young.
+ */
+private fun GroupWorld.bearYoung(g: HexGroup, date: Date, r: kotlin.random.Random): Births {
+    val s = g.species
     if (g.birthMonth < 0) g.birthMonth = s.birthMonth
     // (A mother of a kind that breeds again after losing her young ([Species.rebreedMonths]) bears again that many months
     // after the last of them is gone, dead or grown, out of her kind's season: her group's birth month moves there.)
@@ -574,6 +619,19 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: ko
         // The young are made of what their mothers ate: their weight comes off the mothers' reserves.
         if (births > 0) g.fat = max(0f, g.fat - fromReserves(s, births.toFloat() / max(1, g.adults / 2), g.fed, days))
     }
+    return Births(bornNow, bornExpected, help)
+}
+
+/** [weekHazards]'s week: every [hazards] once, the outbreak's [disease] deaths among its kind there, and its body burnt before the week ([spentBefore]). */
+private class WeekOdds(val hazards: ArrayList<Hazard>, val disease: Float, val spentBefore: Float)
+
+/**
+ * Every hazard of [g]'s week, once ([liveWeek]): its cause and the odds it adds for a grown one and for a young one. The fouled
+ * camp, wounds, beasts of prey, snakes, inbreeding, its illnesses, thirst and the place's own; healers, midwives and the elders' [help]
+ * spare some. Its body's burning is booked here, after illness has weighed it ([famineIllness]).
+ */
+private fun HexGroups.weekHazards(g: HexGroup, weather: Weather, r: kotlin.random.Random, help: Float): WeekOdds {
+    val s = g.species; val band = g.band
     val fouled = campFouling(g) * years
     // Wounds: mishaps of the work (the further the gatherers range, the more), and those hurt in
     // fights, hunts and by beasts last week; tended wounds heal faster, fester less and lame fewer.
@@ -612,6 +670,17 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: ko
             Hazard(ByBeast.of(ByBeast.How.TAKEN_BY, it), stalked + k * young * g.young / g.adults.coerceAtLeast(1), (1f - k) * young) },
         Hazard(DeathCause.WOUNDS, festered, 0f)))
     ill?.let { a -> for (it in Illness.entries) hazards += Hazard(it, a[it] * famine.first, a[it] * it.young * famine.second) }
+    return WeekOdds(hazards, disease, spentBefore)
+}
+
+/**
+ * [g]'s deaths this week, drawn from the odds of [odds]' hazards ([liveWeek]): grown, young (the [born] this week only from
+ * their birth on) and, in a band, the elders of old age; with what the odds made likely, for the census by cause and for
+ * training's luck. Returns the grown, young and old who died.
+ */
+private fun GroupWorld.drawDeaths(g: HexGroup, r: kotlin.random.Random, born: Births, odds: WeekOdds): Triple<Int, Int, Int> {
+    val s = g.species; val band = g.band; val hazards = odds.hazards; val spentBefore = odds.spentBefore
+    val help = born.help; val bornNow = born.now; val bornExpected = born.expected
     // The elders' care spares some of the young.
     val spared = 1f - ELDER_CARE * help
     var adultSum = 0f; var youngSum = 0f
@@ -670,33 +739,7 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: ko
         g.yearsLuck += FutureYears.YOUNG * (bornNow - bornExpected) - (grownYears * (da - grownExpected) +
             FutureYears.YOUNG * (dy - youngExpected) + FutureYears.ELDER * (oldAge - oldAgeExpected))
     }
-    // The sick and the newborn teach their carers.
-    band?.let { b -> if (disease > 0f || da > 0) b.practise(Skill.HERBS, 0.2f * PRACTICE); if (bornNow > 0) b.practise(Skill.MIDWIFERY) }
-    g.young -= dy
-    // The dead lie where they fell, for the scavengers and the soil.
-    var carrion = (da + oldAge + HexFauna.YOUNG_WEIGHT * dy) * s.massKg
-    // The week's deaths are shared among the causes by how much each weighed, the grown and the young apart ("other": age, accidents, ordinary illness).
-    val causes = shareDeaths(hazards, da, dy, r)
-    if (oldAge > 0) causes += Died(DeathCause.OLD_AGE, oldAge)
-    // (Growing up and growing old take years ahead from a band by no one's choice: for training, they count as its luck.)
-    val yearsBefore = if (s.human) FutureYears.of(g) else 0f
-    val grown = growUp(g, r)
-    if (s.human) g.yearsLuck -= yearsBefore - FutureYears.of(g)
-    land.books?.adder(Books.Stuff.MATTER, "groups born and grew up")?.add(((HexFauna.YOUNG_WEIGHT * bornNow + (1f - HexFauna.YOUNG_WEIGHT) * grown) * s.massKg).toDouble())
-    if (g.adults == 0) {
-        // Young left without a grown animal of their kind die.
-        val orphans = g.young
-        carrion += HexFauna.YOUNG_WEIGHT * orphans * s.massKg
-        g.young = 0
-        return Outcome(carrion, bornNow, da + oldAge + dy, causes, orphans, null, dy + orphans)
-    }
-    var split: Split? = null
-    // Bands that feast together hold together longer.
-    if (g.size > maxSize(g)) {
-        split = Split(g.adults / 2, g.young / 2)
-        g.adults -= split.adults; g.young -= split.young
-    }
-    return Outcome(carrion, bornNow, da + oldAge + dy, causes, 0, split, dy)
+    return Triple(da, dy, oldAge)
 }
 
 /** Reserves carry [g] through lean weeks; a group that ate (nearly) its fill lays them on, most in late summer and autumn. */
