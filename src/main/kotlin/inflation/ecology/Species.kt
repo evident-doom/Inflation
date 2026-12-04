@@ -391,8 +391,8 @@ class Species(
         /** Share of a winter coat grown, by month from the winter solstice. */
         private val COAT = floatArrayOf(1f, 1f, 0.9f, 0.5f, 0.2f, 0f, 0f, 0f, 0.2f, 0.5f, 0.8f, 1f)
         /**
-         * [cropHalfKgM2] of a 100 kg kind going 5 km a day, kg/m². The pasture's thinness already sets how much food it
-         * offers ([HexFauna.REACH], a week's share of what stands); this is only the cropping time a bite size costs on top.
+         * [cropHalfKgM2] of a 100 kg kind going 5 km a day, kg/m². What it costs in cropping time, the only bound on a
+         * week's grazing of what stands ([HexFauna.graze]; before, a week's share of it, 1%, was offered on top).
          * At 0.03 the two together, with the hindgut's loss on cured grass, starved horses and onagers on the steppe that
          * fed them in nature (hunger 56-64% of their deaths); at this a horse crops some 97% of its want there, an aurochs
          * some 82%, and the small kinds keep their edge only on the thinnest pickings.

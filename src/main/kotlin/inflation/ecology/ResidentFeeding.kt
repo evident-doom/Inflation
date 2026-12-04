@@ -213,14 +213,15 @@ internal fun HexFauna.graze(weather: Weather) {
     val tally = ThreadLocal.withInitial { DoubleArray(kinds.size * FED).also { tallies.add(it) } }
     Par.forEachPlace("residents: graze", n) { p ->
         val z = grazings.get().also { it.clear() }
-        // What can be eaten this week without eating the place bare, kg per m2: green or cured, standing grass is
-        // grazed alike (the steppe's herds live through the dry season on its standing hay). What makes the dry
-        // season lean is the hay itself: poor in nourishment and protein, weathering away and not growing back
-        // until the rains. Supply against demand:
-        // (A week's reach a tick: over a step of several ticks, what they can take of it compounds, 1 - (1 - REACH)^ticks.)
-        val reach = overTicks(REACH)
+        // What can be eaten, kg per m2: all the edible grass that stands, green or cured alike (the steppe's herds live
+        // through the dry season on its standing hay). What makes the dry season lean is the hay itself: poor in
+        // nourishment and protein, weathering away and not growing back until the rains. No share of it is held back:
+        // how fast each kind crops it as it stands ([cropGrass]) bounds a week's take, so a herd eats its sward down and
+        // feeds the worse the more of them there are (with a week's share held back, 1%, they took some 4 g/m² a year of
+        // grassland growing 30, fed 0.6-0.8 by the cap whatever their numbers, held by their plagues alone: bal10_1204,
+        // forage-budget). The sward greens again from its crowns ([inflation.world.HexPlants.HERB_SWARD]).
         // (Only the edible share of the plants, see [HexLand.palatable].)
-        val grass = reach * land.palatable[p] * land.plants.herb[p]; val browse = land.plants.browse(p)
+        val grass = land.palatable[p] * land.plants.herb[p]; val browse = land.plants.browse(p)
         // (Browse is the shoots the shrubs and trees put out within reach, see [HexPlants.shrubShoots].)
         // (The hunters' take of the game is counted afresh as they hunt this week, [animalFood] in [feedKinds]: [residentKillOdds].)
         for (r in killRate) r?.set(p, 0f)
