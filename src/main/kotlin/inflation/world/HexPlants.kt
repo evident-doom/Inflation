@@ -488,7 +488,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * summed over the map.
      */
     @delegate:Transient val shrubBook: Array<java.util.concurrent.atomic.DoubleAdder>? by lazy {
-        if (inflation.Config.flag(inflation.Config.Key.SHRUB_DIAG, false)) Array(ShrubPart.entries.size + 1) { java.util.concurrent.atomic.DoubleAdder() } else null }
+        if (land.diagnostics.shrubDiag) Array(ShrubPart.entries.size + 1) { java.util.concurrent.atomic.DoubleAdder() } else null }
     private fun shrubNote(part: ShrubPart, p: Place, before: Float) { shrubBook?.let { it[part.ordinal].add(((shrub[p] - before) * land.areaM2[p]).toDouble()) } }
 
     /** Eats up to [want] of the browse at [p], shrubs and trees alike; what was eaten comes off the plants too. */

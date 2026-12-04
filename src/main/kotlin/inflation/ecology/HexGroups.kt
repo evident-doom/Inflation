@@ -119,8 +119,10 @@ class HexGroups(
     @Transient private var gameBeforeKnown = false
     @Transient private var huntableFilled = false
     /** People sick of each catching illness in each place as the week's choosing begins (heads × share sick). */
+    /** This world's check of reads of who is where made after groups moved (staleCheck, [StaleCheck]). Not saved. */
+    @Transient internal val staleCheck = StaleCheck(diagnostics.staleCheck)
     /** Who is where, built at the step's named moments ([WhoIsWhere]). */
-    @Transient internal val where = WhoIsWhere()
+    @Transient internal val where = WhoIsWhere(staleCheck)
     @delegate:Transient internal val sickPeople by lazy { Array(Illness.entries.size) { FloatArray(n) } }
     /** The beasts of prey in each place as the week's choosing begins, kg (the hunters other than people). */
     @delegate:Transient internal val beastKg by lazy { FloatArray(n) }
@@ -139,7 +141,12 @@ class HexGroups(
     /** Counts how the bands' ways act (dialUse=FILE, see [DialUse]); null: not counted. Not saved. */
     @Transient var dialUse: DialUse? = null
     /** This world's watch of the groups ([inflation.ecology.trace.GroupWatch]); null: no trace asked for. Not saved. */
-    @Transient internal val groupWatch = inflation.ecology.trace.newGroupWatch()
+    @Transient internal val groupWatch = inflation.ecology.trace.newGroupWatch(diagnostics)
+    /**
+     * While stateHashes covers the month ([inflation.Diagnostics.stateHashes], set by [HexSim]): what each party got from its
+     * foraging, bit for bit, gathered over a wave and printed after it ([forageDigest]); null when off. Not saved.
+     */
+    @Transient @Volatile internal var forageDigest: java.util.concurrent.ConcurrentLinkedQueue<LongArray>? = null
     /**
      * The bands that held a rite at each site this month and last ([gatherAtRite]), keyed by the rite's month (counted from
      * the world's start) and its site. Saved, so that a gathering under way when a save is taken goes on after a load: those
@@ -257,7 +264,7 @@ class HexGroups(
 
     /** A new group of [s] at place [p], [unit] adults and a third as many young, half-fat. */
     internal fun spawn(s: Species, p: Place, unit: Int): HexGroup {
-        val g = HexGroup(nextId++, s, p, unit, max(0, unit / 3)); StaleCheck.made()
+        val g = HexGroup(nextId++, s, p, unit, max(0, unit / 3)); staleCheck.made()
         g.temper = Temperament.founder(g.id, seedBase)
         g.fat = 0.5f * s.maxFatDays
         return g
@@ -302,7 +309,7 @@ class HexGroups(
         // (An array by place, not a map: it is asked for at every place of every kind the residents weigh, many times a week.)
         val at = arrayOfNulls<ArrayList<Band>>(land.n)
         for (g in groups) if (g.alive) g.band?.let { b -> if (b.herds.herd.indices.any { k -> b.herds.herd[k] + b.herds.herdYoung.getOrElse(k) { 0f } >= 1f }) (at[g.place.i] ?: ArrayList<Band>().also { at[g.place.i] = it }) += b }
-        if (HUNT_DIAG) {
+        if (diagnostics.huntSteps) {
             // (Last week's take at the camps, then what is held there as this week starts: [HuntStep.KEPT_YOUNG_HELD] and on.)
             for ((k, s) in fauna.kinds.withIndex()) { val t = fauna.campTaken[k]
                 diag(s, HuntStep.KEPT_YOUNG_TAKEN, t[0].sumThenReset().toFloat()); diag(s, HuntStep.KEPT_GROWN_TAKEN, t[1].sumThenReset().toFloat())
@@ -420,7 +427,7 @@ class HexGroups(
                 stats.meeting(if (paths[k]!!.size <= 1) Met.HUNGRY_BANDS_CHOSE_TO_STAY else Met.HUNGRY_BANDS_CHOSE_TO_MOVE)
             if (hurricanes != null && g.band != null) notePeril(g, Place(choice[k]))
             g.climbedM = max(0f, hw.placeElevationM[choice[k]] - hw.placeElevationM[g.place.i])
-            run { val was = hw.placeHex[g.place]; g.place = Place(choice[k]); if (hw.placeHex[g.place] != was) StaleCheck.moved() }; g.path = paths[k]!!; g.days = times[k]!!; g.meatMet = 0f; g.meatSpent = false
+            run { val was = hw.placeHex[g.place]; g.place = Place(choice[k]); if (hw.placeHex[g.place] != was) staleCheck.moved() }; g.path = paths[k]!!; g.days = times[k]!!; g.meatMet = 0f; g.meatSpent = false
             // (For the census: what it had to live on as it chose, and whether it moves camp, [noteReserves].)
             if (stats.bandSplits) g.band?.let { noteReserves(g, it) }
             crossWater(g, g.path)

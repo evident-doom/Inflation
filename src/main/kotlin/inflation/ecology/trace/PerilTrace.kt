@@ -1,7 +1,6 @@
 package inflation.ecology.trace
 
 import inflation.ecology.*
-import inflation.Config
 import inflation.ecology.GroupPlanner.PlanContext
 import inflation.world.Hex
 import inflation.world.Place
@@ -27,9 +26,6 @@ internal class PerilWatch : GroupWatch {
         followed.clear()
     }
 }
-
-/** perilTrace=true: the bands warned of a peril at their camp, followed through the week ([tracePeril]). */
-internal val PERIL_TRACE = Config.flag(Config.Key.PERIL_TRACE, false)
 
 /**
  * perilTrace: band [c].g, choosing [best] this week, if it foresees a peril at its camp: one line (`peril #id ...`). Reads only:

@@ -5,14 +5,13 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.LongAdder
 
 /**
- * A check, off unless the config says staleCheck=true, for reads of the step's who-is-where indexes made after groups
+ * A world's check, off unless its diagnostics ask for it (staleCheck=true, [on]), for reads of the step's who-is-where indexes made after groups
  * moved or were made since the index was built ([moved], [read]): the first step of making one index of who is where
  * (docs/design/consolidation-review.md, 4). Each index is stamped with [moves] when it is built, or, one that finds groups
  * by id (where they are does not matter to it), with [makes]; a read with another count is counted by index and the line that
  * read it, and the counts are printed when the run ends. Changes nothing in the run.
  */
-internal object StaleCheck {
-    val on = inflation.Config.flag(inflation.Config.Key.STALE_CHECK, false)
+internal class StaleCheck(val on: Boolean) {
 
     /** Groups moved into another hex, or made, so far (only counted when [on]). */
     private val moves = java.util.concurrent.atomic.AtomicLong()
@@ -48,8 +47,6 @@ internal object StaleCheck {
      */
     fun readThrough(index: String, stamp: Long, byId: Boolean) { if (on) count(index, stamp != (if (byId) makes else moves).get(), CALLER + 1) }
 
-    /** The stack frame of the line that called [read], seen from [count]. */
-    private const val CALLER = 2
 
     /** Counts a read by the line [depth] frames up (see [CALLER]). */
     private fun count(index: String, stale: Boolean, depth: Int) {
@@ -57,6 +54,11 @@ internal object StaleCheck {
         val at = Site(index, f?.fileName, f?.lineNumber ?: -1)
         all.computeIfAbsent(at) { LongAdder() }.increment()
         if (stale) reads.computeIfAbsent(at) { LongAdder() }.increment()
+    }
+
+    private companion object {
+        /** The stack frame of the line that called [read], seen from [count]. */
+        const val CALLER = 2
     }
 
     init {

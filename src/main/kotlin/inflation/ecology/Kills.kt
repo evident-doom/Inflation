@@ -167,7 +167,7 @@ internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, 
     out.fought = 0f
     // (Of what is there as it falls, at most half of it a tick: [takenOfGame].)
     val taken = takenOfGame(expected, dens * area, days, fauna.clock.tickDays)
-    if (HUNT_DIAG && band == null) { diag(s, HuntStep.HUNT_CALLS, 1f); diag(s, HuntStep.HUNT_UNCHECKED, expected); diag(s, HuntStep.HUNT_TAKEN, taken)
+    if (diagnostics.huntSteps && band == null) { diag(s, HuntStep.HUNT_CALLS, 1f); diag(s, HuntStep.HUNT_UNCHECKED, expected); diag(s, HuntStep.HUNT_TAKEN, taken)
         if (taken >= 0.1f * dens * area) diag(s, HuntStep.HUNT_DEPLETING, 1f) }
     var kills1 = poisson(taken, rnd)
     kills1 = min(kills1, (dens * area).toInt())

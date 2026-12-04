@@ -73,7 +73,7 @@ internal fun HexGroups.hunt(weather: Weather) {
             // The ground it searches this week, shared over the hexes it passed.
             val sweep = searchKm2(g, g.place, weather) / g.path.size.coerceAtLeast(1)
             val t0 = Profile.mark()
-            if (ForageDigest.parties != null) GroundCheck.enter(g, forageGround(g), hw.placeHex)
+            if (forageDigest != null) GroundCheck.enter(g, forageGround(g), hw.placeHex)
             try { Profile.kind("foraging", if (s.human) "bands" else s.name) { forage(g, sweep, max(1, g.adults) * s.massKg, weather) } }
             finally { GroundCheck.exit() }
             Profile.slow(if (s.human) "forage: band" else "forage: " + s.name, t0, weather.date.absoluteDay) { g.probe(weather.date.absoluteDay) }
@@ -89,7 +89,7 @@ internal fun HexGroups.hunt(weather: Weather) {
             val waves = forageWaves(squares.map { it.value })
             for ((wi, wave) in waves.withIndex()) {
                 Par.forEach("foraging: parties", wave.size) { i -> forageOne(wave[i]) }
-                ForageDigest.parties?.let { q -> ForageDigest.report(q, "day $day ${if (squareKm == HUNT_FINE_KM) "near" else "far"} colour $colour wave $wi", wave) { g -> forageGround(g) } }
+                forageDigest?.let { q -> digestWave(q, "day $day ${if (squareKm == HUNT_FINE_KM) "near" else "far"} colour $colour wave $wi", wave) { g -> forageGround(g) } }
             }
         }
     }
@@ -197,7 +197,7 @@ private fun countHands(u: DialUse, g: HexGroup, b: Band, hands: Int) {
 @Part("foraging: one group")
 internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather: Weather) {
     val w = ForageWeek(this, g, sweep, packKg, weather)
-    val watch = ForageDigest.parties != null && g.id == FORAGE_WATCH
+    val watch = forageDigest != null && g.id == diagnostics.forageWatch
     if (watch) println("forage watch ${g.id} start: adults ${g.adults} young ${g.young} fed ${g.fed} fat ${g.fat} spent ${g.spent} meatMet ${g.meatMet} " +
         "place ${g.place.i} path ${(0 until g.path.size).map { g.path[it].i }} days ${g.days.toList()} " +
         "sweep $sweep packKg $packKg workDays ${w.workDays} wantAll ${w.wantAll} aim ${w.aim} smallSweep ${w.smallSweep} smallDays ${w.smallDays} eats ${w.eats} " +
@@ -281,8 +281,8 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         }
         time?.spend(Activity.FOOD, (w.busy - busy0) * w.hands)
     }
-    // (Diagnostic, with stateHashes: what this party got, bit for bit, for [ForageDigest].)
-    ForageDigest.parties?.add(longArrayOf(g.id.toLong(), (w.fed.toRawBits().toLong() shl 32) xor w.busy.toRawBits().toLong(),
+    // (Diagnostic, with stateHashes: what this party got, bit for bit, for [digestWave].)
+    forageDigest?.add(longArrayOf(g.id.toLong(), (w.fed.toRawBits().toLong() shl 32) xor w.busy.toRawBits().toLong(),
         (w.meat.toRawBits().toLong() shl 32) xor w.fish.toRawBits().toLong(), (w.smallGot.toRawBits().toLong() shl 32) xor w.scraps.toRawBits().toLong(),
         w.plants.toRawBits().toLong()))
     if (w.band != null && w.time == null) planWeek(w, 0f, 0f, 0f)
@@ -714,7 +714,7 @@ internal fun GroupWorld.recordFood(g: HexGroup, band: Band, w: ForageWeek) {
     add(FoodFrom.PLANTS, w.plants); add(FoodFrom.SMALL_GAME, w.smallGot); add(FoodFrom.FISH, w.fish)
     add(FoodFrom.BIG_GAME, w.meat + w.killFat); add(FoodFrom.CARRION, w.scraps)
     // (For the doom trace only: what a followed band ate this step, by source.)
-    if (DOOM_TRACE.isNotEmpty() && g.id in DOOM_TRACE) {
+    if (g.id in diagnostics.doomTrace) {
         val sf = band.stepFood ?: FloatArray(FoodFrom.entries.size)
         band.stepFood = sf
         sf[FoodFrom.PLANTS.ordinal] = w.plants * per; sf[FoodFrom.SMALL_GAME.ordinal] = w.smallGot * per; sf[FoodFrom.FISH.ordinal] = w.fish * per
@@ -730,24 +730,18 @@ internal fun GroupWorld.recordFood(g: HexGroup, band: Band, w: ForageWeek) {
  * party of what it got, bit for bit (sorted by id, so two runs compare line by line), with its place, way and the hexes
  * its foraging may touch; to find the wave, and the parties, where two runs that should repeat first part.
  */
-/** Diagnostic key forageWatch=ID: with stateHashes on, every pass of that party's foraging, its inputs and offers in full ([forage]). */
-internal val FORAGE_WATCH: Int = Config.string(Config.Key.FORAGE_WATCH)?.trim()?.toInt() ?: -1
-
-internal object ForageDigest {
-    @JvmField var parties: java.util.concurrent.ConcurrentLinkedQueue<LongArray>? = null
-    fun report(q: java.util.concurrent.ConcurrentLinkedQueue<LongArray>, head: String, wave: List<HexGroup>, ground: (HexGroup) -> Set<Hex>) {
-        val got = HashMap<Long, LongArray>(); while (true) { val a = q.poll() ?: break; got[a[0]] = a }
-        for (g in wave.sortedBy { it.id }) {
-            val a = got[g.id.toLong()]
-            println("forage digest $head id ${g.id} ${g.species.name} place ${g.place.i} " +
-                (if (a == null) "none" else (1 until a.size).joinToString(" ") { "%016x".format(a[it]) }) +
-                " path ${(0 until g.path.size).joinToString(",") { g.path[it].i.toString() }} ground ${ground(g).map { it.i }.sorted().joinToString(",")}")
-        }
+private fun digestWave(q: java.util.concurrent.ConcurrentLinkedQueue<LongArray>, head: String, wave: List<HexGroup>, ground: (HexGroup) -> Set<Hex>) {
+    val got = HashMap<Long, LongArray>(); while (true) { val a = q.poll() ?: break; got[a[0]] = a }
+    for (g in wave.sortedBy { it.id }) {
+        val a = got[g.id.toLong()]
+        println("forage digest $head id ${g.id} ${g.species.name} place ${g.place.i} " +
+            (if (a == null) "none" else (1 until a.size).joinToString(" ") { "%016x".format(a[it]) }) +
+            " path ${(0 until g.path.size).joinToString(",") { g.path[it].i.toString() }} ground ${ground(g).map { it.i }.sorted().joinToString(",")}")
     }
 }
 
 /**
- * Diagnostic, on with [ForageDigest]: while a party forages in a wave, the places and hexes its foraging may touch
+ * Diagnostic, on with [HexGroups.forageDigest]: while a party forages in a wave, the places and hexes its foraging may touch
  * ([forageGround]); the model's place reads and writes during foraging that fall outside them are printed, the first few
  * of each kind for each party, with where in the code. Two parties of one wave that touch the same place race.
  */

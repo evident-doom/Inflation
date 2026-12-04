@@ -16,7 +16,8 @@ import kotlin.math.exp
  * the plants ([HexPlants]) and fires ([HexFires]), on the averages of each place's cells. (They began as the rules of a
  * fine-grid water and plant model, since gone further and removed, 2026-11-15.)
  */
-class HexLand(internal val hw: HexWorld, internal val seed: Long, /** The run's settings ([Tuning]). */ @Transient val tuning: Tuning = Tuning.config) {
+class HexLand(internal val hw: HexWorld, internal val seed: Long, /** The run's settings ([Tuning]). */ @Transient val tuning: Tuning = Tuning.config,
+    /** The diagnostics this world runs with ([Diagnostics]); not saved. */ @Transient val diagnostics: inflation.Diagnostics = inflation.Diagnostics()) {
     private val world = hw.world
     private val grid = world.grid
     private val hex = hw.hex

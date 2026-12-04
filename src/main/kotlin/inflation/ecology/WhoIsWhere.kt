@@ -13,7 +13,7 @@ import inflation.world.Hex
  * been made or died: [StaleCheck] counts the reads made after groups moved or were made since the last build, and a reader
  * that must not count the dead skips them ([HexGroup.alive]). Not saved: built afresh each step.
  */
-internal class WhoIsWhere {
+internal class WhoIsWhere(/** The world's check of stale reads ([StaleCheck]). */ private val stale: StaleCheck) {
     /** The moments of the step at which [build] files the groups afresh, in the step's order. */
     enum class Moment {
         /** As the week begins, before any group moves: for the bands' view of the bands about ([fillBandStates]). */
@@ -33,7 +33,7 @@ internal class WhoIsWhere {
     private var herds: Map<Hex, List<HexGroup>> = emptyMap()
     private var bandHexes: Map<Int, Hex> = emptyMap()
     private var byId: Map<Int, HexGroup> = emptyMap()
-    /** [StaleCheck]'s stamps of the last build: by groups moved or made ([StaleCheck.stamp]), and by groups made ([StaleCheck.madeStamp]). */
+    /** [stale]'s stamps of the last build: by groups moved or made ([StaleCheck.stamp]), and by groups made ([StaleCheck.madeStamp]). */
     private var movedStamp = 0L
     private var madeStamp = 0L
 
@@ -57,18 +57,18 @@ internal class WhoIsWhere {
             }
         }
         this.bands = bands; this.herds = herds; this.bandHexes = bandHexes; this.byId = byId
-        movedStamp = StaleCheck.stamp(); madeStamp = StaleCheck.madeStamp(); builtAt = at
+        movedStamp = stale.stamp(); madeStamp = stale.madeStamp(); builtAt = at
     }
 
     /** The living bands in hex [h], as last built, in the groups' order. */
-    fun bandsIn(h: Hex): List<HexGroup> { StaleCheck.readThrough("bands in a hex", movedStamp, byId = false); return bands[h].orEmpty() }
+    fun bandsIn(h: Hex): List<HexGroup> { stale.readThrough("bands in a hex", movedStamp, byId = false); return bands[h].orEmpty() }
 
     /** The living bands whose herds are kept in hex [h], away from their camps ([Herd.at]), as last built. */
-    fun herdsKeptIn(h: Hex): List<HexGroup> { StaleCheck.readThrough("herds kept in a hex", movedStamp, byId = false); return herds[h].orEmpty() }
+    fun herdsKeptIn(h: Hex): List<HexGroup> { stale.readThrough("herds kept in a hex", movedStamp, byId = false); return herds[h].orEmpty() }
 
     /** The hex living band [id] was in, as last built; null for a band that was not living then, or a group not a band. */
-    fun bandHex(id: Int): Hex? { StaleCheck.readThrough("a band's hex", movedStamp, byId = false); return bandHexes[id] }
+    fun bandHex(id: Int): Hex? { stale.readThrough("a band's hex", movedStamp, byId = false); return bandHexes[id] }
 
     /** Group [id], living or not, as of the last build (where it is now: its own [HexGroup.place]); null for one made since. */
-    fun group(id: Int): HexGroup? { StaleCheck.readThrough("a group by id", madeStamp, byId = true); return byId[id] }
+    fun group(id: Int): HexGroup? { stale.readThrough("a group by id", madeStamp, byId = true); return byId[id] }
 }
