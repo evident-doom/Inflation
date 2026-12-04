@@ -121,7 +121,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             val up = y[p] * grow
             y[p] -= up; a[p] += up
             // (Of a kind that also roams, grown young on crowded ground are due to leave it as roamers: [leaving].)
-            leavingK?.let { it[hw.placeHex[p]] += up * area * leaveShare(a[p] + y[p], usualAt(k.i, p)) }
+            leavingK?.let { it[hw.placeHex[p]] += up * area * leaveShare(a[p] + y[p], roomAt(k.i, p)) }
             bornBook?.add((up * area * (1f - youngShare[k.i]) * s.massKg).toDouble())
             // (Too thin to hold on: gone below the floor here, fading when they spill, [EXTINCT]; with t.thinFadeDays=0 gone below EXTINCT.)
             if (a[p] + y[p] < thinGone) { fadedB[kb] += ((a[p] + y[p]) * area).toDouble(); carcassKg[p] += (a[p] + 0.3f * y[p]) * area * s.massKg; a[p] = 0f; y[p] = 0f }
