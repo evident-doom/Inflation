@@ -493,7 +493,16 @@ fun HexFauna.takeGrown(k: FaunaKind, h: Hex, heads: Float): Place {
 /** Adds [heads] grown of kind [k] to those dispersing from hex [h] ([disperse]). */
 fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
     val pool = dispersing ?: Array(kinds.size) { j -> if (kinds[j] in Catalogue.residentRivals) FloatArray(hex.size) else null }.also { dispersing = it }
-    pool[k.i]?.let { it[h] += heads }
+    // (A save from before every ground-holding kind dispersed has a pool for wolves and lions alone: the others' begin now.)
+    (pool[k.i] ?: FloatArray(hex.size).also { pool[k.i] = it })[h] += heads
+}
+
+/**
+ * Makes kind [k]'s [HexFauna.leaving] table if it holds ground and has none: a save from before every ground-holding kind
+ * dispersed has them for wolves and lions alone, and the others' begin now.
+ */
+internal fun HexFauna.makeLeaving(k: FaunaKind) {
+    if (leaving[k.i] == null && kinds[k] in Catalogue.residentRivals) leaving[k.i] = FloatArray(hex.size)
 }
 
 /**

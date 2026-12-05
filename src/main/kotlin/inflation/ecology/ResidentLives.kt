@@ -47,6 +47,8 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
     val bornBook = land.books?.adder(Books.Stuff.MATTER, "residents born and grew up")
     stepYoungShare(date, bornBook)
     val ids = kindIds.toList()
+    // (Each kind's leave table made before its blocks share it: [makeLeaving].)
+    for (k in ids) makeLeaving(k)
     Par.forEach("residents: births, deaths", ids.size * blocks) { job -> val k = ids[job / blocks]; val blk = job % blocks; val kb = k.i * blocks + blk
         Profile.kind("residents: births, deaths", kinds[k].name) {
         val s = kinds[k]
