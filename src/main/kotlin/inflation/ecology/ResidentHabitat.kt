@@ -305,6 +305,29 @@ internal fun HexFauna.holdersAt(k: Int, p: Place): Float {
 internal fun HexFauna.roomAt(k: Int, p: Place): Float = if (kinds[k].carnivore) holdersAt(k, p) else usualAt(k, p)
 
 /**
+ * What a resident mother of [s] must eat before she spares food for her young ([breeding]): a plant-eater her own hunger
+ * line ([Hazards.hungerLine]), below which she burns her body; a hunter [HexFauna.HUNGER_FROM] as before. (From
+ * [HexFauna.HUNGER_FROM], below the plant-eaters' own line, they bred while starving: at 10-30 times the field's most,
+ * fed 0.4-0.5, bal13_1204.)
+ */
+internal fun breedingLine(s: Species): Float = if (s.carnivore) HexFauna.HUNGER_FROM else Hazards.hungerLine(s)
+
+/**
+ * The heads a km² kind [k]'s crowding at place [p] is reckoned against ([Hazards.crowding], crowded at [HexFauna.CROWDED]
+ * times it): a hunter's territories ([roomAt]); a plant-eater's, the heads whose year's intake is what the place grows of
+ * its foods a year ([madeFor]), over [HexFauna.CROWDED]: so it is crowded, and its plagues bite, where it and those that
+ * share its parasites ([sharersKm2]) eat all that grows. Below that its food holds it, as the herds eat the sward down
+ * ([graze]). (Against its usual numbers, Damuth's for its size: the herds spent 71-74% of their head-weeks crowded and
+ * plagues were 13-37% of their deaths while they ate 10% of what the steppe grew, bal12_1204, damuth-appetite.) Its usual
+ * numbers until a year of what grows is known.
+ */
+internal fun HexFauna.crowdRoomAt(k: Int, p: Place): Float {
+    val s = kinds[k]
+    if (s.carnivore || s.diet.plants <= 0f || !madeKnown()) return roomAt(k, p)
+    return max(TERRITORY_LEAST, madeFor(s, p) * 1e6f / (s.dailyIntakeKg * DAYS_A_YEAR * HexFauna.CROWDED))
+}
+
+/**
  * How many times its [usual] numbers place [p] holds of plant-eater [k]: its food there ([foodMean]) against its
  * food over the country it lives in ([foodRef]), to the power [Tuning.usualByFood], within [USUAL_FOOD_LEAST] and
  * [USUAL_FOOD_MOST]. Damuth's densities are means over the country a kind lives in, rich and poor ground together;

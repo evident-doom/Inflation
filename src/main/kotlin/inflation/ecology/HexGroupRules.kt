@@ -35,30 +35,46 @@ internal const val NEWBORN_SHARE = 0.08f
  * litter of five costs her some two months of food on top of her own. A hind or a doe nursing one calf or fawn, a week or two.
  */
 internal const val MILK_SHARE = 0.25f
+/**
+ * The food a wild mother gives in milk to nurse her year's young to weaning, against her own weight, shared among them:
+ * her own weight. A gazelle's fawn, a mare's foal or a ewe's lamb is weaned at some 35-50% of its mother's weight, a roe's
+ * twins at some 40% each, a wild sow's litter of five at 8-10 kg apiece, out of milk worth some two to three times the food
+ * that gain holds, the young taking part of their own as they grow (from memory of the record): about her weight a year
+ * whether she bears one or five. (At [MILK_SHARE] a young whatever the litter, the sow's rule, a gazelle's fawn cost nine
+ * days of her food and her fat paid it however she was fed: births at 0.82-0.97 of the most where the herds stood at
+ * 4-25 times the field's densities fed 0.4-0.55 in spring, bal15_1205, birth-limits.) People keep [MILK_SHARE].
+ */
+internal const val MILK_LITTER = 1f
 /** The months a mother nurses over, days: what she spares of her food over them goes to her young ([breeding]). */
 internal const val NURSING_DAYS = 90f
 /** A young of [s], in days of its mother's food: what she gives of her reserves or her food to bear it and nurse it to weaning. */
-fun youngDays(s: Species) = (NEWBORN_SHARE + MILK_SHARE) * s.massKg / s.dailyIntakeKg
+fun youngDays(s: Species) = (NEWBORN_SHARE + milkShare(s)) * s.massKg / s.dailyIntakeKg
+/** The food a mother of [s] gives in milk to nurse a young of hers to weaning, against her own weight ([MILK_LITTER], people [MILK_SHARE]). */
+fun milkShare(s: Species) = if (s.human) MILK_SHARE else MILK_LITTER / max(1f, s.youngPerFemale)
 
-/** What a mother of [s] fed [fed] over [days] can give her young of the week's food: what she ate above the hunger line, days of food. */
-fun spareDays(fed: Float, days: Int) = max(0f, fed - HexFauna.HUNGER_FROM) * days
+/**
+ * What a mother fed [fed] over [days] can give her young of the week's food: what she ate above her hunger [line], days of
+ * food: [HexFauna.HUNGER_FROM], or a resident plant-eater's own ([Hazards.hungerLine] in its season: below it she is
+ * burning her body, and spares nothing).
+ */
+fun spareDays(fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM) = max(0f, fed - line) * days
 
 /**
  * What a mother of [s] fed [fed] spares for [young] of hers over their nursing, days of food: what she eats above the
  * hunger line over the nursing months ([NURSING_DAYS]), as many of them as [young] are of her year's ([Species.youngPerFemale]),
  * and at least this step's [days]. (The step's alone, a litter of five cost a sow a fortnight's fat and she bore it in any year.)
  */
-fun nursingSpare(s: Species, young: Float, fed: Float, days: Int): Float =
-    spareDays(fed, 1) * max(days.toFloat(), NURSING_DAYS * min(1f, young / s.youngPerFemale.coerceAtLeast(1e-3f)))
+fun nursingSpare(s: Species, young: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM): Float =
+    spareDays(fed, 1, line) * max(days.toFloat(), NURSING_DAYS * min(1f, young / s.youngPerFemale.coerceAtLeast(1e-3f)))
 
 /**
  * The share of her young due this step a mother of [s] bears, [young] of them in full: she builds and nurses them first
  * out of the food she eats beyond the hunger line over their nursing ([nursingSpare]), the rest out of her reserves of
  * [fat] days, and rears only those she can. So a well-fed sow rears her whole litter, and a lean one after a poor mast a few.
  */
-fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int): Float {
+fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM): Float {
     val cost = young * youngDays(s)
-    return if (cost > 0f) min(1f, (nursingSpare(s, young, fed, days) + fat) / cost) else 1f
+    return if (cost > 0f) min(1f, (nursingSpare(s, young, fed, days, line) + fat) / cost) else 1f
 }
 
 /**
@@ -105,7 +121,7 @@ fun seasonDays(start: Int, months: Int, date: Date, days: Int): Int {
 fun offSeason(s: Species, start: Int) = (start + s.birthMonths + (12 - s.birthMonths) / 2) % 12
 
 /** Days of reserves a mother of [s] fed [fed] over [days] gives up for [young] young: what her spare food did not build. */
-fun fromReserves(s: Species, young: Float, fed: Float, days: Int) = max(0f, young * youngDays(s) - nursingSpare(s, young, fed, days))
+fun fromReserves(s: Species, young: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM) = max(0f, young * youngDays(s) - nursingSpare(s, young, fed, days, line))
 /** Share of its fill above which a group lays on reserves rather than drawing on them (a week's food is never exactly what it needs). */
 internal const val WELL_FED = 0.9f
 /**

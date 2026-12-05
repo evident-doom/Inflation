@@ -569,14 +569,14 @@ internal class HerdForage(val need: Float, val grass: Float, val browse: Float) 
 /**
  * The forage [n] kept animals of kind [s] find round a camp at [p] in a week: their week's intake ([Species.dailyIntakeKg]),
  * grass and browse in their diet's shares, as far as the ground they graze round the camp ([grazedKm2]) has them: grass
- * as far as the residents reach it in a week ([HexFauna.REACH]), and the browse shoots. (Their fruit and roots are not
+ * as it stands, as the residents graze it ([graze]), and the browse shoots. (Their fruit and roots are not
  * counted: a herd's forage does not bind by a long way, see the HerdLimits probe.) In kg/m² of the place. The same reckoning feeds them ([keepHerds]) and weighs a camp for them ([HexGroups.herdLoss]).
  */
 internal fun GroupWorld.herdForage(p: Place, s: Species, n: Float): HerdForage {
     val need = land.spread(p, Kg(n * s.dailyIntakeKg * days)).v
     val d = s.diet; val total = (d.grass + d.browse).coerceAtLeast(1e-6f)
     val grazed = grazedKm2(p, s) / land.areaKm2[p]
-    return HerdForage(need, min(need * d.grass / total, grazed * overTicks(HexFauna.REACH) * land.palatable[p] * land.plants.herb[p]),
+    return HerdForage(need, min(need * d.grass / total, grazed * land.palatable[p] * land.plants.herb[p]),
         min(need * d.browse / total, grazed * land.plants.browse(p)))
 }
 

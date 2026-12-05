@@ -24,7 +24,7 @@ class FeedingRoundsTest {
         for (i in 0 until f.n) {
             val p = Place(i)
             z.clear()
-            val grass = HexFauna.REACH * sim.land.palatable[i] * sim.land.plants.herb[i]
+            val grass = sim.land.palatable[i] * sim.land.plants.herb[i]
             f.eatPlants(p, sim.weather, grass, sim.land.plants.browse(p), z)
             for (k in f.kinds.indices) {
                 if (!(z.need[k] > 0f)) continue

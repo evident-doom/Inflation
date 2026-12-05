@@ -1,5 +1,6 @@
 package inflation.tools
 
+import inflation.ecology.crowdRoomAt
 import inflation.ecology.Hazards
 import inflation.ecology.sharersKm2
 import inflation.ecology.wetSickness
@@ -29,12 +30,12 @@ fun main(args: Array<String>) {
         sim.step()
         if (s < (years - 1) * perYear) continue
         for (k in eaters) {
-            val sp = fauna.kinds[k]; val v = acc[k]; val u = fauna.usual[k]
+            val sp = fauna.kinds[k]; val v = acc[k]
             for (p in 0 until n) {
                 val heads = fauna.adults[k][p] + fauna.young[k][p]; if (!(heads > 0f)) continue
                 val pl = Place(p); val w = (heads * land.areaKm2[p]).toDouble()
                 val others = fauna.sharersKm2(FaunaKind(k), pl)
-                val own = Hazards.crowding(heads, u); val crowd = Hazards.crowding(heads + others, u)
+                val ur = fauna.crowdRoomAt(k, pl); val own = Hazards.crowding(heads, ur); val crowd = Hazards.crowding(heads + others, ur)
                 val fed = fauna.fed[k][p]
                 v[0] += w; v[1] += w * own; v[2] += w * crowd
                 v[4] += w * fauna.wetSickness(sp, pl, fed)

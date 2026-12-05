@@ -64,7 +64,8 @@ object Hazards {
      * rate; deeper when food is short: Arnold, "Review: Seasonal differences in the physiology of wild northern ruminants",
      * Animal 2020), Arabian oryx in the dry summer to half the spring's (field metabolic rate by doubly labelled water,
      * Williams, Ostrowski, Bedin and Ismail, J Exp Biol 2001). People too ([HUMAN_ECONOMY]). Beasts of prey: not in the
-     * record here, none.
+     * record here, none. (Only in the lean season, by how green the forage was, the plant-eaters starved in the spring on
+     * the sward they crop some 0.75 of their want of and bred too few: boar at 1.4 a km², gazelle at 1-2, bal14_1204.)
      */
     fun economy(s: Species) = if (s.human) HUMAN_ECONOMY else if (s.carnivore) 0f else LEAN_ECONOMY
     const val LEAN_ECONOMY = 0.4f
