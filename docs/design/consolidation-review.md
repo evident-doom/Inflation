@@ -155,6 +155,8 @@ A place's own weather and height do not move them. Elsewhere the model reads the
 
 **Fix:** a place's season from its weather (warmth for growth and births, dryness for salt and pasture), with the calendar months as the fallback for things with no weather of their own.
 
+**Done, the warmth half (in the item 2/3/6/7 bundle's A/B):** the land already worked out each place's spring and autumn from its climate (`HexLand.seasonLag`, `autumnLag`, read by `localMonth`); honey, truffles, eggs, snails, the small game, birds' breeding, foxes, owls, eagles, pollinators, the hibernators' autumn, the salmon run, sowing and the summer pasture went by it. Now also: the groups' births (a group's `birthMonth` is a month as the land's usual seasons go, brought round by its place, `HexLand.calendarMonth`), herds' births and milk, the residents' first birth month in each place (`birthStart`, then learnt as before), hidden and lying-out young, the planner's months to births, vultures' fledging and the locusts' season. Left on the calendar: the sea's animals (no land place), the migrant birds' arrival and leaving (one flyway for the map), and the kinds' map-wide young-weight book. Not done: dryness as a season for salt and pasture (a new mechanism; `dryMonth` already serves salt).
+
 ## 8. The stand-ins' meetings keep their own copy of the clash
 
 The resident stand-ins' bulk draw (`standInsMeetDraw`) settles many meetings at once by its own lines:
