@@ -639,14 +639,14 @@ internal fun GroupWorld.herdFoodWeek(g: HexGroup, b: Band, date: Date): Float {
         if (n <= 0f) continue
         val s = fauna.kinds[k]; val tame = b.herds.herdTame[k]
         if (!b.herds.herdGrew.getOrElse(k) { false }) food += n * max(0f, herdIncrease(b, k, at = g.place)) * years * s.massKg * MEAT_SHARE * Nourishment.MEAT
-        if (lactating(s, date)) food += n * b.herds.bred()[k] * herdMothers(s, tame, b.herds.sows()[k]) * tame * milkKg(s) * days / LACTATION_DAYS * Nourishment.MILK
+        if (lactating(s, date, land.calendarMonth(g.place, s.birthMonth))) food += n * b.herds.bred()[k] * herdMothers(s, tame, b.herds.sows()[k]) * tame * milkKg(s) * days / LACTATION_DAYS * Nourishment.MILK
     }
     return food * g.species.needScale
 }
 
-/** Whether mothers of kind [s] are in milk at [date]: through the lactation after the birth season. */
-internal fun lactating(s: Species, date: Date) =
-    monthsFrom(s.birthMonth, date.month) * Date.DAYS_PER_MONTH < s.birthMonths * Date.DAYS_PER_MONTH + LACTATION_DAYS
+/** Whether mothers of kind [s] are in milk at [date]: through the lactation after the birth season, begun in month [birth] where they are. */
+internal fun lactating(s: Species, date: Date, birth: Int) =
+    monthsFrom(birth, date.month) * Date.DAYS_PER_MONTH < s.birthMonths * Date.DAYS_PER_MONTH + LACTATION_DAYS
 
 /**
  * The share [b]'s grown herd of kind [k] adds in a year as [keepHerds] has it, fed as far as [fed], once its young are of

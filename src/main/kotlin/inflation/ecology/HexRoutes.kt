@@ -256,11 +256,11 @@ class HexRoutes(private val g: HexGroups) {
     }
 
     /**
-     * What [teller] tells [listener] of the routes it knows within [ROUTE_TOLD_KM] of [here]: each
-     * landmark it knows, and the hexes of each leg between two landmarks it knows (it can describe the
-     * way from one to the next). Returns how many hexes the listener newly learnt.
+     * What [teller] tells [listener] of the routes it knows within [ROUTE_TOLD_KM] of [here] by the going ([near] says which
+     * hexes are): each landmark it knows, and the hexes of each leg between two landmarks it knows (it can describe the way
+     * from one to the next). Returns how many hexes the listener newly learnt.
      */
-    fun tell(teller: Band, listener: Band, here: Hex): Int {
+    fun tell(teller: Band, listener: Band, here: Hex, near: (Hex) -> Boolean): Int {
         var learnt = 0
         // (Only the hexes within reach, row by row and in each row the columns within reach: the landmarks are in hex order,
         // so each row's are found by a search and walked in the order they were before, when whole rows were walked.)
@@ -274,7 +274,7 @@ class HexRoutes(private val g: HexGroups) {
             var i = landmarks.binarySearch(first).let { if (it < 0) -it - 1 else it }
             while (i < landmarks.size && landmarks[i] <= last) {
                 val a = landmarks[i++]
-                if (!teller.knows(a) || hex.crowFliesKm(a, here) > ROUTE_TOLD_KM) continue
+                if (!teller.knows(a) || !near(a)) continue
                 if (!listener.knows(a)) { listener.learn(a, hex.size); learnt++ }
                 for (k in legsAt[a] ?: continue) {
                     val leg = legs[k]

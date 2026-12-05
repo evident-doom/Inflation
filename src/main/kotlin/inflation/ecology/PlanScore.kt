@@ -91,7 +91,7 @@ internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTe
     f[Feature.PULL] = pull
     // The moon (night hunters see and are seen by it) and how far off its young are due.
     f[Feature.MOON] = gs.moon
-    val toBirth = 2.0 * Math.PI * monthsFrom(month, if (g.birthMonth >= 0) g.birthMonth else s.birthMonth) / 12.0
+    val toBirth = 2.0 * Math.PI * monthsFrom(month, gs.land.calendarMonth(g.place, if (g.birthMonth >= 0) g.birthMonth else s.birthMonth)) / 12.0
     f[Feature.TO_BIRTHS_SIN] = sin(toBirth).toFloat(); f[Feature.TO_BIRTHS_COS] = cos(toBirth).toFloat()
     // Its ancestors buried here, and how far going here brings it toward its appointment.
     f[Feature.ANCESTORS] = min(1f, g.memory.deadAt(h) / InputScale.ANCESTOR_DEAD)

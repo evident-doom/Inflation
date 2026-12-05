@@ -397,10 +397,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         saturate(food, Thresholds.FOOD_HALF) * tether(s, Place(p)) * unbitten(Place(p)) * monthFit(s, Place(p), m)
     }, { s -> val k = slot(s); (0 until n).any { adults[k][it] > 0f } }, land.tuning)
     /**
-     * Each kind's month births begin in each place, which drifts year by year towards the months
+     * Each kind's month births begin in each place, at the start its kind's usual month as the place's seasons bring it round
+     * ([HexLand.calendarMonth]), which drifts year by year towards the months
      * that feed mothers and young best; how well fed it was in each month lately (place × 12 + month).
      */
-    val birthStart = Array(kinds.size) { k -> ByteArray(n) { kinds[k].birthMonth.toByte() } }
+    val birthStart = Array(kinds.size) { k -> ByteArray(n) { p -> land.calendarMonth(Place(p), kinds[k].birthMonth).toByte() } }
     /**
      * Each kind's young's mean weight now, as a share of a grown one's ([youngShareIn]): light after the births, heavier as
      * they grow; brought on each step and booked as growth as it changes ([stepYoungShare]), so the young's weight in the

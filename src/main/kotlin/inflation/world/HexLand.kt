@@ -108,6 +108,8 @@ class HexLand(internal val hw: HexWorld, internal val seed: Long, /** The run's 
 
     /** The month at place [p] as its seasons go ([seasonLag]): [month] of the calendar, less the months its seasons run behind. */
     fun localMonth(p: Place, month: Int): Int = Math.floorMod(month - seasonLag[p.i], 12)
+    /** The calendar month in which place [p]'s seasons reach [local], a month as the land's usual seasons go: [localMonth] turned round. */
+    fun calendarMonth(p: Place, local: Int): Int = Math.floorMod(local + seasonLag[p.i], 12)
     /**
      * As [seasonLag], for autumn: how many months later than the land's usual each place's mean temperature first falls back
      * below [SPRING_C] after midsummer (the growing season's end), -3 to 2 (a place that never falls so low, 2; one that

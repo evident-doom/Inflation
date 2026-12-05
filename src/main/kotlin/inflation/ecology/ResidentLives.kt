@@ -370,8 +370,8 @@ internal fun HexFauna.eaglesOnYoung(s: Species, p: Place): Float {
     val k = slots[s.index]
     if (k < 0) return if (youngKgOf(s) <= EAGLE_PREY_KG) small.eagleRisk(p) * years else 0f
     // (Of a resident kind's young, those light enough: this year's newborn and the older young each at its own weight, [HexFauna.newbornOf].)
-    val nb = newbornOf(k)
-    val light = (if (newbornKg(k) <= EAGLE_PREY_KG) nb else 0f) + (if (olderYoungKg(k) <= EAGLE_PREY_KG) 1f - nb else 0f)
+    val nb = newbornOf(k, p)
+    val light = (if (newbornKg(k, p) <= EAGLE_PREY_KG) nb else 0f) + (if (olderYoungKg(k, p) <= EAGLE_PREY_KG) 1f - nb else 0f)
     return small.eagleRisk(p) * light * years
 }
 
@@ -405,7 +405,7 @@ internal fun HexFauna.stepYoungShare(date: Date, book: java.util.concurrent.atom
 }
 
 /** The month [s]'s young are born in at [p]: its residents' own there ([birthStart]), or its usual one for a kind not kept as residents. */
-private fun HexFauna.birthMonthAt(s: Species, p: Place): Int {
+internal fun HexFauna.birthMonthAt(s: Species, p: Place): Int {
     val k = slots[s.index]
     return if (k >= 0) birthStart[k][p.i].toInt() else s.birthMonth
 }
@@ -478,19 +478,21 @@ internal fun HexFauna.youngKg(k: Int) = youngShare[k] * kinds[k].massKg
 internal fun HexFauna.youngKgOf(s: Species): Float { val k = slots[s.index]; return if (k >= 0) youngKg(k) else YOUNG_WEIGHT * s.massKg }
 
 /**
- * Of kind [k]'s young, this year's newborn: their share of the young ([newbornOfYoung], the cohorts alike), and their
+ * Of kind [k]'s young at a place, this year's newborn, counted from its birth month there ([birthMonthAt]): their share of the young ([newbornOfYoung], the cohorts alike), and their
  * weight now, kg ([newbornShare]); and the older young's ([olderYoungKg]). The hunters and eagles take each at its own
  * weight, as the foxes do ([foxesOnYoung]): pooled, an ostrich's 1.5 kg chicks stood as 38 kg birds beside the yearlings,
  * out of the jackals' and eagles' reach, and a boar's piglets as 31 kg (young1201).
  */
-internal fun HexFauna.newbornOf(k: Int) = newbornOfYoung(kinds[k], youngMonth)
+internal fun HexFauna.newbornOf(k: Int, p: Place) = newbornOfYoung(kinds[k], youngMonth, birthMonthAt(kinds[k], p))
 
-internal fun HexFauna.newbornKg(k: Int): Float = if (newbornOf(k) >= 1f) youngKg(k) else min(newbornShare(kinds[k], youngMonth) * kinds[k].massKg, youngKg(k))
+internal fun HexFauna.newbornKg(k: Int, p: Place): Float =
+    if (newbornOf(k, p) >= 1f) youngKg(k) else min(newbornShare(kinds[k], youngMonth, birthMonthAt(kinds[k], p)) * kinds[k].massKg, youngKg(k))
 
-/** [newbornOf]: the weight of kind [k]'s young but this year's newborn, kg, so the two weigh as the young do ([youngKg]). */
-internal fun HexFauna.olderYoungKg(k: Int): Float {
-    val f = newbornOf(k); if (f <= 0f || f >= 1f) return youngKg(k)
-    return ((youngKg(k) - f * newbornKg(k)) / (1f - f)).coerceIn(newbornKg(k), kinds[k].massKg)
+/** [newbornOf]: the weight of kind [k]'s young at [p] but this year's newborn, kg, so the two weigh as the young do ([youngKg]). */
+internal fun HexFauna.olderYoungKg(k: Int, p: Place): Float {
+    val f = newbornOf(k, p); if (f <= 0f || f >= 1f) return youngKg(k)
+    val nKg = newbornKg(k, p)
+    return ((youngKg(k) - f * nKg) / (1f - f)).coerceIn(nKg, kinds[k].massKg)
 }
 
 /**

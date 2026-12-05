@@ -203,8 +203,8 @@ private fun HexGroups.offerGame(w: ForageWeek, o: Offers) {
                 young[k][p] * dangerDays(g.species, ps, fauna.youngKg(k), w.huntHeads)) / dens
             // (Each kill also costs the stalks and chases that failed before it.)
             val before = o.m
-            // (A band carries its kill home; a beast eats it where it lies: [ForageWeek.carryDaysPerKg].)
-            offer(w, o, Food.BIG_GAME, k, Place(p), dens * huntSwept * w.odds[i] / days, meat1, handlingDays(g.species, (grown * ps.massKg + young[k][p] * fauna.youngKg(k)) / dens) + STALK_DAYS * w.stalks[i] + meat1 * w.carryDaysPerKg,
+            // (A band carries its kill home; a beast eats it where it lies: [ForageWeek.meatDaysPerKg].)
+            offer(w, o, Food.BIG_GAME, k, Place(p), dens * huntSwept * w.odds[i] / days, meat1, handlingDays(g.species, (grown * ps.massKg + young[k][p] * fauna.youngKg(k)) / dens) + STALK_DAYS * w.stalks[i] + meat1 * w.meatDaysPerKg,
                 spared[k], rich = rich, danger = danger)
             if (o.m > before) o.met[before] = dens * huntSwept * w.met[i] / days
         }
@@ -277,7 +277,7 @@ private fun HexGroups.offerPlantsAt(w: ForageWeek, o: Offers, qi: Int) {
     // ([GATHER_LOAD_KG]) or of the day's take in the field, which is less where the work is slow. [field] is the
     // party-days a kg takes out there, finding and taking it (seed and grain: all their handling, threshing and grinding
     // with it, an over-count). Hadza women walk some 5.8 km a day, Pontzer et al. 2012.)
-    val dayWalk = if (band != null) 2f / DAY_WALK_KM else 0f
+    val dayWalk = if (band != null) carryDaysPerKg(1f, 1f) else 0f
     // (Food too thin to find in any time, [field] infinite, is walked to as before: it is not taken up.)
     fun walked(t: Food, km: Float, field: Float) = km * max(w.walkDaysPerKm / dryShare(t),
         (field - w.eats).let { f -> if (f.isFinite()) dayWalk * max(0f, f) else 0f })

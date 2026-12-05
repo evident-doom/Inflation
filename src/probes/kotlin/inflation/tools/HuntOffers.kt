@@ -4,6 +4,7 @@ import inflation.ecology.CATCH
 import inflation.ecology.EATING_RATE
 import inflation.ecology.newbornKg
 import inflation.ecology.newbornOf
+import inflation.ecology.birthMonthAt
 import inflation.ecology.Niches
 import inflation.ecology.olderYoungKg
 import inflation.ecology.SEARCHING
@@ -82,7 +83,7 @@ fun main(args: Array<String>) {
         for ((j, s) in f.kinds.withIndex()) {
             if (j == k || Catalogue.beastOfPrey(s)) continue
             val sh = f.preyShelter(s, p)
-            val nb = f.newbornOf(j)
+            val nb = f.newbornOf(j, p)
             fun offer(part: String, d: Float, kg: Float, groupHeads: Float, alone: Boolean) {
                 if (d <= 0f) return
                 val c = f.catchable(hunter, s, kg, p, sh, cover)
@@ -99,8 +100,8 @@ fun main(args: Array<String>) {
                 if (r > 0f) os += O("${s.name} $part", r, time, worth)
             }
             offer("grown", f.adults[j][pi], s.massKg, s.groupSize.toFloat(), false)
-            offer("new", nb * f.young[j][pi], f.newbornKg(j), s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(s.birthMonth, sim.weather.date.month) < inflation.ecology.Species.LIE_OUT_MONTHS)
-            offer("older", (1f - nb) * f.young[j][pi], f.olderYoungKg(j), s.groupSize.toFloat(), false)
+            offer("new", nb * f.young[j][pi], f.newbornKg(j, p), s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(f.birthMonthAt(s, p), sim.weather.date.month) < inflation.ecology.Species.LIE_OUT_MONTHS)
+            offer("older", (1f - nb) * f.young[j][pi], f.olderYoungKg(j, p), s.groupSize.toFloat(), false)
         }
         var gain = 0f; var spentRate = 1f; val used = ArrayList<String>()
         for (o in os.sortedByDescending { it.worth / it.time }) {

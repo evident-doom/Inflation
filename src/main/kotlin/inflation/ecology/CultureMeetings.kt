@@ -226,7 +226,10 @@ private fun HexGroups.tellOfCountry(a: HexGroup, bandA: Band, b: HexGroup, bandB
     }
     stats.meeting(Met.BANDS_TOLD_OF_COUNTRY); dealt(Dealing.Kind.TOLD, a, b)
     // And of the ways they know further off: landmarks, and the legs between those they know, each about its own home.
-    val toldWays = routes.tell(bandA, bandB, h0) + routes.tell(bandB, bandA, hb)
+    // (Within [ROUTE_TOLD_KM] of where each teller lives, by the going as it walks it ([searchedAtLeast]).)
+    val routeKm = ROUTE_TOLD_KM.toFloat()
+    val nearA = searchedAtLeast(a, h0, routeKm, weather); val nearB = searchedAtLeast(b, hb, routeKm, weather)
+    val toldWays = routes.tell(bandA, bandB, h0) { nearA.km(it, routeKm) != null } + routes.tell(bandB, bandA, hb) { nearB.km(it, routeKm) != null }
     if (toldWays > 0) stats.meeting(Met.BANDS_TOLD_OF_ROUTES)
     // Where they met is a meeting place; and a band without an appointment, or with a weaker one,
     // takes up the other's (the more they are close, the likelier).

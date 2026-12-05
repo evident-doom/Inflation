@@ -48,7 +48,7 @@ fun HexFauna.huntedOdds(k: FaunaKind, p: Place, young: Boolean): Float {
     val own = tuning.ownDanger
     fun at(kg: Float) = (1f - own) * (if (own < 1f) residentKillOdds(kg, p, young) else 0f) + own * (if (own > 0f) ownKillOdds(s, kg, p) else 0f)
     // (A young one: this year's newborn at their weight, the older young at theirs, by their shares: [HexFauna.newbornOf].)
-    val hunted = if (!young) at(s.massKg) else { val f = newbornOf(k.i); f * at(newbornKg(k.i)) + (1f - f) * at(olderYoungKg(k.i)) }
+    val hunted = if (!young) at(s.massKg) else { val f = newbornOf(k.i, p); f * at(newbornKg(k.i, p)) + (1f - f) * at(olderYoungKg(k.i, p)) }
     return hunted + groupKilled[k][p]
 }
 
@@ -158,12 +158,12 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         // do not live on them as game. As game, wolves and hyenas ate each other: a quarter of each's deaths.)
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
         // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf]. Only the newborn lie out.)
-        val nb = newbornOf(j.i)
+        val nb = newbornOf(j.i, p)
         // (Its shelter there once for its grown and young: the ground does not change while one hunts.)
         val sh = preyShelter(s, p)
         offer(j.i, GameOffer.GROWN, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
-        offer(j.i, GameOffer.YOUNG, -1, (1f - nb) * young[j][p], olderYoungKg(j.i), s, 1f, s.groupSize.toFloat(), sh)
+        offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i, p), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
+        offer(j.i, GameOffer.YOUNG, -1, (1f - nb) * young[j][p], olderYoungKg(j.i, p), s, 1f, s.groupSize.toFloat(), sh)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
     // each band's guard against beasts: [stalkGuard], by night its fire, dogs, watch and palisade, by day its dogs.)
@@ -257,7 +257,7 @@ fun HexFauna.game(s: Species, p: Place): Float {
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf].)
-        val sh = preyShelter(ps, p); val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        val sh = preyShelter(ps, p); val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
         v += a * ps.massKg * catchable(s, ps, ps.massKg, p, sh, cover) +
             y * (nb * nKg * catchable(s, ps, nKg, p, sh, cover) + (1f - nb) * oKg * catchable(s, ps, oKg, p, sh, cover))
     }
@@ -318,7 +318,7 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
         val turn = yearlyYield(ps)
         if (!byHunter) { v += turn * (a * ps.massKg + y * youngKg(j.i)); continue }
         val sh = preyShelter(ps, p)
-        val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
         fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
         v += turn * (a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true)))
     }
@@ -359,7 +359,7 @@ fun HexFauna.preyBiomass(s: Species, p: Place): Float {
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         val sh = preyShelter(ps, p)
-        val nb = newbornOf(j.i); val nKg = newbornKg(j.i); val oKg = olderYoungKg(j.i)
+        val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
         fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
         v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }

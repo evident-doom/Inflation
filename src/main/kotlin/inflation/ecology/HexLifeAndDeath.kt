@@ -20,7 +20,6 @@ import inflation.monthsFrom
 import inflation.world.Date
 import inflation.world.Weather
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -28,7 +27,6 @@ import kotlin.math.min
 import kotlin.random.Random
 import inflation.world.Biome
 import java.util.concurrent.atomic.DoubleAdder
-import kotlin.math.abs
 
 // Foraging's rule, births and deaths, splitting, and what groups remember of the seasons.
 
@@ -42,23 +40,17 @@ internal fun HexGroups.inheritSeasons(g: HexGroup) {
     val b = g.band ?: return
     val s = g.species
     val here = hw.placeHex[g.place]
-    val (hx, hy) = hex.centreKm(here)
     val reachKm = SEASON_RANGE_KM
-    val r = (reachKm / hex.hexKm).toInt() + 1
+    // (The places within its reach by the going over the ground as it lies, as its kind travels: not across a strait or over
+    // a range it cannot climb. No week's weather: the forebears' knowing is of the years. In the places' order.)
+    val kmOfHex = HashMap<Hex, Float>()
+    hex.groundWithin(here, reachKm.toFloat(), Catalogue.travel(s)) { h, km -> kmOfHex[h] = km }
     var near = IntArray(64); var count = 0
-    // (The hexes of the square about it, row by row, rather than every place on the map; in the places' order.)
-    val r0 = hex.row(here); val c0 = hex.col(here)
-    val dr = (reachKm / (hex.hexKm * 0.866)).toInt() + 2; val dc = r + 1
-    for (row in max(0, r0 - dr)..min(hex.rows - 1, r0 + dr)) for (col in max(0, c0 - dc)..min(hex.cols - 1, c0 + dc)) {
-        val h = hex.at(col, row)
-        val (cx, cy) = hex.centreKm(h)
-        if (abs(cx - hx) <= reachKm && abs(cy - hy) <= reachKm && hypot(cx - hx, cy - hy) <= reachKm)
-            for (p in hw.placesOf(h)) { if (count == near.size) near = near.copyOf(2 * count); near[count++] = p }
-    }
+    for (h in kmOfHex.keys) for (p in hw.placesOf(h)) { if (count == near.size) near = near.copyOf(2 * count); near[count++] = p }
     if (count == 0) return
     java.util.Arrays.sort(near, 0, count)
     // (How far each lies, the same every month.)
-    val distOf = DoubleArray(count) { i -> val (cx, cy) = hex.centreKm(hw.placeHex[near[i]]); hypot(cx - hx, cy - hy) / reachKm }
+    val distOf = DoubleArray(count) { i -> kmOfHex.getValue(hw.placeHex[near[i]]) / reachKm }
     // (And its forage, ground and water, the same every month as the forebears reckon them.)
     val foodOf = FloatArray(count) { foodFor(s, Place(near[it])) }
     val tetherOf = FloatArray(count) { fauna.usualTether(s, Place(near[it])) }
@@ -574,15 +566,18 @@ private class Births(val now: Int, val expected: Float, val help: Float)
  */
 private fun GroupWorld.bearYoung(g: HexGroup, date: Date, r: kotlin.random.Random): Births {
     val s = g.species
+    // ([HexGroup.birthMonth] is a month as the land's usual seasons go: its births come as its place's seasons bring it round,
+    // later in the hills, earlier on the warm coast ([HexLand.calendarMonth]).)
     if (g.birthMonth < 0) g.birthMonth = s.birthMonth
     // (A mother of a kind that breeds again after losing her young ([Species.rebreedMonths]) bears again that many months
     // after the last of them is gone, dead or grown, out of her kind's season: her group's birth month moves there.)
     if (s.rebreedMonths > 0) {
-        if (g.hadYoung && g.young == 0 && g.adults >= 2) { g.birthMonth = (date.month + s.rebreedMonths) % Date.MONTHS_PER_YEAR; g.bred = 0f }
+        if (g.hadYoung && g.young == 0 && g.adults >= 2) { g.birthMonth = (land.localMonth(g.place, date.month) + s.rebreedMonths) % Date.MONTHS_PER_YEAR; g.bred = 0f }
         g.hadYoung = g.young > 0
     }
-    if (date.holdsMonthStart(days, offSeason(s, g.birthMonth))) g.bred = 0f
-    val inSeason = seasonDays(s, g.birthMonth, date, days) > 0
+    val bm = land.calendarMonth(g.place, g.birthMonth)
+    if (date.holdsMonthStart(days, offSeason(s, bm))) g.bred = 0f
+    val inSeason = seasonDays(s, bm, date, days) > 0
     var bornNow = 0
     var bornExpected = 0f
     // In a band, the elders are past bearing children; they help their daughters raise theirs.
@@ -596,14 +591,14 @@ private fun GroupWorld.bearYoung(g: HexGroup, date: Date, r: kotlin.random.Rando
     // breeds ([Species.packLitter]: wolves) is there one litter a pack.)
     if (inSeason && g.adults >= 2) {
         val births = if (s.packLitter > 0) {
-            if (date.holdsMonthStart(days, g.birthMonth) && !g.home.none) (s.packLitter * breeding(s, s.packLitter.toFloat(), g.fat, g.fed, days) + r.nextFloat()).toInt() else 0
+            if (date.holdsMonthStart(days, bm) && !g.home.none) (s.packLitter * breeding(s, s.packLitter.toFloat(), g.fat, g.fed, days) + r.nextFloat()).toInt() else 0
         } else {
             val rate = if (s.human) {
                 val stepsInSeason = s.birthMonths * Date.DAYS_PER_MONTH / days.toFloat()
                 s.youngPerFemale * g.fed * reserveFertility(s, g.fat) * (band?.let { birthSpacing(it) } ?: 1f) * HUMAN_BIRTHS * tuning.humanBirths * (1f + GRANDMOTHERS * help) / stepsInSeason
             } else {
                 // (By the residents' rule: a week's share of the season, no more than the mother has left of it.)
-                val share = seasonShare(s, g.birthMonth, max(0f, 1f - g.bred), date, days)
+                val share = seasonShare(s, bm, max(0f, 1f - g.bred), date, days)
                 g.bred += share
                 // (Meat is rich in protein: their young are short of none. Plant-eaters' are short of sodium where their forage is: [saltBreeding].)
                 val due = youngDue(s, fauna.saltBreeding(s, g.place), share)

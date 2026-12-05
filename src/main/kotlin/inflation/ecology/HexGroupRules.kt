@@ -214,8 +214,6 @@ internal const val PREY_HALF = 200f
 internal val PLAN_REASONS = Trace(Config.Key.PLAN_DIAG, "plan reasons", share = 1f / 97, byKind = true)
 /** Strength of the pull to better country beyond which a group treks rather than drifts. */
 internal const val ASTRAY = 0.5f
-/** How far a band's inherited seasonal places may lie from where it starts, km. */
-internal const val SEASON_RANGE_KM = 200.0
 /**
  * How much farther ground counts against nearer when a band's forebears chose its seasonal places: a place at
  * the edge of the range is worth 1/(1 + this) of one at home.
@@ -460,12 +458,19 @@ internal const val WALK_KM_PER_HOUR = 4f
  * loads, is slower: its kind's [Species.dailyTravelKm], [GroupPlanner].)
  */
 internal const val DAY_WALK_KM = WALK_KM_PER_HOUR * Activity.WORK_HOURS
+/** How far a band's inherited seasonal places may lie from where it starts, km of going: eight days' walk ([DAY_WALK_KM]), a season's round. Before, 200 km. */
+internal const val SEASON_RANGE_KM = 8.0 * DAY_WALK_KM
 /**
  * A hunter's load of a kill carried to camp, kg as carried: Hadza carcasses of zebra, wildebeest and hartebeest size
  * (some 115-340 kg alive) take 7-10 carriers, smaller ones one to three (Bunn, in Breathing Life into Fossils, ch. 15):
  * some 20-35 kg each. An approximation.
  */
 internal const val MEAT_LOAD_KG = 25f
+/**
+ * How far out a band's party reckons a kill or a carcass lies, to carry it home, km: about half a day's range of a band's
+ * people (its kind's [Species.dailyTravelKm], 10 km). Before, read from that figure for each kind; only bands carry.
+ */
+internal const val KILL_CARRY_KM = 5f
 internal const val GATHER_LOAD_KG = 12f
 /**
  * Dry matter's share of a kg of each plant food as carried, by which [GATHER_LOAD_KG] holds less of the plant stocks'
