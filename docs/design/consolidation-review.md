@@ -117,6 +117,8 @@ Two of them have problems:
 
 **Fix:** one `Acquaintance` per known band (tie, last met, last seen and strength, home and how sure, lineage, favours), forgotten as a whole when nothing in it is worth keeping. The saved maps can be read into it for old saves.
 
+**Done (in part, by another road):** `lastMet` is pruned of bands no longer alive (`forgetGone`, 6604b3ee). The maps that live and die together are one record each: `Band.homes` holds a `KnownHome` (where, whose, when last seen, how sure) and `Band.sightings` a `SeenBand` (strength, day), so a home is learnt and forgotten whole. Ties, favours and the last meeting stay maps of their own, as each has its own lifetime and its own rule on splitting and joining (copied and the better kept; fresh and summed; copied and lost): one record for all would mix those rules. Line for line the same as before (faunacmp); older saves are read through `FromOlderSave`.
+
 ## 6. Where straight distance still steers
 
 Left after the coherence review, each about where a group goes or what it counts as its own:
