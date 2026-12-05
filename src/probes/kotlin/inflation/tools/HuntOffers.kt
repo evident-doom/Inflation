@@ -36,9 +36,10 @@ import kotlin.math.min
  * party-day, the party's rate over the kinds it takes, against small game's rate and the party's need a day. Mirrors
  * [inflation.ecology.huntResidents] (no kept herds, no packs).
  *
- * With --hungry, at the places where most of its heads are fed under 0.9 instead.
+ * With --hungry, at the places where most of its heads are fed under 0.9 instead; with --prey NAME, where that kind of
+ * game stands thickest (among the places the hunter is at all).
  *
- * Usage: hunt-offers (--world NAME | --load FILE | --seed N ...) --kind NAME [--weeks N] [--places N] [--hungry]
+ * Usage: hunt-offers (--world NAME | --load FILE | --seed N ...) --kind NAME [--weeks N] [--places N] [--hungry] [--prey NAME]
  */
 fun main(args: Array<String>) {
     fun opt(n: String) = args.indexOf(n).takeIf { it >= 0 }?.let { args[it + 1] }
@@ -46,7 +47,8 @@ fun main(args: Array<String>) {
     val weeks = opt("--weeks")?.toInt() ?: 4
     val nPlaces = opt("--places")?.toInt() ?: 5
     val hungry = "--hungry" in args
-    val rest = args.toMutableList().also { l -> l.remove("--hungry"); for (o in listOf("--kind", "--weeks", "--places")) { val j = l.indexOf(o); if (j >= 0) { l.removeAt(j); l.removeAt(j) } } }
+    val preyName = opt("--prey")
+    val rest = args.toMutableList().also { l -> l.remove("--hungry"); for (o in listOf("--kind", "--weeks", "--places", "--prey")) { val j = l.indexOf(o); if (j >= 0) { l.removeAt(j); l.removeAt(j) } } }
     val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
     repeat(weeks) { sim.step() }
     val land = sim.land; val f = sim.fauna
@@ -55,7 +57,9 @@ fun main(args: Array<String>) {
     val kk = FaunaKind(k)
     val days = f.days
     val partyHeads = (if (hunter.foragingParty > 0) minOf(hunter.foragingParty, hunter.groupSize) else hunter.groupSize).toFloat()
-    val places = (0 until land.n).filter { !hungry || f.fed[k][it] < 0.9f }.sortedByDescending { f.adults[k][it] * land.areaKm2[it] }.take(nPlaces)
+    val byPrey = preyName?.let { n -> f.kinds.indexOfFirst { it.name == n }.also { require(it >= 0) { "no kind $n" } } }
+    val places = (0 until land.n).filter { (!hungry || f.fed[k][it] < 0.9f) && (byPrey == null || f.adults[k][it] > 1e-4f) }
+        .sortedByDescending { if (byPrey != null) f.adults[byPrey][it] * land.areaKm2[it] else f.adults[k][it] * land.areaKm2[it] }.take(nPlaces)
     // (Where its heads stand by how fed: under 0.5, 0.5-0.9, 0.9 and over.)
     val byFed = DoubleArray(3)
     for (i in 0 until land.n) { val h = ((f.adults[k][i] + f.young[k][i]) * land.areaKm2[i]).toDouble(); val fd = f.fed[k][i]; byFed[if (fd < 0.5f) 0 else if (fd < 0.9f) 1 else 2] += h }
