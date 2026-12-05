@@ -372,12 +372,17 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (And the cold or heat, and snow deeper than they can dig through, as they drive groups: see [restless].)
         val uneasy = (s.discomfortC(feltC(s, p, weather.temperature[p]), weather.date.month) / 10f).coerceIn(0f, 1f)
         val snowedIn = (weather.snowpack[p] / s.snowLimitMm - 1f).coerceIn(0f, 1f)
-        // (And people pressing them: a want as hunger is, that drives the settled too.)
-        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), pressure(k, p))
+        // (And people pressing them: a want as hunger is, that drives the settled too. And, of a kind that holds ground, more
+        // of them than the territories their food there now holds ([roomAt]), all wanting at twice them: as their game thins,
+        // the ground holds fewer, and the settled leave it before they go hungry, as they would not while small game and
+        // carrion kept them fed. (Holding their ground by hunger alone, leopards, lynx and jackals sat on their thinned game,
+        // and roe deer, gazelle and wild goat fell to a half and less, ablate1205.))
+        val crowded = if (settled) ((a[p] + y[p]) / roomAt(k.i, p) - 1f).coerceIn(0f, 1f) else 0f
+        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), max(pressure(k, p), crowded))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
-        // (A kind that holds ground holds it: only want drives the settled off it; finding better country is the dispersing
-        // young's part, [Catalogue.residentRivals].)
+        // (A kind that holds ground holds it: only want, crowding over its food among it, drives the settled off it; finding
+        // better country is the dispersing young's part, [Catalogue.residentRivals].)
         val leave = if (settled) SPILL_HUNGER * need else SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
