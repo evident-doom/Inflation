@@ -236,30 +236,34 @@ private fun HexGroups.tellOfCountry(a: HexGroup, bandA: Band, b: HexGroup, bandB
     val wk = stepOf(weather.date); val sMeet = PlaceMemory.seasonOf(weather.date.month)
     a.memory.mark(h0, sMeet, wk, ticksPerYear, a.memory.met, 1f); b.memory.mark(h0, sMeet, wk, ticksPerYear, b.memory.met, 1f)
     // And where each has its houses, and the homes of others they know of: settled bands can be found. A home shown is seen
-    // at first hand, today and where it is; a home told of goes with the day it was last seen ([Band.homeSeen]), and only to a
+    // at first hand, today and where it is; a home told of goes with the day it was last seen ([KnownHome.seen]), and only to a
     // hearer it is worth knowing to ([homeReachKm]): within reach of it, or famous. The further it lies from the hearer, the
     // less sure where ([HEARSAY_OFF]): the hearer takes it as told, or keeps its own if surer.
     val today = weather.date.absoluteDay
     fun showsHome(teller: HexGroup, bt: Band, hearer: Band) {
         if (bt.houseHex.none || bt.house < Thresholds.HOUSE_STANDING) return
-        hearer.knownHomes[teller.id] = bt.houseHex; hearer.homeSeen[teller.id] = today; hearer.homeOff[teller.id] = 0f; hearer.homesVersion++
-        hearer.knownLineage[teller.id] = bt.mainLineage()
+        val k = hearer.homes.getOrPut(teller.id) { KnownHome(bt.houseHex) }
+        k.hex = bt.houseHex; k.seen = today; k.off = 0f; k.lineage = bt.mainLineage(); hearer.homesVersion++
     }
     fun tellsHomes(bt: Band, hearer: HexGroup, bh: Band) {
         // (How far each home lies from the hearer for knowing of it ([homeKm]): by the going near, by its fame further.)
         val at = hw.placeHex[hearer.place]; val reach = homesReach(hearer, weather)
         // (A home the hearer knows as lately seen is nothing to tell: no draw is made for it. Most are: bands that meet come to know the same homes.)
-        for ((id, hh) in bt.knownHomes) {
+        for ((id, kt) in bt.homes) {
             if (id == hearer.id) continue
-            val seen = bt.homeSeen[id] ?: continue
-            val had = bh.homeSeen[id]
+            val seen = kt.seen.takeIf { it != KnownHome.UNSEEN } ?: continue
+            val kh = bh.homes[id]
+            val had = kh?.seen?.takeIf { it != KnownHome.UNSEEN }
             if (had != null && had >= seen) continue
-            val km = homeKm(reach, at, id, hh)?.toDouble() ?: continue
+            val km = homeKm(reach, at, id, kt.hex)?.toDouble() ?: continue
             if (rnd.nextFloat() >= u) continue
-            val off = (bt.homeOff[id] ?: 0f) + HEARSAY_OFF * km.toFloat()
-            if (had == null || off < (bh.homeOff[id] ?: Float.MAX_VALUE)) { bh.knownHomes[id] = blurred(hh, HEARSAY_OFF * km); bh.homeOff[id] = off }
-            bh.homeSeen[id] = seen; bh.homesVersion++
-            bt.knownLineage[id]?.let { bh.knownLineage.putIfAbsent(id, it) }
+            val off = (if (kt.off.isNaN()) 0f else kt.off) + HEARSAY_OFF * km.toFloat()
+            val k = if (had == null || off < (if (kh.off.isNaN()) Float.MAX_VALUE else kh.off)) {
+                val h = blurred(kt.hex, HEARSAY_OFF * km)
+                (kh ?: KnownHome(h).also { bh.homes[id] = it }).also { it.hex = h; it.off = off }
+            } else kh
+            k.seen = seen; bh.homesVersion++
+            if (k.lineage < 0) k.lineage = kt.lineage
         }
     }
     showsHome(b, bandB, bandA); showsHome(a, bandA, bandB)

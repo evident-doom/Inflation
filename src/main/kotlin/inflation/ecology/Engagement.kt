@@ -211,7 +211,7 @@ object StanceInputs : NamedSlots() {
 }
 
 /**
- * What band [b] knows of [other]'s strength: as it last saw it ([Band.seenStrength]) within [SEEN_DAYS], else null (it
+ * What band [b] knows of [other]'s strength: as it last saw it ([Band.sightings]) within [SEEN_DAYS], else null (it
  * goes by its own, as if they were even).
  */
 internal fun knownStrength(b: Band, other: HexGroup, today: Long): Float? = b.seen(other.id, today)
@@ -224,7 +224,7 @@ internal fun HexGroups.knownAt(other: HexGroup, known: Float, h: Hex): Float =
     known * presentAt(other, h) / other.adults.coerceAtLeast(1) * lairAdvantage(other, h)
 
 /**
- * Band [g] saw [other] on [day]: it remembers its strength ([Band.seenStrength]), the whole band's (how many they are, as
+ * Band [g] saw [other] on [day]: it remembers its strength ([Band.sightings]), the whole band's (how many they are, as
  * neighbours know of each other; [knownAt] takes it to where they meet); nothing for a group that is not a band, or of one.
  */
 internal fun HexGroups.noteSeen(g: HexGroup, other: HexGroup, day: Long) {
@@ -242,7 +242,8 @@ internal fun HexGroups.seenInputs(g: HexGroup, b: Band, into: FloatArray, now: L
     b.forgetSeen(now)
     val own = strength(g).coerceAtLeast(1e-3f)
     var most = 0f; var hostile = 0f; var n = 0
-    for ((id, s) in b.seenStrength) {
+    for ((id, seen) in b.sightings) {
+        val s = seen.strength
         n++; most = maxOf(most, s / own)
         val o = where.group(id)?.takeIf { it.alive }?.band ?: continue
         val r = Regard(b, id, o, map = hex)
@@ -264,7 +265,7 @@ internal fun HexGroups.escapes(g: HexGroup, other: HexGroup, p: Place, r: Random
 /** How many times stronger another kind must be before a hunter keeps out of its way ([avoids]) and must outrun it to get away ([escapes]). */
 internal const val AVOID_RATIO = 2f
 
-/** Days a band remembers what it saw of another ([Band.seenStrength]): a season; an estimate. */
+/** Days a band remembers what it saw of another ([Band.sightings]): a season; an estimate. */
 internal const val SEEN_DAYS = 90L
 /** The share of the wariest regard past which a band is wary of another and keeps its distance ([regardStance]); an estimate. */
 internal const val WARY_STANCE = 0.5f
