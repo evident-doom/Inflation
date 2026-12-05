@@ -302,6 +302,8 @@ object Catalogue {
         // (Its kills are mostly the young of spring, found hidden in their first weeks: moose and elk calves, fawns, piglets;
         // grown deer and elk now and then, cattle seldom. Swenson et al. 2007 and the Scandinavian bear studies, from memory.)
         preyFrom = 0.05f, preyPreferredUpTo = 0.5f, preyUpTo = 3f,
+        // (Young males wander a year or two before they settle, the females near their mother's range, and most live through it: an estimate.)
+        dispersalDays = 120f, dispersalDeath = 0.002f,
     )
 
     /**
@@ -432,6 +434,8 @@ object Catalogue {
         takesPeople = 1.2f,
         hidesYoung = true,
         climbing = 0.6f,
+        // (Young leopards leave their mother's range at one to two years and settle within months, the females near it; an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.003f,
     )
 
 
@@ -471,6 +475,8 @@ object Catalogue {
         cracksBones = true,
         takesPeople = 0.3f,
         climbing = 0.3f,
+        // (Young striped hyenas wander off alone and settle within a season; an estimate.)
+        dispersalDays = 45f, dispersalDeath = 0.003f,
     )
 
     /** Golden jackal: pairs living on rodents, carrion and the young of gazelle and deer. */
@@ -507,6 +513,8 @@ object Catalogue {
         followsPeople = true,
         activity = Niches.hours(dawn = 0.25f, day = 0.1f, dusk = 0.25f, night = 0.4f),
         shelters = setOf(Niches.Shelter.DEN, Niches.Shelter.THICKET),
+        // (Many young jackals stay a year as helpers; those that leave find a mate and ground within weeks, near: an estimate.)
+        dispersalDays = 30f, dispersalDeath = 0.004f,
     )
 
     /**
@@ -555,6 +563,8 @@ object Catalogue {
         startKm2PerAnimal = 60f,
         activity = Niches.hours(dawn = 0.3f, day = 0.05f, dusk = 0.3f, night = 0.35f),
         hidesYoung = true,
+        // (Young lynx leave at ten months and settle within a season, most within some tens of km; an estimate from memory.)
+        dispersalDays = 60f, dispersalDeath = 0.003f,
     )
 
     // ---------------------------------------------------------------- the cold north
@@ -853,6 +863,8 @@ object Catalogue {
         startKm2PerAnimal = 100f,
         activity = Niches.hours(dawn = 0.25f, day = 0.55f, dusk = 0.15f, night = 0.05f),
         swimKm = 1f,
+        // (Young males leave in coalitions and settle within months, young females near their mother's range; an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.004f,
     )
 
     // ---------------------------------------------------------------- people
