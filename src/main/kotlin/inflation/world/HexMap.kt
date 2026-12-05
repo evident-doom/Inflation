@@ -146,6 +146,27 @@ class HexMap(private val world: World, val hexKm: Double = 10.0) {
         return kotlin.math.sqrt(dx * dx + dy * dy)
     }
 
+    /**
+     * The hexes within [most] km of easy going of hex [a] for those travelling as [tr], over the ground as it lies (its
+     * borders' [crossings]), without the weather: [each] gets each hex and its km, the nearest first. For what should not
+     * turn on a week's weather (whose homes lie apart, where a new band's forebears went); the groups' own searches, with the
+     * weather, are [inflation.ecology.reachOf].
+     */
+    inline fun groundWithin(a: Hex, most: Float, tr: Travel = Travel.FOOT, each: (Hex, Float) -> Unit) {
+        val le = searcher(); le.start(a)
+        val cost = crossings[tr.ordinal]
+        try { while (true) { val h = le.next(); if (h.none) break; each(h, le.dist(h)); le.across(this, h, cost, most) } } finally { le.clear() }
+    }
+
+    /** The km of easy going from hex [a] to hex [b] over the ground as it lies ([groundWithin]), if within [most]; else null. */
+    fun groundKm(a: Hex, b: Hex, most: Float, tr: Travel = Travel.FOOT): Float? {
+        if (a == b) return 0f
+        // (The going is never shorter than the straight line: no search for a pair further apart than that.)
+        if (crowFliesKm(a, b) > most) return null
+        groundWithin(a, most, tr) { h, km -> if (h == b) return km }
+        return null
+    }
+
     /** The hexes next to [ring] not yet in [seen] (which takes them in), in the order they are reached: the next ring outward. */
     fun nextRing(ring: List<Hex>, seen: MutableSet<Hex>): List<Hex> {
         val next = ArrayList<Hex>()

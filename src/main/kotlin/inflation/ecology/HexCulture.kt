@@ -543,12 +543,13 @@ fun Band.dropPace(s: Skill): Float { val l = s.ofLivelihood; return if (l == nul
 internal const val LIVELIHOOD_DRIFT = 0.2f
 
 /**
- * Whether two bands that both have a home have them on other ground: farther apart than a day's walk ([BODY_CARRY_KM]), the
- * ground a band walks over from its home and back in a day. A band with no home is not counted apart by it, as one that
- * leaves its dead is not by where the other lays them.
+ * Whether two bands that both have a home have them on other ground: farther apart than a day's walk ([BODY_CARRY_KM]) by
+ * the going over the ground as it lies ([HexMap.groundKm]), the ground a band walks over from its home and back in a day: not
+ * across a strait or over a range. A band with no home is not counted apart by it, as one that leaves its dead is not by
+ * where the other lays them.
  */
 fun homesApart(a: Band, b: Band, map: HexMap) =
-    !a.houseHex.none && !b.houseHex.none && map.crowFliesKm(a.houseHex, b.houseHex) > BODY_CARRY_KM
+    !a.houseHex.none && !b.houseHex.none && map.groundKm(a.houseHex, b.houseHex, BODY_CARRY_KM.toFloat()) == null
 
 /**
  * Whether two bands that both keep rites keep none at the same site: those who gather at the same holy place, whatever the

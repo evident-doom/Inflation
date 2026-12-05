@@ -49,27 +49,25 @@ class CrowFliesTest {
         /** The uses of [inflation.world.HexMap.crowFliesKm] in the model, as of 2026-12-05. "Item 6": steers where it should go by the going. */
         val CROW_FLIES: Map<String, Pair<Int, String>> = mapOf(
             "ecology/Boats.kt" to (2 to "a river step's cost in the boats' search: the length of the step between neighbouring hexes"),
-            "ecology/CultureRegions.kt" to (1 to "item 6: culture regions join bands within GATHER_KM straight"),
+            "ecology/CultureRegions.kt" to (1 to "culture regions join bands within GATHER_KM straight: a census of who is near whom, not a going"),
             "ecology/GroupFood.kt" to (2 to "which hunting parties go to the finer pass, by how far their way and ground spread: a bound on the work, not a going"),
-            "ecology/HexCulture.kt" to (2 to "a famous home known beyond HOMES_KM as far as its fame carries, which is not walked (homeKm); item 6: homes apart for burial (homesApart)"),
+            "ecology/HexCulture.kt" to (1 to "a famous home known beyond HOMES_KM as far as its fame carries, which is not walked (homeKm)"),
             "ecology/HexGroups.kt" to (2 to "a sea crossing's length beyond the coast, found ring by ring; whether an appointment lies within a hex"),
             "ecology/HexHurricane.kt" to (1 to "a storm's nearest hex: weather, not a going"),
             "ecology/HexLifeAndDeath.kt" to (1 to "census: how far a band's salt lies"),
-            "ecology/HexRoutes.kt" to (2 to "item 6: routes told within ROUTE_TOLD_KM straight; the routes' legs, for the summary"),
+            "ecology/HexRoutes.kt" to (1 to "the routes' legs, for the summary"),
             "ecology/HexWater.kt" to (2 to "seabirds forage and resettle over the sea: they fly"),
             "ecology/Movement.kt" to (1 to "the bound of a way's search (wayReach)"),
-            "ecology/PeopleRaids.kt" to (1 to "item 6: of bands as wary, the nearer home first"),
-            "ecology/PeopleSpread.kt" to (1 to "item 6: a beaten band scatters farthest from the raiders (scatterBeaten)"),
             "ecology/PlanScore.kt" to (1 to "whether a hex is the next one, within a hex's width"),
-            "ecology/Reach.kt" to (2 to "beyond the going's search, the straight km as the least it can be (goalKm); item 6: the salt a band knows (saltKnown)"),
+            "ecology/Reach.kt" to (2 to "beyond the going's search, the straight km as the least it can be (goalKm); the salt a band knows as a straight floor under the going it searched (saltKnown)"),
             "ecology/Rites.kt" to (1 to "whether a band has come to its omen's place, within roundArrivedKm"),
-            "ecology/TradeAsking.kt" to (1 to "item 6: bands to ask for goods within ASK_REACH_KM straight"),
-            "ecology/TradeLabour.kt" to (1 to "item 6: bands to work for within CONTACT_KM straight"),
+            "ecology/TradeAsking.kt" to (1 to "bands to ask for goods within ASK_REACH_KM straight, a pre-filter: the going is checked after against the same km"),
+            "ecology/TradeLabour.kt" to (1 to "bands to work for within CONTACT_KM straight, a pre-filter: the going is checked after against the same km"),
             "ecology/TradeWorth.kt" to (2 to "the least a source's going can be, to skip searching the ground for one that cannot win; the nearest source any band could know"),
             "world/HexFires.kt" to (1 to "fire spreads through the air"),
         )
 
-        /** The uses of [inflation.world.HexMap.centreKm] in the model, as of 2026-12-05: a position, a direction or a grid key, unless marked item 6. */
+        /** The uses of [inflation.world.HexMap.centreKm] in the model, as of 2026-12-05: a position, a direction or a grid key. */
         val CENTRES: Map<String, Pair<Int, String>> = mapOf(
             "ecology/Bands.kt" to (2 to "sources spaced in blocks of SOURCE_KM: a grid key"),
             "ecology/CultureMeetings.kt" to (1 to "a told home blurred over a disc of its doubt (blurred)"),
@@ -78,7 +76,6 @@ class CrowFliesTest {
             "ecology/HexGeography.kt" to (2 to "whether a hex lies between land masses: directions"),
             "ecology/HexGroups.kt" to (1 to "a founding band's lineage seeded from where it starts"),
             "ecology/HexHurricane.kt" to (1 to "a storm's position, described"),
-            "ecology/HexLifeAndDeath.kt" to (3 to "item 6: a new band's season places inherited within SEASON_RANGE_KM straight (inheritSeasons)"),
             "ecology/HexRoutes.kt" to (1 to "the span of the largest net of routes, for the summary"),
             "ecology/HexSmallLife.kt" to (3 to "vultures spaced in blocks and ranging VULTURE_RANGE_KM: they fly"),
             "ecology/HexWater.kt" to (3 to "the wind's fetch from the land about; seabird colonies spaced in blocks"),

@@ -9,6 +9,7 @@ import inflation.world.Date
 import inflation.world.SPRING_C
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /*
  * How people spread over the land, bands holding their home hex ([staysHome]): not by treks, but as a band's
@@ -24,9 +25,9 @@ import kotlin.math.min
  * The rates below are estimates, to be measured against that.
  */
 
-/** How many rings of hexes about its parent's a daughter band weighs for its home (about three days' walk, what kin know). */
-internal const val SPREAD_RINGS = 3
-/** How much less a hex a ring further off is worth to a daughter band than one nearer: the further, the less known. */
+/** How far by the going a daughter band weighs for its home: three days' walk ([DAY_WALK_KM]), what kin know. Before, three rings of hexes. */
+internal const val SPREAD_KM = 3f * DAY_WALK_KM
+/** How much less a hex a day's walk further off is worth to a daughter band than one nearer: the further, the less known. */
 internal const val SPREAD_RING_KEEP = 0.7f
 /** The fewest grown people who leave together: a household or two. */
 internal const val SEEP_ADULTS = 3
@@ -148,7 +149,7 @@ internal fun HexGroups.hexesWanting(): BooleanArray {
  * its edge (night705: without it, buds stayed home, the held share fell from 7% to 5-6% and bands grew to 40-46);
  * else the nearest hex whose ground still feeds the people on it. It stays in its parent's hex unless
  * some band there wants for food ([wantsFood]: its people's reserves fell low at some step of its year); else it goes to
- * the nearest ring, within [SPREAD_RINGS], holding a hex where no band wants, and in that ring to the hex with the most
+ * the nearest day's walk of going, within [SPREAD_KM], holding a hex where no band wants, and in it to the hex with the most
  * food a head once it is there ([hexFood]). Forager groups split off within or beside their home range and move on only
  * as it grows short (Binford 2001, Kelly 2013, from memory), so a rich hex fills with several bands before its buds go,
  * and a poor one sends them on with one. Where every hex within reach wants, it goes where food a head is most, as
@@ -180,15 +181,16 @@ internal fun HexGroups.findHome(n: HexGroup, born: List<HexGroup>, weather: Weat
     val own = n.size.toFloat()
     var best = Place.NONE
     val bestV = hexFood(from) / (people[from.i] + own)
-    // (Failing a ring that feeds, the most food a head over all of them.)
+    // (Failing a day's walk that feeds, the most food a head over all of them.)
     var fallback = Place.NONE; var fallbackV = bestV
-    var ring = listOf(from); val seen = hashSetOf(from); var keep = 1f
-    for (r in 1..SPREAD_RINGS) {
-        ring = hex.nextRing(ring, seen); keep *= SPREAD_RING_KEEP
+    // (Day's walk by day's walk of the going from its parent's hex, as its move goes ([moveCamp]): not across a strait.)
+    val reach = searchedAtLeast(n, from, SPREAD_KM, weather)
+    var keep = 1f
+    for (r in 1..(SPREAD_KM / DAY_WALK_KM).roundToInt()) {
+        keep *= SPREAD_RING_KEEP
         var ringV = 0f
-        for (h in ring) {
-            // (Only where it can walk to, as its move goes ([moveCamp]): else a hex across a strait wins and it stays put.)
-            if (hw.placesOf(h).isEmpty() || shuns(n, h) || wayKm(n, from, h, weather) == null) continue
+        reach.forEachWithin(r * DAY_WALK_KM) { h, km ->
+            if (h == from || km <= (r - 1) * DAY_WALK_KM || hw.placesOf(h).isEmpty() || shuns(n, h)) return@forEachWithin
             val v = hexFood(h) / (people[h.i] + own)
             if (!wanting[h.i] && v > ringV) { ringV = v; best = hw.firstPlaceIn(h) }
             if (keep * v > fallbackV) { fallbackV = keep * v; fallback = hw.firstPlaceIn(h) }
@@ -451,7 +453,7 @@ internal fun HexGroups.scatterBeaten(date: Date, weather: Weather): List<HexGrou
         for (d in 0 until 6) {
             val q = hex.neighbour(h, d)
             if (q.none || hw.placesOf(q).isEmpty() || people[q.i] > 0f || shuns(o, q) || wayKm(o, h, q, weather) == null) continue
-            val km = hex.crowFliesKm(q, byHex); val f = hexFood(q)
+            val km = goalKm(o, byHex, q, weather); val f = hexFood(q)
             if (km > toKm + 1e-6 || (km > toKm - 1e-6 && f > toFood)) { to = q; toKm = km; toFood = f }
         }
         val parties = if (host == null) 0 else (o.adults * DEFEAT_SCATTER / SEEP_ADULTS).toInt()

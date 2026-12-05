@@ -20,7 +20,6 @@ import inflation.monthsFrom
 import inflation.world.Date
 import inflation.world.Weather
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -28,7 +27,6 @@ import kotlin.math.min
 import kotlin.random.Random
 import inflation.world.Biome
 import java.util.concurrent.atomic.DoubleAdder
-import kotlin.math.abs
 
 // Foraging's rule, births and deaths, splitting, and what groups remember of the seasons.
 
@@ -42,23 +40,17 @@ internal fun HexGroups.inheritSeasons(g: HexGroup) {
     val b = g.band ?: return
     val s = g.species
     val here = hw.placeHex[g.place]
-    val (hx, hy) = hex.centreKm(here)
     val reachKm = SEASON_RANGE_KM
-    val r = (reachKm / hex.hexKm).toInt() + 1
+    // (The places within its reach by the going over the ground as it lies, as its kind travels: not across a strait or over
+    // a range it cannot climb. No week's weather: the forebears' knowing is of the years. In the places' order.)
+    val kmOfHex = HashMap<Hex, Float>()
+    hex.groundWithin(here, reachKm.toFloat(), Catalogue.travel(s)) { h, km -> kmOfHex[h] = km }
     var near = IntArray(64); var count = 0
-    // (The hexes of the square about it, row by row, rather than every place on the map; in the places' order.)
-    val r0 = hex.row(here); val c0 = hex.col(here)
-    val dr = (reachKm / (hex.hexKm * 0.866)).toInt() + 2; val dc = r + 1
-    for (row in max(0, r0 - dr)..min(hex.rows - 1, r0 + dr)) for (col in max(0, c0 - dc)..min(hex.cols - 1, c0 + dc)) {
-        val h = hex.at(col, row)
-        val (cx, cy) = hex.centreKm(h)
-        if (abs(cx - hx) <= reachKm && abs(cy - hy) <= reachKm && hypot(cx - hx, cy - hy) <= reachKm)
-            for (p in hw.placesOf(h)) { if (count == near.size) near = near.copyOf(2 * count); near[count++] = p }
-    }
+    for (h in kmOfHex.keys) for (p in hw.placesOf(h)) { if (count == near.size) near = near.copyOf(2 * count); near[count++] = p }
     if (count == 0) return
     java.util.Arrays.sort(near, 0, count)
     // (How far each lies, the same every month.)
-    val distOf = DoubleArray(count) { i -> val (cx, cy) = hex.centreKm(hw.placeHex[near[i]]); hypot(cx - hx, cy - hy) / reachKm }
+    val distOf = DoubleArray(count) { i -> kmOfHex.getValue(hw.placeHex[near[i]]) / reachKm }
     // (And its forage, ground and water, the same every month as the forebears reckon them.)
     val foodOf = FloatArray(count) { foodFor(s, Place(near[it])) }
     val tetherOf = FloatArray(count) { fauna.usualTether(s, Place(near[it])) }
