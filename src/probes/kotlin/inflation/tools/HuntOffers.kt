@@ -14,9 +14,7 @@ import inflation.ecology.SIGHT_COVER
 import inflation.ecology.STALK_DAYS
 import inflation.ecology.SURPRISE
 import inflation.ecology.VIGILANCE
-import inflation.ecology.BEST_SHARE
 import inflation.ecology.bestFirst
-import inflation.ecology.eatsBestOnly
 import inflation.ecology.catchable
 import inflation.ecology.dangerDays
 import inflation.ecology.handlingDays
@@ -84,7 +82,7 @@ fun main(args: Array<String>) {
         println("place $pi ${land.country.kind[pi]}: ${"%.3f".format(f.adults[k][pi])} grown/km² (young ${"%.3f".format(f.young[k][pi])}), body days burnt ${"%.1f".format(f.spent[k][pi])}, hunters there: $rivals")
         println("   fed ${"%.2f".format(f.fed[k][pi])}, area ${"%.0f".format(area)} km², swept ${"%.0f".format(swept)} km² a step, cover ${"%.2f".format(cover)}, sight ${"%.2f".format(seen)}, seenFirst-open ${"%.2f".format(open * clear)}, scavenged ${"%.2f".format(lost)}, small ${"%.2f".format(small)} kg a party-day")
         println("   prey            part  heads/km²    kg  catch success  met  kills/pd  days/kill  worth  kg/pd")
-        data class O(val label: String, val rate: Float, val time: Float, val worth: Float, val timeB: Float, val worthB: Float)
+        data class O(val label: String, val rate: Float, val time: Float, val worth: Float)
         val os = ArrayList<O>()
         for ((j, s) in f.kinds.withIndex()) {
             if (j == k || Catalogue.beastOfPrey(s)) continue
@@ -101,27 +99,19 @@ fun main(args: Array<String>) {
                 val r = meets * success * known / (known + SEARCH_HALF)
                 val meat1 = min(kg * (1f - lost), most)
                 val worth = meat1 * bestFirst(meat1 / kg)
-                val getting = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + dangerDays(hunter, s, kg, partyHeads)
-                val time = getting + meat1 * eats
-                val best = min(meat1, kg * BEST_SHARE)
+                val time = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + meat1 * eats + dangerDays(hunter, s, kg, partyHeads)
                 if (d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %9.2f %6.1f %6.2f".format(s.name, part, d, kg, c, success, met, r, time, worth, worth / time))
-                if (r > 0f) os += O("${s.name} $part", r, time, worth, getting + best * eats, best * bestFirst(best / kg))
+                if (r > 0f) os += O("${s.name} $part", r, time, worth)
             }
             offer("grown", f.adults[j][pi], s.massKg, s.groupSize.toFloat(), false)
             offer("new", nb * f.young[j][pi], f.newbornKg(j, p), s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(f.birthMonthAt(s, p), sim.weather.date.month) < inflation.ecology.Species.LIE_OUT_MONTHS)
             offer("older", (1f - nb) * f.young[j][pi], f.olderYoungKg(j, p), s.groupSize.toFloat(), false)
         }
-        fun diet(w: (O) -> Float, t: (O) -> Float): Triple<Float, Float, List<String>> {
-            var gain = 0f; var spentRate = 1f; val used = ArrayList<String>()
-            for (o in os.sortedByDescending { w(it) / t(it) }) {
-                if (w(o) / t(o) <= gain / spentRate) break
-                gain += o.rate * w(o); spentRate += o.rate * t(o); used += o.label
-            }
-            return Triple(gain / spentRate, 1f / spentRate, used)
+        var gain = 0f; var spentRate = 1f; val used = ArrayList<String>()
+        for (o in os.sortedByDescending { it.worth / it.time }) {
+            if (o.worth / o.time <= gain / spentRate) break
+            gain += o.rate * o.worth; spentRate += o.rate * o.time; used += o.label
         }
-        val whole = diet({ it.worth }, { it.time }); val bestOnly = diet({ it.worthB }, { it.timeB })
-        val leaves = eatsBestOnly(whole.first, bestOnly.first)
-        val (rateKg, searching, used) = if (leaves) bestOnly else whole
-        println("   => game ${"%.2f".format(rateKg)} kg a party-day (eating kills out ${"%.2f".format(whole.first)}, the best only ${"%.2f".format(bestOnly.first)}: ${if (leaves) "best only" else "out"}; small ${"%.2f".format(small)}, need ${"%.2f".format(hunter.dailyIntakeKg * partyHeads)}), searching ${"%.2f".format(searching)} of its hunting days; takes ${used.joinToString()}")
+        println("   => game ${"%.2f".format(gain / spentRate)} kg a party-day (small ${"%.2f".format(small)}, need ${"%.2f".format(hunter.dailyIntakeKg * partyHeads)}), searching ${"%.2f".format(1f / spentRate)} of its hunting days; takes ${used.joinToString()}")
     }
 }
