@@ -455,7 +455,7 @@ internal const val WALK_KM_PER_HOUR = 4f
 
 /**
  * A day's walk, km of easy going: [WALK_KM_PER_HOUR] over a working day ([Activity.WORK_HOURS]). The one measure of what a
- * walk costs in days ([visitDays]) and of the people's distances (a day out and back, two days, four: [CONTACT_KM],
+ * walk costs in days ([walkDays]) and of the people's distances (a day out and back, two days, four: [CONTACT_KM],
  * [HOMES_KM]), so that they stay in step. (How far a whole band moves its camp in a step, with its children and its
  * loads, is slower: its kind's [Species.dailyTravelKm], [GroupPlanner].)
  */

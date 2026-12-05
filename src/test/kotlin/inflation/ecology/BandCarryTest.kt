@@ -104,10 +104,10 @@ class BandCarryTest {
         val a = Band(1); val b = Band(1)
         val l = Livelihood.entries[0]
         a.heardLivelihood[l] = 1f; b.heardLivelihood[l] = 2f
-        a.raidWalkOwed = 1f; b.raidWalkOwed = 3f
+        a.walkOwed = 1f; b.walkOwed = 3f
         a.leanLost = 0.2f; b.leanLost = 0.6f; a.sodiumShort = 0f; b.sodiumShort = 0.4f
         a.absorb(b, 5, 0.5f, 0f, 0f, 0f, 0f, 1, 2)
-        assertEquals(3f, a.heardLivelihood[l], 1e-6f); assertEquals(4f, a.raidWalkOwed, 1e-6f)
+        assertEquals(3f, a.heardLivelihood[l], 1e-6f); assertEquals(4f, a.walkOwed, 1e-6f)
         assertEquals(0.4f, a.leanLost, 1e-6f); assertEquals(0.2f, a.sodiumShort, 1e-6f)
     }
 }

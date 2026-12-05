@@ -24,12 +24,12 @@ class AskForGoodsTest {
         for (m in TRADED) { gb.goods[m] = 0f; ob.goods[m] = 50f * YEAR_NEED[m] * max(1, o.adults) }
         gb.lastMet[o.id] = 0
         fun totals() = TRADED.map { m -> gs.groups.liveBands().sumOf { it.band!!.goods[m].toDouble() } }
-        val before = totals(); val walked = gb.raidWalkOwed
+        val before = totals(); val walked = gb.walkOwed
         gs.askForGoods(w)
         val after = totals()
         for ((j, m) in TRADED.withIndex())
             assertTrue(abs(before[j] - after[j]) <= 1e-4 * max(1.0, before[j]), "$m: %.3f kg before, %.3f after".format(before[j], after[j]))
         assertTrue(TRADED.any { gb.goods[it] > 0f }, "the band short of goods was given none")
-        assertTrue(gb.raidWalkOwed > walked, "its carriers did not walk")
+        assertTrue(gb.walkOwed > walked, "its carriers did not walk")
     }
 }

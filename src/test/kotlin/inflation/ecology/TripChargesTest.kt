@@ -48,12 +48,12 @@ class TripChargesTest {
         val b = g.band!!
         val (to, way) = gs.somewhereAway(g, sim)
         for (paid in WalkPaid.entries) {
-            val worn = gs.wornAlong(way); val next = b.raidWalkOwed; val spare = b.visitOwed
+            val worn = gs.wornAlong(way); val next = b.walkOwed; val spare = b.visitOwed
             val km = gs.trip(g, to, sim.weather, 3f, paid)
             assertNotNull(km, "$paid: a way there")
             assertTrue(km > 0f, "$paid: some km of easy going")
             assertTrue(gs.wornAlong(way) > worn, "$paid: the way wears")
-            val dNext = b.raidWalkOwed - next; val dSpare = b.visitOwed - spare
+            val dNext = b.walkOwed - next; val dSpare = b.visitOwed - spare
             when (paid) {
                 WalkPaid.NEXT_STEP -> { assertTrue(dNext > 0f, "charged to the next step"); assertEquals(0f, dSpare) }
                 WalkPaid.SPARE_TIME -> { assertTrue(dSpare > 0f, "charged to spare time"); assertEquals(0f, dNext) }
@@ -70,10 +70,10 @@ class TripChargesTest {
         val g = gs.groups.first { it.alive && it.band != null && it.adults > 0 }
         val b = g.band!!
         val (to, way) = gs.somewhereAway(g, sim)
-        val worn = gs.wornAlong(way); val owed = b.raidWalkOwed
+        val worn = gs.wornAlong(way); val owed = b.walkOwed
         val went = gs.walkOver(g, to, sim.weather)
         assertNotNull(went)
         assertTrue(gs.wornAlong(way) > worn, "the way wears")
-        assertTrue(b.raidWalkOwed > owed, "its grown owe the walk")
+        assertTrue(b.walkOwed > owed, "its grown owe the walk")
     }
 }

@@ -27,7 +27,7 @@ internal class Way(val km: Float, val hexes: List<Hex>)
 
 /** Who gives the days of a trip's walk ([trip]). */
 internal enum class WalkPaid {
-    /** Taken from the band's next step's days before other work ([Band.raidWalkOwed]). */
+    /** Taken from the band's next step's days before other work ([Band.walkOwed]). */
     NEXT_STEP,
     /** From the band's rest left over after its work, as its customs are ([Band.visitOwed]). */
     SPARE_TIME,
@@ -53,7 +53,7 @@ internal fun HexGroups.wayKm(g: HexGroup, from: Hex, to: Hex, weather: Weather, 
 
 /**
  * [people] of band [g] go from its hex to hex [to] and back, [times] over, by the ground ([findWay], within [most]): the way
- * wears ([wearWay]) and the walk is charged as [paid] says ([visitDays]). Returns the way's km of easy going one way, null if
+ * wears ([wearWay]) and the walk is charged as [paid] says ([walkDays]). Returns the way's km of easy going one way, null if
  * there is no way there (and nothing is worn or charged).
  */
 @IgnorableReturnValue internal fun HexGroups.trip(g: HexGroup, to: Hex, weather: Weather, people: Float, paid: WalkPaid, times: Int = 1,
@@ -69,9 +69,9 @@ internal fun HexGroups.tripAlong(g: HexGroup, way: Way, people: Float, paid: Wal
     wearWay(way, people * g.species.massKg, times, back = true)
     val b = g.band ?: return
     if (b.craft > 0 && overWater(way)) b.practise(Skill.PADDLING)
-    val owed = visitDays(people * times, way.km.toDouble())
+    val owed = walkDays(people * times, way.km.toDouble())
     when (paid) {
-        WalkPaid.NEXT_STEP -> b.raidWalkOwed += owed
+        WalkPaid.NEXT_STEP -> b.walkOwed += owed
         WalkPaid.SPARE_TIME -> b.visitOwed += owed
         WalkPaid.BY_CALLER -> {}
     }
@@ -79,14 +79,14 @@ internal fun HexGroups.tripAlong(g: HexGroup, way: Way, people: Float, paid: Wal
 
 /**
  * Band [g] goes whole from its hex to hex [to], one way, by the ground: the way wears for all its people and its grown give
- * the days of the walk, from its next step's ([Band.raidWalkOwed]). Its place is left as it was (a band that joins another
+ * the days of the walk, from its next step's ([Band.walkOwed]). Its place is left as it was (a band that joins another
  * brings what it carries, [joinBand]). Returns the way, null if there is no way there (and it does not go).
  */
 @IgnorableReturnValue internal fun HexGroups.walkOver(g: HexGroup, to: Hex, weather: Weather): Way? {
     val way = findWay(g, hw.placeHex[g.place], to, weather) ?: return null
     if (way.hexes.size < 2) return way
     wearWay(way, g.size * g.species.massKg, 1, back = false)
-    g.band?.let { b -> b.raidWalkOwed += g.adults * way.km / DAY_WALK_KM; if (b.craft > 0 && overWater(way)) b.practise(Skill.PADDLING) }
+    g.band?.let { b -> b.walkOwed += walkDays(g.adults.toFloat(), way.km.toDouble(), back = false); if (b.craft > 0 && overWater(way)) b.practise(Skill.PADDLING) }
     return way
 }
 
@@ -107,8 +107,13 @@ internal fun HexGroups.wearWay(way: Way, kg: Float, times: Int, back: Boolean) {
     wear.along(way.hexes, compound(w, times.toFloat()), back)
 }
 
-/** The person-days of [people] walking [km] of easy going and back. */
-internal fun visitDays(people: Float, km: Double) = people * (2.0 * km / DAY_WALK_KM).toFloat()
+/**
+ * The person-days of [people] walking [km] of easy going at a day's walk ([DAY_WALK_KM]): there and back, or one way ([back]
+ * false: a band moving camp, herders driving their herd). The one reckoning of a walk's days; carrying loads home is reckoned
+ * a kilo at a time beside it (gathering, meat, trade).
+ */
+internal fun walkDays(people: Float, km: Double, back: Boolean = true): Float =
+    if (back) people * (2.0 * km / DAY_WALK_KM).toFloat() else people * km.toFloat() / DAY_WALK_KM
 
 /**
  * Band [from] joins band [into] ([joinBand]); from another hex it first walks over to it by the ground ([walkOver]), and with
