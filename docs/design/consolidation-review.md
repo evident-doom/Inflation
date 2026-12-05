@@ -26,6 +26,8 @@ So a band whose herders are 60 km off still defends its camp with everyone, and 
 - a band met at its camp is its able grown times its home share ([BAND_MOBILE_HOME], [BAND_FIXED_HOME]), the share of its time its ground already gives the camp. That stands for its usual parties out, with no record of who went where;
 - where people should be met apart for weeks, as herders at a summer camp, the band splits in two and joins up again, as scouting parties do, rather than keeping track of the ones away.
 
+**Done, the first half (069f7bbb, 14 Nov 2026):** `presentAt` at the camp's hex is the able grown times `homeShare`. **Still left:** herders at a summer pasture split off as a group of their own and join up again.
+
 ## 2. Walking: one quantity, eight formulas and two models
 
 The person-days of walking `km` there and back, `2 × km / (WALK_KM_PER_HOUR × WORK_HOURS)`, is written out on its own in eight places:
@@ -169,6 +171,8 @@ The resident stand-ins' bulk draw (`standInsMeetDraw`) settles many meetings at 
 The same meeting by the kinds' own rules (`plainOutcome`, `enemiesClash`) gives way by the will to fight and leaves the dead as carrion. A beast meets a stand-in by one rule and a group of the same kind by another.
 
 **Fix:** the bulk draw as `plainOutcome`'s numbers drawn `times` over (binomial by outcome), with the kill left as the plain path leaves it.
+
+**Done (069f7bbb, 14 Nov 2026):** `standInsMeetDraw` gives way by the will to fight (`FIGHT_RATIO`), gets away by `escapes`' odds (the slip chance from one much the stronger), and kills past twice the strength by `enemiesClash`'s odds, the dead left as carrion. Its tallies now count as the plain path does: every meeting, those that gave way, those that slipped.
 
 ## 9. Small ones
 
