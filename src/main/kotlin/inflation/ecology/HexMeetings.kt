@@ -905,7 +905,7 @@ internal fun residentStrength(s: Species) = (if (s.foragingParty > 0) minOf(s.fo
  * single roamer packs they settled, paired and died once a step, and their numbers swung with the step's length (inv692b:
  * wolf roamers 171 / 299 / 519 / 11 at 6 / 12 / 30 / 60 days).
  */
-internal fun HexGroups.roamersLeave(weather: Weather) {
+internal fun HexGroups.youngDisperse(weather: Weather) {
     val dispersing = ArrayList<FaunaKind>()
     for ((k, s) in fauna.kinds.withKinds()) {
         val due = fauna.leaving[k] ?: continue

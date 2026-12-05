@@ -290,22 +290,18 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         override fun add(cause: DeathCause, adult: Float, young: Float) { this.adult += adult; this.young += young }
     }
 
-    /** The week's start: the man-eaters about each hex, and the strongest hunting party in each place. */
+    /** The week's start: the strongest party in each place. */
     internal fun takeStock() {
-        manEaterKm2.fill(0f)
-        for (g in gs.groups) if (g.alive && g.species.takesPeople > 0f)
-            manEaterKm2[gs.hw.placeHex[g.place]] += g.species.takesPeople * g.size * g.species.massKg / gs.hex.areaKm2.toFloat()
         // The strongest hunting party in each place, and its kind: weaker hunters keep out of its way.
         topStrength.fill(0f); topKind.fill(-1)
         for (g in gs.groups) if (g.alive) {
             val st = gs.strength(g)
             if (st > topStrength[g.place]) { topStrength[g.place] = st; topKind[g.place] = g.species.index }
         }
-        // (The settled of kinds that also roam hold the ground too, as a stand-in band of them does at the meetings
-        // ([ResidentParties]): a hex with a band's worth of them is held by one, so that weaker packs keep out of its way
-        // whether its kind's packs or its settled hold it.)
+        // (The settled wolves and lions hold the ground too, as a stand-in band of them does at the meetings
+        // ([ResidentParties]): a hex with a band's worth of them is held by one, so that weaker bands keep out of its way.)
         val f = gs.fauna
-        for (s in Catalogue.roamingResidents) {
+        for (s in Catalogue.dispersingResidents) {
             val k = f.slot(s); if (k.none) continue
             val st = residentStrength(s)
             for (h in gs.hex.all) {
@@ -465,9 +461,6 @@ internal class GroupPlanner(internal val gs: HexGroups) {
 
     /** Strongest hunting party in each place last week, and its kind's index (-1 for none). */
     internal val topStrength = FloatArray(gs.n)
-
-    /** The flesh of the groups of beasts that take people in each hex this week, kg/km², by how readily they do ([stalkRate]); reckoned afresh each week ([takeStock]). */
-    @Transient internal val manEaterKm2 = FloatArray(gs.hex.size)
 
     internal val topKind = IntArray(gs.n) { -1 }
 

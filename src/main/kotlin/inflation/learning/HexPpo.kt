@@ -595,12 +595,8 @@ object HexPpo {
         /** Whether its world stands within nominal limits now (the state only: a training world keeps no history). */
         fun nominal() = Nominal.state(run)
         private val startNumbers = HashMap<Species, Int>()
-        /**
-         * Heads of kind [s]: in its groups, and for a kind that lives settled and roams ([Catalogue.roamingResidents]:
-         * wolves, lions) its settled, where all of them live.
-         */
-        private fun heads(s: Species): Int = run.groups.count(s) +
-            (if (s in Catalogue.roamingResidents) run.groups.fauna.slot(s).let { k -> if (k.none) 0 else run.groups.fauna.count(k).toInt() } else 0)
+        /** Heads of kind [s] in its groups. */
+        private fun heads(s: Species): Int = run.groups.count(s)
         private fun numbersByKind(): Map<Species, Int> = kinds.associateWith { heads(it) }.filterValues { it > 0 }
         private fun checkRails() {
             val now = numbersByKind()
@@ -689,7 +685,7 @@ object HexPpo {
                 if (before < burnDays && day >= burnDays) { startNumbers.clear(); startNumbers.putAll(numbersByKind()); saveSettled() }
                 if (before / DAYS_PER_YEAR != day / DAYS_PER_YEAR) {
                     setRates()
-                    census("year %d%s: %s".format(day / DAYS_PER_YEAR, if (day <= burnDays) " (settling)" else "", kinds.joinToString(", ") { s -> if (s in Catalogue.roamingResidents) "${s.name} ${heads(s)} (${run.groups.count(s)} roaming)" else "${s.name} ${run.groups.count(s)}" }))
+                    census("year %d%s: %s".format(day / DAYS_PER_YEAR, if (day <= burnDays) " (settling)" else "", kinds.joinToString(", ") { s -> "${s.name} ${run.groups.count(s)}" }))
                 }
                 outcomes.record(week, run.groups.groups, run.groups.merged)
             }
@@ -776,8 +772,7 @@ object HexPpo {
             }
         }.toList().toMap()
         val hand = runs.getValue(-1)
-        // (Nor the kinds that live settled and roam ([Catalogue.roamingResidents]).)
-        return Versus(kinds.filter { role(it) in roles && it !in Catalogue.roamingResidents }.associateWith { s -> runs.getValue(role(s))[s] ?: 0.0 }, hand)
+        return Versus(kinds.filter { role(it) in roles }.associateWith { s -> runs.getValue(role(s))[s] ?: 0.0 }, hand)
     }
 
     /**

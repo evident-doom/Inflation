@@ -361,7 +361,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
     val flow = flowOf == k.i
     val linksTo = seaLinks?.value; val gapsTo = seaGaps?.value
     // (What does not change from place to place: whether the kind holds its ground as settled, how far it swims, and the weights of the ways from a place.)
-    val settled = s in Catalogue.roamingResidents
+    val settled = s in Catalogue.dispersingResidents
     val swim = Catalogue.swimKm(s)
     val ws = FloatArray(6); val wq = IntArray(6)
     if (flow) { flowEast.fill(0f); flowSouth.fill(0f); flowOut.fill(0f) }
@@ -376,8 +376,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), pressure(k, p))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
-        // (The settled of a kind that also roams hold their ground: only want drives them off it; roaming to better country
-        // is the roamers' part, [Catalogue.roamingResidents].)
+        // (The settled of a kind whose young disperse hold their ground: only want drives them off it; finding better country
+        // is the dispersing young's part, [Catalogue.dispersingResidents].)
         val leave = if (settled) SPILL_HUNGER * need else SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
@@ -492,12 +492,12 @@ fun HexFauna.takeGrown(k: FaunaKind, h: Hex, heads: Float): Place {
 
 /** Adds [heads] grown of kind [k] to those dispersing from hex [h] ([disperse]). */
 fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
-    val pool = dispersing ?: Array(kinds.size) { j -> if (kinds[j] in Catalogue.roamingResidents) FloatArray(hex.size) else null }.also { dispersing = it }
+    val pool = dispersing ?: Array(kinds.size) { j -> if (kinds[j] in Catalogue.dispersingResidents) FloatArray(hex.size) else null }.also { dispersing = it }
     pool[k.i]?.let { it[h] += heads }
 }
 
 /**
- * The grown young of kind [k] dispersing from their natal ground over the step's days ([HexGroups.roamersLeave]): from the
+ * The grown young of kind [k] dispersing from their natal ground over the step's days ([HexGroups.youngDisperse]): from the
  * hex they left they settle in at a rate a day of one in [inflation.Tuning.dispersalSearchDays] where the ground about is empty of their kind, one
  * in [Species.dispersalDays] where it is as full as it holds, in between by the share of it empty (as far as there is room about: the room within
  * [DISPERSAL_REACH] times its dispersal length, [inflation.Tuning.dispersalRanges] home-range widths there ([dispersalBin]), nearer counting more, against all the ground there), and die on the way at
@@ -507,7 +507,7 @@ fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
  * wolves dispersing a few months over tens of km, lions longer and nearer, with about a third lost on the way;
  * Mech and Boitani 2003 from memory, to check.)
  * The dead's weight goes into [carcass] (by place, as [carcassKg]), and their heads are returned, for the caller to add to
- * the carcasses and the deaths: the kinds disperse at once, each into its own ([HexGroups.roamersLeave]).
+ * the carcasses and the deaths: the kinds disperse at once, each into its own ([HexGroups.youngDisperse]).
  */
 fun HexFauna.disperse(k: FaunaKind, carcass: FloatArray, weather: Weather): Float {
     val pool = dispersing?.get(k.i) ?: return 0f

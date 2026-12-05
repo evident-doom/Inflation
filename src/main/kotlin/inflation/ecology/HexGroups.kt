@@ -132,7 +132,7 @@ class HexGroups(
     /**
      * How each group chooses where to go ([GroupPlanner]; saves from before it was split out kept its tables and its usual densities here).
      */
-    @field:MovedInto("placeValue\$delegate", "expectHeads\$delegate", "expectMonth", "usualDensity", "usualHuntersKm2", "topStrength", "topKind", "manEaterKm2", "planCounts", "scratch")
+    @field:MovedInto("placeValue\$delegate", "expectHeads\$delegate", "expectMonth", "usualDensity", "usualHuntersKm2", "topStrength", "topKind", "planCounts", "scratch")
     internal val planner = GroupPlanner(this)
     /** Learned choosers by kind; kinds without one use the hand-written score. */
     val policies = HashMap<Species, HexPolicy>()
@@ -344,7 +344,7 @@ class HexGroups(
         Phase("people: labour for favours") { callInLabour(it) },
         Phase("groups: births, deaths") {
             demography(it, it.date)
-            roamersLeave(it)
+            youngDisperse(it)
         },
         Phase("groups: the dead") {
             // (Groups that merged into another this week, kept for following what became of their choices.)

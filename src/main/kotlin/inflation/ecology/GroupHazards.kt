@@ -64,7 +64,7 @@ internal fun GroupWorld.thirstOdds(g: HexGroup, p: Place, before: Float, dry: Fl
     // (Strangers to the country do not know its springs.)
     val knowsWater = g.band?.knows(hw.placeHex[p]) ?: true
     return Hazards.thirstOver(s, before, dry, days, fauna.clock.tickDays) *
-        (if (s.human) HUMAN_THIRST * tuning.humanThirst * (if (knowsWater) 1f else STRANGER_THIRST) else 1f)
+        HUMAN_THIRST * tuning.humanThirst * (if (knowsWater) 1f else STRANGER_THIRST)
 }
 
 /**
@@ -87,8 +87,7 @@ internal class Hazard(val cause: DeathReason, val adult: Float, val young: Float
  * The week's hazards to [g] that come of the place it is in ([p]) and how it fares there, into [into]: hunger at [fed],
  * the cold past its coat (people's, exposure past what their body heat bears: [Band.warmth], with a fire of [fire] and houses
  * sheltering them as far as [home]), the heat, thirst at [thirst] and its
- * kind's everyday sickness at [sick], an outbreak raging there, fire, flood and deep snow, crocodiles at the water
- * and eagles. The one rule for the week's deaths ([liveWeek]) and for those a group foresees
+ * kind's everyday sickness at [sick], an outbreak raging there, fire, flood and deep snow. The one rule for the week's deaths ([liveWeek]) and for those a group foresees
  * at a place it weighs ([HexGroups.deathsAt]).
  */
 internal fun GroupWorld.placeHazards(g: HexGroup, p: Place, weather: Weather, fed: Float, thirst: Float, sick: Float,
@@ -104,17 +103,13 @@ internal fun GroupWorld.placeHazards(g: HexGroup, p: Place, weather: Weather, fe
     val cold = if (b != null) 0f else weather.overTicks(p) { Hazards.cold(s, it, weather.date.month) }; val heat = weather.overTicks(p) { Hazards.heat(s, it) }
     // An outbreak raging where it is kills its share.
     val plague = fauna.outbreakDeaths(s, p)
-    // Eagles take the young of the smaller hoofed animals in the open.
-    val eagle = if (s.human) 0f else fauna.youngTakenOdds(s, p)
     val (fireA, floodA, snowA) = fauna.calamities(s, p, weather, false)
     val (fireY, floodY, snowY) = fauna.calamities(s, p, weather, true)
-    val croc = if (s.human) 0f else fauna.crocodileOdds(p, weather)
     into.add(DeathCause.HUNGER, hunger, Hazards.YOUNG_HARDER * hungerYoung); into.add(DeathCause.COLD, cold, Hazards.YOUNG_HARDER * cold)
     into.add(DeathCause.HEAT, heat, Hazards.YOUNG_HARDER * heat)
     into.add(DeathCause.EXPOSURE, exposure, Hazards.YOUNG_HARDER * exposure); into.add(DeathCause.THIRST, thirst, Hazards.YOUNG_HARDER * thirst)
     into.add(DeathCause.DISEASE, sick, sick); into.add(DeathCause.OUTBREAK, plague, plague)
     into.add(DeathCause.FIRE, fireA, fireY); into.add(DeathCause.FLOOD, floodA, floodY); into.add(DeathCause.SNOW, snowA, snowY)
-    into.add(DeathCause.CROCODILES, 0f, croc); into.add(DeathCause.EAGLES, 0f, eagle)
 }
 
 /**
@@ -169,7 +164,7 @@ internal fun GroupWorld.ageHunger(g: HexGroup, fed: Float, spent: Float = g.spen
  */
 internal fun GroupWorld.famineIllness(g: HexGroup, fed: Float): Pair<Float, Float> {
     val f = tuning.famineIllness; val s = g.species
-    if (f <= 0f || !s.human) return 1f to 1f
+    if (f <= 0f) return 1f to 1f
     val burnt = 0.5f * (g.spent + spentAtEnd(g, fed, g.spent)) / Hazards.starveDays(s)
     if (burnt <= 0f) return 1f to 1f
     val a = ageTilts(g)
@@ -207,7 +202,7 @@ internal fun HexGroups.foreseenHazards(g: HexGroup, p: Place, weather: Weather, 
 }
 
 /** Vipers and scorpions, out in the warm months: the odds for people at place [p] this week. */
-internal fun GroupWorld.venomOdds(s: Species, p: Place, weather: Weather) = if (s.human && weather.temperature[p] > 18f) VENOM * years else 0f
+internal fun GroupWorld.venomOdds(s: Species, p: Place, weather: Weather) = if (weather.temperature[p] > 18f) VENOM * years else 0f
 
 /** The week's deaths, [adults] and [young], shared among the [hazards] by how much each weighed for them (drawn from [r]); what is left over is "other". */
 internal fun GroupWorld.shareDeaths(hazards: List<Hazard>, adults: Int, young: Int, r: Random): ArrayList<Died> {
@@ -298,7 +293,7 @@ internal fun HexGroups.peopleCrowding(g: HexGroup, h: Hex = hw.placeHex[g.place]
  * illness ([DeathCause.OTHER]): its kind's, less what the band's healers save ([healedShare]), and for people as
  * [inflation.Tuning.humanOther] sets it. The one rule for the week's deaths ([liveWeek]) and the year a band foresees ([yearAhead]).
  */
-internal fun GroupWorld.backgroundOdds(s: Species, band: Band?) = healedShare(band) * s.backgroundMortality * (if (s.human) tuning.humanOther else 1f)
+internal fun GroupWorld.backgroundOdds(s: Species, band: Band?) = healedShare(band) * s.backgroundMortality * tuning.humanOther
 
 internal fun healedShare(band: Band?) = (1f - 0.15f * (band?.medicine ?: 0f)) * (band?.lapse(Skill.HERBS)?.let { 1f + HEALING_REACH * (it - 1f) } ?: 1f)
 

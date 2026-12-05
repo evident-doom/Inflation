@@ -11,7 +11,7 @@ class CatalogueTest {
         assertTrue(Catalogue.learned.all { it.human && !Catalogue.resident(it) }, "learned: ${Catalogue.learned.map { it.name }}")
         assertTrue(Catalogue.residentHunters.none { it in Catalogue.learned })
         assertTrue(Catalogue.migratory.all { Catalogue.resident(it) && it !in Catalogue.learned })
-        assertTrue(Catalogue.roamingResidents.all { Catalogue.resident(it) && it !in Catalogue.learned && it !in Catalogue.residentHunters })
+        assertTrue(Catalogue.dispersingResidents.all { Catalogue.resident(it) && it !in Catalogue.learned && it !in Catalogue.residentHunters })
     }
 
     @Test
