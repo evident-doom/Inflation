@@ -45,11 +45,11 @@ fun main(args: Array<String>) {
                 for (g in run.groups.groups) if (g.species.human) {
                     if (!g.alive) continue
                     val h = hw.placeHex[g.place]; val f = from[g.id] ?: continue
-                    far.merge(g.id, hex.distanceKm(f, h), ::maxOf)
+                    far.merge(g.id, hex.crowFliesKm(f, h), ::maxOf)
                     if (chief(h) != home[g.id]) strayed += g.id
                     g.band?.let { b -> val m = run.weather.date.month; val site = b.rite[m]
                         if (site >= 0 && b.riteStrength > 0f) {
-                            val km = hex.distanceKm(h, hw.placeHex[site])
+                            val km = hex.crowFliesKm(h, hw.placeHex[site])
                             riteKm += km
                             riteWeeks++
                             if (km <= 1.01 * hex.hexKm) riteAt++
@@ -67,7 +67,7 @@ fun main(args: Array<String>) {
                 bands.map { it.band!!.riteStrength.toDouble() }.average()))
             if (riteWeeks > 0) sb.append("; in a rite's month: %.0f km from its site on average, within a hex of it %.0f%% of the weeks"
                 .format(riteKm / riteWeeks, 100.0 * riteAt / riteWeeks))
-            val sites = withRites.flatMap { gg -> gg.band!!.rite.filter { it >= 0 }.map { hex.distanceKm(hw.placeHex[gg.place], hw.placeHex[it]) } }
+            val sites = withRites.flatMap { gg -> gg.band!!.rite.filter { it >= 0 }.map { hex.crowFliesKm(hw.placeHex[gg.place], hw.placeHex[it]) } }
             if (sites.isNotEmpty()) sb.append("; sites lie %.0f km from their bands (median %.0f, furthest %.0f)".format(sites.average(),
                 sites.sorted()[sites.size / 2], sites.max()))
         }

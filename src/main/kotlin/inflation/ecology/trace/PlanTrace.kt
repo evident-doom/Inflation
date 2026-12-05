@@ -35,9 +35,9 @@ internal fun GroupPlanner.printPlanDiag(c: PlanContext, seen: List<Pair<Int, Flo
         return "score %.2f: deaths %.4f (%.1f steps) food %.2f crowd %.2f hunters %.2f kg/km2 water %.1f km going %.0f km (%.0f km from goal)".format(
             seen.firstOrNull { it.first == p.i }?.second ?: Float.NaN, dying, gs.survivalSteps(g, dying), placeValue[kind][p],
             gs.crowdedBy(s, kinAround(g, kind, h, c.sensed)), hunters,
-            if (s.human) gs.land.drink.peopleWaterKm(p) else gs.land.drink.waterKm[p], c.buf.dist[h], gs.hexKm(h, goalHex))
+            if (s.human) gs.land.drink.peopleWaterKm(p) else gs.land.drink.waterKm[p], c.buf.dist[h], gs.hex.crowFliesKm(h, goalHex))
     }
-    val towards = (0 until reached.size).map { reached[it] }.minByOrNull { gs.hexKm(it, goalHex) }?.let { h ->
+    val towards = (0 until reached.size).map { reached[it] }.minByOrNull { gs.hex.crowFliesKm(it, goalHex) }?.let { h ->
         gs.hw.placeNear(g.place, h).takeIf { !it.none } }
     println("plan ${s.name} #${g.id} of ${g.size} month ${c.date.month + 1}, ${if (c.restless) "restless" else "content"}, reach %.0f km, weighed %d places: chose ".format(c.reach, seen.size) +
         parts(best) + (if (best != g.place) " | stay " + parts(g.place) else "") + (towards?.let { " | toward goal " + parts(it) } ?: ""))

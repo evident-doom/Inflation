@@ -64,7 +64,7 @@ internal fun HexGroups.worthDaysPerKg(g: HexGroup, b: Band, m: Material, weather
     // (The sources it knows, in the table's order: [Bands.knownSources].)
     for (i in bands.knownSources(b).of[m.ordinal]) {
         val h = t.hexes[i]; val rate = t.rates[i]
-        val crow = hexKm(here, h).toFloat()
+        val crow = hex.crowFliesKm(here, h).toFloat()
         // (No need to search the ground for a source that could not beat the best even as the crow flies.)
         if (fetchDaysPerKg(crow, rate) >= best) continue
         val r = reach ?: searchedAtLeast(g, here, GOAL_GOING_KM, weather).also { reach = it }
@@ -94,7 +94,7 @@ internal fun HexGroups.gaveGoods(giver: HexGroup, taker: HexGroup, days: Float, 
 internal fun HexGroups.nearestSourceKm(h: Hex, m: Material): Float {
     val sources = if (m == Material.SALT) bands.saltSources else bands.materialSources.getValue(m)
     var best = Double.MAX_VALUE
-    for (s in sources) best = min(best, hexKm(h, s))
+    for (s in sources) best = min(best, hex.crowFliesKm(h, s))
     return best.toFloat()
 }
 

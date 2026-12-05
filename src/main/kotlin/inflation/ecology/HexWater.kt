@@ -263,7 +263,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
             if (best == null || pb == null || land.ruggedness[p] > land.ruggedness[pb]) blocks[key] = h
         }
         for (c in blocks.values.sorted()) {
-            val reach = hex.all.filter { seaKm2[it] > 0f && hex.distanceKm(it, c) <= BIRD_FORAGE_KM }.toHexArray()
+            val reach = hex.all.filter { seaKm2[it] > 0f && hex.crowFliesKm(it, c) <= BIRD_FORAGE_KM }.toHexArray()
             if (reach.isEmpty()) continue
             colonyHex += c; colonyBirds += 2000f; colonyReach += reach
         }
@@ -642,7 +642,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         // Young birds from thriving colonies settle empty cliffs nearby, once a year.
         if (stepsDone++ % Date.stepsPerYear(days) == 0) for (c in colonyHex.indices) {
             if (colonyBirds[c] > 0f) continue
-            val src = colonyHex.indices.filter { colonyBirds[it] > 500f && hex.distanceKm(colonyHex[it], colonyHex[c]) <= RESETTLE_KM }
+            val src = colonyHex.indices.filter { colonyBirds[it] > 500f && hex.crowFliesKm(colonyHex[it], colonyHex[c]) <= RESETTLE_KM }
                 .maxByOrNull { colonyBirds[it] } ?: continue
             val go = 0.05f * colonyBirds[src]
             colonyBirds[src] -= go; colonyBirds[c] += go

@@ -70,7 +70,7 @@ class WaysLog(private val sim: HexSim, file: File) {
             .append(',').append(sim.cfg.northLatitude - y / WorldConfig.KM_PER_DEGREE).append(',').append(hw.placeElevationM[place])
             .append(',').append(Biome.entries[sim.land.country.kind[place]].name.lowercase())
             .append(',').append(sim.land.hydro.meanFlow[here]).append(',').append(riverKm[here]).append(',').append(coastKm[here])
-            .append(',').append(if (from != here) 1 else 0).append(',').append(from.i).append(',').append(if (from != here) hex.distanceKm(from, here) else 0.0)
+            .append(',').append(if (from != here) 1 else 0).append(',').append(from.i).append(',').append(if (from != here) hex.crowFliesKm(from, here) else 0.0)
         for (v in inputs) row.append(',').append(v)
         for (v in out) row.append(',').append(v)
         row.append('\n')

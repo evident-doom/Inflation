@@ -131,8 +131,6 @@ abstract class GroupWorld(
 
     internal val stepsPerYear get() = Date.stepsPerYear(days).toFloat()
 
-    internal fun hexKm(a: Hex, b: Hex): Double = hex.distanceKm(a, b)
-
     /**
      * How far from home a group of kind [s] counts as on its own ground, km: the radius of its territory ([territoryKm2]) and
      * 5 km more, for the hexes' grain (a hex is [inflation.world.HexMap.hexKm] across). For what is beyond its ground; its

@@ -102,7 +102,7 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
         if (dying.isEmpty()) return
         val least = dying.values.min()
         val best = dying.keys.filter { survivalSteps(g, dying.getValue(it) - least) <= 1f }
-            .minWith(compareByDescending<Int> { wary.getValue(it) }.thenBy { hexKm(here, b.knownHomes.getValue(it)) }.thenBy { it })
+            .minWith(compareByDescending<Int> { wary.getValue(it) }.thenBy { hex.crowFliesKm(here, b.knownHomes.getValue(it)) }.thenBy { it })
         val at = b.knownHomes.getValue(best)
         // (Its fighters go by the ground, [findWay]: with no way there, no raid.)
         val way = findWay(g, here, at, weather) ?: return

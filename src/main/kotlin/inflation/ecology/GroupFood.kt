@@ -97,8 +97,8 @@ internal fun HexGroups.hunt(weather: Weather) {
         val end = hw.placeHex[g.place]
         // (Its hunting ground reaches a hex beyond its way, see [huntGround].)
         // (And a band's ground ([HexGroup.footprint]), kept in the waves though only met on.)
-        g.path.all { h -> hex.distanceKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } &&
-            (g.footprint?.hexes?.all { h -> hex.distanceKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } ?: true)
+        g.path.all { h -> hex.crowFliesKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } &&
+            (g.footprint?.hexes?.all { h -> hex.crowFliesKm(end, h) + 2 * hex.hexKm < HUNT_FINE_KM } ?: true)
     }
     stats.summedByThread { work(near, HUNT_FINE_KM); work(far, HUNT_BLOCK_KM) }
 }

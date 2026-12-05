@@ -397,7 +397,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
             sim.hex.all.count { lastPassed[it.i] > 0.0 }, if (sizes.isEmpty()) 0.0 else sizes.average()) + top.joinToString("; ") { h ->
             val width = water.riverWidthM(h); val len = minOf(width, WEIR_MAX_M)
             val stops = if (width > 0f) WEIR_RUN_SHARE * len / width * lastPassed[h.i] / lastRunWeeks else 0.0
-            val near = camps.filter { hex.distanceKm(it, h) <= 20.0 }.sumOf { lastCamped[it.i] }
+            val near = camps.filter { hex.crowFliesKm(it, h) <= 20.0 }.sumOf { lastCamped[it.i] }
             val weeks = lastCamped[h.i].coerceAtLeast(1)
             "%.1f t passed, river %.0f m, weir stops %.0f kg/wk, builds in %.0f days and %.1f t wood, tends %.0f days/wk, %d whole there, %.0f m begun, band-weeks there %d (weir pull %.2f, wood %.0f kg), within 20 km %d".format(
                 lastPassed[h.i] / 1000.0, width, stops, len * WEIR_DAYS_PER_M, len * WEIR_WOOD_KG_PER_M / 1000.0, len * WEIR_TEND_DAYS_PER_M * 7.0,

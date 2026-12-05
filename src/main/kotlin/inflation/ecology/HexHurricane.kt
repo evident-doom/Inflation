@@ -132,7 +132,7 @@ class HexHurricane(
     /** The hex where a storm (or recruiter) stands this week that is nearest [from]; [Hex.NONE] if none was set down. */
     fun nearest(from: Hex): Hex {
         var best = Hex.NONE; var bestKm = Double.POSITIVE_INFINITY
-        for (k in 0 until count) { val h = queue[k * width]; if (h.none) continue; val d = hex.distanceKm(from, h); if (d < bestKm) { bestKm = d; best = h } }
+        for (k in 0 until count) { val h = queue[k * width]; if (h.none) continue; val d = hex.crowFliesKm(from, h); if (d < bestKm) { bestKm = d; best = h } }
         return best
     }
 

@@ -133,12 +133,12 @@ internal class RelationsView(private val sim: HexSim) {
             sb.append("<tr bgcolor=$colour><td>#$id${if (o == null) " (gone)" else ""}</td>")
             if (o == null || ob == null) {
                 val h = b.knownHomes[id]
-                sb.append("<td>${if (h != null) "%.0f".format(hex.distanceKm(here, h)) else ""}</td><td></td><td>%.2f</td><td colspan=8>${if (h != null) "home known" else ""} $dealt</td></tr>".format(tie))
+                sb.append("<td>${if (h != null) "%.0f".format(hex.crowFliesKm(here, h)) else ""}</td><td></td><td>%.2f</td><td colspan=8>${if (h != null) "home known" else ""} $dealt</td></tr>".format(tie))
                 continue
             }
             val r = Regard(b, id, ob, map = hex)
             sb.append("<td>%.0f</td><td>%d</td><td>%.2f</td><td>%.0f%%</td><td>%.0f%%</td><td>%d</td><td>%.1f%s</td><td>%.2f</td><td>%.2f</td><td>%s</td><td>%s</td></tr>".format(
-                hex.distanceKm(here, hw.placeHex[o.place]), o.size, tie, 100 * r.understood, 100 * kinship(b.lineage, ob.lineage), r.customsApart,
+                hex.crowFliesKm(here, hw.placeHex[o.place]), o.size, tie, 100 * r.understood, 100 * kinship(b.lineage, ob.lineage), r.customsApart,
                 r.grudge, if (r.feud) " feud" else "", r.wariness, r.trust,
                 b.favours[id]?.let { "%+.1f".format(it) } ?: "", dealt))
         }

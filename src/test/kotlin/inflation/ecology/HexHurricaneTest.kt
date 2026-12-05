@@ -39,7 +39,7 @@ class HexHurricaneTest {
             assertTrue(s.hex.heart[at.i] >= 0, "the storm is over the sea")
             seen += at.i
         }
-        for (k in 1 until seen.size) assertTrue(s.hex.distanceKm(inflation.world.Hex(seen[k - 1]), inflation.world.Hex(seen[k])) <= s.hex.hexKm * 1.01, "the storm went more than a hex in a week")
+        for (k in 1 until seen.size) assertTrue(s.hex.crowFliesKm(inflation.world.Hex(seen[k - 1]), inflation.world.Hex(seen[k])) <= s.hex.hexKm * 1.01, "the storm went more than a hex in a week")
         val again = sim(mapOf("t.hurricane" to "1", "t.hurricaneKills" to "0", "t.hurricaneWarn" to "4"))
         repeat(12) { again.step() }
         assertEquals(s.groups.hurricanes!!.now(), again.groups.hurricanes!!.now(), "the same seed gave another path")

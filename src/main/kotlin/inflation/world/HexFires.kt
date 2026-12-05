@@ -99,7 +99,7 @@ class HexFires(land: HexLand) : HexLandPart(land) {
                 for (j in land.neighbours[c.i]) {
                     val nb = Place(j)
                     if (burning[nb] > 0f || !canBurn(nb, weather)) continue
-                    if (hex.distanceKm(hw.placeHex[p], hw.placeHex[nb]) > farKm) continue
+                    if (hex.crowFliesKm(hw.placeHex[p], hw.placeHex[nb]) > farKm) continue
                     if (riverBetween(hw.placeHex[c], hw.placeHex[nb])) continue
                     val (nx, ny) = hex.centreKm(hw.placeHex[nb])
                     val dx = (nx - cx).toFloat(); val dy = (ny - cy).toFloat()

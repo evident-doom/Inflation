@@ -61,7 +61,7 @@ fun main(args: Array<String>) {
             val gap = (1f - g.fed) * week[i]
             var nearest = Double.MAX_VALUE
             for ((j, o) in bands.withIndex()) if (j != i && !hungry[j] && o.larder >= week[j] + gap) {
-                val km = hex.distanceKm(hexOf[i], hexOf[j]); if (km < nearest) nearest = km
+                val km = hex.crowFliesKm(hexOf[i], hexOf[j]); if (km < nearest) nearest = km
             }
             for (r in reach.indices) if (nearest <= reach[r]) helpWithin[r]++
         }
