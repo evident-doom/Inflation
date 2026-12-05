@@ -234,7 +234,7 @@ internal fun GroupPlanner.deathsAt(c: PlanContext, p: Place, h: Hex, fed: Float,
         // (At its houses it would sleep behind their walls.)
         val home = h == b.houseHex
         val walled = if (home) b.house * gs.wallsAt(g, h) else 0f
-        val stalked = gs.stalkRate(g, b, p, gs.residentManEaters(p) + (if (h in c.sensed) manEaterKm2[h] else 0f), walled,
+        val stalked = gs.stalkRate(g, b, p, gs.residentManEaters(p), walled,
             if (home) gs.palisadeAt(g, h) else 0f)
         // (Those who watch the children step between them and the beast: [CARETAKERS_SHIELD].)
         val youngStalked = YOUNG_STALKED / b.childWatch.coerceAtLeast(0.25f) * stalked; val k = caretakersTake(b)
