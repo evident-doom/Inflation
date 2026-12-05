@@ -274,7 +274,7 @@ class HexRoutes(private val g: HexGroups) {
             var i = landmarks.binarySearch(first).let { if (it < 0) -it - 1 else it }
             while (i < landmarks.size && landmarks[i] <= last) {
                 val a = landmarks[i++]
-                if (!teller.knows(a) || hex.distanceKm(a, here) > ROUTE_TOLD_KM) continue
+                if (!teller.knows(a) || hex.crowFliesKm(a, here) > ROUTE_TOLD_KM) continue
                 if (!listener.knows(a)) { listener.learn(a, hex.size); learnt++ }
                 for (k in legsAt[a] ?: continue) {
                     val leg = legs[k]
@@ -296,7 +296,7 @@ class HexRoutes(private val g: HexGroups) {
      */
     fun summary(): String {
         val byKind = Kind.entries.drop(1).joinToString(", ") { k -> "${k.label} ${landmarks.count { kind(it) == k }}" }
-        val legKm = legs.map { l -> (0 until l.size - 1).sumOf { hex.distanceKm(l[it], l[it + 1]) } }.sorted()
+        val legKm = legs.map { l -> (0 until l.size - 1).sumOf { hex.crowFliesKm(l[it], l[it + 1]) } }.sorted()
         val km = if (legKm.isEmpty()) 0.0 else legKm.average()
         val km90 = if (legKm.isEmpty()) 0.0 else legKm[(legKm.size * 0.9).toInt().coerceAtMost(legKm.size - 1)]
         val onIt = onRoute.count { it }

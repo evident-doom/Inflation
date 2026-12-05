@@ -77,7 +77,7 @@ fun main(args: Array<String>) {
     for ((i, h) in at.withIndex()) byHex.getOrPut(h.i) { ArrayList() } += i
     val n = bands.size
     val near = ArrayList<Pair<Int, Int>>()
-    for (i in 0 until n) for (j in i + 1 until n) if (hex.distanceKm(at[i], at[j]) <= km) near += i to j
+    for (i in 0 until n) for (j in i + 1 until n) if (hex.crowFliesKm(at[i], at[j]) <= km) near += i to j
 
     fun report(name: String, joined: (Int, Int) -> Boolean, links: List<Pair<Int, Int>>) {
         val parent = IntArray(n) { it }

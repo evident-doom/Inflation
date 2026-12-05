@@ -345,7 +345,7 @@ internal fun HexGroups.homesReach(g: HexGroup, weather: inflation.world.Weather)
 internal fun HexGroups.homeKm(reach: Reach, from: Hex, id: Int, hh: Hex): Float? {
     reach.km(hh, HOMES_KM.toFloat())?.let { return it }
     val far = homeReachKm(id); if (far <= HOMES_KM) return null
-    val km = hexKm(from, hh); return if (km > HOMES_KM && km <= far) km.toFloat() else null
+    val km = hex.crowFliesKm(from, hh); return if (km > HOMES_KM && km <= far) km.toFloat() else null
 }
 
 /** A band fed under this share of its fill with nothing laid by goes to a better-stocked band within a day's walk ([kinReachKm]). */
@@ -548,7 +548,7 @@ internal const val LIVELIHOOD_DRIFT = 0.2f
  * leaves its dead is not by where the other lays them.
  */
 fun homesApart(a: Band, b: Band, map: HexMap) =
-    !a.houseHex.none && !b.houseHex.none && map.distanceKm(a.houseHex, b.houseHex) > BODY_CARRY_KM
+    !a.houseHex.none && !b.houseHex.none && map.crowFliesKm(a.houseHex, b.houseHex) > BODY_CARRY_KM
 
 /**
  * Whether two bands that both keep rites keep none at the same site: those who gather at the same holy place, whatever the

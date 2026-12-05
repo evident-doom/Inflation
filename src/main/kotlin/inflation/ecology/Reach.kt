@@ -103,7 +103,7 @@ internal fun HexGroups.goingKm(g: HexGroup, from: Hex, to: Hex, most: Float, wea
  * or a ridge points along the way there, not across it; a goal much further off points the way it lies.
  */
 internal fun HexGroups.goalKm(g: HexGroup, goal: Hex, h: Hex, weather: Weather): Double =
-    goingKm(g, goal, h, GOAL_GOING_KM, weather)?.toDouble() ?: max(GOAL_GOING_KM.toDouble(), hexKm(h, goal))
+    goingKm(g, goal, h, GOAL_GOING_KM, weather)?.toDouble() ?: max(GOAL_GOING_KM.toDouble(), hex.crowFliesKm(h, goal))
 
 /**
  * How far going from [here] to [h] brings group [g] toward [goal], -1 to 1, against [scale] km (by default the whole way):
@@ -123,7 +123,7 @@ internal fun HexGroups.toward(g: HexGroup, goal: Hex, here: Hex, h: Hex, weather
 internal fun HexGroups.saltKnown(g: HexGroup, b: Band, here: Hex, weather: Weather): Hex {
     if (b.saltFrom == here) return b.saltAt
     val reach = searchedAtLeast(g, here, GOAL_GOING_KM, weather)
-    return bands.saltKnown(b, here) { h -> reach.km(h, GOAL_GOING_KM)?.toDouble() ?: max(GOAL_GOING_KM.toDouble(), hexKm(here, h)) }
+    return bands.saltKnown(b, here) { h -> reach.km(h, GOAL_GOING_KM)?.toDouble() ?: max(GOAL_GOING_KM.toDouble(), hex.crowFliesKm(here, h)) }
 }
 
 /** How far off a goal its pull goes by the ground ([goalKm]): six days' walk ([DAY_WALK_KM]); further, as the crow flies. An estimate. */

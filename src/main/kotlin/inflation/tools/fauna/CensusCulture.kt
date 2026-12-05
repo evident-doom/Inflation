@@ -154,7 +154,7 @@ private fun Census.identityRow(i: Int, bands: List<Pair<inflation.ecology.HexGro
     val bi = bands[i].second; val li = bi.mainLineage()
     for (j in i + 1 until n) {
         val bj = bands[j].second
-        val km = hex.distanceKm(at[i], at[j])
+        val km = hex.crowFliesKm(at[i], at[j])
         val u = Language.understanding(bi.words, bj.words)
         // (Customs as the bands reckon them, the totem one of them: see [inflation.ecology.Regard.customsApart].)
         val off = customsOff(bi, bj, hex)
@@ -202,7 +202,7 @@ fun Census.printClusters() {
         for (km in doubleArrayOf(30.0, 60.0, 120.0)) {
             val parent = IntArray(n) { it }
             fun root(i: Int): Int { var r = i; while (parent[r] != r) r = parent[r]; var j = i; while (parent[j] != r) { val nx = parent[j]; parent[j] = r; j = nx }; return r }
-            for (i in 0 until n) for (j in i + 1 until n) if (hex.distanceKm(at[i], at[j]) <= km) { val ri = root(i); val rj = root(j); if (ri != rj) parent[ri] = rj }
+            for (i in 0 until n) for (j in i + 1 until n) if (hex.crowFliesKm(at[i], at[j]) <= km) { val ri = root(i); val rj = root(j); if (ri != rj) parent[ri] = rj }
             val count = IntArray(n); val heads = DoubleArray(n)
             for (i in 0 until n) { val r = root(i); count[r]++; heads[r] += gs[i].size.toDouble() }
             val sizes = (0 until n).filter { count[it] > 0 }.map { count[it] }.sortedDescending()

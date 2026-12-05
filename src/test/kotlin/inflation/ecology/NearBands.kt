@@ -11,7 +11,7 @@ internal fun HexGroups.nearBands(weather: Weather, km: Float): Pair<HexGroup, He
     for (a in bs) for (b in bs) {
         if (a === b) continue
         val ha = hw.placeHex[a.place]; val hb = hw.placeHex[b.place]
-        if (ha == hb || hexKm(ha, hb) > km.toDouble()) continue
+        if (ha == hb || hex.crowFliesKm(ha, hb) > km.toDouble()) continue
         if (findWay(a, ha, hb, weather, km) != null && findWay(b, hb, ha, weather, km) != null) return a to b
     }
     error("no two bands within $km km of each other by the ground")

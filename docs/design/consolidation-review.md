@@ -127,6 +127,8 @@ Left after the coherence review, each about where a group goes or what it counts
 - give it a name that says what it is (for example `crowFliesKm`), with the going (`goingKm`, `findWay`, `reachOf`) the obvious default beside it;
 - and a guard test that counts its uses outside the places that need it: the geometry, the weather, drawing and reports, and the searches' own bounds (as `NarrowReceiversTest` and `StringKeysTest` count theirs). A new use fails the test until it is listed with its reason.
 
+**Done (the guard):** `HexMap.distanceKm` is `crowFliesKm`, and the `GroupWorld.hexKm` wrapper is gone. `CrowFliesTest` counts `crowFliesKm` and `centreKm` (distances made by hand from hexes' centres) file by file in the model, outside reports, pictures and the map's own geometry. A new use fails until it is listed with its reason. The uses that steer and should go by the going are marked "item 6" there: culture regions, homes apart, routes told, the raids' tie-break, scattering, salt, asking for goods, labour, and the inherited season places.
+
 ## 7. Seasons by the calendar
 
 Seasons are fixed months, everywhere at once:

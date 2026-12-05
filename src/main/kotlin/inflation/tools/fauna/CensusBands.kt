@@ -124,7 +124,7 @@ fun Census.printHurricaneTest(metYear: Map<TallyKey, Int>) {
         val n = IntArray(5)
         for (g in list) {
             val h = hw.placeHex[g.place]; val at = of.nearest(h)
-            val d = if (at.none) Double.POSITIVE_INFINITY else hex.distanceKm(h, at) / hex.hexKm
+            val d = if (at.none) Double.POSITIVE_INFINITY else hex.crowFliesKm(h, at) / hex.hexKm
             n[when { d < 0.5 -> 0; d < 1.5 -> 1; d < 3.5 -> 2; d < 10.5 -> 3; else -> 4 }]++
         }
         return n.joinToString(" / ")
@@ -276,7 +276,7 @@ fun Census.printSkillsAndCereals(grainReaped: Double) {
         repeat(4000) {
             val x = gs[r.nextInt(gs.size)]; val y = gs[r.nextInt(gs.size)]
             if (x !== y) {
-                val km = hex.distanceKm(hw.placeHex[x.place], hw.placeHex[y.place])
+                val km = hex.crowFliesKm(hw.placeHex[x.place], hw.placeHex[y.place])
                 val bx = x.band!!; val by = y.band!!
                 val d = Skill.entries.sumOf { s ->
                     val i = s
@@ -418,7 +418,7 @@ fun Census.printKnownHomes() {
     var all = 0L; var dead = 0L; var far100 = 0L; var far300 = 0L; val km = ArrayList<Float>()
     for ((g, b) in alive) { val here = hw.placeHex[g.place]
         for ((id, h) in b.knownHomes) { all++; if (id !in ids) dead++
-            val d = hex.distanceKm(here, h).toFloat(); if (d > 100f) far100++; if (d > 300f) far300++; if (km.size < 2_000_000) km += d } }
+            val d = hex.crowFliesKm(here, h).toFloat(); if (d > 100f) far100++; if (d > 300f) far300++; if (km.size < 2_000_000) km += d } }
     km.sort()
     println("known homes per band (bands alive %d): mean %.0f, p10 %d, median %d, p90 %d, most %d; of bands no longer alive %.0f%%; km from the knower median %.0f, beyond 100 km %.0f%%, beyond 300 km %.0f%%".format(
         alive.size, counts.average(), q(0.1), q(0.5), q(0.9), counts.last(), 100.0 * dead / all.coerceAtLeast(1),
@@ -430,7 +430,7 @@ fun Census.printKnownHomes() {
     val day = sim.weather.date.absoluteDay
     for ((_, b) in alive) for ((id, h) in b.knownHomes) {
         offHeld += b.homeOff[id] ?: 0f
-        houseOf[id]?.let { t -> offTrue += hex.distanceKm(h, t); nTrue++ }
+        houseOf[id]?.let { t -> offTrue += hex.crowFliesKm(h, t); nTrue++ }
         b.homeSeen[id]?.let { age += (day - it).toDouble() / inflation.world.Date.DAYS_PER_YEAR; nAge++ }
     }
     val fame = groups.bands.fameOf.values.sorted()

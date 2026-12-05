@@ -128,7 +128,7 @@ internal fun HexGroups.riteWeek(g: HexGroup, b: Band, weather: Weather) {
         b.omenWeight *= exp(-years / OMEN_YEARS)
         if (b.omenWeight < 1f) b.omenPlace = -1
         else if (weather.date.month == b.omenMonth && weather.date.year > b.omenYear && g.fed >= Thresholds.HUNGRY &&
-            hex.distanceKm(hw.placeHex[g.place], hw.placeHex[b.omenPlace]) <= tuning.roundArrivedKm) bearRite(b)
+            hex.crowFliesKm(hw.placeHex[g.place], hw.placeHex[b.omenPlace]) <= tuning.roundArrivedKm) bearRite(b)
     }
 }
 

@@ -90,7 +90,7 @@ internal fun HexGroups.askForGoods(weather: Weather) {
         // the ground is searched only then.)
         val known = gb.lastMet.keys.mapNotNull { byId[it] }.filter { o ->
             val ob = o.band
-            ob != null && o.alive && o !== g && hexKm(h0, hw.placeHex[o.place]) <= ASK_REACH_KM &&
+            ob != null && o.alive && o !== g && hex.crowFliesKm(h0, hw.placeHex[o.place]) <= ASK_REACH_KM &&
                 (traded.any { m -> goodsGiven(ob, o.adults, gb, g.adults, m, passOn) > 0f } ||
                     // (Or a band that owes it, and can spare what it lacks: [goodsDue].)
                     (ob.owesTo(g.id) > 0f && traded.any { m -> spareGoods(ob, o.adults, m) > 0f && lackGoods(gb, g.adults, m, passOn) > 0f }))

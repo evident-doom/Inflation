@@ -67,7 +67,7 @@ internal fun GroupPlanner.fillFeatures(f: FloatArray, c: PlanContext, t: PlaceTe
     if (weather.forecastTemp(p.i) < 0f && weather.snowpack[p] + weather.forecastRain(p.i) > s.snowLimitMm) f[Feature.SNOW_AHEAD] = s.foresight
     f[Feature.BURNING] = gs.land.fire.burning[p]
     f[Feature.KILL_FEAR] = gs.fauna.afraid(p)
-    if (gs.hex.distanceKm(h, here) <= gs.hex.hexKm * 1.01 && topKind[p] >= 0 && topKind[p] != s.index)
+    if (gs.hex.crowFliesKm(h, here) <= gs.hex.hexKm * 1.01 && topKind[p] >= 0 && topKind[p] != s.index)
         f[Feature.STRONGER_HUNTER] = min(1f, topStrength[p] / (4f * gs.strength(g)).coerceAtLeast(1e-3f))
     // (Deadly perils foreseen there, the hurricane test's storms first: told to everyone alike; see [Peril].)
     f[Feature.DEADLY_AHEAD] = gs.perilAhead(h)

@@ -54,7 +54,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
         var short = cb.buildShort - cb.labourFrom.values.sum()
         val y = cb.recentYield(weather.date, days)
         val debtors = cb.favours.entries.filter { it.value > 0f }.mapNotNull { byId[it.key] }
-            .filter { it.alive && it.adults > 0 && it !== c && it.fed >= FINERY_FED && hexKm(here, hw.placeHex[it.place]) <= CONTACT_KM }.sortedBy { it.id }
+            .filter { it.alive && it.adults > 0 && it !== c && it.fed >= FINERY_FED && hex.crowFliesKm(here, hw.placeHex[it.place]) <= CONTACT_KM }.sortedBy { it.id }
         for (d in debtors) {
             if (short <= 0f || c.larder <= 0f) break
             val db = d.band ?: continue

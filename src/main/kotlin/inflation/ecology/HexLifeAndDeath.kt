@@ -404,7 +404,7 @@ private fun HexGroups.bookOutcome(g: HexGroup, o: Outcome, weather: Weather) {
             val salt = saltKnown(g, b, hw.placeHex[g.place], weather)
             if (!salt.none) {
                 stats.book(fedSplit, Tally.Bands.SALT_KNOWN, 1)
-                stats.book(fedSplit, Tally.Bands.SALT_KM, hexKm(hw.placeHex[g.place], salt).roundToInt())
+                stats.book(fedSplit, Tally.Bands.SALT_KM, hex.crowFliesKm(hw.placeHex[g.place], salt).roundToInt())
             }
             stats.bookDeaths(fedSplit, o.causes)
             // And by its spare days and its herd: whether work it took on left its people short of what keeps them alive.

@@ -32,7 +32,7 @@ fun GroupWorld.cultureRegions(all: List<HexGroup>): CultureRegions {
         val bi = bands[i].band ?: continue
         for (j in i + 1 until n) {
             val bj = bands[j].band ?: continue
-            if (hex.distanceKm(at[i], at[j]) > GATHER_KM) continue
+            if (hex.crowFliesKm(at[i], at[j]) > GATHER_KM) continue
             if (Language.understanding(bi.words, bj.words) >= REGION_UNDERSTOOD && customsOff(bi, bj, hex) <= REGION_CUSTOMS_APART) {
                 val ri = root(i); val rj = root(j); if (ri != rj) parent[ri] = rj
             }

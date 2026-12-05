@@ -132,9 +132,9 @@ internal fun HexGroups.boatEdges(le: LeastEffort, h: Hex, at: Float, craft: Int,
     fun floats(r: Hex) = hydro.flow[r] >= NAVIGABLE_M3S && hydro.flow[r] <= FLOOD_FLOW * hydro.meanFlow[r]
     val down = hydro.down[h]
     if (!down.none && hex.heart[down] >= 0 && floats(h))
-        le.offer(h, down, at + hex.distanceKm(h, down).toFloat() * (1f - 0.6f * c), most)
+        le.offer(h, down, at + hex.crowFliesKm(h, down).toFloat() * (1f - 0.6f * c), most)
     for (u in upstream[h]) if (hex.heart[u] >= 0 && floats(u))
-        le.offer(h, u, at + hex.distanceKm(h, u).toFloat() * (2f - 0.8f * c), most)
+        le.offer(h, u, at + hex.crowFliesKm(h, u).toFloat() * (2f - 0.8f * c), most)
     // Along the coast, from shore to shore, in calm weather.
     if (calm && hw.coast[h]) for (k in 0 until 6) {
         val q = hex.neighbour(h, k); if (q.none || hex.heart[q] < 0 || !hw.coast[q]) continue

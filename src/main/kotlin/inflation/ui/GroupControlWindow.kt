@@ -353,7 +353,7 @@ class GroupControlWindow internal constructor(
             val (age, d) = row
             val other = dealingIds[i]
             val o = groups.groups.firstOrNull { it.id == other && it.alive }
-            val far = if (o != null) "%.0f km".format(hex.distanceKm(here, hw.placeHex[o.place])) else "gone"
+            val far = if (o != null) "%.0f km".format(hex.crowFliesKm(here, hw.placeHex[o.place])) else "gone"
             val what = if (d.from == g.id) "${d.kind.label} #$other" else "#$other ${d.kind.label} it"
             dealingsList.addElement("%-14s %-44s %s".format(if (age == 0) "this week" else "$age weeks ago", what, far))
         }
@@ -399,7 +399,7 @@ class GroupControlWindow internal constructor(
             sb.appendLine(if (d.restless) "restless (hungry, thirsty, astray, or due somewhere): it will go far" else "weighing where to graze or camp")
             sb.appendLine("it can reach %d places, within %.0f km of effort".format(d.places.size, d.reachKm))
             if (d.goal >= 0) sb.appendLine("%s draws it to %s, %.0f km off".format("its memory of the season", where(d.goal),
-                hex.distanceKm(hw.placeHex[g.place], hw.placeHex[d.goal])))
+                hex.crowFliesKm(hw.placeHex[g.place], hw.placeHex[d.goal])))
             sb.appendLine("where to go is chosen by " + if (d.learned) "the learned network" else "the hand-written score")
             sb.appendLine("its ways are set by " + if (d.waysLearned) "the learned network" else "the hand-written ways")
             sb.appendLine()
@@ -609,7 +609,7 @@ class GroupControlWindow internal constructor(
                     val lx = (width / 2 + (len * cos(ang)).toInt() + 8).coerceIn(4, width - 130)
                     val ly = (height / 2 + (len * sin(ang)).toInt() - 6).coerceIn(14, height - 4)
                     g.color = pink
-                    g.drawString("its season's place" + ", %.0f km".format(hex.distanceKm(centre, gh)), lx, ly)
+                    g.drawString("its season's place" + ", %.0f km".format(hex.crowFliesKm(centre, gh)), lx, ly)
                 }
                 groups.kindSlot[grp.species.index].takeIf { it >= 0 }?.let { kind ->
                     val e = groups.bearings.east[kind][centre]; val so = groups.bearings.south[kind][centre]
@@ -737,7 +737,7 @@ class GroupControlWindow internal constructor(
             g.stroke = BasicStroke(if (d.kind == inflation.ecology.Dealing.Kind.RAID) 3f else 2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
                 1f, if (inside) null else floatArrayOf(6f, 4f), 0f)
             g.drawLine(x0, y0, x1, y1)
-            if (!inside) g.drawString("#%d %s, %.0f km".format(other, d.kind.label, hex.distanceKm(hw.placeHex[grp.place], h)),
+            if (!inside) g.drawString("#%d %s, %.0f km".format(other, d.kind.label, hex.crowFliesKm(hw.placeHex[grp.place], h)),
                 (x1 + 4).coerceIn(4, width - 160), (y1 - 4).coerceIn(12, height - 4))
         }
         g.stroke = BasicStroke(1f); g.font = font

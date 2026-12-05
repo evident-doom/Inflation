@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * The world summarised onto hexagonal cells [hexKm] across (centre to centre), for a simulation
+ * The world summarised onto hexagonal cells [crowFliesKm] across (centre to centre), for a simulation
  * that moves a few cells a week. The fine terrain is kept only for generation; what the
  * simulation needs from it is carried by the cells and by the borders between them:
  *
@@ -35,7 +35,7 @@ class HexMap(private val world: World, val hexKm: Double = 10.0) {
     fun searcher(): LeastEffort = searchers.get()
     /** Distance between the centres of two rows of hexes, km. */
     val rowKm = hexKm * sqrt(3.0) / 2
-    /** Area of one hex, km² (√3/2 of [hexKm] squared, [hexKm] being the distance between centres). */
+    /** Area of one hex, km² (√3/2 of [crowFliesKm] squared, [crowFliesKm] being the distance between centres). */
     val areaKm2 = hexKm * hexKm * sqrt(3.0) / 2
     val cols = (grid.width * grid.cellKm / hexKm).toInt() + 1
     val rows = (grid.height * grid.cellKm / rowKm).toInt() + 1
@@ -134,8 +134,12 @@ class HexMap(private val world: World, val hexKm: Double = 10.0) {
         return hexKm * (col + 0.5 * (row and 1)) to rowKm * row
     }
 
-    /** Distance between the centres of hexes [a] and [b], km. */
-    fun distanceKm(a: Hex, b: Hex): Double {
+    /**
+     * Distance between the centres of hexes [a] and [b] as the crow flies, km. Not how far anything goes: for that, the going
+     * ([inflation.ecology.findWay], [inflation.ecology.reachOf], [inflation.ecology.goingKm]). Each use is listed, with its
+     * reason, in CrowFliesTest.
+     */
+    fun crowFliesKm(a: Hex, b: Hex): Double {
         val ra = a.i / cols; val rb = b.i / cols
         val dx = hexKm * ((a.i - ra * cols) - (b.i - rb * cols) + 0.5 * ((ra and 1) - (rb and 1)))
         val dy = rowKm * (ra - rb)

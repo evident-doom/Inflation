@@ -451,7 +451,7 @@ internal fun HexGroups.scatterBeaten(date: Date, weather: Weather): List<HexGrou
         for (d in 0 until 6) {
             val q = hex.neighbour(h, d)
             if (q.none || hw.placesOf(q).isEmpty() || people[q.i] > 0f || shuns(o, q) || wayKm(o, h, q, weather) == null) continue
-            val km = hexKm(q, byHex); val f = hexFood(q)
+            val km = hex.crowFliesKm(q, byHex); val f = hexFood(q)
             if (km > toKm + 1e-6 || (km > toKm - 1e-6 && f > toFood)) { to = q; toKm = km; toFood = f }
         }
         val parties = if (host == null) 0 else (o.adults * DEFEAT_SCATTER / SEEP_ADULTS).toInt()

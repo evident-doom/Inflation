@@ -554,7 +554,7 @@ class HexGroups(
                 for (w in ring) for (d in 0 until 6) {
                     val b = hex.neighbour(w, d); if (b.none || !seen.add(b)) continue
                     if (hex.heart[b] < 0) next += b
-                    else if ((0 until 6).none { e -> hex.neighbour(a, e) == b }) found[b] = (hex.distanceKm(a, b) - hex.hexKm).toFloat().coerceAtLeast(1f)
+                    else if ((0 until 6).none { e -> hex.neighbour(a, e) == b }) found[b] = (hex.crowFliesKm(a, b) - hex.hexKm).toFloat().coerceAtLeast(1f)
                 }
                 ring = next
             }
@@ -713,7 +713,7 @@ class HexGroups(
         val weight = when { off == 0 -> 1f; before -> 0.7f; off == 1 && !b.holds(Tradition.SKY_LORE) -> 0.5f; else -> return 0f }
         val here = hw.placeHex[g.place]
         // (By the going near it: [toward].)
-        if (hexKm(here, ap.hex) <= hex.hexKm) return if (h == here) weight else 0f
+        if (hex.crowFliesKm(here, ap.hex) <= hex.hexKm) return if (h == here) weight else 0f
         return weight * toward(g, ap.hex, here, h, weather)
     }
 

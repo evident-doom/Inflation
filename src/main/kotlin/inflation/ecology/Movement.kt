@@ -36,7 +36,7 @@ internal enum class WalkPaid {
 }
 
 /** The default reach of a [findWay] search: three times the straight distance and two hexes more, km of easy going. */
-internal fun HexGroups.wayReach(from: Hex, to: Hex): Float = (3.0 * hex.distanceKm(from, to) + 2.0 * hex.hexKm).toFloat()
+internal fun HexGroups.wayReach(from: Hex, to: Hex): Float = (3.0 * hex.crowFliesKm(from, to) + 2.0 * hex.hexKm).toFloat()
 
 /**
  * Band [g]'s least-effort way from hex [from] to hex [to] this step, searched no further than [most] km of easy going; null

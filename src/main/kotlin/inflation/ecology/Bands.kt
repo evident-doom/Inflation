@@ -65,7 +65,6 @@ class Bands internal constructor(private val world: GroupWorld) {
     private val hex get() = world.hex
     private val land get() = world.land
     private val n get() = world.n
-    private fun hexKm(a: Hex, b: Hex) = world.hexKm(a, b)
 
     /** What bands have built that stands in the world ([Structure]): no band's own, any band's to use. */
     val built = ArrayList<Structure>()
