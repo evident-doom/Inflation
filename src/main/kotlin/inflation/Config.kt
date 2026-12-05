@@ -123,10 +123,11 @@ object Config {
         "t.labourFavours", "t.ceremony", "t.learnDays", "t.usualMade", "t.wornGround", "t.parties", "t.planners", "t.plannerSlots", "t.bandsStay",
         "t.roamerStrifeCrowd", "t.holderStrifeCrowd", "t.saltForeseen",
         "t.hunterStrife", "t.hunterFamily", "t.watchCost", "t.leafTake", "t.openReach", "t.hunterStrifeCrowd", "t.gutBySize",
-        "hunterWays", "t.homelessDeaths", "t.denKm", "ppo.hunterPeopleVeto", "t.packFatAim", "t.packEating", "t.packStrategy")
+        "hunterWays", "t.homelessDeaths", "t.denKm", "ppo.hunterPeopleVeto", "t.packFatAim", "t.packEating", "t.packStrategy",
+        "t.roamerUsual")
 
     /** Config file keys that were renamed, and their name now. */
-    private val MOVED = mapOf("t.huntDiag" to "huntSteps")
+    private val MOVED = mapOf("t.huntDiag" to "huntSteps", "t.roamerLeaveBase" to "t.dispersalLeaveBase")
 
     private val props = Properties()
     /** The keys set in the file that the run has read. */

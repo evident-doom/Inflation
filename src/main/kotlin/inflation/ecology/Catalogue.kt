@@ -922,27 +922,29 @@ object Catalogue {
      * 2026-12-02). (As packs they lost their game to the resident hunters, a quarter and a third of their numbers once the
      * residents' young no longer fought, grown1202; they stayed packs in 2026-10-31 because as residents nothing held them
      * but the breeding spacing, before their ground did: [HexFauna.holdersAt].) A cheetah keeps off lions' ground as every
-     * resident rival does a much stronger party's ([HexFauna.outranked]). (They stay in [predators], so every kind keeps its index.)
+     * resident rival does a much stronger party's ([HexFauna.outranked]). And wolves and lions, whose packs roamed until #826
+     * (2026-12-03) and whose settled then held their ground by rules of their own until Olli 2026-12-05 had every beast of prey
+     * live by one ([residentRivals]). (They stay in [predators], so every kind keeps its index.)
      */
-    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH) }
+    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH, WOLF, LION) }
 
     /**
-     * Hunters that hold their ground a group to a hex and send their grown young off to find their own: wolves and lions,
-     * kept as numbers per place as every resident is. The settled hold their ground ([HexFauna.usual]: [inflation.Tuning.roamerUsual]
-     * groups a hex); their young grown up on crowded ground leave ([HexFauna.leaving]) and disperse, settling where there is
-     * room and some dying on the way ([HexGroups.youngDisperse]). (Until 2026-12-03 the dispersers were roaming packs moved by
-     * the learned mover, docs/design/roaming-packs.md; #826 took the packs out.)
+     * The residents whose tables come last in [HexFauna.kinds], after the [migratory]: wolves and lions, the last to become
+     * residents. Only the order saved worlds keep their tables in; they live as every other [residentHunters] kind does.
      */
-    val dispersingResidents by lazy { setOf(WOLF, LION) }
+    val residentsLast by lazy { setOf(WOLF, LION) }
 
-    /** Kinds kept as numbers per place, the residents: every plant-eater, the [residentHunters] and the [dispersingResidents]. */
-    fun resident(s: Species) = !s.carnivore || s in residentHunters || s in dispersingResidents
+    /** Kinds kept as numbers per place, the residents: every plant-eater and the [residentHunters]. */
+    fun resident(s: Species) = !s.carnivore || s in residentHunters
 
     /**
      * Residents that are rivals of the other beasts of prey as well as their game: the [residentHunters] and the brown bear.
-     * The resident hunters keep out of the way of a much stronger party ([HexFauna.strongest]).
+     * One rule for all of them (Olli 2026-12-05): they hold ground, the settled leaving it only from want
+     * ([ResidentMoving]); their young grown up there leave ([HexFauna.leaving], [HexFauna.leaveShare]) and disperse,
+     * settling where the territories leave room and some dying on the way ([HexGroups.youngDisperse]); and they keep out
+     * of the way of a much stronger party ([HexFauna.outranked]) and count as one where they are ([GroupPlanner.takeStock]).
      */
-    val residentRivals by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH, BEAR) }
+    val residentRivals by lazy { residentHunters + BEAR }
 
     /**
      * Beasts of prey, the hunters and the bear: other hunters kill them as rivals and kill their young ([Danger.STRIFE],

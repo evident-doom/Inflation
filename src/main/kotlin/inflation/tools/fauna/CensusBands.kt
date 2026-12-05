@@ -76,7 +76,7 @@ fun Census.printGroupSpread() {
             } + "; mothers' reserves let them conceive %.0f%%".format(100.0 * live.filter { it.band != null && it.species == people }
                 .let { bs -> bs.sumOf { inflation.ecology.reserveFertility(people, it.fat).toDouble() * it.size } / bs.sumOf { it.size }.coerceAtLeast(1) }))
     }
-    val dispersers = fauna.kinds.filter { it in Catalogue.dispersingResidents }
+    val dispersers = fauna.kinds.filter { it in Catalogue.residentRivals }
     // (Whether the dispersers are where the hunting is: what their hexes are worth to the kind, against the settled's.)
     val pool = fauna.dispersing
     if (dispersers.isNotEmpty() && pool != null) println("     dispersing (heads, hexes with a tenth of a head or more, worth of their hexes / of the settled's): " + dispersers.joinToString(", ") { s ->

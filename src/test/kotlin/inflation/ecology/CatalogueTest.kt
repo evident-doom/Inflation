@@ -11,7 +11,9 @@ class CatalogueTest {
         assertTrue(Catalogue.learned.all { it.human && !Catalogue.resident(it) }, "learned: ${Catalogue.learned.map { it.name }}")
         assertTrue(Catalogue.residentHunters.none { it in Catalogue.learned })
         assertTrue(Catalogue.migratory.all { Catalogue.resident(it) && it !in Catalogue.learned })
-        assertTrue(Catalogue.dispersingResidents.all { Catalogue.resident(it) && it !in Catalogue.learned && it !in Catalogue.residentHunters })
+        assertTrue(Catalogue.residentsLast.all { it in Catalogue.residentHunters && it !in Catalogue.learned })
+        // (One rule for every beast of prey living as a resident: Olli 2026-12-05.)
+        assertTrue(Catalogue.all.filter { Catalogue.resident(it) && Catalogue.beastOfPrey(it) }.all { it in Catalogue.residentRivals })
     }
 
     @Test
