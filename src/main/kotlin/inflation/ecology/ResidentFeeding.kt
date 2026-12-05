@@ -722,7 +722,9 @@ private fun HexFauna.placeEffects(p: Place, grass: Float, browse: Float, z: Graz
     val dug = food.take(food.roots, p, KgM2(z.eatR)).v
     val gleaned = food.takeMast(HexFood.MastFate.ANIMALS, p, KgM2(z.eatM)).v
     val ate = food.take(food.fruit, p, KgM2(z.eatF)).v
-    val eaten = land.plants.consume(p, LifeForm.HERB, KgM2(eatG)).v +
+    val grazed = land.plants.consume(p, LifeForm.HERB, KgM2(eatG)).v
+    land.plants.grazeLeaf(p, grazed)
+    val eaten = grazed +
         land.plants.eatBrowse(p, KgM2(eatB)).v +
         ate + gleaned + dug
     // Fruit-eaters drop the seed where they go: shrubs and trees come up away from any parent.

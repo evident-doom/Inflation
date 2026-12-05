@@ -65,7 +65,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             // would die as crowded as it ends.)
             var crowdHeads = a[p] + y[p]
             var bornHere = 0f
-            val lean = leanAt(p); val line = breedingLine(s, lean)
+            val line = breedingLine(s)
             if (share > 0f) {
                 bred[k][p] += share
                 val hatch = hatching(s, p)
@@ -91,7 +91,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             if (drinks(s, p)) dk[p] = 0f
             else dk[p] += Hazards.dryDays(s, days, f[p], land.plants.green[p])
             hazards(k, p, weather, date.month, f[p], dk[p], crowdHeads + keptKm2(k, p), hz)
-            spent[k][p] = Hazards.spentAfter(s, spent[k][p], f[p], days, lean)
+            spent[k][p] = Hazards.spentAfter(s, spent[k][p], f[p], days)
             val hunger = hz[Danger.HUNGER]; val cold = hz[Danger.COLD]; val heat = hz[Danger.HEAT]; val thirst = hz[Danger.THIRST]; val disease = hz.disease()
             val crowd = hz[Danger.CROWD]
             // Where they are crowded far past the usual, now and then a plague breaks out among them.
@@ -206,7 +206,7 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     val s = kinds[k]
     // (Hunger, cold and heat, and thirst kill residents by the same rules as packs and bands.)
     val sleeping = asleep(k, p)
-    out[Danger.HUNGER] = Hazards.hunger(s, spentBefore, fed, days, leanAt(p))
+    out[Danger.HUNGER] = Hazards.hunger(s, spentBefore, fed, days)
     // (Each tick's cold or heat over the step kills as it would have ([Weather.overTicks]: the weather keeps its ticks), and thirst as the dry days mounted through the step.)
     out[Danger.COLD] = if (sleeping) 0f else weather.overTicks(p) { Hazards.cold(s, feltC(s, p, it), month) }
     out[Danger.HEAT] = if (sleeping) 0f else weather.overTicks(p) { Hazards.heat(s, feltC(s, p, it)) }
