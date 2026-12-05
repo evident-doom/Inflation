@@ -243,7 +243,7 @@ internal const val HOMES_KM = 4.0 * DAY_WALK_KM
  */
 internal const val HOMES_HELD = 40
 
-/** Years a band goes on holding a home that no one has seen standing ([Band.homeSeen]): hearsay of dead or moved bands dies out. An estimate. */
+/** Years a band goes on holding a home that no one has seen standing ([KnownHome.seen]): hearsay of dead or moved bands dies out. An estimate. */
 internal const val HOMES_HEARD_YEARS = 3f
 
 /**
@@ -711,20 +711,21 @@ internal fun HexGroups.cultureWeek(g: HexGroup, b: Band, rnd: kotlin.random.Rand
     // or never quite where it was told); when no one has seen it standing for [HOMES_HEARD_YEARS]; and when it lies further
     // than it is worth knowing of from where the band now is ([homeReachKm], by the going: [homesReach]). It is no longer
     // ground to keep off, nor a place to raid.
-    if (b.knownHomes.isNotEmpty()) {
+    if (b.homes.isNotEmpty()) {
         val here = hw.placeHex[g.place]; val reach = homesReach(g, weather)
         fun kmTo(id: Int, hh: Hex): Float? = homeKm(reach, here, id, hh)
         val stale = (HOMES_HEARD_YEARS * Date.DAYS_PER_YEAR).toLong()
         val gone = ArrayList<Int>()
-        for ((id, hh) in b.knownHomes) {
-            // (A home held from a save made before [Band.homeSeen]: as if seen half that long ago.)
-            val seen = b.homeSeen.getOrPut(id) { day - stale / 2 }
+        for ((id, k) in b.homes) {
+            // (A home held from a save made before [KnownHome.seen] was kept: as if seen half that long ago.)
+            if (k.seen == KnownHome.UNSEEN) k.seen = day - stale / 2
+            val seen = k.seen; val hh = k.hex
             if ((hh in g.path && bands.houseOf[id] != hh) || day - seen > stale || kmTo(id, hh) == null) gone += id
         }
         for (id in gone) b.forgetHome(id)
         // And it keeps no more than [HOMES_HELD] in mind: the nearest, as far as fame makes them near.
-        if (b.knownHomes.size > HOMES_HELD) {
-            val by = b.knownHomes.entries.sortedWith(compareBy<Map.Entry<Int, Hex>> { (kmTo(it.key, it.value) ?: Float.MAX_VALUE) / homeReachKm(it.key) }.thenBy { it.key })
+        if (b.homes.size > HOMES_HELD) {
+            val by = b.homes.entries.sortedWith(compareBy<Map.Entry<Int, KnownHome>> { (kmTo(it.key, it.value.hex) ?: Float.MAX_VALUE) / homeReachKm(it.key) }.thenBy { it.key })
             for (id in by.subList(HOMES_HELD, by.size).map { it.key }) b.forgetHome(id)
         }
     }

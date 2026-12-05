@@ -799,7 +799,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
     private fun gatherings(bands: List<HexGroup>, bs: List<Band>): String {
         val hw = sim.hw; val land = sim.land
         return " | raids on homes, palisades %.0f%% of bands, homes known %.1f a band".format(
-                100.0 * bs.count { it.palisade >= 0.2f } / bs.size.coerceAtLeast(1), bs.map { it.knownHomes.size }.average()) +
+                100.0 * bs.count { it.palisade >= 0.2f } / bs.size.coerceAtLeast(1), bs.map { it.homes.size }.average()) +
             " | appointments %.0f%% of bands, kept %.0f%% of band-weeks due this year; burial places %d; largest gathering %d bands".format(
                 100.0 * bs.count { it.appointment != null } / bs.size.coerceAtLeast(1),
                 keptShare(),

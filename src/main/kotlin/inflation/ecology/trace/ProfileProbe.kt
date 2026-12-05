@@ -9,5 +9,5 @@ internal fun HexGroup.probe(day: Long): String {
     val base = "day=$day thread=${Thread.currentThread().name} g#$id ${species.name} size=$size path=${path.size}"
     if (b == null) return base
     val known = b.known.sumOf { java.lang.Long.bitCount(it) }
-    return "$base adults=$adults known=$known homes=${b.knownHomes.size} ties=${b.ties.size} campWeeks=${b.campWeeks} larder=${"%.0f".format(larder)}kg"
+    return "$base adults=$adults known=$known homes=${b.homes.size} ties=${b.ties.size} campWeeks=${b.campWeeks} larder=${"%.0f".format(larder)}kg"
 }

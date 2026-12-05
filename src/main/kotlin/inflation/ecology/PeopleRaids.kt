@@ -63,8 +63,9 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
     val within = ArrayList<Int>()
     // (Within [RAID_RANGE_KM] of easy going by the ground ([reachOf]): a home beyond a strait or a range it cannot cross is no target.)
     val reach = reachOf(g, here, RAID_RANGE_KM.toFloat(), weather)
-    for ((id, h) in b.knownHomes) {
-        val feud = (b.knownLineage[id] ?: -1).let { it >= 0 && b.grudge[it] > FEUD }
+    for ((id, home) in b.homes) {
+        val h = home.hex
+        val feud = home.lineage.let { it >= 0 && b.grudge[it] > FEUD }
         if (!hungry && !feud) continue
         if (reach.km(h, RAID_RANGE_KM.toFloat()) != null) within += id
     }
@@ -102,8 +103,8 @@ internal fun HexGroups.plotRaid(g: HexGroup, b: Band, weather: Weather) {
         if (dying.isEmpty()) return
         val least = dying.values.min()
         val best = dying.keys.filter { survivalSteps(g, dying.getValue(it) - least) <= 1f }
-            .minWith(compareByDescending<Int> { wary.getValue(it) }.thenBy { goalKm(g, b.knownHomes.getValue(it), here, weather) }.thenBy { it })
-        val at = b.knownHomes.getValue(best)
+            .minWith(compareByDescending<Int> { wary.getValue(it) }.thenBy { goalKm(g, b.homes.getValue(it).hex, here, weather) }.thenBy { it })
+        val at = b.homes.getValue(best).hex
         // (Its fighters go by the ground, [findWay]: with no way there, no raid.)
         val way = findWay(g, here, at, weather) ?: return
         stats.meeting(Met.RAIDS_SET_OUT)

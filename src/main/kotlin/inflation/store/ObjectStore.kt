@@ -26,6 +26,17 @@ import java.util.concurrent.ConcurrentMap
 @Retention(AnnotationRetention.RUNTIME)
 annotation class MovedInto(vararg val names: String)
 
+/**
+ * A class some of whose fields were since gathered into others of another shape (maps by id into one map of records). A save
+ * from before holds them under their old names: they are restored, by their declared types, into a blank of the old shape
+ * ([olderShape], a class whose fields are named and typed as they were), and the class fills its new fields from it
+ * ([fromOlderSave]). Old fields the shape does not have are dropped as usual.
+ */
+interface FromOlderSave<S : Any> {
+    fun olderShape(): S
+    fun fromOlderSave(old: S)
+}
+
 /** On a renamed field: a save from before the rename holds it as [name], and fills it from there. */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
@@ -262,12 +273,13 @@ internal class Restorer {
             moved += parts
             fill(part, Obj(-1, part.javaClass.name, parts.associateWith { node.fields.getValue(it) }))
         }
+        val unknown = ArrayList<String>()
         if (node.fields.size > fs.size || fs.any { it.name !in node.fields }) {
             val names = fs.mapTo(HashSet()) { it.name }
             for (f in fs) f.getAnnotation(WasNamed::class.java)?.let { names += it.name }
             // (A field the code now works out afresh, @Transient, is not lost: older saves hold it.)
             val fresh = transientNames(target.javaClass)
-            for (k in node.fields.keys) if (k !in names && k !in moved && k !in fresh) dropped += "${target.javaClass.simpleName}.$k"
+            for (k in node.fields.keys) if (k !in names && k !in moved && k !in fresh) unknown += k
         }
         for (f in fs) {
             val saved = node.fields[f.name] ?: f.getAnnotation(WasNamed::class.java)?.let { node.fields[it.name] } ?: continue
@@ -278,6 +290,17 @@ internal class Restorer {
             if (v != null && !box(f.type).isInstance(v)) { dropped += "${target.javaClass.simpleName}.${f.name} (now another type)"; continue }
             runCatching { f.set(target, v) }.onFailure { dropped += "${target.javaClass.simpleName}.${f.name} (could not be set: ${it.javaClass.simpleName})" }
         }
+        // (Fields since gathered into others: read into them, after the fields of today's shape are filled, [FromOlderSave].)
+        if (unknown.isNotEmpty() && target is FromOlderSave<*>) {
+            @Suppress("UNCHECKED_CAST") val t = target as FromOlderSave<Any>
+            val shape = t.olderShape(); val names = fields(shape.javaClass).mapTo(HashSet()) { it.name }
+            val older = unknown.filter { it in names }
+            if (older.isNotEmpty()) {
+                fill(shape, Obj(-1, shape.javaClass.name, older.associateWith { node.fields.getValue(it) }))
+                t.fromOlderSave(shape); unknown.removeAll(older.toSet())
+            }
+        }
+        for (k in unknown) dropped += "${target.javaClass.simpleName}.$k"
     }
 
     /** The live value for a saved [node], reusing [cur] where it can; [Skip] to leave things as they are. */

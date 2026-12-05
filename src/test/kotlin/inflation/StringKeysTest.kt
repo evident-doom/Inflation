@@ -91,7 +91,7 @@ class StringKeysTest {
 
     @Test
     fun `no casts in the model`() = check("""\bas\s+[A-Z]""", mapOf(
-        "store/ObjectStore.kt" to (9 to "saves are by field name and runtime type: the one reflective store; hash maps and sets written in key order"),
+        "store/ObjectStore.kt" to (10 to "saves are by field name and runtime type: the one reflective store; hash maps and sets written in key order; an older save's shape ([FromOlderSave])"),
         "ui/HexHistoryPanel.kt" to (7 to "Swing's tree and component API"),
         "ui/HexViewer.kt" to (2 to "Swing's caret API"),
         "ui/WorldLock.kt" to (1 to "Swing's Graphics"),
@@ -103,7 +103,7 @@ class StringKeysTest {
         "Books.kt" to (4 to "the stock registry takes the tables it sums, of several array types, only for the audit"),
         "ecology/HexSnapshot.kt" to (2 to "the nanWatch diagnostic walks any saved object's fields by reflection"),
         "run/Nominal.kt" to (1 to "walks a part's tables by reflection"),
-        "store/ObjectStore.kt" to (18 to "saves are by field name and runtime type; boxed value classes go as the value they wrap; hash map keys ordered as they come"),
+        "store/ObjectStore.kt" to (20 to "saves are by field name and runtime type; boxed value classes go as the value they wrap; hash map keys ordered as they come; an older save's shape ([FromOlderSave])"),
         "ui/GroupControlWindow.kt" to (1 to "Swing's table model"),
         "ui/HexHistoryPanel.kt" to (1 to "Swing's tree nodes"),
         "world/WorldCaches.kt" to (1 to "the cache reader"),
@@ -116,7 +116,7 @@ class StringKeysTest {
         "run/Nominal.kt" to (4 to "lists a part's tables for the check"),
         "Profile.kt" to (6 to "profile=jfr registers the model's own event classes and reads the jar's profile.jfc"),
         "tools/ProfileReport.kt" to (4 to "finds the @Part labels by reflection over the program's own classes"),
-        "store/ObjectStore.kt" to (54 to "saves are by field name and runtime type; boxed value classes are boxed again by the declared type; a hash map's keys sorted by their runtime class; a renamed field read by its old name ([WasNamed])"),
+        "store/ObjectStore.kt" to (56 to "saves are by field name and runtime type; boxed value classes are boxed again by the declared type; a hash map's keys sorted by their runtime class; a renamed field read by its old name ([WasNamed]); an older save's shape filled ([FromOlderSave])"),
         "world/FreeAir.kt" to (1 to "a resource that ships in the jar"),
         "world/WorldCaches.kt" to (2 to "the jar's resources and the cache reader"),
     ), "reflection", "Use a typed interface", ".")

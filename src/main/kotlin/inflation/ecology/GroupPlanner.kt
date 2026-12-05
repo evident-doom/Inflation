@@ -187,7 +187,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         val homes = if (cached != null && b.keepOffVersion == b.homesVersion && b.keepOffClose.size == nClose &&
             java.util.Arrays.equals(b.keepOffClose, 0, nClose, close, 0, nClose)) cached else {
             val off = HexList(8)
-            for ((id, home) in b.knownHomes) if (java.util.Arrays.binarySearch(close, 0, nClose, id) < 0) off.add(home)
+            for ((id, home) in b.homes) if (java.util.Arrays.binarySearch(close, 0, nClose, id) < 0) off.add(home.hex)
             off.toHexArray().also { it.sort(); b.keepOffHomes = it; b.keepOffVersion = b.homesVersion; b.keepOffClose = close.copyOf(nClose) }
         }
         return if (b.keptFrom(b.drivenFrom)) { val off = HexList(homes.size + 1); for (h in homes) off.add(h); off.add(b.drivenFrom); off.toHexArray().also { it.sort() } }
