@@ -99,7 +99,7 @@ internal class HerdWeek(
     private fun breed(k: Int, tame: Float) {
         val s = fauna.kinds[k]
         // (The days of its birth season the step holds, at any step length: [seasonDays].)
-        val seasonPart = seasonDays(s, s.birthMonth, date, days) / (s.birthMonths * Date.DAYS_PER_MONTH.toFloat())
+        val seasonPart = seasonDays(s, land.calendarMonth(g.place, s.birthMonth), date, days) / (s.birthMonths * Date.DAYS_PER_MONTH.toFloat())
         // (Short of sodium where their forage is, its beasts bear fewer young, as far as its salt does not make it up: [feedHerdSalt].)
         val salted = if (gs.tuning.grazerSaltLack > 0f) saltBreeding(feedHerdSalt(b, s, n + 0.5f * y, fauna.forageSodiumAt[gz], days), gs.tuning.grazerSaltLack) else 1f
         // (Only its mothers of herded stock bear young, [Herd.herdBred]: young caught wild are pets. Those born are herded stock.)
@@ -112,7 +112,7 @@ internal class HerdWeek(
         // (The young are made of what their mothers ate: what the week's food did not build comes off the mothers' reserves.)
         if (born > 0f && mothers > 0f) fatDays = max(0f, fatDays - fromReserves(s, born / mothers, fed, days) * mothers / (n + 0.5f * y))
         // Its mothers give milk through the lactation after the birth season, as they are fed and as tame as they are.
-        if (lactating(s, date)) {
+        if (lactating(s, date, land.calendarMonth(g.place, s.birthMonth))) {
             val milk = n * stock * herdMothers(s, tame, sows[k]) * tame * fed * milkKg(s) * days / LACTATION_DAYS
             addFood(g.stores, g.storeKgPer, Store.FRESH, milk * Nourishment.MILK * g.species.needScale, milk)
             tally(k, HerdFlow.MILK_KG, milk)

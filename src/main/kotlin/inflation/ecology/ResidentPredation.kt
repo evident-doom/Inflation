@@ -162,7 +162,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         // (Its shelter there once for its grown and young: the ground does not change while one hunts.)
         val sh = preyShelter(s, p)
         offer(j.i, GameOffer.GROWN, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(s.birthMonth, month) < Species.LIE_OUT_MONTHS)
+        offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
         offer(j.i, GameOffer.YOUNG, -1, (1f - nb) * young[j][p], olderYoungKg(j.i), s, 1f, s.groupSize.toFloat(), sh)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through

@@ -164,10 +164,11 @@ internal fun HexSmallLife.stepPollinators(p: Place, month: Int, active: Float) {
 @Part("small life: locusts")
 internal fun HexSmallLife.stepLocusts(weather: Weather) {
     val month = weather.date.month
-    val season = month in 2..7
     val old = locusts.copyOf()
     for (p in land.places) {
         var l = old[p]
+        // (Spring and summer by the place's own seasons: [inflation.world.HexLand.localMonth].)
+        val season = land.localMonth(p, month) in 2..7
         // (A swarm is the hoppers that grew up on the green plants there: its weight comes off them.)
         if (season && l <= 0f && annualRain[p] < LOCUST_RAIN_MM && land.plants.green[p] > 0.6f &&
             locustHash(p, weather.date.absoluteDay) < LOCUST_START * years) {

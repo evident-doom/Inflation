@@ -405,7 +405,7 @@ internal fun HexFauna.stepYoungShare(date: Date, book: java.util.concurrent.atom
 }
 
 /** The month [s]'s young are born in at [p]: its residents' own there ([birthStart]), or its usual one for a kind not kept as residents. */
-private fun HexFauna.birthMonthAt(s: Species, p: Place): Int {
+internal fun HexFauna.birthMonthAt(s: Species, p: Place): Int {
     val k = slots[s.index]
     return if (k >= 0) birthStart[k][p.i].toInt() else s.birthMonth
 }

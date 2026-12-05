@@ -145,7 +145,7 @@ internal fun HexSmallLife.stepVultures(weather: Weather) {
         val fed = if (need > 0f) min(1f, got / need) else 1f
         var b = vultures[k]
         // (Young fledged in late winter, [VULTURE_YOUNG] a bird a year as they are fed.)
-        if (month in 1..2) b += b * VULTURE_YOUNG * fed * years * 6f
+        if (land.localMonth(Place(vulturePlace[k]), month) in 1..2) b += b * VULTURE_YOUNG * fed * years * 6f
         b -= b * (0.08f * years + 0.4f * years * (1f - fed))
         vultures[k] = if (b < 2f) 0f else min(b, VULTURE_MOST) // a colony below a pair is gone
     }

@@ -497,9 +497,9 @@ private fun HexGroups.standInsMeetDraw(strong: HexGroup, weak: HexGroup, p: Plac
     val stayed = times - away
     if (stayed == 0 || ratio <= 2f) return StandInsMet(slipped, times - slipped, 0, 0)
     val odds = shelteredFromKilling(weak.species, weak.place)
-    // (A resident kind's young are born in its season: [Species.birthMonth].)
+    // (A resident kind's young are born in its season there: [HexFauna.birthMonthAt].)
     val youngKilled = if (weak.young > 0 && !strong.species.human)
-        binomial(stayed, min(1f, INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, weak.species.birthMonth, month)), r) else 0
+        binomial(stayed, min(1f, INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, fauna.birthMonthAt(weak.species, p), month)), r) else 0
     val grownKilled = if (weak.adults > 0) binomial(stayed - youngKilled, min(1f, INTRAGUILD_KILL * odds * caught(weak.species, strong.species)), r) else 0
     return StandInsMet(slipped, times - slipped, youngKilled, grownKilled)
 }
@@ -867,7 +867,7 @@ internal fun HexGroups.enemiesClash(enc: Encounter, sa: Float, sb: Float) {
     val odds = fire * shelteredFromKilling(weak.species, weak.place)
     // (People drive hunters off and now and then kill one, but do not seek out their young.)
     if (ratio > 2f && weak.young > 0 && !strong.species.human &&
-        rnd.nextFloat() < INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, weak.birthMonth, inflation.world.Date(enc.day).month)) {
+        rnd.nextFloat() < INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, land.calendarMonth(weak.place, if (weak.birthMonth >= 0) weak.birthMonth else weak.species.birthMonth), inflation.world.Date(enc.day).month)) {
         weak.young--
         small.deposit(DeadPool.CARRION, weak.place, Kg(HexFauna.YOUNG_WEIGHT * weak.species.massKg))
         stats.deaths.merge(Tally.of(weak.species, ByBeast.of(ByBeast.How.YOUNG_KILLED_BY, strong.species)), 1, Int::plus)
