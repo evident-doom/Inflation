@@ -471,7 +471,7 @@ private fun HexGroups.settleInTimeOrder(events: List<Meeting>, parties: List<Hex
 }
 
 /** What came of [times] bands of a resident hunter kind meeting a stronger party ([standInsMeetDraw]). */
-private class StandInsMet(val slipped: Int, val stayed: Int, val youngKilled: Int, val grownKilled: Int) {
+private class StandInsMet(val times: Int, val gaveWay: Int, val slipped: Int, val youngKilled: Int, val grownKilled: Int) {
     lateinit var weak: ResidentParties.StandIn
     /** The stronger, where it too is a stand-in (residents meeting residents); null for a group. */
     var strong: ResidentParties.StandIn? = null
@@ -483,7 +483,7 @@ private class StandInsMet(val slipped: Int, val stayed: Int, val youngKilled: In
  * than its will to fight bears, and gets away unless the other is much the stronger and it does not outrun it ([escapes]:
  * those slip away); those that stand, or are caught, clash, and of them past twice the strength some lose one of their
  * young, else one of their grown. (A stand-in carries no kill to rob.) Before, its own lines: a slip drawn whatever the
- * weaker chose, and no will to fight.
+ * weaker chose, and no will to fight; and its tallies left out those that slipped away and those that gave way.
  */
 private fun HexGroups.standInsMeetDraw(strong: HexGroup, weak: HexGroup, p: Place, times: Int, r: kotlin.random.Random, month: Int): StandInsMet {
     val h = hw.placeHex[p]
@@ -495,20 +495,23 @@ private fun HexGroups.standInsMeetDraw(strong: HexGroup, weak: HexGroup, p: Plac
     val away = if (getsAway >= 1f) times else if (getsAway <= 0f) 0 else binomial(times, getsAway, r)
     val slipped = if (muchStronger(strong, weak, h)) away else 0
     val stayed = times - away
-    if (stayed == 0 || ratio <= 2f) return StandInsMet(slipped, times - slipped, 0, 0)
+    if (stayed == 0 || ratio <= 2f) return StandInsMet(times, away, slipped, 0, 0)
     val odds = shelteredFromKilling(weak.species, weak.place)
     // (A resident kind's young are born in its season there: [HexFauna.birthMonthAt].)
     val youngKilled = if (weak.young > 0 && !strong.species.human)
         binomial(stayed, min(1f, INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, fauna.birthMonthAt(weak.species, p), month)), r) else 0
     val grownKilled = if (weak.adults > 0) binomial(stayed - youngKilled, min(1f, INTRAGUILD_KILL * odds * caught(weak.species, strong.species)), r) else 0
-    return StandInsMet(slipped, times - slipped, youngKilled, grownKilled)
+    return StandInsMet(times, away, slipped, youngKilled, grownKilled)
 }
 
 /** Books what came of [m] ([standInsMeetDraw]): the meetings, and the kills, eaten by [strong] and left as carrion, and lost to [si]. */
 @Part("meetings: stand-ins booked")
 private fun HexGroups.standInsMeetBook(strong: HexGroup, weak: HexGroup, si: ResidentParties.StandIn, m: StandInsMet) {
+    // (Tallied as the plain path tallies each meeting ([enemiesMeet], [plainOutcome], [yields]): every one met, those that
+    // gave way and got away, and of them those that slipped from one much the stronger.)
+    stats.meeting(Met.HUNTERS_OF_OTHER_KINDS, m.times)
+    stats.meeting(Met.HUNTERS_GAVE_WAY, m.gaveWay)
     stats.meeting(Met.SLIPPED_AWAY, m.slipped)
-    stats.meeting(Met.HUNTERS_OF_OTHER_KINDS, m.stayed)
     val ws = weak.species; val mass = ws.massKg
     // (No more die than there are in the hex.)
     val youngKilled = si.take(m.youngKilled, true); val grownKilled = si.take(m.grownKilled, false)
