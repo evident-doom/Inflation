@@ -125,7 +125,8 @@ private enum class Cause { FOOD, SICKNESS, PREDATORS, SMALL_HUNTERS, PEOPLE, RIV
 private fun cause(label: String): Cause = when {
     label == "age" || label == "old age" -> Cause.AGE
     label == "disease" || label == "outbreak" -> Cause.SICKNESS
-    "rivals" in label -> Cause.RIVALS
+    // (The homeless, dispersers dead for want of ground, die of their rivals' holding it, not of food or weather.)
+    "rivals" in label || label == "homeless" -> Cause.RIVALS
     label == "eagles" || label == "foxes" -> Cause.SMALL_HUNTERS
     label.startsWith("young killed by") || label.startsWith("killed by") || label.startsWith("taken by") || label == "resident hunters" ||
         label == "crocodiles" || label == "prey fought back" -> Cause.PREDATORS
