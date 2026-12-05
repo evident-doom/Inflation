@@ -121,6 +121,14 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      */
     val hayFallen = FloatArray(n); val hayFresh = FloatArray(n) { 1f }
     /**
+     * The sward's leaf grazed at each place and not yet grown again, kg/m² ([grazeLeaf]): grazers bite the leaf first, the
+     * best of the sward, and leave the stems; what grows next is leaf again. It thins the leaf they find ([leafLeft]), so the
+     * more of them there are, the more of their diet is stem and the worse they are fed. (Without it what a kg of forage
+     * was worth went by the season alone, and they left all of a week's grass and were as fed at three times their usual
+     * numbers as at a third: bal14_1204, fed-limits.)
+     */
+    val leafGrazed = FloatArray(n)
+    /**
      * Each place's warmest month, °C (normal); and from it how plants there are adapted: the warmth at which they start to grow
      * and over which they reach full growth, °C, and the share of the sward that is perennial.
      */
@@ -186,10 +194,18 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
      * [leafy] on place [p]'s wet ground ([wetGround]), or else on its dry slopes: as green as that ground's turf, as ripe as
      * the place's grass ([maturity]), but on the wet ground [WET_RIPENESS] as ripe.
      */
-    fun leafyOn(p: Place, wet: Boolean): Float {
+    fun leafyOn(p: Place, wet: Boolean): Float = leafyStanding(p, wet) * leafLeft(p)
+    /** [leafyOn] as the season leaves the sward, before the grazers' bites ([leafGrazed]). */
+    private fun leafyStanding(p: Place, wet: Boolean): Float {
         val g = if (wet) greenWetGround(p) else greenDryGround(p)
         return max(g, inLeaf(p)) * (1f - maturity(p) * (if (wet) WET_RIPENESS else 1f))
     }
+    /** The leaf of place [p]'s sward as the season leaves it, kg/m²: its herbs as leafy as they stand ([leafyStanding]). */
+    private fun leafMass(p: Place): Float { val w = wetGround(p); return herb[p] * (w * leafyStanding(p, true) + (1f - w) * leafyStanding(p, false)) }
+    /** The share of place [p]'s sward's leaf the grazers have left ([leafGrazed]), 0..1. */
+    fun leafLeft(p: Place): Float { val g = leafGrazed[p]; if (!(g > 0f)) return 1f; val m = leafMass(p); return if (m > 1e-6f) (1f - g / m).coerceIn(0f, 1f) else 0f }
+    /** Grazers took [kgM2] of place [p]'s herbs: of its leaf first, as far as there is leaf ([leafGrazed]). */
+    fun grazeLeaf(p: Place, kgM2: Float) { if (kgM2 > 0f) leafGrazed[p] = min(leafMass(p), leafGrazed[p] + kgM2) }
     /** [nourishment] of forage as leafy as [leafy] ([leafyOn]). */
     fun nourishmentOf(p: Place, leafy: Float): Float { val dry = dryNourishment(p); return dry + (1f - dry) * leafy }
     /** The share of place [p] that is wet ground, its seeps and its wet valley floor, where the turf greens on ground water. */
@@ -649,6 +665,8 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
             grassMade[p] += (land.palatable[p] * gHerb / years - grassMade[p]) * madeWeight
             // Green leaves are renewed as they grow, the old shed to the litter.
             grew += growBy(herb, p, gHerb, HERB_RENEWAL * years * green[p])
+            // (What grows is leaf: it makes good the leaf the grazers took, and no more of it was grazed than stands.)
+            if (leafGrazed[p] > 0f) leafGrazed[p] = min(max(0f, leafGrazed[p] - max(0f, gHerb)), leafMass(p))
             // Cured grass weathers where it stands: the dead stems break and fall into the litter, and what
             // stands is leached of its protein, week by week, until rain sprouts it again. New growth makes
             // good what fell, and freshens the stand by its share of it.
