@@ -270,12 +270,12 @@ private fun HexGroups.bookOutcome(g: HexGroup, o: Outcome, weather: Weather) {
     groupWatch?.outcome(g, o)
     // (A band that buries its dead puts them in the ground, out of the scavengers' reach ([mournDead]); the others' dead
     // lie where they died, carrion that draws the beasts that eat it.)
-    val buried = s.human && g.band?.holds(Tradition.BURIAL) == true
+    val buried = g.band?.holds(Tradition.BURIAL) == true
     if (o.carrionKg > 0f && !buried) small.deposit(DeadPool.CARRION, g.place, KgM2(o.carrionKg / (land.areaKm2[g.place] * 1e6f)))
     if (o.carrionKg > 0f && buried) small.bury(g.place, Kg(o.carrionKg))
     // (And the unburied dead foul the ground of the camp they lie at, as weeks of camping do ([CORPSE_FOUL_WEEKS]): a band
     // that stays on beside them, or comes there before the ground clears, bears it as the camp's fouling.)
-    if (s.human && o.carrionKg > 0f && !buried) {
+    if (o.carrionKg > 0f && !buried) {
         val h = hw.placeHex[g.place].i
         bands.fouledWeeks[h] = min(fullyFouledWeeks(), bands.fouledWeeks[h] + CORPSE_FOUL_WEEKS * o.carrionKg / s.massKg)
     }
@@ -284,10 +284,10 @@ private fun HexGroups.bookOutcome(g: HexGroup, o: Outcome, weather: Weather) {
     for ((cause, k) in o.causes) if (k > 0) stats.deaths.merge(Tally.of(s, cause), k, Int::plus)
     fauna.record?.let { rec -> for ((cause, k) in o.causes) if (k > 0) rec.group(s, g.place, cause, k) }
     // People's deaths by age apart, for the history: the young (children) and the grown (the elders too).
-    if (s.human) for (d in o.causes) if (d.n > 0) (if (d.young) stats.youngDeaths else stats.adultDeaths).merge(Tally.of(s, d.cause), d.n, Int::plus)
-    if (s.human) g.band?.let { bookHouseWorth(g, it, weather) }
+    for (d in o.causes) if (d.n > 0) (if (d.young) stats.youngDeaths else stats.adultDeaths).merge(Tally.of(s, d.cause), d.n, Int::plus)
+    g.band?.let { bookHouseWorth(g, it, weather) }
     // (The census's splits of bands are booked only where a census reads them: [WeekStats.bandSplits].)
-    if (s.human && stats.bandSplits) {
+    if (stats.bandSplits) {
         val c = Biome.entries[biomeOfPlace[g.place]]
         val country = BandSplit.country(c)
         stats.bookDeaths(country, o.causes)
@@ -421,9 +421,9 @@ private fun HexGroups.bookOutcome(g: HexGroup, o: Outcome, weather: Weather) {
         }
     }
     if (o.orphans > 0) stats.deaths.merge(Tally.of(s, DeathCause.ORPHANED), o.orphans, Int::plus)
-    if (s.human && o.orphans > 0) stats.youngDeaths.merge(Tally.of(s, DeathCause.ORPHANED), o.orphans, Int::plus)
+    if (o.orphans > 0) stats.youngDeaths.merge(Tally.of(s, DeathCause.ORPHANED), o.orphans, Int::plus)
     // Children's deaths apart, for the life tables.
-    if (s.human && o.youngDied > 0) stats.tally(Tally.of(s, Tally.OfKind.CHILDREN_DIED), o.youngDied)
+    if (o.youngDied > 0) stats.tally(Tally.of(s, Tally.OfKind.CHILDREN_DIED), o.youngDied)
 }
 
 /**
@@ -447,10 +447,9 @@ private fun HexGroups.bookUnlucky(g: HexGroup, b: Band, way: Tally.Living, died:
  */
 @Part("groups: mourn the dead")
 private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: Weather) {
-    val s = g.species
     // A settled band that does not bury its dead, with a death where it means to stay, may take up burial then: it cannot
     // leave its dead, so it puts them in the ground ([SETTLED_BURY], each death).
-    if (s.human && o.deaths > 0) g.band?.let { b ->
+    if (o.deaths > 0) g.band?.let { b ->
         if (!b.holds(Tradition.BURIAL) && bandLiving(b) == Tally.Living.SETTLED &&
             drawUnit(seedBase, Stream.CUSTOMS, g.id.toLong(), stepOf(date).toLong(), SETTLED_BURY_DRAW) < compound(SETTLED_BURY, o.deaths.toFloat())) {
             b.traditions[Tradition.BURIAL] = true
@@ -459,7 +458,7 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
         }
     }
     // A band that keeps the old way leaves a camp where someone died.
-    if (s.human && o.deaths > 0) g.band?.let { b ->
+    if (o.deaths > 0) g.band?.let { b ->
         if (b.holds(Tradition.LEAVE_DEAD) && !b.holds(Tradition.BURIAL)) {
             b.unlucky = Unlucky(hw.placeHex[g.place], UNLUCKY_WEEKS)
             note(g) { "left the camp where its dead lie" }
@@ -472,13 +471,13 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
     }
     // A week's toll far above what it is used to (one death a week at the least) is an omen where it fell ([omen]); what it
     // is used to follows its weeks over about a year.
-    if (s.human) g.band?.let { b ->
+    g.band?.let { b ->
         val size = g.size + o.deaths
         if (o.deaths > 0) omen(b, g.place, date, o.deaths / max(1f, b.deathsUsual * size), Met.BANDS_MARKED_A_DEATH_TOLL)
         b.deathsUsual += min(1f, years) * (o.deaths / max(1, size).toFloat() - b.deathsUsual)
     }
     // (Where its salt came from and went this week, for the census: [bookSalt].)
-    if (s.human) g.band?.let { b -> bookSalt(b, g.place, g.size) }
+    g.band?.let { b -> bookSalt(b, g.place, g.size) }
     // A band that buries its dead buries them where it is: its ancestors' place.
     // For each taken by a beast, others got away hurt.
     g.band?.let { b ->
@@ -489,9 +488,9 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
         }
     }
     // Where a beast took one of them, the band remembers the place as dangerous.
-    if (s.human && o.causes.any { it.cause.isTakenBy() && it.n > 0 })
+    if (o.causes.any { it.cause.isTakenBy() && it.n > 0 })
         g.memory.mark(hw.placeHex[g.place], PlaceMemory.seasonOf(date.month), stepOf(date), ticksPerYear, g.memory.danger, 1f)
-    if (s.human && o.deaths > 0) g.band?.takeIf { it.holds(Tradition.BURIAL) }?.let { b ->
+    if (o.deaths > 0) g.band?.takeIf { it.holds(Tradition.BURIAL) }?.let { b ->
         // Where it lays them by its way ([BurialWay]): where it camps, or carried to where most of its dead lie, if that is
         // within a day's walk by the ground ([BODY_CARRY_KM], [findWay]); the digging and any carrying are owed of its customs'
         // time, and the bearers' going wears the way ([tripAlong]).
@@ -537,9 +536,9 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: ko
     val causes = shareDeaths(hazards, da, dy, r)
     if (oldAge > 0) causes += Died(DeathCause.OLD_AGE, oldAge)
     // (Growing up and growing old take years ahead from a band by no one's choice: for training, they count as its luck.)
-    val yearsBefore = if (s.human) FutureYears.of(g) else 0f
+    val yearsBefore = FutureYears.of(g)
     val grown = growUp(g, r)
-    if (s.human) g.yearsLuck -= yearsBefore - FutureYears.of(g)
+    g.yearsLuck -= yearsBefore - FutureYears.of(g)
     land.books?.adder(Books.Stuff.MATTER, "groups born and grew up")?.add(((HexFauna.YOUNG_WEIGHT * bornNow + (1f - HexFauna.YOUNG_WEIGHT) * grown) * s.massKg).toDouble())
     if (g.adults == 0) {
         // Young left without a grown animal of their kind die.
@@ -561,20 +560,14 @@ internal fun HexGroups.liveWeek(g: HexGroup, weather: Weather, date: Date, r: ko
 private class Births(val now: Int, val expected: Float, val help: Float)
 
 /**
- * [g]'s births this week ([liveWeek]): in its birth season, each mother bears as her food and reserves can build her young, the
- * elders of a band helping; a pack bears one litter. Its birth month moves for a kind that breeds again after losing its young.
+ * [g]'s births this week ([liveWeek]): in its birth season, each mother bears as she is fed and her reserves allow, the
+ * band's elders helping. (Only people live as groups: the beasts' births are the residents' ([HexFauna]).)
  */
 private fun GroupWorld.bearYoung(g: HexGroup, date: Date, r: kotlin.random.Random): Births {
     val s = g.species
     // ([HexGroup.birthMonth] is a month as the land's usual seasons go: its births come as its place's seasons bring it round,
     // later in the hills, earlier on the warm coast ([HexLand.calendarMonth]).)
     if (g.birthMonth < 0) g.birthMonth = s.birthMonth
-    // (A mother of a kind that breeds again after losing her young ([Species.rebreedMonths]) bears again that many months
-    // after the last of them is gone, dead or grown, out of her kind's season: her group's birth month moves there.)
-    if (s.rebreedMonths > 0) {
-        if (g.hadYoung && g.young == 0 && g.adults >= 2) { g.birthMonth = (land.localMonth(g.place, date.month) + s.rebreedMonths) % Date.MONTHS_PER_YEAR; g.bred = 0f }
-        g.hadYoung = g.young > 0
-    }
     val bm = land.calendarMonth(g.place, g.birthMonth)
     if (date.holdsMonthStart(days, offSeason(s, bm))) g.bred = 0f
     val inSeason = seasonDays(s, bm, date, days) > 0
@@ -586,29 +579,13 @@ private fun GroupWorld.bearYoung(g: HexGroup, date: Date, r: kotlin.random.Rando
     // (Whole mothers, the fraction drawn by chance: cutting it would lose half a mother a week, most of all in small bands.)
     val mothers = mothersExact.toInt() + if (band != null && r.nextFloat() < mothersExact - mothersExact.toInt()) 1 else 0
     val help = if (band != null) min(1f, band.elders * ELDER_MOTHERS / max(1, mothers)) else 0f
-    // (Births follow one rule for every kind, groups and residents alike: each mother bears her
-    // litter as her food and reserves can build it (people as they are fed), through the birth season; only where just the leading pair of a pack
-    // breeds ([Species.packLitter]: wolves) is there one litter a pack.)
     if (inSeason && g.adults >= 2) {
-        val births = if (s.packLitter > 0) {
-            if (date.holdsMonthStart(days, bm) && !g.home.none) (s.packLitter * breeding(s, s.packLitter.toFloat(), g.fat, g.fed, days) + r.nextFloat()).toInt() else 0
-        } else {
-            val rate = if (s.human) {
-                val stepsInSeason = s.birthMonths * Date.DAYS_PER_MONTH / days.toFloat()
-                s.youngPerFemale * g.fed * reserveFertility(s, g.fat) * (band?.let { birthSpacing(it) } ?: 1f) * HUMAN_BIRTHS * tuning.humanBirths * (1f + GRANDMOTHERS * help) / stepsInSeason
-            } else {
-                // (By the residents' rule: a week's share of the season, no more than the mother has left of it.)
-                val share = seasonShare(s, bm, max(0f, 1f - g.bred), date, days)
-                g.bred += share
-                // (Meat is rich in protein: their young are short of none. Plant-eaters' are short of sodium where their forage is: [saltBreeding].)
-                val due = youngDue(s, fauna.saltBreeding(s, g.place), share)
-                due * breeding(s, due, g.fat, g.fedByFood, days) * (1f + GRANDMOTHERS * help)
-            }
-            bornExpected = mothersExact * rate
-            // (A big litter over a short season is more than one a mother a week: the whole ones, and the rest by chance.)
-            val whole = rate.toInt()
-            mothers * whole + binomial(mothers, rate - whole, r)
-        }
+        val stepsInSeason = s.birthMonths * Date.DAYS_PER_MONTH / days.toFloat()
+        val rate = s.youngPerFemale * g.fed * reserveFertility(s, g.fat) * (band?.let { birthSpacing(it) } ?: 1f) * HUMAN_BIRTHS * tuning.humanBirths * (1f + GRANDMOTHERS * help) / stepsInSeason
+        bornExpected = mothersExact * rate
+        // (A big litter over a short season is more than one a mother a week: the whole ones, and the rest by chance.)
+        val whole = rate.toInt()
+        val births = mothers * whole + binomial(mothers, rate - whole, r)
         g.young += births
         bornNow = births
         // The young are made of what their mothers ate: their weight comes off the mothers' reserves.
@@ -647,7 +624,7 @@ private fun HexGroups.weekHazards(g: HexGroup, weather: Weather, r: kotlin.rando
     // Every hazard of the week, once: its cause and the odds it adds for a grown one and for a young one.
     val hazards = arrayListOf(
         Hazard(DeathCause.OTHER, backgroundOdds(s, band) * years,
-            healed * cared * s.youngMortality * (if (s.human) tuning.humanYoung else 1f) * years))
+            healed * cared * s.youngMortality * tuning.humanYoung * years))
     placeHazards(g, g.place, weather, g.fed, thirst, 0f, band?.fire ?: 0f, band?.homeShelter() ?: 0f) { c, a, y -> hazards += Hazard(c, a, y) }
     band?.let { houseWorthWeek(g, it, weather, stalked) }
     // (Illness is the deadlier the more its people have burnt of their bodies: [famineIllness], before the step's burning is booked.)
@@ -674,7 +651,7 @@ private fun HexGroups.weekHazards(g: HexGroup, weather: Weather, r: kotlin.rando
  * training's luck. Returns the grown, young and old who died.
  */
 private fun GroupWorld.drawDeaths(g: HexGroup, r: kotlin.random.Random, born: Births, odds: WeekOdds): Triple<Int, Int, Int> {
-    val s = g.species; val band = g.band; val hazards = odds.hazards; val spentBefore = odds.spentBefore
+    val band = g.band; val hazards = odds.hazards; val spentBefore = odds.spentBefore
     val help = born.help; val bornNow = born.now; val bornExpected = born.expected
     // The elders' care spares some of the young.
     val spared = 1f - ELDER_CARE * help
@@ -688,20 +665,20 @@ private fun GroupWorld.drawDeaths(g: HexGroup, r: kotlin.random.Random, born: Bi
     val exposure = fauna.clock.newbornExposure
     val newbornsApart = exposure < 1f && bornNow > 0
     val youngExposed = if (newbornsApart) g.young - bornNow * (1f - exposure) else g.young.toFloat()
-    if (s.human && g.young > 0) for (h in hazards) if (h.young > 0f)
+    if (g.young > 0) for (h in hazards) if (h.young > 0f)
         stats.childDeaths.computeIfAbsent(h.cause) { DoubleAdder() }.add((youngExposed * spared * h.young).toDouble())
     val da = binomial(g.adults, adultOdds, r)
     val dy = if (newbornsApart) binomial(g.young - bornNow, youngOdds, r) + binomial(bornNow, youngOdds * exposure, r) else binomial(g.young, youngOdds, r)
     // (For training: the years a grown one who dies has ahead, on average over the elders and the rest; see [FutureYears].)
     // (Elders die the more of hunger, as they yield their food: [elderRisk].)
     val elderRisk = if (band != null) elderRisk(g, g.fed, spentBefore, adultSum) else 1f
-    val grownYears = if (s.human && g.adults > 0) (band?.elders ?: 0).coerceAtMost(g.adults).let { e ->
+    val grownYears = if (g.adults > 0) (band?.elders ?: 0).coerceAtMost(g.adults).let { e ->
         val others = g.adults - e; (others + FutureYears.ELDER * elderRisk * e) / (others + elderRisk * e) } else 1f
     // (For training: what the week's odds made likely, before the elders' deaths are drawn.)
     val oldAgeExpected = band?.let { b -> (b.elders - (da * b.elders.toFloat() / g.adults.coerceAtLeast(1))).coerceAtLeast(0f) * min(1f, ELDER_DEATHS * years) } ?: 0f
     val grownExpected = g.adults * adultOdds; val youngExpected = youngExposed * youngOdds
     val diedExpected = grownExpected + youngExpected + oldAgeExpected
-    if (s.human) {
+    run {
         // (And by cause class: each hazard's share of the odds, which are held under a ceiling, of the heads they were drawn from.)
         val adultScale = if (adultSum > 0f) adultOdds / adultSum else 0f
         val youngScale = if (youngSum * spared > 0f) youngOdds / (youngSum * spared) else 0f
@@ -728,7 +705,7 @@ private fun GroupWorld.drawDeaths(g: HexGroup, r: kotlin.random.Random, born: Bi
         oldAge = binomial(band.elders, ELDER_DEATHS * years, r)
         band.elders -= oldAge; g.adults -= oldAge
     }
-    if (s.human) {
+    run {
         g.luck += (bornNow - bornExpected) - (da + dy + oldAge - diedExpected)
         // (The same luck in years ahead: the young count [FutureYears.YOUNG], the elders [FutureYears.ELDER].)
         g.yearsLuck += FutureYears.YOUNG * (bornNow - bornExpected) - (grownYears * (da - grownExpected) +

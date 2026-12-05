@@ -74,9 +74,9 @@ internal fun HexGroups.hunt(weather: Weather) {
             val sweep = searchKm2(g, g.place, weather) / g.path.size.coerceAtLeast(1)
             val t0 = Profile.mark()
             if (forageDigest != null) GroundCheck.enter(g, forageGround(g), hw.placeHex)
-            try { Profile.kind("foraging", if (s.human) "bands" else s.name) { forage(g, sweep, max(1, g.adults) * s.massKg, weather) } }
+            try { Profile.kind("foraging", "bands") { forage(g, sweep, max(1, g.adults) * s.massKg, weather) } }
             finally { GroundCheck.exit() }
-            Profile.slow(if (s.human) "forage: band" else "forage: " + s.name, t0, weather.date.absoluteDay) { g.probe(weather.date.absoluteDay) }
+            Profile.slow("forage: band", t0, weather.date.absoluteDay) { g.probe(weather.date.absoluteDay) }
         }
         for (colour in 0 until 9) {
             // (The squares with the most parties first, so the slowest is not left to last on one core.)

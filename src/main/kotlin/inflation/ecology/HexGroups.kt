@@ -108,8 +108,8 @@ class HexGroups(
     /** Game each hunting kind can catch in each place, kg/km² weighed by catchability, worked out once a month for the bearings. */
     internal val huntable by lazy { Array(kinds.size) { FloatArray(n) } }
     /**
-     * The beasts of prey in each place this month, kg: the hunters other than people, what a band reads as danger in their
-     * sign (made afresh after a load).
+     * The danger of the beasts of prey in each place this month, kg weighed by how readily they take people ([beastsKg]):
+     * what a band reads as danger in their sign (made afresh after a load).
      */
     @delegate:Transient internal val monthBeastKg by lazy { FloatArray(n).also { beastsKg(it, people = false) } }
     /** [monthBeastKg] by [BeastClass], for the bands' view of the beasts about. */
@@ -124,7 +124,7 @@ class HexGroups(
     /** Who is where, built at the step's named moments ([WhoIsWhere]). */
     @Transient internal val where = WhoIsWhere(staleCheck)
     @delegate:Transient internal val sickPeople by lazy { Array(Illness.entries.size) { FloatArray(n) } }
-    /** The beasts of prey in each place as the week's choosing begins, kg (the hunters other than people). */
+    /** The danger of the beasts of prey in each place as the week's choosing begins, kg weighed by how readily they take people ([beastsKg]). */
     @delegate:Transient internal val beastKg by lazy { FloatArray(n) }
     /** What the bands share ([Bands]; saves from before it was split out kept its tables here). */
     @field:MovedInto("built", "houseOf", "materialSources\$delegate", "saltSources\$delegate")
@@ -132,7 +132,7 @@ class HexGroups(
     /**
      * How each group chooses where to go ([GroupPlanner]; saves from before it was split out kept its tables and its usual densities here).
      */
-    @field:MovedInto("placeValue\$delegate", "expectHeads\$delegate", "expectMonth", "usualDensity", "usualHuntersKm2", "topStrength", "topKind", "manEaterKm2", "planCounts", "scratch")
+    @field:MovedInto("placeValue\$delegate", "expectHeads\$delegate", "expectMonth", "usualDensity", "usualHuntersKm2", "topStrength", "topKind", "planCounts", "scratch")
     internal val planner = GroupPlanner(this)
     /** Learned choosers by kind; kinds without one use the hand-written score. */
     val policies = HashMap<Species, HexPolicy>()
@@ -344,7 +344,7 @@ class HexGroups(
         Phase("people: labour for favours") { callInLabour(it) },
         Phase("groups: births, deaths") {
             demography(it, it.date)
-            roamersLeave(it)
+            youngDisperse(it)
         },
         Phase("groups: the dead") {
             // (Groups that merged into another this week, kept for following what became of their choices.)
@@ -580,15 +580,33 @@ class HexGroups(
      */
     internal val cacheDiggers by lazy { fauna.kinds.indices.filter { fauna.kinds[it].massKg >= 50f && fauna.kinds[it].diet.roots >= 0.2f } }
     /** Each catalogue kind's slot among the group [kinds], -1 for a kind that keeps no groups (so a wrong lookup fails, not reads kind 0); worked out afresh, not saved. */
-    /** Fills [into] with the kg of the groups' beasts of prey at each place, people with them or not. */
+    /**
+     * Fills [into] with the danger the beasts of prey at each place are to people, kg: each kind's kg ([eachBeastOfPrey])
+     * weighed by how readily it takes people ([Species.takesPeople]: a lion or a leopard in full, a wolf or a hyena in part,
+     * a bear hardly, jackals and lynx not at all, as a band's stalking reckons them: [residentManEaters]); and with [people] the
+     * bands' people too. (Olli 2026-12-05: all beasts of prey in full, jackals and bears two-thirds of them, read near 0.8
+     * everywhere at the bands' x / (x + 3). Every beast lives as a resident since #822: until 2026-12-05 this summed only the
+     * groups, so people read no beasts at all.)
+     */
     private fun beastsKg(into: FloatArray, people: Boolean) {
         into.fill(0f)
-        for (g in groups) if (g.alive && (people || !g.species.human)) into[g.place] += g.size * g.species.massKg
+        eachBeastOfPrey { s, p, kg -> into[p] += s.takesPeople * kg }
+        if (people) for (g in groups) if (g.alive) into[g.place] += g.size * g.species.massKg
     }
 
+    /** The beasts of prey's kg at each place by [BeastClass], each in full: those that take people and those that do not. */
     private fun beastClassKg(into: Array<FloatArray>) {
         for (a in into) a.fill(0f)
-        for (g in groups) if (g.alive && !g.species.human) into[BeastClass.of(g.species).ordinal][g.place] += g.size * g.species.massKg
+        eachBeastOfPrey { s, p, kg -> into[BeastClass.of(s).ordinal][p] += kg }
+    }
+
+    /** Calls [each] with every resident beast of prey, each place, and its kg there, the young at [HexFauna.YOUNG_WEIGHT] (none where there are none). */
+    private inline fun eachBeastOfPrey(each: (Species, Int, Float) -> Unit) {
+        for ((ki, s) in fauna.kinds.withIndex()) {
+            if (!Catalogue.beastOfPrey(s)) continue
+            val a = fauna.adults[ki]; val y = fauna.young[ki]
+            for (p in 0 until n) { val d = a[p] + HexFauna.YOUNG_WEIGHT * y[p]; if (d > 0f) each(s, p, d * s.massKg * land.areaKm2[p]) }
+        }
     }
 
     /** How the game people can take at [p] has changed over the last month, -1 (all gone) to 1 (all new): their [huntable] against a month ago. */

@@ -173,7 +173,7 @@ private fun Census.identityRow(i: Int, bands: List<Pair<inflation.ecology.HexGro
             val wc = Tally.Wary.of(w).ordinal
             row.nearW[wc]++
             val idI = bands[i].first.id; val idJ = bands[j].first.id
-            if ((idJ in bi.knownHomes && Regard.closeOf(bi, idJ) <= 0f) || (idI in bj.knownHomes && Regard.closeOf(bj, idI) <= 0f)) row.nearKeptOff[wc]++
+            if ((idJ in bi.homes && Regard.closeOf(bi, idJ) <= 0f) || (idI in bj.homes && Regard.closeOf(bj, idI) <= 0f)) row.nearKeptOff[wc]++
             if (bi.atHome && bj.atHome) row.nearHome[wc]++
             if (idJ !in bi.ties && idI !in bj.ties) row.nearNeverMet[wc]++
             row.nearKm[wc] += km

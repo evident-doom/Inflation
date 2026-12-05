@@ -218,13 +218,17 @@ class Species(
     val foresight: Float = 0.4f,
     /** Sleeps through the cold months in a den on its fat, needing a quarter of its food. */
     val hibernates: Boolean = false,
-    /** Breeds as a pack: one litter a year from the breeding pair, of this size in good condition. */
+    /**
+     * Breeds as a pack: one litter a year from the breeding pair, of this size in good condition. Read by no rule since every
+     * beast lives as a resident: the residents' births do not take it up (yet).
+     */
     val packLitter: Int = 0,
     /**
      * Months from a mother losing her young (dead or grown) to her next litter, out of her kind's season: she comes back into
      * heat within weeks and bears after her gestation ([HexGroup.birthMonth] moves there). 0: she waits for the next season.
      * The cats that lose most of their cubs to lions and hyenas keep up so (a cheetah has her next litter months after losing
-     * one; from memory of Laurenson 1994 and Caro 1994, not checked).
+     * one; from memory of Laurenson 1994 and Caro 1994, not checked). Read by no rule since every beast lives as a resident:
+     * the residents' births do not take it up (yet).
      */
     val rebreedMonths: Int = 0,
     /**

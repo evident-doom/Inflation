@@ -42,7 +42,7 @@ class FaunaCheck(private val sim: HexSim, private val options: FaunaCheckOptions
     private fun printStart() {
         val fauna = sim.fauna
         // (Kinds that also roam: their settled ones.)
-        println("year " + fauna.kinds.joinToString("") { "%11s".format(if (it in Catalogue.roamingResidents) it.name.take(4) + " sett." else it.name.take(10)) })
+        println("year " + fauna.kinds.joinToString("") { "%11s".format(if (it in Catalogue.dispersingResidents) it.name.take(4) + " sett." else it.name.take(10)) })
         println("   0 " + fauna.kinds.indices.joinToString("") { "%11.0f".format(fauna.count(FaunaKind(it))) })
         println("     climate fit: " + census.fit())
         val groups = sim.groups

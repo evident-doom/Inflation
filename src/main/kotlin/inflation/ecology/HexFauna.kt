@@ -89,16 +89,16 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
 
     /**
      * The resident kinds ([Catalogue.resident]), and for each, adults and young per km² of each place: those that keep to
-     * small home ranges first, then the [Catalogue.migratory] plant-eaters, then the [Catalogue.roamingResidents] (the order
+     * small home ranges first, then the [Catalogue.migratory] plant-eaters, then the [Catalogue.dispersingResidents] (the order
      * saved worlds keep their tables in: kinds added at the end load into older saves, starting as a fresh model has them).
      */
-    @Transient val kinds = Catalogue.all.filter { Catalogue.resident(it) && it !in Catalogue.migratory && it !in Catalogue.roamingResidents } +
-        Catalogue.all.filter { it in Catalogue.migratory } + Catalogue.all.filter { it in Catalogue.roamingResidents }
+    @Transient val kinds = Catalogue.all.filter { Catalogue.resident(it) && it !in Catalogue.migratory && it !in Catalogue.dispersingResidents } +
+        Catalogue.all.filter { it in Catalogue.migratory } + Catalogue.all.filter { it in Catalogue.dispersingResidents }
     /**
-     * How many of [kinds], the first, a band may keep as its totem ([Band.totem]): all but the [Catalogue.roamingResidents],
-     * which as packs never could be one. (Whether they may once they live settled too is for when they do.)
+     * How many of [kinds], the first, a band may keep as its totem ([Band.totem]): all but the [Catalogue.dispersingResidents],
+     * which as roaming packs never could be one. (Now that they live settled, whether they may is open.)
      */
-    @Transient val totemKinds = kinds.count { it !in Catalogue.roamingResidents }
+    @Transient val totemKinds = kinds.count { it !in Catalogue.dispersingResidents }
     /** Each kind's place in [kinds] (and in every table here kept by kind), by its [Species.index]; -1 for a kind kept in groups. */
     @Transient internal val slots = IntArray(Catalogue.all.size) { -1 }.also { for ((k, s) in kinds.withKinds()) it[s.index] = k.i }
     /** [s]'s place in [kinds], or -1 if it is not a resident. */
@@ -153,10 +153,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * body mass (8/km² for roe deer, 0.4 for hippos), so that crowding is reckoned against what is
      * crowded for its size, not one density for every kind.
      */
-    // (Of a kind that also roams ([Catalogue.roamingResidents]), one group of its usual size a hex: its settled are held as its
-    // packs' marks held them before the packs went.)
+    // (Of a kind whose young disperse ([Catalogue.dispersingResidents]), one group of its usual size a hex: its settled are held
+    // as its packs' marks held them before the packs went.)
     @Transient internal val usual = FloatArray(kinds.size) { k -> val s = kinds[k]
-        if (s in Catalogue.roamingResidents) tuning.roamerUsual * s.groupSize / hex.areaKm2.toFloat() else usualDensity(s) }
+        if (s in Catalogue.dispersingResidents) tuning.roamerUsual * s.groupSize / hex.areaKm2.toFloat() else usualDensity(s) }
     /**
      * How far each kind's sickness of crowding is bred by each other kind's numbers ([sharersKm2]), by kind index: the
      * kinds that share its parasites ([Species.kin]) as far as their diets overlap (the share of each's food that is of
@@ -433,12 +433,12 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     val bold = Array(kinds.size) { k -> FloatArray(n) { kinds[k].boldShare } }
     /**
-     * Of each kind that also roams ([Catalogue.roamingResidents]), the grown young due to leave each hex as roamers, heads (null
+     * Of each kind whose young disperse ([Catalogue.dispersingResidents]), the grown young due to leave each hex, heads (null
      * for the others): grown up this week on crowded ground ([leaveShare]), still counted among the hex's grown until they go
-     * ([HexGroups.roamersLeave] takes them off, whole ones, the fraction left for next week).
+     * ([HexGroups.youngDisperse] takes them off, whole ones, the fraction left for next week).
      */
-    val leaving = Array(kinds.size) { k -> if (kinds[k] in Catalogue.roamingResidents) FloatArray(hex.size) else null }
-    /** Of each kind that also roams, the grown young dispersing from each hex they left, heads ([disperse]); null till the first leave (and in saves made before it). */
+    val leaving = Array(kinds.size) { k -> if (kinds[k] in Catalogue.dispersingResidents) FloatArray(hex.size) else null }
+    /** Of each kind whose young disperse, the grown young dispersing from each hex they left, heads ([disperse]); null till the first leave (and in saves made before it). */
     internal var dispersing: Array<FloatArray?>? = null
     /**
      * Of each resident hunter kind, its heads killed by people lately per km² by place,
@@ -821,7 +821,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val CROWDED = 4f
         /** [strife]: the young's odds of being killed by rivals against the grown's: infanticide by new holders (lions, bears, cats). */
         const val STRIFE_YOUNG = 2f
-        /** [leaveShare]: of a kind that also roams, the more of its young growing up that leave on ground crowded to twice its usual numbers. */
+        /** [leaveShare]: of a kind whose young disperse, the more of its young growing up that leave on ground crowded to twice its usual numbers. */
         const val LEAVE_CROWD = 0.5f
         /** For the check only ([stuck]): fed below this counts as hungry. */
         const val STUCK_FED = 0.8f

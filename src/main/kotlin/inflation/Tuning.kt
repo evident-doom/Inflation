@@ -306,7 +306,7 @@ class Tuning(
      */
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
-     * Wolves and lions, settled with roamers ([inflation.ecology.Catalogue.roamingResidents]): their settled's usual numbers,
+     * Wolves and lions, settled with dispersing young ([inflation.ecology.Catalogue.dispersingResidents]): their settled's usual numbers,
      * in groups of their usual size a hex; and the share of their young growing up that leave wherever they are born
      * ([inflation.ecology.HexFauna.leaveShare]).
      */

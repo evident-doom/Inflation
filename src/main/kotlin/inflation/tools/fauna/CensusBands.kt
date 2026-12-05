@@ -76,10 +76,10 @@ fun Census.printGroupSpread() {
             } + "; mothers' reserves let them conceive %.0f%%".format(100.0 * live.filter { it.band != null && it.species == people }
                 .let { bs -> bs.sumOf { inflation.ecology.reserveFertility(people, it.fat).toDouble() * it.size } / bs.sumOf { it.size }.coerceAtLeast(1) }))
     }
-    val roaming = fauna.kinds.filter { it in Catalogue.roamingResidents }
+    val dispersers = fauna.kinds.filter { it in Catalogue.dispersingResidents }
     // (Whether the dispersers are where the hunting is: what their hexes are worth to the kind, against the settled's.)
     val pool = fauna.dispersing
-    if (roaming.isNotEmpty() && pool != null) println("     dispersing (heads, hexes with a tenth of a head or more, worth of their hexes / of the settled's): " + roaming.joinToString(", ") { s ->
+    if (dispersers.isNotEmpty() && pool != null) println("     dispersing (heads, hexes with a tenth of a head or more, worth of their hexes / of the settled's): " + dispersers.joinToString(", ") { s ->
         val k = fauna.slot(s); val p = pool[k.i]
         if (k.none || p == null) return@joinToString "${s.name} none"
         val v = fauna.worth[k]; val a = fauna.adults[k]
@@ -405,33 +405,34 @@ fun Census.printLeanYear(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
 }
 
 /**
- * The homes each living band knows of ([inflation.ecology.Band.knownHomes]): how many (mean, tenth, median, ninetieth
+ * The homes each living band knows of ([inflation.ecology.Band.homes]): how many (mean, tenth, median, ninetieth
  * percentile, most), against the bands alive; the share of them whose band is no longer alive; and how far they lie
  * from the knower (median km, and the share beyond 100 and 300 km). Olli 2026-11-12: "each band knows 1100 homes?"
  */
 fun Census.printKnownHomes() {
     val alive = groups.groups.filter { it.alive }.mapNotNull { g -> g.band?.let { g to it } }
     val ids = alive.mapTo(HashSet()) { it.first.id }
-    val counts = alive.map { it.second.knownHomes.size }.sorted()
+    val counts = alive.map { it.second.homes.size }.sorted()
     if (counts.isEmpty()) return
     fun q(f: Double) = counts[((counts.size - 1) * f).toInt()]
     var all = 0L; var dead = 0L; var far100 = 0L; var far300 = 0L; val km = ArrayList<Float>()
     for ((g, b) in alive) { val here = hw.placeHex[g.place]
-        for ((id, h) in b.knownHomes) { all++; if (id !in ids) dead++
+        for ((id, k) in b.homes) { val h = k.hex; all++; if (id !in ids) dead++
             val d = hex.crowFliesKm(here, h).toFloat(); if (d > 100f) far100++; if (d > 300f) far300++; if (km.size < 2_000_000) km += d } }
     km.sort()
     println("known homes per band (bands alive %d): mean %.0f, p10 %d, median %d, p90 %d, most %d; of bands no longer alive %.0f%%; km from the knower median %.0f, beyond 100 km %.0f%%, beyond 300 km %.0f%%".format(
         alive.size, counts.average(), q(0.1), q(0.5), q(0.9), counts.last(), 100.0 * dead / all.coerceAtLeast(1),
         if (km.isEmpty()) 0f else km[km.size / 2], 100.0 * far100 / all.coerceAtLeast(1), 100.0 * far300 / all.coerceAtLeast(1)))
-    // (How sure: the km a home may be off as held ([inflation.ecology.Band.homeOff]) and how far off it truly is, of homes whose
+    // (How sure: the km a home may be off as held ([inflation.ecology.KnownHome.off]) and how far off it truly is, of homes whose
     // band is alive and housed; how lately seen, years; and how far the housed bands are talked of ([inflation.ecology.Bands.fameOf]).)
     val houseOf = groups.bands.houseOf
     var offHeld = 0.0; var offTrue = 0.0; var nTrue = 0L; var age = 0.0; var nAge = 0L
     val day = sim.weather.date.absoluteDay
-    for ((_, b) in alive) for ((id, h) in b.knownHomes) {
-        offHeld += b.homeOff[id] ?: 0f
+    for ((_, b) in alive) for ((id, k) in b.homes) {
+        val h = k.hex
+        offHeld += if (k.off.isNaN()) 0f else k.off
         houseOf[id]?.let { t -> offTrue += hex.crowFliesKm(h, t); nTrue++ }
-        b.homeSeen[id]?.let { age += (day - it).toDouble() / inflation.world.Date.DAYS_PER_YEAR; nAge++ }
+        k.seen.takeIf { it != inflation.ecology.KnownHome.UNSEEN }?.let { age += (day - it).toDouble() / inflation.world.Date.DAYS_PER_YEAR; nAge++ }
     }
     val fame = groups.bands.fameOf.values.sorted()
     fun f(x: Double) = if (fame.isEmpty()) 0f else fame[((fame.size - 1) * x).toInt()]

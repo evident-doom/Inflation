@@ -5,13 +5,13 @@ import kotlin.test.assertTrue
 
 class CatalogueTest {
     @Test
-    fun `people and every beast of prey that moves as a pack move by a learned mover whatever they eat`() {
+    fun `people alone move by a learned mover whatever they eat, every beast lives as a resident`() {
         assertTrue(Catalogue.all.filter { it.human }.all { it in Catalogue.learned })
-        assertTrue(Catalogue.predators.filter { it !in Catalogue.residentHunters }.all { it in Catalogue.learned })
+        // (Since the packs went in #826, HexGroups takes no other kind as a group: a beast here stops the run at world setup.)
+        assertTrue(Catalogue.learned.all { it.human && !Catalogue.resident(it) }, "learned: ${Catalogue.learned.map { it.name }}")
         assertTrue(Catalogue.residentHunters.none { it in Catalogue.learned })
         assertTrue(Catalogue.migratory.all { Catalogue.resident(it) && it !in Catalogue.learned })
-        // (Those that live both ways: settled as residents, roaming as packs a learned mover moves.)
-        assertTrue(Catalogue.roamingResidents.all { Catalogue.resident(it) && it in Catalogue.learned && it !in Catalogue.residentHunters })
+        assertTrue(Catalogue.dispersingResidents.all { Catalogue.resident(it) && it !in Catalogue.learned && it !in Catalogue.residentHunters })
     }
 
     @Test

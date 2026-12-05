@@ -927,15 +927,16 @@ object Catalogue {
     val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH) }
 
     /**
-     * Hunters that live both ways (docs/design/roaming-packs.md, Olli 2026-11-02): most settled on their ground as residents,
-     * kept as numbers per place, and the rest roaming as packs without ground, which the learned mover moves. Settled ones'
-     * grown young leave as roamers and roamers settle where there is room, so the share roaming comes out of the two flows.
-     * (Until they can leave and settle, their residents start at none and stay so: [HexFauna] seeds none and brings none in.)
+     * Hunters that hold their ground a group to a hex and send their grown young off to find their own: wolves and lions,
+     * kept as numbers per place as every resident is. The settled hold their ground ([HexFauna.usual]: [inflation.Tuning.roamerUsual]
+     * groups a hex); their young grown up on crowded ground leave ([HexFauna.leaving]) and disperse, settling where there is
+     * room and some dying on the way ([HexGroups.youngDisperse]). (Until 2026-12-03 the dispersers were roaming packs moved by
+     * the learned mover, docs/design/roaming-packs.md; #826 took the packs out.)
      */
-    val roamingResidents by lazy { setOf(WOLF, LION) }
+    val dispersingResidents by lazy { setOf(WOLF, LION) }
 
-    /** Kinds kept as numbers per place, the residents: every plant-eater, the [residentHunters] and the [roamingResidents]. */
-    fun resident(s: Species) = !s.carnivore || s in residentHunters || s in roamingResidents
+    /** Kinds kept as numbers per place, the residents: every plant-eater, the [residentHunters] and the [dispersingResidents]. */
+    fun resident(s: Species) = !s.carnivore || s in residentHunters || s in dispersingResidents
 
     /**
      * Residents that are rivals of the other beasts of prey as well as their game: the [residentHunters] and the brown bear.
@@ -967,11 +968,12 @@ object Catalogue {
     /** Every kind, in [Species.id] order (so `all[s.index] === s`). */
     val all = (herbivores + predators).sortedBy { it.id }
     /**
-     * The kinds that move as groups with a learned mover: the beasts of prey and people. Named, not read
-     * from the diet: people eat about half meat, and a small retune of their diet would otherwise drop
-     * them from training and from the check without a word.
+     * The kinds that move as groups with a learned mover: the predators that are not [resident], which
+     * since the packs went (#826) is people alone. Named, not read from the diet: people eat about half
+     * meat, and a small retune of their diet would otherwise drop them from training and from the check
+     * without a word.
      */
-    val learned = all.filter { it in predators && it !in residentHunters }
+    val learned = all.filter { it in predators && !resident(it) }
 
     init {
         require(all.withIndex().all { (i, s) -> s.id == i }) { "species ids must run 0 until ${all.size} without gaps or repeats" }
