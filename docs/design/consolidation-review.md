@@ -26,7 +26,7 @@ So a band whose herders are 60 km off still defends its camp with everyone, and 
 - a band met at its camp is its able grown times its home share ([BAND_MOBILE_HOME], [BAND_FIXED_HOME]), the share of its time its ground already gives the camp. That stands for its usual parties out, with no record of who went where;
 - where people should be met apart for weeks, as herders at a summer camp, the band splits in two and joins up again, as scouting parties do, rather than keeping track of the ones away.
 
-**Done, the first half (069f7bbb, 14 Nov 2026):** `presentAt` at the camp's hex is the able grown times `homeShare`. **Still left:** herders at a summer pasture split off as a group of their own and join up again.
+**Done, the first half (069f7bbb, 14 Nov 2026):** `presentAt` at the camp's hex is the able grown times `homeShare`. **Postponed (Olli, 5 Dec 2026):** herders at a summer pasture split off as a group of their own and join up again, once herding takes off. Now it barely runs: in a run of 23 Nov, herding bands were 3% of people-weeks, every herd under a tenth of its band's days, and about two drives to or from a summer pasture a week among some 930 bands.
 
 ## 2. Walking: one quantity, eight formulas and two models
 
