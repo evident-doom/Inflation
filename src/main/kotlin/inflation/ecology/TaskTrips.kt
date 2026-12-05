@@ -48,7 +48,7 @@ internal fun HexGroups.taskTrips(g: HexGroup, b: Band, time: BandTime?, weather:
         if (perDay <= 0f) continue
         val load = min(TASK_PARTY * TASK_LOAD_KG, carried(b, m, g.adults.toFloat()) - b.goods[m])
         if (load <= 0f) continue
-        val walk = visitDays(TASK_PARTY, km.toDouble()); val work = load / perDay
+        val walk = walkDays(TASK_PARTY, km.toDouble()); val work = load / perDay
         if (time == null) { asked += walk + work; continue }
         val left = time.leftFor(Activity.MATERIALS)
         if (left < walk + TASK_MIN_WORK * work) continue

@@ -67,7 +67,7 @@ internal fun carriersFor(kg: Float, adults: Int): Float = min(adults.toFloat(), 
 /**
  * Bands short of a traded good ([TRADED], [lackGoods]) go, in a drawn order, to the band they have met ([Band.lastMet]) within
  * [ASK_REACH_KM] by the ground that they can hope to be given the most of, in their own days ([worthDaysPerKg]), beyond the
- * walk of the people who carry it home ([carriersFor], [visitDays]); not to a band at feud with them ([FEUD_GIFT]). The
+ * walk of the people who carry it home ([carriersFor], [walkDays]); not to a band at feud with them ([FEUD_GIFT]). The
  * carriers walk there and back by the ground from the band's next step's days ([tripAlong]); the taker owes favours for what
  * it was given ([gaveGoods]) and holds the giver the dearer for it, and the giver's name goes about, as at a meeting.
  */
@@ -116,7 +116,7 @@ internal fun HexGroups.askForGoods(weather: Weather) {
             }
             if (kg <= 0f) continue
             val carriers = carriersFor(kg, g.adults)
-            val net = days - visitDays(carriers, km.toDouble())
+            val net = days - walkDays(carriers, km.toDouble())
             if (net > bestNet) { bestNet = net; best = o; bestCarriers = carriers }
         }
         val o = best ?: continue

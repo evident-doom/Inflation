@@ -141,7 +141,7 @@ internal fun HexGroups.feastOnKills(weather: Weather) {
             // (The bands there as the hunt began, [WhoIsWhere.Moment.MOVED]: those that died in it come to no feast.)
             for (guest in where.bandsIn(h)) if (guest !== host && guest.alive && left > 0f) {
                 // (From another hex the guests' [VISITORS] come and carry home what they can, [MEAT_LOAD_KG] each, and give
-                // the days of the walk ([visitDays]). Olli, 13 Nov 2026: no free movement.)
+                // the days of the walk ([walkDays]). Olli, 13 Nov 2026: no free movement.)
                 val apart = h != h0
                 val meal = minOf(left, FEAST_KG * guest.size * keen, if (apart) VISITORS * MEAT_LOAD_KG else Float.POSITIVE_INFINITY)
                 if (meal <= 0f) continue

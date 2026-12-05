@@ -375,7 +375,7 @@ internal fun HexGroups.visitKin(weather: Weather) {
         dialUse?.amount(DialSite.GIVE_VISIT, ob.giveWill, share, base)
         val week = g.dailyNeedKg * days
         val need = (1f - g.fed) * week + week
-        // (From another hex its people walk there and back, a day's walk and more ([visitDays]: all its grown, as the hungry
+        // (From another hex its people walk there and back, a day's walk and more ([walkDays]: all its grown, as the hungry
         // go to eat where the food is), and take home what they can carry ([carryKg]). Olli, 13 Nov 2026: no free movement.)
         val ho = hw.placeHex[o.place]
         val apart = ho != h0

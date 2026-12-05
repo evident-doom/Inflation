@@ -122,9 +122,12 @@ class Band(kinds: Int, totems: Int = kinds) {
     @Transient var shiftsUncounted = 0
     /**
      * Person-days its people spent walking this step that its next step's days pay before other work ([planWeek]): raiders
-     * going to a raid and back, visitors to appointments, kin and feasts, a camp moved ([WalkPaid.NEXT_STEP], [walkOver]). Saved, so that a loaded world carries on as the one that ran on.
+     * going to a raid and back, visitors to appointments, kin and feasts, carriers of goods asked for, a camp moved, herders
+     * driving their herd ([WalkPaid.NEXT_STEP], [walkOver], [placeHerd]). Saved, so that a loaded world carries on as the one
+     * that ran on. (Its other owed days are paid otherwise: [visitOwed] from its customs' time left, [burialOwed] and
+     * [riteOwed] as customs, [labourOwed] from its rest after every chore.)
      */
-    var raidWalkOwed = 0f
+    @field:inflation.store.WasNamed("raidWalkOwed") var walkOwed = 0f
     /**
      * For the census around camp moves ([moveCensus]): its last [MOVE_WEEKS] weeks' share of the need it ate and its larder
      * (days), a ring from [recentAt]; the weeks since its last move (-1 for none seen), and how fed it was in the weeks before it.
@@ -1120,7 +1123,7 @@ class Band(kinds: Int, totems: Int = kinds) {
     /** The rest of what [absorb] carries from the joining band [b] ([CARRY]), apart to keep [absorb] under the JIT's method size. */
     private fun absorbRest(b: Band, w: Float) {
         for (l in Livelihood.entries) heardLivelihood[l] += b.heardLivelihood[l]
-        raidWalkOwed += b.raidWalkOwed
+        walkOwed += b.walkOwed
         leanLost += w * (b.leanLost - leanLost); sodiumShort += w * (b.sodiumShort - sodiumShort)
     }
 

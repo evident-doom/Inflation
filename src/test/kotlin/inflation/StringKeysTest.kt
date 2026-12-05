@@ -116,7 +116,7 @@ class StringKeysTest {
         "run/Nominal.kt" to (4 to "lists a part's tables for the check"),
         "Profile.kt" to (6 to "profile=jfr registers the model's own event classes and reads the jar's profile.jfc"),
         "tools/ProfileReport.kt" to (4 to "finds the @Part labels by reflection over the program's own classes"),
-        "store/ObjectStore.kt" to (52 to "saves are by field name and runtime type; boxed value classes are boxed again by the declared type; a hash map's keys sorted by their runtime class"),
+        "store/ObjectStore.kt" to (54 to "saves are by field name and runtime type; boxed value classes are boxed again by the declared type; a hash map's keys sorted by their runtime class; a renamed field read by its old name ([WasNamed])"),
         "world/FreeAir.kt" to (1 to "a resource that ships in the jar"),
         "world/WorldCaches.kt" to (2 to "the jar's resources and the cache reader"),
     ), "reflection", "Use a typed interface", ".")

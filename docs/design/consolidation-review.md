@@ -55,6 +55,12 @@ The walk's days are paid into separate ledgers:
 - people's reach in a step from the same walking speed;
 - one owed-days ledger keyed by purpose (raid, visit, rite, burial, herding, task), which the week's plan reads as it reads the others.
 
+**Done, first part (identical output):**
+- `walkDays(people, km, back)` (`Movement.kt`) is the one reckoning of a walk's days, there and back or one way. Trips (`tripAlong`), a band's move (`walkOver`), herders driving their herd, burial bearers, rites, task trips, carriers of goods and labour all use it; `visitDays` is gone.
+- The ledgers are kept apart: on reading, they are one per way of paying, not per purpose. `walkOwed` is paid from the next step's days before other work, `visitOwed` from the customs' time left, `burialOwed` and `riteOwed` as customs, and `labourOwed` from the rest after every chore. The fault was the name: `raidWalkOwed` also held herding, camp moves and carriers. It is now `walkOwed`, and older saves fill it from the old name (`WasNamed`).
+
+**Left (changes results, its own A/B):** carrying a load home a kilo at a time is still written out five ways: gathering (`walkDaysPerKm`), meat, carrion, budding's carrying (`Spread`) and fetching traded goods (`TradeWorth`). They group their products differently, and gathering and carrion count their walking differently: carrion walks half the kind's daily travel. One `carryDaysPerKg(km, loadKg, carriers)` would unify them. The planner's reach (`dailyTravelKm × SHIFT_DAYS`) is still a second model of the going.
+
 ## 3. Distance scales chosen one by one
 
 The people's distances are separate constants, some km of going, some rings, some straight. A day's walk is 24 km by `WALK_KM_PER_HOUR × WORK_HOURS`, and the constants sit at:
@@ -116,6 +122,10 @@ Left after the coherence review, each about where a group goes or what it counts
 - **Telling and burying:**
   - routes are told within `ROUTE_TOLD_KM` straight, beside country told by the going (`toldKm`);
   - two homes are "apart" for the burial customs beyond `BODY_CARRY_KM` straight (`homesApart`).
+
+**And make it hard to do again, at the code level** (Olli, 5 Dec 2026). Fixing these sites one by one leaves the next rule free to reach for `hex.distanceKm` (35 calls today) as the easy way. Straight distance should be the awkward choice:
+- give it a name that says what it is (for example `crowFliesKm`), with the going (`goingKm`, `findWay`, `reachOf`) the obvious default beside it;
+- and a guard test that counts its uses outside the places that need it: the geometry, the weather, drawing and reports, and the searches' own bounds (as `NarrowReceiversTest` and `StringKeysTest` count theirs). A new use fails the test until it is listed with its reason.
 
 ## 7. Seasons by the calendar
 

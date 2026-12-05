@@ -28,11 +28,11 @@ class HerdPastureTest {
             ?: error("no hex beside band #${g.id}'s camp with a way home")
         var first = -1; for (qi in gs.hw.placesOf(from)) { first = qi; break }
         b.herds.at = Place(first)
-        val walked = b.raidWalkOwed
+        val walked = b.walkOwed
         gs.placeHerd(g, b, w.date, w)
         val at = b.herds.at
         assertTrue(at == camp || gs.hw.placeElevationM[at.i] >= gs.hw.placeElevationM[camp.i] + UPLAND_M, "kept neither at camp nor up in the hills")
-        if (gs.hw.placeHex[at] != from) assertTrue(b.raidWalkOwed > walked, "driven from the next hex and no one walked")
+        if (gs.hw.placeHex[at] != from) assertTrue(b.walkOwed > walked, "driven from the next hex and no one walked")
         val graze = b.herds.grazeAt
         assertTrue(!graze.none, "grazes nowhere")
         assertTrue(gs.pastureForage(graze) >= gs.pastureForage(at), "grazes where there is less forage than where it is kept")

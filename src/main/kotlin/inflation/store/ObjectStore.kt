@@ -26,6 +26,11 @@ import java.util.concurrent.ConcurrentMap
 @Retention(AnnotationRetention.RUNTIME)
 annotation class MovedInto(vararg val names: String)
 
+/** On a renamed field: a save from before the rename holds it as [name], and fills it from there. */
+@Target(AnnotationTarget.FIELD)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class WasNamed(val name: String)
+
 /** Values of [type] written by name only (e.g. a kind of animal, which the code defines), and found again by [find]. */
 class Named<T : Any>(val type: Class<T>, private val name: (T) -> String, val find: (String) -> T?) {
     @Suppress("UNCHECKED_CAST")
@@ -259,12 +264,13 @@ internal class Restorer {
         }
         if (node.fields.size > fs.size || fs.any { it.name !in node.fields }) {
             val names = fs.mapTo(HashSet()) { it.name }
+            for (f in fs) f.getAnnotation(WasNamed::class.java)?.let { names += it.name }
             // (A field the code now works out afresh, @Transient, is not lost: older saves hold it.)
             val fresh = transientNames(target.javaClass)
             for (k in node.fields.keys) if (k !in names && k !in moved && k !in fresh) dropped += "${target.javaClass.simpleName}.$k"
         }
         for (f in fs) {
-            val saved = node.fields[f.name] ?: continue
+            val saved = node.fields[f.name] ?: f.getAnnotation(WasNamed::class.java)?.let { node.fields[it.name] } ?: continue
             val cur = f.get(target)
             val v = make(saved, cur, f.type, f.genericType)
             if (v === cur || v === Skip) continue

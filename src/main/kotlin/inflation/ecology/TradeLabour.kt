@@ -70,7 +70,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
             // (Its people walk there and back, wearing the way, from their band's next step's days: the work is paid as it is done.)
             val walkers = min(d.adults.toFloat(), work / days)
             tripAlong(d, way, walkers, WalkPaid.BY_CALLER)
-            db.labourOwed += visitDays(walkers, way.km.toDouble())
+            db.labourOwed += walkDays(walkers, way.km.toDouble())
             cb.labourFrom.merge(d.id, work, Float::plus); cb.labourUsed = Float.NaN; short -= work
             stats.meeting(Met.BANDS_WORKED_FOR_FAVOURS)
             stats.tally(labourKey(LabourCount.GIVEN), Math.round(10f * work))
