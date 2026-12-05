@@ -29,7 +29,7 @@ internal const val UNKNOWN_SOURCE_KM = 300f
 
 /** Person-days a kg of a good costs a band [km] from a source where a person-day gets [perDay] kg: there and back with a load, and the work. */
 internal fun fetchDaysPerKg(km: Float, perDay: Float): Float =
-    2f * min(km, UNKNOWN_SOURCE_KM) / DAY_WALK_KM / FETCH_LOAD + 1f / perDay
+    carryDaysPerKg(min(km, UNKNOWN_SOURCE_KM), FETCH_LOAD) + 1f / perDay
 
 /**
  * Favours a band of [adults] grown and [size] people owes for [days] person-days of its work it was spared: the days of

@@ -116,6 +116,15 @@ internal fun walkDays(people: Float, km: Double, back: Boolean = true): Float =
     if (back) people * (2.0 * km / DAY_WALK_KM).toFloat() else people * km.toFloat() / DAY_WALK_KM
 
 /**
+ * Party-days to bring a kg home from [km] out, a load of [loadKg] each trip there and back ([walkDays]), the walk shared over
+ * [carriers] (party-days of the whole party, as gathering and hunting count them). The one reckoning of carrying a load home
+ * a kilo at a time: gathering (a km of its way at a time), a kill and carrion ([KILL_CARRY_KM]), stores fetched to a camp
+ * beside, and traded goods fetched from their source.
+ */
+internal fun carryDaysPerKg(km: Float, loadKg: Float, carriers: Float = 1f): Float =
+    walkDays(1f, km.toDouble()) / (loadKg * carriers)
+
+/**
  * Band [from] joins band [into] ([joinBand]); from another hex it first walks over to it by the ground ([walkOver]), and with
  * no way there it does not join. Returns whether it joined.
  */

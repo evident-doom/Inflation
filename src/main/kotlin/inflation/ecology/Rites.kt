@@ -213,8 +213,8 @@ private fun HexGroups.riteToPlenty(b: Band, month: Int) {
 private fun HexGroups.riteKm(g: HexGroup, site: Int, weather: Weather): Double =
     wayKm(g, hw.placeHex[g.place], hw.placeHex[site], weather, RITE_SEARCH_KM)?.toDouble() ?: Double.POSITIVE_INFINITY
 
-/** The farthest, in km of easy going, a band looks for a way to its rite's site ([riteKm]): beyond, the site is out of reach (an estimate, past the longest trips on record). */
-internal const val RITE_SEARCH_KM = 400f
+/** The farthest, in km of easy going, a band looks for a way to its rite's site ([riteKm]): sixteen days' walk ([DAY_WALK_KM]); beyond, the site is out of reach (an estimate, past the longest trips on record). Before, 400 km. */
+internal const val RITE_SEARCH_KM = 16f * DAY_WALK_KM
 
 /** The days a rite [km] off asks of each adult: [RITE_DAYS], and the walk there and back unless the band is camped at it. */
 private fun HexGroups.riteDays(km: Double) =

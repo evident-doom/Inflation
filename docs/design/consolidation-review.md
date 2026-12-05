@@ -61,6 +61,8 @@ The walk's days are paid into separate ledgers:
 
 **Left (changes results, its own A/B):** carrying a load home a kilo at a time is still written out five ways: gathering (`walkDaysPerKm`), meat, carrion, budding's carrying (`Spread`) and fetching traded goods (`TradeWorth`). They group their products differently, and gathering and carrion count their walking differently: carrion walks half the kind's daily travel. One `carryDaysPerKg(km, loadKg, carriers)` would unify them. The planner's reach (`dailyTravelKm × SHIFT_DAYS`) is still a second model of the going.
 
+**Done, second part (in the item 2/3/6 bundle's A/B):** `carryDaysPerKg(km, loadKg, carriers)` (`Movement.kt`, on `walkDays`) is the one reckoning of carrying home a kilo at a time: gathering, its day's walk in the forage offers, a kill and carrion, stores fetched to a camp beside, and traded goods. A kill and carrion lie `KILL_CARRY_KM` (5 km) out, where they read half of each kind's daily travel; only bands carry, so the values are the same. Still left: the planner's reach.
+
 ## 3. Distance scales chosen one by one
 
 The people's distances are separate constants, some km of going, some rings, some straight. A day's walk is 24 km by `WALK_KM_PER_HOUR × WORK_HOURS`, and the constants sit at:
@@ -81,6 +83,8 @@ The people's distances are separate constants, some km of going, some rings, som
 None is wrong by itself, but nothing keeps them in step: a band tells of country 45 km about, knows homes 100 km off, and visits within 50.
 
 **Fix:** a few named scales from the walking speed (a day out and back, two days, a week, a season's round), each constant written as one of them with its reason, the rings converted to km of going.
+
+**Done (in the item 2/3/6 bundle's A/B):** the walks are written in days of `DAY_WALK_KM`: also `SEASON_RANGE_KM` (8 days, 192 km, was 200) and `RITE_SEARCH_KM` (16 days, 384 km, was 400). Budding's rings are days of going (`SPREAD_KM`, 3 days). `LINEAGE_KM`, `SOURCE_KM` and `RANGE_KM` stay in km: they are sizes of blocks of country, not walks.
 
 ## 4. Who is where: seven indexes, built at different times
 
@@ -128,6 +132,15 @@ Left after the coherence review, each about where a group goes or what it counts
 - and a guard test that counts its uses outside the places that need it: the geometry, the weather, drawing and reports, and the searches' own bounds (as `NarrowReceiversTest` and `StringKeysTest` count theirs). A new use fails the test until it is listed with its reason.
 
 **Done (the guard):** `HexMap.distanceKm` is `crowFliesKm`, and the `GroupWorld.hexKm` wrapper is gone. `CrowFliesTest` counts `crowFliesKm` and `centreKm` (distances made by hand from hexes' centres) file by file in the model, outside reports, pictures and the map's own geometry. A new use fails until it is listed with its reason. The uses that steer and should go by the going are marked "item 6" there: culture regions, homes apart, routes told, the raids' tie-break, scattering, salt, asking for goods, labour, and the inherited season places.
+
+**Done (the sites, in the item 2/3/6 bundle's A/B):**
+- homes apart: by the ground as it lies (`HexMap.groundKm`, no week's weather), within `BODY_CARRY_KM`;
+- the raids' tie-break and a beaten band's scattering: by `goalKm`;
+- routes told: landmarks within `ROUTE_TOLD_KM` by the teller's going (`searchedAtLeast`);
+- budding: a day's walk of going at a time, not rings of hexes;
+- the inherited season places: by the ground as it lies (`HexMap.groundWithin`) as the kind travels.
+
+Read again and left: culture regions are a census of who is near whom, not a going; salt, asking for goods and labour use the straight line only as a floor or pre-filter, with the going checked after against the same km. The pack-ground items went with the pack lifeway.
 
 ## 7. Seasons by the calendar
 

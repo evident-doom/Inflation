@@ -128,7 +128,7 @@ internal fun GroupWorld.storesFetched(g: HexGroup, b: Band): Float {
     val stay = DAYS_PER_WEEK * tuning.bandFlowWeeks
     val share = min(1f, g.larder / (g.dailyNeedKg * stay).coerceAtLeast(1e-3f))
     if (share <= 0f) return 0f
-    val daysPerKg = 2f * hex.hexKm.toFloat() / (DAY_WALK_KM * GATHER_LOAD_KG * (1f + BASKET_GAIN * b.has(Tool.BASKET)))
+    val daysPerKg = carryDaysPerKg(hex.hexKm.toFloat(), GATHER_LOAD_KG * (1f + BASKET_GAIN * b.has(Tool.BASKET)))
     return share * daysPerKg * handDayKg(g, b)
 }
 
