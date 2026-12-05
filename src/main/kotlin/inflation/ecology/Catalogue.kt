@@ -967,11 +967,12 @@ object Catalogue {
     /** Every kind, in [Species.id] order (so `all[s.index] === s`). */
     val all = (herbivores + predators).sortedBy { it.id }
     /**
-     * The kinds that move as groups with a learned mover: the beasts of prey and people. Named, not read
-     * from the diet: people eat about half meat, and a small retune of their diet would otherwise drop
-     * them from training and from the check without a word.
+     * The kinds that move as groups with a learned mover: the predators that are not [resident], which
+     * since the packs went (#826) is people alone. Named, not read from the diet: people eat about half
+     * meat, and a small retune of their diet would otherwise drop them from training and from the check
+     * without a word.
      */
-    val learned = all.filter { it in predators && it !in residentHunters }
+    val learned = all.filter { it in predators && !resident(it) }
 
     init {
         require(all.withIndex().all { (i, s) -> s.id == i }) { "species ids must run 0 until ${all.size} without gaps or repeats" }
