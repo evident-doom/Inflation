@@ -360,8 +360,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
     var weekHeads = 0.0; var weekStuck = 0.0; var weekEdge = 0.0; var drownedHeads = 0.0
     val flow = flowOf == k.i
     val linksTo = seaLinks?.value; val gapsTo = seaGaps?.value
-    // (What does not change from place to place: whether the kind holds its ground as settled, how far it swims, and the weights of the ways from a place.)
-    val settled = s in Catalogue.residentRivals
+    // (What does not change from place to place: whether the kind holds ground, how far it swims, and the weights of the ways from a place.)
+    val holdsGround = s in Catalogue.residentRivals
     val swim = Catalogue.swimKm(s)
     val ws = FloatArray(6); val wq = IntArray(6)
     if (flow) { flowEast.fill(0f); flowSouth.fill(0f); flowOut.fill(0f) }
@@ -372,18 +372,16 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (And the cold or heat, and snow deeper than they can dig through, as they drive groups: see [restless].)
         val uneasy = (s.discomfortC(feltC(s, p, weather.temperature[p]), weather.date.month) / 10f).coerceIn(0f, 1f)
         val snowedIn = (weather.snowpack[p] / s.snowLimitMm - 1f).coerceIn(0f, 1f)
-        // (And people pressing them: a want as hunger is, that drives the settled too. And, of a kind that holds ground, more
-        // of them than the territories their food there now holds ([roomAt]), all wanting at twice them: as their game thins,
-        // the ground holds fewer, and the settled leave it before they go hungry, as they would not while small game and
-        // carrion kept them fed. (Holding their ground by hunger alone, leopards, lynx and jackals sat on their thinned game,
-        // and roe deer, gazelle and wild goat fell to a half and less, ablate1205.))
-        val crowded = if (settled) ((a[p] + y[p]) / roomAt(k.i, p) - 1f).coerceIn(0f, 1f) else 0f
+        // (And people pressing them: a want as hunger is. And, of a kind that holds ground, more of them than the territories
+        // their food there now holds ([roomAt]), all wanting at twice them: as their game thins, the ground holds fewer.)
+        val crowded = if (holdsGround) ((a[p] + y[p]) / roomAt(k.i, p) - 1f).coerceIn(0f, 1f) else 0f
         val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), max(pressure(k, p), crowded))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
-        // (A kind that holds ground holds it: only want, crowding over its food among it, drives the settled off it; finding
-        // better country is the dispersing young's part, [Catalogue.residentRivals].)
-        val leave = if (settled) SPILL_HUNGER * need else SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
+        // (Those that hold ground too, a few at a time, as territories shift towards the game: held by want alone, leopards,
+        // lynx and jackals sat on their thinned game, and roe deer, gazelle and wild goat fell to a half and less, the
+        // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before.)
+        val leave = SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
         var total = 0f; var best = 0f; var closed = false
@@ -420,7 +418,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         if (total <= 0f) continue
         // (And the more so the better the country next door is than here.)
         val better = if (best > 0f) ((best - here) / best).coerceIn(0f, 1f) else 0f
-        val go = min(0.5f, leave + (if (settled) 0f else SPILL_BETTER * better)).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
+        val go = min(0.5f, leave + SPILL_BETTER * better).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
         val goA = a[p] * go * land.areaKm2[p]; val goY = y[p] * go * land.areaKm2[p]
         if (seaTo >= 0) {
             val share = seaW / (total + seaW)
