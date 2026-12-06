@@ -361,7 +361,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
     val flow = flowOf == k.i
     val linksTo = seaLinks?.value; val gapsTo = seaGaps?.value
     // (What does not change from place to place: whether the kind holds ground, how far it swims, and the weights of the ways from a place.)
-    val holdsGround = s in Catalogue.residentRivals
+    val holdsGround = s in Catalogue.residentRivals; val drift = 1f - s.siteFidelity
     val swim = Catalogue.swimKm(s)
     val ws = FloatArray(6); val wq = IntArray(6)
     if (flow) { flowEast.fill(0f); flowSouth.fill(0f); flowOut.fill(0f) }
@@ -381,7 +381,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (Those that hold ground too, a few at a time, as territories shift towards the game: held by want alone, leopards,
         // lynx and jackals sat on their thinned game, and roe deer, gazelle and wild goat fell to a half and less, the
         // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before.)
-        val leave = SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
+        // (The drift towards better country less by the kind's [Species.siteFidelity]; want drives the faithful as much.)
+        val leave = drift * (SPILL_BASE + SPILL_MISFIT * bearings.strength(k.i, h)) + SPILL_HUNGER * need
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
         var total = 0f; var best = 0f; var closed = false
@@ -418,7 +419,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         if (total <= 0f) continue
         // (And the more so the better the country next door is than here.)
         val better = if (best > 0f) ((best - here) / best).coerceIn(0f, 1f) else 0f
-        val go = min(0.5f, leave + SPILL_BETTER * better).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
+        val go = min(0.5f, leave + drift * SPILL_BETTER * better).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
         val goA = a[p] * go * land.areaKm2[p]; val goY = y[p] * go * land.areaKm2[p]
         if (seaTo >= 0) {
             val share = seaW / (total + seaW)

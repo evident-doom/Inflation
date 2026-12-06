@@ -348,6 +348,8 @@ object Catalogue {
         takesPeople = 0.3f,
         // (Young wolves disperse a few months over tens of km, and most live through it: an estimate.)
         dispersalDays = 60f, dispersalDeath = 0.003f,
+        // (A pack holds its territory for years, a new pair taking it over when the old one dies: an estimate.)
+        siteFidelity = 0.9f,
     )
 
     /**
@@ -391,6 +393,8 @@ object Catalogue {
         // through it; most young females stay in their mothers' pride (Schaller 1972, Pusey and Packer, from memory, not checked).
         // At a wolf's 0.005 a day, three in four dispersing lions died before they found ground: homeless 0.13 a lion a year, steppe1124.)
         dispersalDeath = 0.001f,
+        // (A pride holds its range for generations, its females born in it: an estimate.)
+        siteFidelity = 0.9f,
     )
 
     /** Leopard: a solitary stalker of broken and wooded ground; caches kills away from bigger rivals. */
