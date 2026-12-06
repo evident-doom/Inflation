@@ -66,9 +66,15 @@ object Hazards {
      * Williams, Ostrowski, Bedin and Ismail, J Exp Biol 2001). People too ([HUMAN_ECONOMY]). Beasts of prey: not in the
      * record here, none. (Only in the lean season, by how green the forage was, the plant-eaters starved in the spring on
      * the sward they crop some 0.75 of their want of and bred too few: boar at 1.4 a km², gazelle at 1-2, bal14_1204.)
+     * The field's savings are the lean season's and come with weight lost; saved all year, at 0.4, the herds that ate all
+     * their ground grew stood fed 0.6 on the year, at their hunger line, neither starving nor sparing their breeding, and
+     * the dry country carried 1.5-2.8 times the plant-eaters' weight African savannas carry at its rain (grazers-by-rain, bal18_1205).
+     * At 0.3 they fell under that line but in the driest band and ate under a tenth of what grew, and lions and leopards
+     * fell to 0.3-0.75 of their field; at 0.35, 0.3-0.9 of it under 500 mm, the hunters at their field (bal20_1206). The
+     * young still grow up whatever they eat, which the field's herds do not (docs/design/body-condition.md).
      */
     fun economy(s: Species) = if (s.human) HUMAN_ECONOMY else if (s.carnivore) 0f else LEAN_ECONOMY
-    const val LEAN_ECONOMY = 0.4f
+    const val LEAN_ECONOMY = 0.35f
     /**
      * The share of their need half-starved people save: the 32 men of the Minnesota experiment (Keys et al., The Biology of
      * Human Starvation, 1950) lived 24 weeks on about 1,570 kcal a day against 3,200 before, lost about a quarter of their
