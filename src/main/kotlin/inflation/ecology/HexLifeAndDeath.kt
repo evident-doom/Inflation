@@ -739,7 +739,7 @@ internal fun interface HazardSink { fun add(cause: DeathCause, adult: Float, you
 private fun GroupWorld.growUp(g: HexGroup, r: Random): Int {
     val s = g.species
     val band = g.band
-    val up = binomial(g.young, years / s.yearsToMaturity, r)
+    val up = binomial(g.young, years / s.yearsToMaturity * (if (s.human) 1f else growingShare(g.fedByFood, tuning.youngGrowthFull)), r)
     g.young -= up; g.adults += up
     // Those who grow up are not lamed: the lamed share thins as they join.
     if (up > 0) band?.let { b -> b.lame *= (g.adults - up).toFloat() / g.adults }

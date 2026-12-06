@@ -121,7 +121,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             a[p] -= da; y[p] -= dy
             carcassKg[p] += (da + youngShare[k.i] * dy) * area * s.massKg
             // Growing up.
-            val up = y[p] * grow
+            val up = y[p] * grow * growingShare(fedByFood[k][p], tuning.youngGrowthFull)
             y[p] -= up; a[p] += up
             // (Of a kind that holds ground, grown young are due to leave it, the more where it is crowded: [leaving].)
             leavingK?.let { it[hw.placeHex[p]] += up * area * leaveShare(a[p] + y[p], roomAt(k.i, p)) }
