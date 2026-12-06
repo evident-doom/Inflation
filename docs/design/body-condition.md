@@ -1,7 +1,9 @@
 # Body condition: what hunger costs an animal beyond its breeding
 
 Status: step 1 (A) in, with the economy back at 0.4 (bal21_1206: herds 0.26-0.94 of the Coe line under 700 mm, hunters at
-their field, cheetah 0.36-0.6 of it from 0.2; dromedary 2-3x and onager up to 4x over, oryx 2-4x under). B-G proposed.
+their field, cheetah 0.36-0.6 of it from 0.2; dromedary 2-3x and onager up to 4x over, oryx 2-4x under). Step 2 (B, E, F)
+in at 0.5, 0.5, 1 (bal22_1206): within noise of step 1 at those and at 1, 0.8, 2, wolf and leopard a little up; few stand
+weak past their fat. D, C, G proposed.
 
 ## Why
 

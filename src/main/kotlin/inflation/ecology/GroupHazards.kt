@@ -100,7 +100,7 @@ internal fun GroupWorld.placeHazards(g: HexGroup, p: Place, weather: Weather, fe
     // shiver up, they die of exposure. Animals feel the cold through their coats.
     val exposure = b?.warmth(airAt(p, weather), fire, home, days, shelter)?.odds ?: 0f
     // (Each tick's cold or heat over a step of several, as it would have killed: [Weather.overTicks].)
-    val cold = if (b != null) 0f else weather.overTicks(p) { Hazards.cold(s, it, weather.date.month) }; val heat = weather.overTicks(p) { Hazards.heat(s, it) }
+    val cold = if (b != null) 0f else weather.overTicks(p) { Hazards.cold(s, it, weather.date.month) } * (1f + tuning.weakCold * Hazards.weakness(s, fed, g.fat)); val heat = weather.overTicks(p) { Hazards.heat(s, it) }
     // An outbreak raging where it is kills its share.
     val plague = fauna.outbreakDeaths(s, p)
     val (fireA, floodA, snowA) = fauna.calamities(s, p, weather, false)

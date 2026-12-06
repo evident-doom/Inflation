@@ -382,7 +382,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // lynx and jackals sat on their thinned game, and roe deer, gazelle and wild goat fell to a half and less, the
         // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before, drift1206.)
         // (The drift towards better country less by the kind's [Species.siteFidelity]; want drives the faithful as much.)
-        val leave = drift * (SPILL_BASE + SPILL_MISFIT * bearings.strength(k.i, h)) + SPILL_HUNGER * need
+        // (The weak of hunger get less far, [Hazards.weakness], [inflation.Tuning.weakSlow].)
+        val leave = (drift * (SPILL_BASE + SPILL_MISFIT * bearings.strength(k.i, h)) + SPILL_HUNGER * need) * (1f - tuning.weakSlow * weakness(k.i, p))
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
         var total = 0f; var best = 0f; var closed = false
@@ -807,7 +808,8 @@ internal fun HexFauna.flow(k: FaunaKind, weather: Weather, arrived: FloatArray, 
             gaps[i] = g
             if (g > 0f) { sum += g; if (g > most) most = g }
         }
-        share[p] = FLOW_STEP * most; gapSum[p] = sum
+        // (The weak get less far: [Hazards.weakness], [inflation.Tuning.weakSlow].)
+        share[p] = FLOW_STEP * most * (1f - tuning.weakSlow * weakness(k.i, p)); gapSum[p] = sum
     }
     // (Those hungry with nowhere better to go.)
     var weekHeads = 0.0; var weekStuck = 0.0; var weekEdge = 0.0; var any = false
