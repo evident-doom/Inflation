@@ -387,7 +387,7 @@ class GroupControlWindow internal constructor(
                 .joinToString(", ") { "%s %.0f%%".format(it.name.lowercase(), 100 * b.kit[it]) })
             sb.appendLine("customs: " + Tradition.entries.filter { b.holds(it) }.joinToString(", ") { it.name.lowercase().replace('_', ' ') }
                 .ifEmpty { "none" })
-            sb.appendLine("knows %d hexes; knows the homes of %d bands".format(hex.all.count { b.knows(it) }, b.knownHomes.size))
+            sb.appendLine("knows %d hexes; knows the homes of %d bands".format(hex.all.count { b.knows(it) }, b.homes.size))
             b.raid?.let { sb.appendLine("set on a raid at hex %d".format(it.hex.i)) }
             b.appointment?.let { sb.appendLine("meets others at hex %d in month %d".format(it.hex.i, it.month + 1)) }
         } else sb.appendLine(if (!g.home.none) "holds ground about hex %d".format(g.home.i) else "holds no ground")

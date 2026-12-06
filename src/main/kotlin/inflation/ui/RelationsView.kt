@@ -113,12 +113,12 @@ internal class RelationsView(private val sim: HexSim) {
         if (g == null) return page("<p>Pick a band in the list.</p>")
         val b = g.band ?: return page("<p>Not a band.</p>")
         val ids = LinkedHashSet<Int>()
-        ids += b.ties.keys; ids += b.knownHomes.keys
+        ids += b.ties.keys; ids += b.homes.keys
         for (w in recent) for (d in w) { if (d.from == g.id) ids += d.to; if (d.to == g.id) ids += d.from }
         ids -= g.id
         val here = hw.placeHex[g.place]
         val sb = StringBuilder()
-        sb.append("<p><b>Band #${g.id}</b>: ${b.ties.size} ties, knows ${b.knownHomes.size} homes; renown %.1f.</p>".format(b.renown))
+        sb.append("<p><b>Band #${g.id}</b>: ${b.ties.size} ties, knows ${b.homes.size} homes; renown %.1f.</p>".format(b.renown))
         sb.append("<table cellspacing=0 cellpadding=2 border=1><tr bgcolor=#dde4ee><th>band</th><th>km</th><th>people</th><th>tie</th>" +
             "<th>understood</th><th>kin</th><th>customs apart</th><th>grudge</th><th>wary</th><th>trust</th><th>favours</th><th>lately</th></tr>")
         val rows = ids.map { id -> id to (groups.groups.firstOrNull { it.id == id && it.alive }) }
@@ -132,7 +132,7 @@ internal class RelationsView(private val sim: HexSim) {
                 .entries.joinToString(", ") { (k, n) -> if (n > 1) "$k ×$n" else k }
             sb.append("<tr bgcolor=$colour><td>#$id${if (o == null) " (gone)" else ""}</td>")
             if (o == null || ob == null) {
-                val h = b.knownHomes[id]
+                val h = b.homes[id]?.hex
                 sb.append("<td>${if (h != null) "%.0f".format(hex.crowFliesKm(here, h)) else ""}</td><td></td><td>%.2f</td><td colspan=8>${if (h != null) "home known" else ""} $dealt</td></tr>".format(tie))
                 continue
             }

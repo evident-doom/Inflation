@@ -52,7 +52,34 @@ class Unlucky(val hex: Hex, val weeks: Int)
  * [kinds] is the number of resident kinds ([HexFauna.kinds]), for the animals it keeps; [totems] of them, the first, the
  * kinds it may keep as its totem ([HexFauna.totemKinds]).
  */
-class Band(kinds: Int, totems: Int = kinds) {
+/**
+ * A home of another band that a band knows of ([Band.homes]): its [hex] as the band believes; whose it is, the band's main
+ * lineage ([lineage], -1 not known); the day (absolute) someone last saw it standing at first hand ([seen], [UNSEEN] for
+ * none: told on, the day goes with it, so that a home no one has seen for [HOMES_HEARD_YEARS] is forgotten,
+ * [HexGroups.cultureWeek]); and how far (km) it may lie from where the band believes ([off]: 0 seen at first hand, the more
+ * the further off it was told of, [HEARSAY_OFF]; NaN not known, from a save made before it was kept).
+ */
+class KnownHome(var hex: Hex, var lineage: Int = -1, var seen: Long = UNSEEN, var off: Float = Float.NaN) {
+    fun copy() = KnownHome(hex, lineage, seen, off)
+    companion object { const val UNSEEN = Long.MIN_VALUE }
+}
+
+/** What a band saw of another the last time it saw it ([Band.sightings]): its [strength] then and the [day] (absolute). */
+class SeenBand(var strength: Float, var day: Long) {
+    fun copy() = SeenBand(strength, day)
+}
+
+/** What a band knew of other bands as saves made before [Band.homes] and [Band.sightings] held it: a map by id for each part. */
+class OlderBandMaps {
+    val knownHomes = HashMap<Int, Hex>()
+    val knownLineage = HashMap<Int, Int>()
+    val homeSeen = HashMap<Int, Long>()
+    val homeOff = HashMap<Int, Float>()
+    val seenStrength = HashMap<Int, Float>()
+    val seenDay = HashMap<Int, Long>()
+}
+
+class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<OlderBandMaps> {
     /** For loading a saved band (its saved arrays replace these), so that its unsaved fields start as a new band's do. */
     @Suppress("unused") private constructor() : this(0)
     /** Its know-how, 0..1 for each [Skill] (untaught 0), and which variants it knows of. */
@@ -412,25 +439,31 @@ class Band(kinds: Int, totems: Int = kinds) {
     var homeGroundC = 0f
     /** At home: how well its houses' walls keep beasts of prey out at night ([wallGuard], over the houses that shelter it), 0..1. */
     var homeWalls = 0f
-    /** Where it knows other bands have their houses (band id to hex), and their descent (main lineage). */
-    val knownHomes = HashMap<Int, Hex>()
-    /** Bumped wherever [knownHomes] changes, so that what is worked out from it ([keepOffHomes]) is worked out again only then. */
+    /**
+     * The homes of other bands it knows of (by band id): where each is, whose it is, when someone last saw it standing and how
+     * sure it is where ([KnownHome]). Each home is learnt and forgotten whole ([forgetHome]). Before, four maps by id kept the
+     * four, removed together by hand ([fromOlderSave] reads them from a save made then).
+     */
+    val homes = HashMap<Int, KnownHome>()
+    /** Bumped wherever [homes] changes, so that what is worked out from it ([keepOffHomes]) is worked out again only then. */
     @Transient var homesVersion = 0
     /** The hexes of the known homes of bands this band is not close to, sorted, as of [keepOffVersion] and the close bands [keepOffClose] ([GroupPlanner.keepOffHexes]). */
     @Transient var keepOffHomes: HexArray? = null
     @Transient var keepOffVersion = -1
     @Transient var keepOffClose = IntArray(0)
-    val knownLineage = HashMap<Int, Int>()
-    /**
-     * For each home in [knownHomes], the day (absolute) someone last saw it standing at first hand: told on, the day goes with
-     * it, so that a home no one has seen for [HOMES_HEARD_YEARS] (its band dead or gone) is forgotten ([HexGroups.cultureWeek]).
-     */
-    val homeSeen = HashMap<Int, Long>()
-    /** For each home in [knownHomes], how far (km) it may lie from where this band believes: 0 seen at first hand, the more the further off it was told of ([HEARSAY_OFF]). */
-    val homeOff = HashMap<Int, Float>()
 
-    /** It forgets the home of band [id]: where it is ([knownHomes]), whose it is ([knownLineage]), when it was seen and how surely ([homeSeen], [homeOff]), all together. */
-    fun forgetHome(id: Int) { knownHomes.remove(id); knownLineage.remove(id); homeSeen.remove(id); homeOff.remove(id); homesVersion++ }
+    /** A save made before [homes] and [sightings] holds them as maps by id, one for each part ([OlderBandMaps]). */
+    override fun olderShape() = OlderBandMaps()
+
+    /** The records read from [old]'s maps in their order, so that [homes] and [sightings] are laid out as the maps were. */
+    override fun fromOlderSave(old: OlderBandMaps) {
+        for ((id, h) in old.knownHomes) homes[id] = KnownHome(h, old.knownLineage[id] ?: -1, old.homeSeen[id] ?: KnownHome.UNSEEN, old.homeOff[id] ?: Float.NaN)
+        homesVersion++
+        for ((id, s) in old.seenStrength) sightings[id] = SeenBand(s, old.seenDay[id] ?: continue)
+    }
+
+    /** It forgets the home of band [id] ([homes]). */
+    fun forgetHome(id: Int) { homes.remove(id); homesVersion++ }
     /** A raid it is set on, if any. */
     var raid: Raid? = null
     val raidHex get() = raid?.hex ?: Hex.NONE
@@ -617,25 +650,27 @@ class Band(kinds: Int, totems: Int = kinds) {
     fun forgetGone(living: Set<Int>) { if (lastMet.isNotEmpty()) lastMet.keys.retainAll(living) }
     /**
      * What it saw of each other band (by group id), the last time it saw it, at a meeting, a fight or watching unseen
-     * ([noteSeen]): its strength then ([HexGroups.strength]), and the day ([seenDay], absolute). Forgotten after
-     * [SEEN_DAYS]. What its stance toward that band weighs ([bandStance]) and its people's network reads ([BandInputs.SEEN]).
+     * ([noteSeen]): its strength then ([HexGroups.strength]) and the day ([SeenBand]). Forgotten after [SEEN_DAYS]. What its
+     * stance toward that band weighs ([bandStance]) and its people's network reads ([BandInputs.SEEN]).
      */
-    val seenStrength = HashMap<Int, Float>()
-    val seenDay = HashMap<Int, Long>()
+    val sightings = HashMap<Int, SeenBand>()
 
-    /** It saw band [id] on [day], of strength [strength] ([seenStrength], [seenDay]: the two kept together). */
-    fun saw(id: Int, strength: Float, day: Long) { seenStrength[id] = strength; seenDay[id] = day }
+    /** It saw band [id] on [day], of strength [strength] ([sightings]). */
+    fun saw(id: Int, strength: Float, day: Long) {
+        val s = sightings[id]
+        if (s == null) sightings[id] = SeenBand(strength, day) else { s.strength = strength; s.day = day }
+    }
 
     /** The strength it last saw band [id] at, if it saw it within [SEEN_DAYS] of [today]; else null. */
     fun seen(id: Int, today: Long): Float? {
-        val day = seenDay[id] ?: return null
-        return if (today - day > SEEN_DAYS) null else seenStrength[id]
+        val s = sightings[id] ?: return null
+        return if (today - s.day > SEEN_DAYS) null else s.strength
     }
 
     /** It forgets the bands it last saw more than [SEEN_DAYS] before [now]. */
     fun forgetSeen(now: Long) {
-        val it = seenDay.entries.iterator()
-        while (it.hasNext()) { val e = it.next(); if (now - e.value > SEEN_DAYS) { it.remove(); seenStrength.remove(e.key) } }
+        val it = sightings.values.iterator()
+        while (it.hasNext()) if (now - it.next().day > SEEN_DAYS) it.remove()
     }
     fun tie(other: Int) = ties[other] ?: 0f
     /**
@@ -981,7 +1016,7 @@ class Band(kinds: Int, totems: Int = kinds) {
      */
     private fun copyRest(o: Band) {
         o.stayWeeks = stayWeeks; o.weaningFood = weaningFood; o.waterShort = waterShort; o.leanLost = leanLost; o.sodiumShort = sodiumShort
-        o.seenStrength.putAll(seenStrength); o.seenDay.putAll(seenDay)
+        for ((id, s) in sightings) o.sightings[id] = s.copy()
         forageReturn.copyInto(o.forageReturn); o.cropWorthSeen = cropWorthSeen; o.cropDaysSeen = cropDaysSeen
     }
 
@@ -990,7 +1025,8 @@ class Band(kinds: Int, totems: Int = kinds) {
         o.houseHex = houseHex; o.house = house; o.drivenFrom = drivenFrom; o.drivenBy = drivenBy; o.homeEarth = homeEarth; o.homeWalls = homeWalls; o.homeGroundC = homeGroundC; o.palisade = palisade
         o.houseLives = houseLives; o.houseFood = houseFood; foodFrom.copyInto(o.foodFrom); o.fishPull = fishPull; heldShare.copyInto(o.heldShare); monthSupply.copyInto(o.monthSupply); monthSupplySq.copyInto(o.monthSupplySq); o.supplyMonth = supplyMonth; o.supplySum = supplySum; o.supplyWeeks = supplyWeeks; o.larderSeen = larderSeen; weekSupply.copyInto(o.weekSupply); weekYield.copyInto(o.weekYield); weekWarmth.copyInto(o.weekWarmth); weekMoved.copyInto(o.weekMoved); freeShare.copyInto(o.freeShare); o.leanDays = leanDays; o.fatLow = fatLow; o.unevenness = unevenness
         o.seedDomestic = seedDomestic; o.seedPulse = seedPulse; o.grainDomestic = grainDomestic; o.seedCorn = seedCorn * share; seedCorn -= o.seedCorn; o.sinceRaided = sinceRaided; o.sisu = sisu
-        o.knownHomes.putAll(knownHomes); o.homesVersion++; o.knownLineage.putAll(knownLineage); o.homeSeen.putAll(homeSeen); o.homeOff.putAll(homeOff); o.lastMet.putAll(lastMet)
+        for ((id, k) in homes) o.homes[id] = k.copy()
+        o.homesVersion++; o.lastMet.putAll(lastMet)
         skills.copyInto(o.skills)
         knowsSkill.copyInto(o.knowsSkill)
         sick.copyInto(o.sick)

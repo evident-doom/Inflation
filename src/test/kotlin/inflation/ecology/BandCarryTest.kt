@@ -87,7 +87,7 @@ class BandCarryTest {
             }
             checked += f
         }
-        a.seenStrength[7] = 2f; a.seenDay[7] = 11L
+        a.saw(7, 2f, 11L)
         val o = Band(1)
         a.splitInto(o, 2, 8, 0.2f, Random(1)) {}
         for (f in checked) when (val v = f.get(a)) {
@@ -96,7 +96,7 @@ class BandCarryTest {
             is LongArray -> assertEquals(v.toList(), (f.get(o) as LongArray).toList(), f.name)
             else -> assertEquals(v, f.get(o), f.name)
         }
-        assertEquals(2f, o.seenStrength[7]); assertEquals(11L, o.seenDay[7])
+        assertEquals(2f, o.sightings[7]?.strength); assertEquals(11L, o.sightings[7]?.day)
     }
 
     @Test
