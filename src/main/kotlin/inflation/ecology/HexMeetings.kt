@@ -927,10 +927,13 @@ internal fun HexGroups.youngDisperse(weather: Weather) {
     val carcass = Array(dispersing.size) { FloatArray(fauna.carcassKg.size) }
     val lost = FloatArray(dispersing.size)
     Par.forEach("residents: dispersing kinds", dispersing.size) { i -> lost[i] = fauna.disperse(dispersing[i], carcass[i], weather) }
+    // (Their dead go to the soil as the residents' others do, booked as they go: [HexFauna.breedAndDie].)
+    var deadKg = 0.0
     for ((i, k) in dispersing.withIndex()) {
-        val c = carcass[i]; for (p in c.indices) if (c[p] > 0f) fauna.carcassKg[p] += c[p]
+        val c = carcass[i]; for (p in c.indices) if (c[p] > 0f) { fauna.carcassKg[p] += c[p]; deadKg += c[p] }
         if (lost[i] > 0f) fauna.deaths.merge(Tally.of(fauna.kinds[k], DeathCause.HOMELESS), lost[i].toDouble(), Double::plus)
     }
+    land.books?.flow(Books.Stuff.MATTER, "carcasses (to the soil)", -deadKg)
 }
 
 /** The least time two groups passing through the same hex count as spending there together, days */

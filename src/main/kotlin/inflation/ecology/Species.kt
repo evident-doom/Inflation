@@ -305,6 +305,15 @@ class Species(
      * wolf's three months, an estimate. Lions roam for years as nomads, the young males in coalitions, and most live through it.
      */
     val dispersalDeath: Float = 0.005f,
+    /**
+     * How faithful its settled are to their ground, 0..1: the drift of resident hunters towards better country
+     * (as they spill between hexes, ResidentMoving) is less by it, while hunger, thirst, cold and crowding drive them off as much.
+     * Wolves' packs and lions' prides keep their territories for generations; the solitary small hunters shift theirs
+     * as the game does. (All drifting alike, wolves went hungry where lions took the better ground and stood at a half to
+     * two thirds of main, drift1206, tune1206; none drifting, the small ones sat on their thinned game and the roe and
+     * gazelle about them starved, ablate1205.) Estimates.
+     */
+    val siteFidelity: Float = 0f,
 ) : Comparable<Species> {
     /** Position in [Catalogue.all] (its [id], which the catalogue checks run without gaps), for array lookups. */
     val index get() = id
