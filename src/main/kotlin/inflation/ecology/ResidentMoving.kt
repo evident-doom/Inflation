@@ -341,7 +341,7 @@ internal fun HexFauna.spill(weather: Weather) {
 }
 
 /**
- * Hungry or crowded resident hunters [k] spill into neighbouring hexes, at about the same height, towards better
+ * Hungry and drifting resident hunters [k] spill into neighbouring hexes, at about the same height, towards better
  * hunting; the harder the border is for their way of travelling, the fewer cross it. Adds the heads that came to each
  * place to [arrived], the km they walked to [walkedKm], and the drowned to [drowned]; gives the heads drowned.
  */
@@ -360,8 +360,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
     var weekHeads = 0.0; var weekStuck = 0.0; var weekEdge = 0.0; var drownedHeads = 0.0
     val flow = flowOf == k.i
     val linksTo = seaLinks?.value; val gapsTo = seaGaps?.value
-    // (What does not change from place to place: whether the kind holds ground, how far it swims, and the weights of the ways from a place.)
-    val holdsGround = s in Catalogue.residentRivals; val drift = 1f - s.siteFidelity
+    // (What does not change from place to place: how far it drifts, how far it swims, and the weights of the ways from a place.)
+    val drift = 1f - s.siteFidelity
     val swim = Catalogue.swimKm(s)
     val ws = FloatArray(6); val wq = IntArray(6)
     if (flow) { flowEast.fill(0f); flowSouth.fill(0f); flowOut.fill(0f) }
@@ -372,15 +372,15 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (And the cold or heat, and snow deeper than they can dig through, as they drive groups: see [restless].)
         val uneasy = (s.discomfortC(feltC(s, p, weather.temperature[p]), weather.date.month) / 10f).coerceIn(0f, 1f)
         val snowedIn = (weather.snowpack[p] / s.snowLimitMm - 1f).coerceIn(0f, 1f)
-        // (And people pressing them: a want as hunger is. And, of a kind that holds ground, more of them than the territories
-        // their food there now holds ([roomAt]), all wanting at twice them: as their game thins, the ground holds fewer.)
-        val crowded = if (holdsGround) ((a[p] + y[p]) / roomAt(k.i, p) - 1f).coerceIn(0f, 1f) else 0f
-        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), max(pressure(k, p), crowded))
+        // (And people pressing them: a want as hunger is. Not more of them than the territories there hold: leaving for
+        // that, the cheetahs and lynx, thin on their food, stood at a half to two thirds of main, and the drift does it,
+        // fidel1206, nocrowd1206.)
+        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), pressure(k, p))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
         // (Those that hold ground too, a few at a time, as territories shift towards the game: held by want alone, leopards,
         // lynx and jackals sat on their thinned game, and roe deer, gazelle and wild goat fell to a half and less, the
-        // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before.)
+        // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before, drift1206.)
         // (The drift towards better country less by the kind's [Species.siteFidelity]; want drives the faithful as much.)
         val leave = drift * (SPILL_BASE + SPILL_MISFIT * bearings.strength(k.i, h)) + SPILL_HUNGER * need
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),

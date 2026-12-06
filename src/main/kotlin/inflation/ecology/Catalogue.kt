@@ -957,7 +957,7 @@ object Catalogue {
 
     /**
      * Residents that are rivals of the other beasts of prey as well as their game: the [residentHunters] and the brown bear.
-     * One rule for all of them (Olli 2026-12-05): they hold ground, the settled drifting off it a few at a time towards better country, and more from want or where they stand above the territories their food holds
+     * One rule for all of them (Olli 2026-12-05): they hold ground, the settled drifting off it a few at a time towards better country, as faithful as their kind is ([Species.siteFidelity]), and more from want
      * ([ResidentMoving]); their young grown up there leave ([HexFauna.leaving], [HexFauna.leaveShare]) and disperse,
      * settling where the territories leave room and some dying on the way ([HexGroups.youngDisperse]); and they keep out
      * of the way of a much stronger party ([HexFauna.outranked]) and count as one where they are ([GroupPlanner.takeStock]).
