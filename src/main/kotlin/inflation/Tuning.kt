@@ -285,6 +285,11 @@ class Tuning(
      */
     val weakCatch = f("weakCatch", 1f)
     /**
+     * Animals (not people): the share of their want, by eating, at which the young grow up at their kind's rate
+     * ([inflation.ecology.growingShare]); less fed, they grow on what they eat beyond their upkeep.
+     */
+    val youngGrowthFull = f("youngGrowthFull", 1f).also { require(it > 0.5f) { "t.youngGrowthFull is $it: above the upkeep, 0.4" } }
+    /**
      * Residents: weeks between their moves (up and down the slopes, and spilling to the hexes about): the plant-eaters
      * flow a step each move, the hunters shift and spill what that many weeks' would ([inflation.ecology.HexFauna.spill]).
      * Three: moving every week (in up to nine passes) cost a quarter of the week's time. Against that, moving every three

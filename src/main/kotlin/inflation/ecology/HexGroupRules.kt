@@ -68,6 +68,22 @@ fun nursingSpare(s: Species, young: Float, fed: Float, days: Int, line: Float = 
     spareDays(fed, 1, line) * max(days.toFloat(), NURSING_DAYS * min(1f, young / s.youngPerFemale.coerceAtLeast(1e-3f)))
 
 /**
+ * How fast young that found [fed] of their want by eating this week grow up, as a share of their kind's rate
+ * (1 / [Species.yearsToMaturity] a year): on what they eat beyond their upkeep, their resting need
+ * (1 / [Allometry.FIELD_OVER_BASAL] of a free-living animal's intake), as a mother nurses on what she eats beyond hers
+ * ([nursingSpare]); at the kind's rate fed [full] ([inflation.Tuning.youngGrowthFull]). Under density the field's young
+ * grow slowly and breed late (Rum red deer hinds first calving at 2 at low density, at 3-4 at high: Clutton-Brock), and
+ * the young, not the grown, are what a herd's numbers turn on (Gaillard et al. 1998). Before, they grew up whatever
+ * they ate: places under half fed raised 75-90% of the young a grown one of the well fed (fed-and-growing, bal18_1205).
+ * Slow, they stay young and die as the young die. (Not people's children, whose growing the bands' choices do not
+ * reckon with.)
+ */
+fun growingShare(fed: Float, full: Float): Float {
+    val upkeep = 1f / Allometry.FIELD_OVER_BASAL
+    return ((fed - upkeep) / (full - upkeep).coerceAtLeast(1e-3f)).coerceIn(0f, 1f)
+}
+
+/**
  * The share of her young due this step a mother of [s] bears, [young] of them in full: she builds and nurses them first
  * out of the food she eats beyond the hunger line over their nursing ([nursingSpare]), the rest out of her reserves of
  * [fat] days, and rears only those she can. So a well-fed sow rears her whole litter, and a lean one after a poor mast a few.

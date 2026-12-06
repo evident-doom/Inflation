@@ -1,6 +1,7 @@
 package inflation.tools
 
 import inflation.ecology.Hazards
+import inflation.ecology.growingShare
 import inflation.ecology.madeFor
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Place
@@ -8,7 +9,7 @@ import inflation.world.Place
 /**
  * What a plant-eater's hunger costs it, by how fed it is where it stands, over [--weeks] (a year by default), weighted by
  * heads and weeks: its young to a grown one, the young it brings to maturity a grown one a year (as [inflation.ecology.breedAndDie]
- * grows them: a share 1/yearsToMaturity a year, whatever they eat), and the share of its heads there. So: whether the
+ * grows them: a share 1/yearsToMaturity a year, on what they eat beyond their upkeep, [inflation.ecology.growingShare]), and the share of its heads there. So: whether the
  * hungry places, at or under its hunger line ([Hazards.hungerLine]), raise their young as the well fed do. And how fed it is
  * by how hard its ground is grazed, all the plant-eaters' year's need of plants against what the place grows of them
  * ([madeFor] by kind, summed): where the ground is grazed lightly its food does not run short, so fed there is the
@@ -28,8 +29,8 @@ fun main(args: Array<String>) {
     val fedEdges = floatArrayOf(0.5f, 0.6f, 0.7f, 0.8f, 0.9f)
     val pressEdges = floatArrayOf(0.1f, 0.25f, 0.5f, 1f, 2f)
     fun bin(x: Float, e: FloatArray) = e.indexOfFirst { x < it }.let { if (it < 0) e.size else it }
-    // [kind][fed bin]: adult-weeks, young-weeks (the young maturing a year, 1/yearsToMaturity of them).
-    val byFed = Array(f.kinds.size) { Array(fedEdges.size + 1) { DoubleArray(2) } }
+    // [kind][fed bin]: adult-weeks, young-weeks, young-weeks x the share of their rate they grow at.
+    val byFed = Array(f.kinds.size) { Array(fedEdges.size + 1) { DoubleArray(3) } }
     // [kind][pressure bin]: head-weeks, head-weeks x fed.
     val byPress = Array(f.kinds.size) { Array(pressEdges.size + 1) { DoubleArray(2) } }
     repeat(weeks) {
@@ -44,7 +45,7 @@ fun main(args: Array<String>) {
                 val ad = f.adults[k][p]; val yo = f.young[k][p]; if (!(ad + yo > 0f)) continue
                 val fd = f.fed[k][p]
                 val v = byFed[k][bin(fd, fedEdges)]
-                v[0] += ad * a; v[1] += yo * a
+                v[0] += ad * a; v[1] += yo * a; v[2] += yo * a * growingShare(f.fedByFood[k][p], sim.land.tuning.youngGrowthFull)
                 val w = byPress[k][bin(press, pressEdges)]; w[0] += (ad + yo) * a; w[1] += (ad + yo) * a * fd
             }
         }
@@ -58,7 +59,7 @@ fun main(args: Array<String>) {
         println("%s (hunger line %.2f, years to grow %.1f, most young a mother a year %.2f):".format(s.name, Hazards.hungerLine(s), s.yearsToMaturity, s.youngPerFemale))
         print("  by fed:      ")
         println(byFed[k].withIndex().filter { it.value[0] > 0.0 }.joinToString("  ") { (i, v) ->
-            "%s: %.2f young, %.2f grown a yr, %.0f%%".format(fl(i, fedEdges), v[1] / v[0], v[1] / v[0] / s.yearsToMaturity, 100 * (v[0] + v[1]) / all) })
+            "%s: %.2f young, %.2f grown a yr, %.0f%%".format(fl(i, fedEdges), v[1] / v[0], v[2] / v[0] / s.yearsToMaturity, 100 * (v[0] + v[1]) / all) })
         print("  by grazing:  ")
         println(byPress[k].withIndex().filter { it.value[0] > 0.0 }.joinToString("  ") { (i, w) ->
             "need/made %s: fed %.2f, %.0f%%".format(fl(i, pressEdges), w[1] / w[0], 100 * w[0] / all) })
