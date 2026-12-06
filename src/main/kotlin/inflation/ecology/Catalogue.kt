@@ -346,6 +346,8 @@ object Catalogue {
         shelters = setOf(Niches.Shelter.DEN),
         swimKm = 4f,
         takesPeople = 0.3f,
+        // (Young wolves disperse a few months over tens of km, and most live through it: an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.003f,
     )
 
     /**
@@ -514,7 +516,7 @@ object Catalogue {
         activity = Niches.hours(dawn = 0.25f, day = 0.1f, dusk = 0.25f, night = 0.4f),
         shelters = setOf(Niches.Shelter.DEN, Niches.Shelter.THICKET),
         // (Many young jackals stay a year as helpers; those that leave find a mate and ground within weeks, near: an estimate.)
-        dispersalDays = 30f, dispersalDeath = 0.004f,
+        dispersalDays = 20f, dispersalDeath = 0.002f,
     )
 
     /**
@@ -564,7 +566,7 @@ object Catalogue {
         activity = Niches.hours(dawn = 0.3f, day = 0.05f, dusk = 0.3f, night = 0.35f),
         hidesYoung = true,
         // (Young lynx leave at ten months and settle within a season, most within some tens of km; an estimate from memory.)
-        dispersalDays = 60f, dispersalDeath = 0.003f,
+        dispersalDays = 40f, dispersalDeath = 0.0015f,
     )
 
     // ---------------------------------------------------------------- the cold north
