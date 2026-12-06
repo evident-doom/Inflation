@@ -27,6 +27,7 @@ fun main(args: Array<String>) {
     val nb = Biome.entries.size
     // [kind][country]: 0 resident heads, 1 group heads, 2 holders x km², 3 heads past holders, 4 heads x fed, 5 heads x game kg/km², 6 yield x km², 7 game x km²
     val acc = Array(kinds.size) { Array(nb) { DoubleArray(8) } }
+    // (Summed over the year's steps, as the heads are: their ratios are the year's means.)
     val area = DoubleArray(nb); val eatersKg = DoubleArray(nb)
     val groupHeads = Array(kinds.size) { DoubleArray(n) }
     val perYear = sim.stepsPerYear; val total = years * perYear
@@ -58,7 +59,7 @@ fun main(args: Array<String>) {
     val shown = Biome.entries.filter { area[it.ordinal] / land0 >= 0.002 }.sortedByDescending { area[it.ordinal] }
     println("hunters-by-country: last of $years years, means over its steps, by kind of country as it is now")
     println("  country (share of land): plant-eaters kg/km²")
-    for (b in shown) println("  %-24s %5.1f%%: %6.0f".format(b.label, 100 * area[b.ordinal] / land0, eatersKg[b.ordinal] / perYear / area[b.ordinal]))
+    for (b in shown) println("  %-24s %5.1f%%: %6.0f".format(b.label, 100 * area[b.ordinal] / land0, eatersKg[b.ordinal] / area[b.ordinal]))
     println("  per hunter, by country: share of its heads | heads/km² (of them in packs) | territories hold /km² | heads over that | past it | fed | game of its size kg/km² where it stands | over the country | yield kg/km²/yr")
     for (k in hunters) {
         val s = kinds[k]
@@ -66,7 +67,7 @@ fun main(args: Array<String>) {
         println()
         println("${s.name} (field ${s.fieldKm2}/km²):")
         for (b in shown) {
-            val bi = b.ordinal; val v = acc[k][bi]; val ar = area[bi] * perYear
+            val bi = b.ordinal; val v = acc[k][bi]; val ar = area[bi]
             val h = v[0] + v[1]
             val dens = h / ar; val hold = v[2] / ar
             println("  %-24s %4.0f%% | %8.4f (%3.0f%%) | %8.4f | %5.2f | %4.0f%% | %4.2f | %7.0f | %7.0f | %6.1f".format(b.label, 100 * h / all, dens,
