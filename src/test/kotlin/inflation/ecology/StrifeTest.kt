@@ -51,6 +51,18 @@ class StrifeTest {
     }
 
     @Test
+    fun `a hungry herd yields its hunters more`() {
+        val f = HexSim(World.generate(cfg)).fauna
+        val sec = f.tuning.securedShare
+        // (Fed in full: the secured share of its yield, as before.)
+        assertEquals(1f, f.hungryYield(1f), 1e-6f)
+        // (Fed half: half its yield is the weak that die anyway, secured whole.)
+        assertEquals((sec + (1f - sec) * 0.5f) / sec, f.hungryYield(0.5f), 1e-5f)
+        // (Starving: all of it.)
+        assertEquals(1f / sec, f.hungryYield(0f), 1e-5f)
+    }
+
+    @Test
     fun `a plant-eater that holds ground keeps twice its usual numbers`() {
         val f = HexSim(World.generate(cfg)).fauna
         val p = inflation.world.Place(0)

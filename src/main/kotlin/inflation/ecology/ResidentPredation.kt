@@ -306,7 +306,8 @@ fun HexFauna.foodYield(s: Species, p: Place): Float {
 
 /**
  * The yearly production of the game at place [p], kg per km²: each kind's standing grown and young by its [yearlyYield];
- * for [byHunter], only as far as it is of a size [s] takes and the ground lets [s] get at it, as [preyBiomass] counts it.
+ * for [byHunter], only as far as it is of a size [s] takes and the ground lets [s] get at it, as [preyBiomass] counts it,
+ * and by how much more of it a hunter can secure where the game goes hungry ([hungryYield]).
  */
 fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
     var v = 0f
@@ -315,8 +316,8 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
-        val turn = yearlyYield(ps)
-        if (!byHunter) { v += turn * (a * ps.massKg + y * youngKg(j.i)); continue }
+        if (!byHunter) { v += yearlyYield(ps) * (a * ps.massKg + y * youngKg(j.i)); continue }
+        val turn = yearlyYield(ps) * hungryYield(fed[j][p])
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
         fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
@@ -332,6 +333,21 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
  * ceiling, where fewer young live: [inflation.Tuning.securedShare] takes the rest.)
  */
 internal fun yearlyYield(s: Species) = 0.5f * s.youngPerFemale / (1f + s.yearsToMaturity)
+
+/**
+ * How much more of a kind of game's yield its hunters can secure than [inflation.Tuning.securedShare] where it is fed
+ * [fed] (0..1), as a factor on its yield: a holder secures that share of a well-fed herd's yield, the rest going to the
+ * herd's own growth, its rivals and the weather; of a hungry herd, its weak die whether it takes them or not, and it
+ * secures the yield's hungry share (1 - fed) whole: securedShare + (1 - securedShare) x (1 - fed), over securedShare. A
+ * hunter's ground shrinks as its game crowds past its food, as wolves' do with their prey's numbers (Fuller's line), and
+ * with it the hunters' numbers and kills rise there. (Before, the ground went by the herds' breeding alone: a herd of
+ * slow breeders standing far past its food made little more room for hunters than one at its usual numbers, and onager
+ * stood at 50 a km² where wolves stood at half Fuller's line and filled only half their ground, bal16_1205.)
+ */
+internal fun HexFauna.hungryYield(fed: Float): Float {
+    val sec = tuning.securedShare
+    return 1f + (1f / sec - 1f) * (1f - fed.coerceIn(0f, 1f))
+}
 
 /**
  * The share of its standing weight the small prey a hunter reaches bear in a year ([foodYield]): rodents raise up to 10
