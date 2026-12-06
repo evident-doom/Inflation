@@ -288,6 +288,12 @@ class Tuning(
      * Animals (not people): the share of their want, by eating, at which the young grow up at their kind's rate
      * ([inflation.ecology.growingShare]); less fed, they grow on what they eat beyond their upkeep.
      */
+    /** Animals: share of their defence against hunters a weak one loses, at weakness 1 ([inflation.ecology.Hazards.weakness]). */
+    val weakEscape = f("weakEscape", 0.5f)
+    /** Animals and bands: share of their going a weak one loses, at weakness 1 ([inflation.ecology.Hazards.weakness]). */
+    val weakSlow = f("weakSlow", 0.5f)
+    /** Animals: how much more of the cold a weak one dies, at weakness 1 ([inflation.ecology.Hazards.weakness]). */
+    val weakCold = f("weakCold", 1f)
     val youngGrowthFull = f("youngGrowthFull", 1f).also { require(it > 0.5f) { "t.youngGrowthFull is $it: above the upkeep, 0.4" } }
     /**
      * Residents: weeks between their moves (up and down the slopes, and spilling to the hexes about): the plant-eaters

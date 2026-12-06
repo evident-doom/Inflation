@@ -54,13 +54,19 @@ internal const val STAY_LEARN = 0.2f
 internal fun weakShare(g: HexGroup) = g.band?.let { b -> ((b.elders + (b.hurt + b.lame) * g.adults + b.sick.sum() * g.size) / g.size.coerceAtLeast(1)).coerceIn(0f, 1f) } ?: 0f
 
 /**
+ * Share of [g] that holds it back on the move: its people's old, hurt and sick ([weakShare]), and, of any group, the weak
+ * of hunger ([Hazards.weakness], at [weakSlow] of it, [inflation.Tuning.weakSlow]): a starving herd or pack goes slower.
+ */
+internal fun slowShare(g: HexGroup, weakSlow: Float) = 1f - (1f - weakShare(g)) * (1f - weakSlow * Hazards.weakness(g.species, g.fed, g.fat))
+
+/**
  * Km [g]'s band covers in a day of moving camp: at the pace of its slowest, its adults under their loads ([carriedKg],
  * [loadedKmh]) or its walking children if it has any, held back by its weak ([weakShare]) and by thick cover where it camps.
  */
 internal fun GroupWorld.campKmADay(g: HexGroup): Float {
     val b = g.band
     val adults = if (b != null) loadedKmh(g.species.massKg, carriedKg(g, b)) else WALK_KMH
-    return MOVE_HOURS * min(adults, if (g.young > 0) CHILD_PACE * WALK_KMH else adults) * (1f - WEAK_SLOW * weakShare(g)) /
+    return MOVE_HOURS * min(adults, if (g.young > 0) CHILD_PACE * WALK_KMH else adults) * (1f - WEAK_SLOW * slowShare(g, tuning.weakSlow)) /
         (1f + COVER_GOING * land.plants.cover(g.place))
 }
 

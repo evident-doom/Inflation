@@ -215,6 +215,16 @@ object Hazards {
     }
 
     /**
+     * How weak an animal of [s] fed [fed] this week with [fatDays] of reserves on it is, 0..1: 1 - its [condition] against
+     * its [hungerLine]. None fed at its line or on its fat (a lean season carried by the fat costs nothing); all, starving
+     * thin. What it costs beyond its breeding and starving: a weak one runs worse from the hunters
+     * ([inflation.Tuning.weakEscape]), gets less far ([inflation.Tuning.weakSlow]) and dies more of the cold
+     * ([inflation.Tuning.weakCold]); the field's winter kill and the hunters' kills fall on those in poor marrow (red deer
+     * and Soay sheep; the Serengeti wildebeest the lions took, Sinclair and Arcese 1995). docs/design/body-condition.md.
+     */
+    fun weakness(s: Species, fed: Float, fatDays: Float) = 1f - condition(fed, fatDays, s.maxFatDays, hungerLine(s))
+
+    /**
      * The share of its need below which an animal of [s] is hungry: where it starts burning its body ([spentAfter]), what
      * it saves by spending less ([economy]) short of all it needs. Plant-eaters crop some 0.7 of their need as their
      * forage stands and live and breed on it; reckoned against the whole need, every one of them counted as underfed.

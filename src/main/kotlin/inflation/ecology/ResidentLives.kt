@@ -210,7 +210,9 @@ internal fun HexFauna.hazards(k: FaunaKind, p: Place, weather: Weather, month: I
     val sleeping = asleep(k, p)
     out[Danger.HUNGER] = Hazards.hunger(s, spentBefore, fed, days)
     // (Each tick's cold or heat over the step kills as it would have ([Weather.overTicks]: the weather keeps its ticks), and thirst as the dry days mounted through the step.)
-    out[Danger.COLD] = if (sleeping) 0f else weather.overTicks(p) { Hazards.cold(s, feltC(s, p, it), month) }
+    // (The weak die the more of it: [Hazards.weakness], [inflation.Tuning.weakCold].)
+    out[Danger.COLD] = if (sleeping) 0f else weather.overTicks(p) { Hazards.cold(s, feltC(s, p, it), month) } *
+        (1f + tuning.weakCold * Hazards.weakness(s, fed, reserve[k][p]))
     out[Danger.HEAT] = if (sleeping) 0f else weather.overTicks(p) { Hazards.heat(s, feltC(s, p, it)) }
     out[Danger.THIRST] = if (dry <= 0f) 0f
         else Hazards.thirstOver(s, dry - min(dry, Hazards.dryDays(s, days, fed, land.plants.green[p])), dry, days, clock.tickDays)
