@@ -47,6 +47,8 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
     val bornBook = land.books?.adder(Books.Stuff.MATTER, "residents born and grew up")
     stepYoungShare(date, bornBook)
     val ids = kindIds.toList()
+    // (Each kind's leave table made before its blocks share it: [makeLeaving].)
+    for (k in ids) makeLeaving(k)
     Par.forEach("residents: births, deaths", ids.size * blocks) { job -> val k = ids[job / blocks]; val blk = job % blocks; val kb = k.i * blocks + blk
         Profile.kind("residents: births, deaths", kinds[k].name) {
         val s = kinds[k]
@@ -121,7 +123,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
             // Growing up.
             val up = y[p] * grow
             y[p] -= up; a[p] += up
-            // (Of a kind that also roams, grown young on crowded ground are due to leave it as roamers: [leaving].)
+            // (Of a kind that holds ground, grown young are due to leave it, the more where it is crowded: [leaving].)
             leavingK?.let { it[hw.placeHex[p]] += up * area * leaveShare(a[p] + y[p], roomAt(k.i, p)) }
             bornBook?.add((up * area * (1f - youngShare[k.i]) * s.massKg).toDouble())
             // (Too thin to hold on: gone below the floor here, fading when they spill, [EXTINCT]; with t.thinFadeDays=0 gone below EXTINCT.)
@@ -496,9 +498,9 @@ internal fun HexFauna.olderYoungKg(k: Int, p: Place): Float {
 }
 
 /**
- * The share of a kind's young growing up at a place where its kind stands at [heads] per km² that leave it as roamers:
- * [Tuning.roamerLeaveBase] of them wherever they are born (most young wolves leave the pack they were born in, and young male lions
- * their pride), and more as the ground is crowded beyond its usual numbers ([usual], the territories there are), up to
- * that and [LEAVE_CROWD] more at twice them, as young grown up leave a pack already as big as its kind's usual one ([liveWeek]).
+ * The share of a ground-holding kind's young growing up at a place where its kind stands at [heads] per km² that leave it:
+ * [Tuning.dispersalLeaveBase] of them wherever they are born (most young wolves leave the pack they were born in, young male
+ * lions their pride, a young leopard, lynx or bear its mother's range), and more as the ground is crowded beyond the
+ * territories there ([usual]: [roomAt]), up to that and [LEAVE_CROWD] more at twice them.
  */
-internal fun HexFauna.leaveShare(heads: Float, usual: Float) = tuning.roamerLeaveBase + LEAVE_CROWD * (heads / usual - 1f).coerceIn(0f, 1f)
+internal fun HexFauna.leaveShare(heads: Float, usual: Float) = tuning.dispersalLeaveBase + LEAVE_CROWD * (heads / usual - 1f).coerceIn(0f, 1f)

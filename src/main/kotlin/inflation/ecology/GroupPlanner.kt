@@ -298,10 +298,11 @@ internal class GroupPlanner(internal val gs: HexGroups) {
             val st = gs.strength(g)
             if (st > topStrength[g.place]) { topStrength[g.place] = st; topKind[g.place] = g.species.index }
         }
-        // (The settled wolves and lions hold the ground too, as a stand-in band of them does at the meetings
-        // ([ResidentParties]): a hex with a band's worth of them is held by one, so that weaker bands keep out of its way.)
+        // (The resident beasts of prey hold the ground too, as a stand-in band of them does at the meetings ([ResidentParties]):
+        // a hex with a band's worth of a kind is held by one of its bands, so that weaker bands and beasts keep out of its way
+        // (every kind that holds ground since 2026-12-05; before, wolves and lions alone).)
         val f = gs.fauna
-        for (s in Catalogue.dispersingResidents) {
+        for (s in Catalogue.residentRivals) {
             val k = f.slot(s); if (k.none) continue
             val st = residentStrength(s)
             for (h in gs.hex.all) {

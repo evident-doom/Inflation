@@ -341,7 +341,7 @@ internal fun HexFauna.spill(weather: Weather) {
 }
 
 /**
- * Hungry or crowded resident hunters [k] spill into neighbouring hexes, at about the same height, towards better
+ * Hungry and drifting resident hunters [k] spill into neighbouring hexes, at about the same height, towards better
  * hunting; the harder the border is for their way of travelling, the fewer cross it. Adds the heads that came to each
  * place to [arrived], the km they walked to [walkedKm], and the drowned to [drowned]; gives the heads drowned.
  */
@@ -360,8 +360,8 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
     var weekHeads = 0.0; var weekStuck = 0.0; var weekEdge = 0.0; var drownedHeads = 0.0
     val flow = flowOf == k.i
     val linksTo = seaLinks?.value; val gapsTo = seaGaps?.value
-    // (What does not change from place to place: whether the kind holds its ground as settled, how far it swims, and the weights of the ways from a place.)
-    val settled = s in Catalogue.dispersingResidents
+    // (What does not change from place to place: how far it drifts, how far it swims, and the weights of the ways from a place.)
+    val drift = 1f - s.siteFidelity
     val swim = Catalogue.swimKm(s)
     val ws = FloatArray(6); val wq = IntArray(6)
     if (flow) { flowEast.fill(0f); flowSouth.fill(0f); flowOut.fill(0f) }
@@ -372,13 +372,17 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (And the cold or heat, and snow deeper than they can dig through, as they drive groups: see [restless].)
         val uneasy = (s.discomfortC(feltC(s, p, weather.temperature[p]), weather.date.month) / 10f).coerceIn(0f, 1f)
         val snowedIn = (weather.snowpack[p] / s.snowLimitMm - 1f).coerceIn(0f, 1f)
-        // (And people pressing them: a want as hunger is, that drives the settled too.)
+        // (And people pressing them: a want as hunger is. Not more of them than the territories there hold: leaving for
+        // that, the cheetahs and lynx, thin on their food, stood at a half to two thirds of main, and the drift does it,
+        // fidel1206, nocrowd1206.)
         val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), pressure(k, p))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
-        // (The settled of a kind whose young disperse hold their ground: only want drives them off it; finding better country
-        // is the dispersing young's part, [Catalogue.dispersingResidents].)
-        val leave = if (settled) SPILL_HUNGER * need else SPILL_BASE + SPILL_HUNGER * need + SPILL_MISFIT * bearings.strength(k.i, h)
+        // (Those that hold ground too, a few at a time, as territories shift towards the game: held by want alone, leopards,
+        // lynx and jackals sat on their thinned game, and roe deer, gazelle and wild goat fell to a half and less, the
+        // crowded leaving too to a third and less (ablate1205, crowdleave1206); drifting, they stood as before, drift1206.)
+        // (The drift towards better country less by the kind's [Species.siteFidelity]; want drives the faithful as much.)
+        val leave = drift * (SPILL_BASE + SPILL_MISFIT * bearings.strength(k.i, h)) + SPILL_HUNGER * need
         // Where they could go: in each neighbouring hex, the ground nearest in height to theirs (see [neighbourPlaces]),
         // weighed by how good it is and how easy the border is.
         var total = 0f; var best = 0f; var closed = false
@@ -415,7 +419,7 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         if (total <= 0f) continue
         // (And the more so the better the country next door is than here.)
         val better = if (best > 0f) ((best - here) / best).coerceIn(0f, 1f) else 0f
-        val go = min(0.5f, leave + (if (settled) 0f else SPILL_BETTER * better)).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
+        val go = min(0.5f, leave + drift * SPILL_BETTER * better).let { if (weeks == 1) it else compound(it, weeks.toFloat()) }
         val goA = a[p] * go * land.areaKm2[p]; val goY = y[p] * go * land.areaKm2[p]
         if (seaTo >= 0) {
             val share = seaW / (total + seaW)
@@ -492,8 +496,17 @@ fun HexFauna.takeGrown(k: FaunaKind, h: Hex, heads: Float): Place {
 
 /** Adds [heads] grown of kind [k] to those dispersing from hex [h] ([disperse]). */
 fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
-    val pool = dispersing ?: Array(kinds.size) { j -> if (kinds[j] in Catalogue.dispersingResidents) FloatArray(hex.size) else null }.also { dispersing = it }
-    pool[k.i]?.let { it[h] += heads }
+    val pool = dispersing ?: Array(kinds.size) { j -> if (kinds[j] in Catalogue.residentRivals) FloatArray(hex.size) else null }.also { dispersing = it }
+    // (A save from before every ground-holding kind dispersed has a pool for wolves and lions alone: the others' begin now.)
+    (pool[k.i] ?: FloatArray(hex.size).also { pool[k.i] = it })[h] += heads
+}
+
+/**
+ * Makes kind [k]'s [HexFauna.leaving] table if it holds ground and has none: a save from before every ground-holding kind
+ * dispersed has them for wolves and lions alone, and the others' begin now.
+ */
+internal fun HexFauna.makeLeaving(k: FaunaKind) {
+    if (leaving[k.i] == null && kinds[k] in Catalogue.residentRivals) leaving[k.i] = FloatArray(hex.size)
 }
 
 /**
@@ -503,7 +516,7 @@ fun HexFauna.addDispersing(k: FaunaKind, h: Hex, heads: Float) {
  * [DISPERSAL_REACH] times its dispersal length, [inflation.Tuning.dispersalRanges] home-range widths there ([dispersalBin]), nearer counting more, against all the ground there), and die on the way at
  * [Species.dispersalDeath] a day; in closed form over the days, the same at any step length. Those that settle join the settled
  * where the room is, nearer first by exp(-distance / that length), never back on the hex they left, each hex at most to
- * its [HexFauna.usual]; the dead lie where they left. (Dispersal as a pool, not as lone packs: estimates of the magnitude,
+ * the room its territories leave ([roomAt]); the dead lie where they left. (Dispersal as a pool, not as lone packs: estimates of the magnitude,
  * wolves dispersing a few months over tens of km, lions longer and nearer, with about a third lost on the way;
  * Mech and Boitani 2003 from memory, to check.)
  * The dead's weight goes into [carcass] (by place, as [carcassKg]), and their heads are returned, for the caller to add to

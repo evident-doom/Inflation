@@ -302,6 +302,8 @@ object Catalogue {
         // (Its kills are mostly the young of spring, found hidden in their first weeks: moose and elk calves, fawns, piglets;
         // grown deer and elk now and then, cattle seldom. Swenson et al. 2007 and the Scandinavian bear studies, from memory.)
         preyFrom = 0.05f, preyPreferredUpTo = 0.5f, preyUpTo = 3f,
+        // (Young males wander a year or two before they settle, the females near their mother's range, and most live through it: an estimate.)
+        dispersalDays = 120f, dispersalDeath = 0.002f,
     )
 
     /**
@@ -344,6 +346,10 @@ object Catalogue {
         shelters = setOf(Niches.Shelter.DEN),
         swimKm = 4f,
         takesPeople = 0.3f,
+        // (Young wolves disperse a few months over tens of km, and most live through it: an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.003f,
+        // (A pack holds its territory for years, a new pair taking it over when the old one dies: an estimate.)
+        siteFidelity = 0.7f,
     )
 
     /**
@@ -387,6 +393,8 @@ object Catalogue {
         // through it; most young females stay in their mothers' pride (Schaller 1972, Pusey and Packer, from memory, not checked).
         // At a wolf's 0.005 a day, three in four dispersing lions died before they found ground: homeless 0.13 a lion a year, steppe1124.)
         dispersalDeath = 0.001f,
+        // (A pride holds its range for generations, its females born in it: an estimate.)
+        siteFidelity = 0.7f,
     )
 
     /** Leopard: a solitary stalker of broken and wooded ground; caches kills away from bigger rivals. */
@@ -432,6 +440,8 @@ object Catalogue {
         takesPeople = 1.2f,
         hidesYoung = true,
         climbing = 0.6f,
+        // (Young leopards leave their mother's range at one to two years and settle within months, the females near it; an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.003f,
     )
 
 
@@ -471,6 +481,8 @@ object Catalogue {
         cracksBones = true,
         takesPeople = 0.3f,
         climbing = 0.3f,
+        // (Young striped hyenas wander off alone and settle within a season; an estimate.)
+        dispersalDays = 45f, dispersalDeath = 0.003f,
     )
 
     /** Golden jackal: pairs living on rodents, carrion and the young of gazelle and deer. */
@@ -507,6 +519,8 @@ object Catalogue {
         followsPeople = true,
         activity = Niches.hours(dawn = 0.25f, day = 0.1f, dusk = 0.25f, night = 0.4f),
         shelters = setOf(Niches.Shelter.DEN, Niches.Shelter.THICKET),
+        // (Many young jackals stay a year as helpers; those that leave find a mate and ground within weeks, near: an estimate.)
+        dispersalDays = 20f, dispersalDeath = 0.002f,
     )
 
     /**
@@ -555,6 +569,8 @@ object Catalogue {
         startKm2PerAnimal = 60f,
         activity = Niches.hours(dawn = 0.3f, day = 0.05f, dusk = 0.3f, night = 0.35f),
         hidesYoung = true,
+        // (Young lynx leave at ten months and settle within a season, most within some tens of km; an estimate from memory.)
+        dispersalDays = 40f, dispersalDeath = 0.0015f,
     )
 
     // ---------------------------------------------------------------- the cold north
@@ -853,6 +869,8 @@ object Catalogue {
         startKm2PerAnimal = 100f,
         activity = Niches.hours(dawn = 0.25f, day = 0.55f, dusk = 0.15f, night = 0.05f),
         swimKm = 1f,
+        // (Young males leave in coalitions and settle within months, young females near their mother's range; an estimate.)
+        dispersalDays = 60f, dispersalDeath = 0.004f,
     )
 
     // ---------------------------------------------------------------- people
@@ -922,27 +940,29 @@ object Catalogue {
      * 2026-12-02). (As packs they lost their game to the resident hunters, a quarter and a third of their numbers once the
      * residents' young no longer fought, grown1202; they stayed packs in 2026-10-31 because as residents nothing held them
      * but the breeding spacing, before their ground did: [HexFauna.holdersAt].) A cheetah keeps off lions' ground as every
-     * resident rival does a much stronger party's ([HexFauna.outranked]). (They stay in [predators], so every kind keeps its index.)
+     * resident rival does a much stronger party's ([HexFauna.outranked]). And wolves and lions, whose packs roamed until #826
+     * (2026-12-03) and whose settled then held their ground by rules of their own until Olli 2026-12-05 had every beast of prey
+     * live by one ([residentRivals]). (They stay in [predators], so every kind keeps its index.)
      */
-    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH) }
+    val residentHunters by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH, WOLF, LION) }
 
     /**
-     * Hunters that hold their ground a group to a hex and send their grown young off to find their own: wolves and lions,
-     * kept as numbers per place as every resident is. The settled hold their ground ([HexFauna.usual]: [inflation.Tuning.roamerUsual]
-     * groups a hex); their young grown up on crowded ground leave ([HexFauna.leaving]) and disperse, settling where there is
-     * room and some dying on the way ([HexGroups.youngDisperse]). (Until 2026-12-03 the dispersers were roaming packs moved by
-     * the learned mover, docs/design/roaming-packs.md; #826 took the packs out.)
+     * The residents whose tables come last in [HexFauna.kinds], after the [migratory]: wolves and lions, the last to become
+     * residents. Only the order saved worlds keep their tables in; they live as every other [residentHunters] kind does.
      */
-    val dispersingResidents by lazy { setOf(WOLF, LION) }
+    val residentsLast by lazy { setOf(WOLF, LION) }
 
-    /** Kinds kept as numbers per place, the residents: every plant-eater, the [residentHunters] and the [dispersingResidents]. */
-    fun resident(s: Species) = !s.carnivore || s in residentHunters || s in dispersingResidents
+    /** Kinds kept as numbers per place, the residents: every plant-eater and the [residentHunters]. */
+    fun resident(s: Species) = !s.carnivore || s in residentHunters
 
     /**
      * Residents that are rivals of the other beasts of prey as well as their game: the [residentHunters] and the brown bear.
-     * The resident hunters keep out of the way of a much stronger party ([HexFauna.strongest]).
+     * One rule for all of them (Olli 2026-12-05): they hold ground, the settled drifting off it a few at a time towards better country, as faithful as their kind is ([Species.siteFidelity]), and more from want
+     * ([ResidentMoving]); their young grown up there leave ([HexFauna.leaving], [HexFauna.leaveShare]) and disperse,
+     * settling where the territories leave room and some dying on the way ([HexGroups.youngDisperse]); and they keep out
+     * of the way of a much stronger party ([HexFauna.outranked]) and count as one where they are ([GroupPlanner.takeStock]).
      */
-    val residentRivals by lazy { setOf(JACKAL, HYENA, LYNX, LEOPARD, CHEETAH, BEAR) }
+    val residentRivals by lazy { residentHunters + BEAR }
 
     /**
      * Beasts of prey, the hunters and the bear: other hunters kill them as rivals and kill their young ([Danger.STRIFE],

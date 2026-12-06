@@ -306,12 +306,11 @@ class Tuning(
      */
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /**
-     * Wolves and lions, settled with dispersing young ([inflation.ecology.Catalogue.dispersingResidents]): their settled's usual numbers,
-     * in groups of their usual size a hex; and the share of their young growing up that leave wherever they are born
-     * ([inflation.ecology.HexFauna.leaveShare]).
+     * The kinds that hold ground ([inflation.ecology.Catalogue.residentRivals]): the share of their young growing up that leave
+     * wherever they are born, to disperse ([inflation.ecology.HexFauna.leaveShare]). (A tenth: at a half and a quarter, wolves, lynx and
+     * jackals stood a third to a half under main, the young they lost on the way not made up, drift1206, tune1206.)
      */
-    val roamerUsual = f("roamerUsual", 1f)
-    val roamerLeaveBase = f("roamerLeaveBase", 0.5f)
+    val dispersalLeaveBase = f("dispersalLeaveBase", 0.1f)
     /**
      * [inflation.ecology.HexFauna.strife]: deaths a year among a ground-holding kind for each floater to a holder, the young
      * [inflation.ecology.HexFauna.STRIFE_YOUNG] times as many. Intraspecific killing is some 40-65% of natural adult deaths in
