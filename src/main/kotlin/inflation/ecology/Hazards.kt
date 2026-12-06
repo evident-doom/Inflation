@@ -70,11 +70,13 @@ object Hazards {
      * their ground grew stood fed 0.6 on the year, at their hunger line, neither starving nor sparing their breeding, and
      * the dry country carried 1.5-2.8 times the plant-eaters' weight African savannas carry at its rain (grazers-by-rain, bal18_1205).
      * At 0.3 they fell under that line but in the driest band and ate under a tenth of what grew, and lions and leopards
-     * fell to 0.3-0.75 of their field; at 0.35, 0.3-0.9 of it under 500 mm, the hunters at their field (bal20_1206). The
-     * young still grow up whatever they eat, which the field's herds do not (docs/design/body-condition.md).
+     * fell to 0.3-0.75 of their field; at 0.35, 0.3-0.9 of it under 500 mm, the hunters at their field (bal20_1206). What
+     * that stood in for was the young growing up whatever they ate; growing on their food beyond their upkeep
+     * ([growingShare]), at 0.4 again the herds stand at 0.26-0.94 of the line under 700 mm and the hunters at their field
+     * (bal21_1206; at 0.35 with it the oryx died out and the lions fell to half).
      */
     fun economy(s: Species) = if (s.human) HUMAN_ECONOMY else if (s.carnivore) 0f else LEAN_ECONOMY
-    const val LEAN_ECONOMY = 0.35f
+    const val LEAN_ECONOMY = 0.4f
     /**
      * The share of their need half-starved people save: the 32 men of the Minnesota experiment (Keys et al., The Biology of
      * Human Starvation, 1950) lived 24 weeks on about 1,570 kcal a day against 3,200 before, lost about a quarter of their

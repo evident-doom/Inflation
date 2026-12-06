@@ -1,6 +1,7 @@
 # Body condition: what hunger costs an animal beyond its breeding
 
-Status: proposal (2026-12-06), not implemented.
+Status: step 1 (A) in, with the economy back at 0.4 (bal21_1206: herds 0.26-0.94 of the Coe line under 700 mm, hunters at
+their field, cheetah 0.36-0.6 of it from 0.2; dromedary 2-3x and onager up to 4x over, oryx 2-4x under). B-G proposed.
 
 ## Why
 
