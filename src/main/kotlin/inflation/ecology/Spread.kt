@@ -154,7 +154,7 @@ internal fun houseSaves(b: Band) = max(b.houseFood, b.houseKgYear.takeIf { it.is
  * (docs/design/band-flow.md, step 3).
  */
 internal fun GroupWorld.housePays(g: HexGroup, b: Band, will: Float): Boolean {
-    // (The food a whole house would have saved it a person a year as it lived
+    // (As the planning kind weighs them ([planDays]): the food a whole house would have saved it a person a year as it lived
     // its weeks ([Band.houseFood]), or at the place's usual cold if more ([Band.houseKgYear]).)
     val saved = houseSaves(b)
     if (!(saved > 0f)) return false

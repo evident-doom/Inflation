@@ -185,6 +185,8 @@ class BandTime(left: Float, private val pace: EnumFloats<Activity>? = null) {
     /** People's days the [plan] held for [a], and would have held were every weight 1 (for counting the weights' use, [DialUse]). */
     fun heldFor(a: Activity) = held[a]
     fun heldAtOneFor(a: Activity) = heldAtOne[a]
+    /** People's days the [plan] held first for [a] (warmth, the week's needs, herders), before the rest of what it asked. */
+    fun heldFirstFor(a: Activity) = heldFirst[a]
 
     /** Adds what went to each of [activities] to [census] (tenths of a day). */
     fun count(census: MutableMap<TallyKey, Int>, vararg activities: Activity) {

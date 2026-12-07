@@ -5,19 +5,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class MoveGateTest {
-    private val asBuilt = Slots(MoveGate.EXPLORE_DRAW)
+    private val asBuilt = Slots(MoveGate.RECKONED, DaySplit.TIERED, DialSource.SCAFFOLD)
 
     @Test fun parsesTheBestGate() {
-        assertEquals(Slots(MoveGate.BEST), Slots.parse("gate:best", asBuilt))
+        assertEquals(Slots(MoveGate.BEST, DaySplit.WEIGHTED, DialSource.WAYS), Slots.parse("gate:best,days:weighted,dials:ways", asBuilt))
         assertEquals(MoveGate.SURPLUS, Slots.parse("gate:surplus", asBuilt).gate)
         assertEquals(asBuilt, Slots.parse(null, asBuilt))
         assertFailsWith<IllegalStateException> { Slots.parse("gate:greedy", asBuilt) }
-        assertFailsWith<IllegalStateException> { Slots.parse("gate:reckoned", asBuilt) }
     }
 
     @Test fun theNetsBandsTakeTheBestPlaceAndCanHaveTheDrawBack() {
         assertEquals(MoveGate.BEST, Mind.NETS.gate)
-        assertEquals(MoveGate.EXPLORE_DRAW, Slots.parse("gate:draw", Slots(MoveGate.BEST), FORAGER_SLOTS).gate)
+        assertEquals(MoveGate.EXPLORE_DRAW, Slots.parse("gate:draw", Slots(MoveGate.BEST, DaySplit.WEIGHTED, DialSource.WAYS), FORAGER_SLOTS).gate)
     }
 
     @Test fun bestTakesTheTopScoreWithinOneSurvivalStepOfTheSafest() {
