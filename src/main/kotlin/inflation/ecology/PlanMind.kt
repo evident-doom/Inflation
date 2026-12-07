@@ -25,8 +25,8 @@ import inflation.Stream
  *   scaffold's dials, all 1, till 2026-12-07: restored after #804 they starved it, 89 hunger deaths per 1000 a year
  *   against 42 with the network's on small-1, nets bands 36; Olli: dials:ways.)
  * Bands of two minds do not merge at a meeting; at home they may become one, choosing as the larger did.
- * [PLANS] is off by default ([inflation.Tuning.planners] 0) because it is in development, not because it is unused: every
- * planner A/B sets it. Do not remove it as an unused switch (it was, in #804, and restored 2026-12-07, Olli).
+ * [PLANS] is the default ([inflation.Tuning.planners] 1, Olli 2026-12-07): every band plans its weeks unless a run sets
+ * t.planners lower. It is in development; do not remove it (#804 dropped it as an unused switch; restored 2026-12-07).
  * (The entries' names are what a save keeps: they must not change.)
  */
 enum class Mind(val label: String, private val gateAsBuilt: MoveGate, private val daysAsBuilt: DaySplit, private val dialsAsBuilt: DialSource) {

@@ -372,16 +372,18 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     /**
      * What a whole weir across the river by its camps would have taken a year as it lived its weeks, kg of its need, and the
      * person-days a year its traps would have wanted ([weirDays]): running means over about a year, for [Mind.PLANS] bands'
-     * reckoning of a weir ([planRates]). (Not kept in a save: they build up again over a year.)
+     * reckoning of a weir ([planRates]). (Kept in a save: a planning band reckons by them, and a reloaded one must reckon as
+     * one that ran on.)
      */
-    @Transient var weirFood = 0f
-    @Transient var weirTend = 0f
+    var weirFood = 0f
+    var weirTend = 0f
     /**
      * What its tools served a year as it lived its weeks ([ToolWork]): its person-days at gathering plant food and of them
      * at seed and grain; running means over about a year, for
-     * [Mind.PLANS] bands' reckoning of their tools ([toolRates]). (Not kept in a save: they build up again over a year.)
+     * [Mind.PLANS] bands' reckoning of their tools ([toolRates]). (Kept in a save: a planning band reckons by them, and a reloaded one must
+     * reckon as one that ran on.)
      */
-    @Transient val toolWork = enumFloats<ToolWork>()
+    val toolWork = enumFloats<ToolWork>()
     /**
      * Its last week's plan: the share of its days it held for each activity ([BandTime.plan]), as its networks read it
      * ([BandInputs.HELD]) before the next week's plan is made. (Not kept in a save: one week builds it again.)

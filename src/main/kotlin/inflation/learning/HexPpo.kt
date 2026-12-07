@@ -220,8 +220,9 @@ class CampPolicy(private val record: ConcurrentLinkedQueue<Choice>? = null, priv
         val at = Probe(features[here].copyOf(HexFeatures.size), g.band?.state?.copyOf(), g.temper.copyOf(), Critic.groupState(g, season()))
         standing?.set(g.id, Standing(w, at))
         if (probes != null) seeAgain(probes, g.id, w, at, steps)
-        // (A band whose mind reckons by itself whether it leaves is not learnt from: see [MoverPolicy].)
-        if (record == null || g.band?.mind?.gate == MoveGate.RECKONED || rnd.nextFloat() >= rate(g.species)) return here
+        // (A planning band is learnt from as any band is: no band's camp is the mover's choice since people's net major 11
+        // (bands hold their home hex), so its weeks no longer mix two ways of choosing; Olli 2026-12-07, planners by default.)
+        if (record == null || rnd.nextFloat() >= rate(g.species)) return here
         if (!at.features.allFinite() || !at.band.allFinite() || !at.temper.allFinite() || !at.group.allFinite()) { NonFinite.note(g.species, "group"); return here }
         val c = Choice(g.species, g.id, g.size, w, arrayOf(at.features), 0, 0f).also { it.temper = at.temper; it.band = at.band; it.group = at.group; it.valueOnly = true }
         record += c
@@ -279,14 +280,14 @@ class MoverPolicy(private val mover: SharedMover, private val record: Concurrent
         // Only the choices recorded to learn from are drawn by chance here; every other group takes its best (a band then draws
         // by its will to explore, see [HexGroup.drawn]), so the training worlds live as they would with the networks choosing.
         // (A band whose mind decides by itself whether it leaves ([MoveGate.RECKONED], the planning kind) asks this network only
-        // where to go once it leaves: its weeks are not the network's choices, so none is recorded or learnt from, not even for the
-        // critic, whose returns would mix two ways of choosing it cannot tell apart. Drawn, it went where the draw sent it and
-        // not where its own reckoning would; review/2026-11-05-people-models-harmonize.md, step 3.)
+        // where to go once it leaves: its choices of place are not the network's, so none is drawn or learnt from as a choice
+        // (review/2026-11-05-people-models-harmonize.md, step 3). Its weeks still teach the critic, as any band's do: no band's
+        // camp is the mover's choice since people's net major 11, so they no longer mix two ways of choosing (Olli 2026-12-07).)
         val learns = g.band?.mind?.gate != MoveGate.RECKONED
         if (record == null || !learns || rnd.nextFloat() >= recordRate(g, state)) {
             var best = 0; for (k in 1 until n) if (scores[k] > scores[best]) best = k
             // (The groups that take their best still show what a group in their place can expect: the critic learns from a share of them too.)
-            if (record != null && learns && valueRate(g.species) > 0f && rnd.nextFloat() < valueRate(g.species)) {
+            if (record != null && valueRate(g.species) > 0f && rnd.nextFloat() < valueRate(g.species)) {
                 val group = Critic.groupState(g, season())
                 if (temper.allFinite() && state.allFinite() && group.allFinite()) {
                     val c = Choice(g.species, g.id, g.size, week(), arrayOf(features[Critic.here(features)].copyOf(HexFeatures.size)), 0, 0f)
