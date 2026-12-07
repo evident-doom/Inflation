@@ -49,7 +49,7 @@ internal fun carryRules(): Map<String, Pair<OnSplit, OnJoin>> {
     rule(OnSplit.FRESH, OnJoin.SUM, "burialOwed", "riteOwed", "riteAsked", "riteSpare", "walkOwed", "visitOwed", "labourOwed")
     rule(OnSplit.FRESH, OnJoin.LOST, "riteFood", "visitShare")
     rule(OnSplit.FRESH, OnJoin.LOST, "riteDue", "riteTrip")
-    rule(OnSplit.COPIED, OnJoin.LOST, "lastUsed", "seasonPlace", "seasonQ", "monthSupply", "monthSupplySq", "supplyMonth", "supplySum", "supplyWeeks", "weekSupply", "weekYield", "weekWarmth", "weekMoved", "freeShare", "leanDays", "fatLow", "weeks", "traditions", "words", "rite", "riteStrength", "riteHeld", "riteKept", "farRiteYear", "beliefYears", "strain", "omenPlace", "omenMonth", "omenYear", "omenWeight", "deathsUsual", "wantSteps", "wantBroke", "wantUsual", "mind", "foreseenAt", "homes", "lastMet", "sightings", "forageReturn", "cropWorthSeen", "cropDaysSeen")
+    rule(OnSplit.COPIED, OnJoin.LOST, "lastUsed", "seasonPlace", "seasonQ", "monthSupply", "monthSupplySq", "supplyMonth", "supplySum", "supplyWeeks", "weekSupply", "weekYield", "weekWarmth", "weekMoved", "freeShare", "leanDays", "fatLow", "weeks", "traditions", "words", "rite", "riteStrength", "riteHeld", "riteKept", "farRiteYear", "beliefYears", "strain", "omenPlace", "omenMonth", "omenYear", "omenWeight", "deathsUsual", "wantSteps", "wantBroke", "wantUsual", "mind", "foreseenAt", "homes", "lastMet", "sightings", "forageReturn", "cropWorthSeen", "cropDaysSeen", "newsYield", "newsAt", "newsNext")
     // (A person's days of larder: a split halves the larder and the people alike; a joining band's larder is added to its own.)
     rule(OnSplit.COPIED, OnJoin.BLENDED, "larderSeen")
     rule(OnSplit.COPIED, OnJoin.BLENDED, "unevenness")
@@ -68,14 +68,14 @@ internal fun carryRules(): Map<String, Pair<OnSplit, OnJoin>> {
     // (Its time at home goes with the households that leave, as its weeks at camp do.)
     rule(OnSplit.COPIED, OnJoin.LOST, "homeTime")
     rule(OnSplit.COPIED, OnJoin.LOST, "campWeeks", "stayWeeks", "campPlace", "appointment", "houseHex", "house", "drivenFrom", "drivenBy", "homeEarth", "homeWalls", "homeGroundC", "palisade", "fire",
-        "houseLives", "houseFood", "foodFrom", "fishPull", "weaningFood", "waterShort")
+        "houseLives", "houseFood", "foodFrom", "fishPull", "weaningFood", "waterShort", "weirFood", "weirTend", "toolWork")
     rule(OnSplit.FRESH, OnJoin.LOST, "cache", "cacheKgPer", "cachePlace", "raid", "unlucky",
         "shelter", "atHome", "nightWood", "hearthWood", "spareDays", "restSaved", "dryAsk", "driedLast", "skinAsk", "weirPull", "houseLivesWeek", "houseFoodWeek")
     // Ties.
     rule(OnSplit.COPIED, OnJoin.MAX, "ties")
     // (Favours stay with the band that was helped or helped: the new band owes and is owed nothing.)
     rule(OnSplit.FRESH, OnJoin.SUM, "favours", "labourFrom")
-    rule(OnSplit.FRESH, OnJoin.LOST, "buildShort", "labourUsed", "leavingDying")
+    rule(OnSplit.FRESH, OnJoin.LOST, "buildShort", "labourUsed", "leavingDying", "leavingHouse")
     // Wealth and animals.
     rule(OnSplit.SHARED, OnJoin.SUM, "ornaments", "exotic", "ornamentWorth", "soft")
     // (In whose style its ornaments were made: the offshoot takes pieces in the same mix; joined, blended by their worth.)

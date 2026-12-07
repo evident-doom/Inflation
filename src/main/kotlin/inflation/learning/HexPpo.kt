@@ -6,8 +6,10 @@ import inflation.Tuning
 import inflation.Part
 import inflation.run.Nominal
 import inflation.run.freshSim
+import inflation.ecology.MoveGate
 import inflation.ecology.HexSim
 import inflation.ecology.HexSnapshot
+import inflation.ecology.foundMinds
 import inflation.ecology.Catalogue
 import inflation.Config
 import inflation.ecology.HexFeatures
@@ -218,6 +220,8 @@ class CampPolicy(private val record: ConcurrentLinkedQueue<Choice>? = null, priv
         val at = Probe(features[here].copyOf(HexFeatures.size), g.band?.state?.copyOf(), g.temper.copyOf(), Critic.groupState(g, season()))
         standing?.set(g.id, Standing(w, at))
         if (probes != null) seeAgain(probes, g.id, w, at, steps)
+        // (A planning band is learnt from as any band is: no band's camp is the mover's choice since people's net major 11
+        // (bands hold their home hex), so its weeks no longer mix two ways of choosing; Olli 2026-12-07, planners by default.)
         if (record == null || rnd.nextFloat() >= rate(g.species)) return here
         if (!at.features.allFinite() || !at.band.allFinite() || !at.temper.allFinite() || !at.group.allFinite()) { NonFinite.note(g.species, "group"); return here }
         val c = Choice(g.species, g.id, g.size, w, arrayOf(at.features), 0, 0f).also { it.temper = at.temper; it.band = at.band; it.group = at.group; it.valueOnly = true }
@@ -275,7 +279,12 @@ class MoverPolicy(private val mover: SharedMover, private val record: Concurrent
         if (weighed == 0) return Critic.here(features)
         // Only the choices recorded to learn from are drawn by chance here; every other group takes its best (a band then draws
         // by its will to explore, see [HexGroup.drawn]), so the training worlds live as they would with the networks choosing.
-        if (record == null || rnd.nextFloat() >= recordRate(g, state)) {
+        // (A band whose mind decides by itself whether it leaves ([MoveGate.RECKONED], the planning kind) asks this network only
+        // where to go once it leaves: its choices of place are not the network's, so none is drawn or learnt from as a choice
+        // (review/2026-11-05-people-models-harmonize.md, step 3). Its weeks still teach the critic, as any band's do: no band's
+        // camp is the mover's choice since people's net major 11, so they no longer mix two ways of choosing (Olli 2026-12-07).)
+        val learns = g.band?.mind?.gate != MoveGate.RECKONED
+        if (record == null || !learns || rnd.nextFloat() >= recordRate(g, state)) {
             var best = 0; for (k in 1 until n) if (scores[k] > scores[best]) best = k
             // (The groups that take their best still show what a group in their place can expect: the critic learns from a share of them too.)
             if (record != null && valueRate(g.species) > 0f && rnd.nextFloat() < valueRate(g.species)) {
@@ -632,6 +641,8 @@ object HexPpo {
                 census("settled world $f not taken up (${e.message?.lines()?.firstOrNull()}): settling afresh")
                 return
             }
+            // (Its bands take up the planning kind's mind as founders do, t.planners.)
+            run.groups.foundMinds()
             week = burnDays / StepLog.WEEK; day = burnDays; steps.reset(week, day)
             startNumbers.clear(); startNumbers.putAll(numbersByKind())
             outcomes.record(week, run.groups.groups, run.groups.merged)

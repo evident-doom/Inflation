@@ -556,6 +556,8 @@ internal fun HexGroups.bandsMeet(a: HexGroup, b: HexGroup, weather: Weather, rit
     val fresh = meetingFresh(a, b, weather)
     // (Each sees what the other is, [noteSeen].)
     noteSeen(a, b, weather.date.absoluteDay); noteSeen(b, a, weather.date.absoluteDay)
+    // (Each tells the other how its camp has lately yielded: how a planning band judges a fresh camp, [tellYield].)
+    tellYield(a, b, weather.date); tellYield(b, a, weather.date)
     if (meetingEndsInRaid(a, b, weather, rite, fresh, strangers, at)) return
     // (Food passes between camps only as people carry it on foot. Olli, 13 Nov 2026: any contact between bands is a walk,
     // nothing moves free. Bands camped in one hex share as they will. Bands from hexes apart share what the [VISITORS] carry,

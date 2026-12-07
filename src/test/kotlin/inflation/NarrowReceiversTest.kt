@@ -30,8 +30,10 @@ class NarrowReceiversTest {
         /**
          * The extensions on HexGroups as of 2026-12-04: offerFoods split into its parts (offerGame, offerAlongWay,
          * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse); and
-         * liveWeek's weekHazards, which reads the band's ways ([inflation.ecology.dialed]) and its beasts of prey.
+         * liveWeek's weekHazards, which reads the band's ways ([inflation.ecology.dialed]) and its beasts of prey. And, from
+         * 2026-12-07, the 9 of the planning band's mind, restored as they were before #804 dropped it (PlanDays, PlanLook,
+         * ReckonedMove, PlanBands): to be narrowed where they need less.
          */
-        const val HEXGROUPS_EXTENSIONS = 274
+        const val HEXGROUPS_EXTENSIONS = 283
     }
 }

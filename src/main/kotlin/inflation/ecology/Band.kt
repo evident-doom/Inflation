@@ -113,7 +113,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     /**
      * Its foraging's yield over the same weeks ([recordWeek]): the days of its people's need a day of all its hands' foraging
      * brought that week (NaN for a week not seen). What a camp yields, not what the band took in: it does not fall when the
-     * band stops at enough, nor rise with gifts or its larder..
+     * band stops at enough, nor rise with gifts or its larder. For the reckoned move ([campWork]).
      */
     val weekYield = FloatArray(SUPPLY_YEARS * WEEKS_KEPT) { Float.NaN }
     /** This week's yield as [weekYield] counts it, set when it plans its week ([planWeek]). */
@@ -186,6 +186,11 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
      * first week after a load does not see leaving as free.
      */
     var leavingDying = 0f
+    /**
+     * What a camp move would cost a [Mind.PLANS] band at its houses of them, weeks of its food a week it keeps a camp
+     * ([houseLeft]), as [foreseenSurvival] reckoned it at the end of last week; 0 for any other band.
+     */
+    var leavingHouse = 0f
     /** forecastTrace=true: its year ahead as foreseen, and what came, while it is followed ([traceForecast]); whether it has been. */
     @Transient internal var forecastTrace: ForecastTrace? = null
     @Transient var forecastTraced = false
@@ -338,6 +343,12 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     /** Weeks it has lately kept a camp before moving on, a running mean ([STAY_LEARN]): over how long a move pays back its walk. */
     var stayWeeks = STAY_WEEKS_START
     /**
+     * The weeks a planning band reckons it keeps a camp, over which it pays for what leaving gives up ([reckonedWalk],
+     * [houseLeft], its case for leaving): [stayWeeks], or the weeks it has kept this one if more. ([stayWeeks] learns only on
+     * a move, so a band long at one camp would still reckon its first short stays and weigh every loss many times over.)
+     */
+    fun plannedStay() = max(stayWeeks, campWeeks + 1f)
+    /**
      * What a whole house would have been worth to it where it was, a person a year, as it lived its weeks (a running mean over
      * about a year, [houseWorthWeek]): the lives it would have saved (cold, exposure, raids) and the food, kg of need (keeping
      * warm, stores kept from spoiling, less to raiders, less to mice taken off). (Nothing weighs a house by it yet: the census reports it.)
@@ -359,10 +370,27 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     /** This week, how fish from a whole weir across the river by its camp would have pulled against that least yield ([Offers.pullAt]): above 1/2 one would pay; 0 no river or no fish passing. */
     var weirPull = 0f
     /**
+     * What a whole weir across the river by its camps would have taken a year as it lived its weeks, kg of its need, and the
+     * person-days a year its traps would have wanted ([weirDays]): running means over about a year, for [Mind.PLANS] bands'
+     * reckoning of a weir ([planRates]). (Kept in a save: a planning band reckons by them, and a reloaded one must reckon as
+     * one that ran on.)
+     */
+    var weirFood = 0f
+    var weirTend = 0f
+    /**
+     * What its tools served a year as it lived its weeks ([ToolWork]): its person-days at gathering plant food and of them
+     * at seed and grain; running means over about a year, for
+     * [Mind.PLANS] bands' reckoning of their tools ([toolRates]). (Kept in a save: a planning band reckons by them, and a reloaded one must
+     * reckon as one that ran on.)
+     */
+    val toolWork = enumFloats<ToolWork>()
+    /**
      * Its last week's plan: the share of its days it held for each activity ([BandTime.plan]), as its networks read it
      * ([BandInputs.HELD]) before the next week's plan is made. (Not kept in a save: one week builds it again.)
      */
     @Transient val heldShare = enumFloats<Activity>()
+    /** This week, the tools a [Mind.PLANS] band reckons worth making ([toolRates]): it makes and mends those alone, beside the clothes the survival pass gives days. */
+    @Transient val toolPays = enumBools<Tool> { false }
     /** Over about a year of its weeks at home, the share of its hands' days a well there would have spared it against digging soaks or carrying its water home ([wellSpares]). */
     var waterShort = 0f
     var campPlace = Place.NONE
@@ -672,6 +700,16 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
         val it = sightings.values.iterator()
         while (it.hasNext()) if (now - it.next().day > SEEN_DAYS) it.remove()
     }
+    /**
+     * What the bands it met lately told it their camps yielded ([tellYield]): each one's recent foraging yield ([recentYield])
+     * and the week it was told ([newsAt], counted from the first week of year 0), the last [NEWS_KEPT]. A [Mind.PLANS] band
+     * judges a fresh camp by them ([usualWork]).
+     */
+    val newsYield = FloatArray(NEWS_KEPT) { Float.NaN }
+    val newsAt = LongArray(NEWS_KEPT)
+    var newsNext = 0
+    /** The loads a [Mind.PLANS] band's adults take on this week's camp move, as it chose them ([relayLoads]; NaN: as its ways have it, [carryLoads]). */
+    @Transient var planLoads = Float.NaN
     fun tie(other: Int) = ties[other] ?: 0f
     /**
      * Band [by] (group [byId]) did it a wrong of [weight] (1: it raided it): its grudge against their people rises by [weight]
@@ -966,7 +1004,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     var wantSteps = 0
     var wantBroke = 0
     var wantUsual = 0f
-    /** How it chooses ([Mind]). Handed down whole at a split; a band never joins one of another mind at a meeting. */
+    /** How it chooses ([Mind]: the forager's way or the planning kind's, slot by slot). Handed down whole at a split; a band never joins one of the other mind at a meeting. */
     var mind = Mind.NETS
     /**
      * The shares of its people that foresaw each [ForeseenBin] of deaths ([HexGroup.foreseen]) in each of the last
@@ -1023,10 +1061,10 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     fun splitInto(o: Band, adults: Int, stay: Int, share: Float, r: Random, copied: (Band) -> Unit) {
         o.ties.clear(); o.ties.putAll(ties); o.appointment = appointment
         o.houseHex = houseHex; o.house = house; o.drivenFrom = drivenFrom; o.drivenBy = drivenBy; o.homeEarth = homeEarth; o.homeWalls = homeWalls; o.homeGroundC = homeGroundC; o.palisade = palisade
-        o.houseLives = houseLives; o.houseFood = houseFood; foodFrom.copyInto(o.foodFrom); o.fishPull = fishPull; heldShare.copyInto(o.heldShare); monthSupply.copyInto(o.monthSupply); monthSupplySq.copyInto(o.monthSupplySq); o.supplyMonth = supplyMonth; o.supplySum = supplySum; o.supplyWeeks = supplyWeeks; o.larderSeen = larderSeen; weekSupply.copyInto(o.weekSupply); weekYield.copyInto(o.weekYield); weekWarmth.copyInto(o.weekWarmth); weekMoved.copyInto(o.weekMoved); freeShare.copyInto(o.freeShare); o.leanDays = leanDays; o.fatLow = fatLow; o.unevenness = unevenness
+        o.houseLives = houseLives; o.houseFood = houseFood; foodFrom.copyInto(o.foodFrom); o.fishPull = fishPull; o.weirFood = weirFood; o.weirTend = weirTend; toolWork.copyInto(o.toolWork); heldShare.copyInto(o.heldShare); monthSupply.copyInto(o.monthSupply); monthSupplySq.copyInto(o.monthSupplySq); o.supplyMonth = supplyMonth; o.supplySum = supplySum; o.supplyWeeks = supplyWeeks; o.larderSeen = larderSeen; weekSupply.copyInto(o.weekSupply); weekYield.copyInto(o.weekYield); weekWarmth.copyInto(o.weekWarmth); weekMoved.copyInto(o.weekMoved); freeShare.copyInto(o.freeShare); o.leanDays = leanDays; o.fatLow = fatLow; o.unevenness = unevenness
         o.seedDomestic = seedDomestic; o.seedPulse = seedPulse; o.grainDomestic = grainDomestic; o.seedCorn = seedCorn * share; seedCorn -= o.seedCorn; o.sinceRaided = sinceRaided; o.sisu = sisu
         for ((id, k) in homes) o.homes[id] = k.copy()
-        o.homesVersion++; o.lastMet.putAll(lastMet)
+        o.homesVersion++; o.lastMet.putAll(lastMet); newsYield.copyInto(o.newsYield); newsAt.copyInto(o.newsAt); o.newsNext = newsNext
         skills.copyInto(o.skills)
         knowsSkill.copyInto(o.knowsSkill)
         sick.copyInto(o.sick)

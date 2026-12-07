@@ -70,6 +70,8 @@ enum class Stream(val salt: Long) {
     NEWCOMERS(0x4e455743L),
     /** The sizes groups of a kind start at. */
     START_SIZES(0x53495a45L),
+    /** Which founding bands have the planning kind's mind. */
+    PLANNERS(0x504c414eL),
     TEMPERAMENT(0x54454d50L),
     SISU(0x53495355L),
     /** How firmly an offshoot holds its way of life, drifting from its parent's. */

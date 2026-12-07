@@ -359,6 +359,7 @@ private fun HexGroups.offerWater(w: ForageWeek, o: Offers, band: Band) {
     val wholeKg = if (whole > 0f) fauna.water.weirWouldTake(h, whole / width) else 0f
     w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
         w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
+    if (wholeKg > 0f) { w.weirFood = wholeKg * w.worth(Food.FISH); w.weirTend = weirDays(whole, wholeKg) * wholeKg }
 }
 
 /** [forage]'s taking of the foods [w]'s party took up in [o], at those rates for the [f] share of its working days. */
@@ -373,6 +374,11 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
         if (o.type[i] != Food.BIG_GAME) { val d = expected * w.party[o.who[i]]; w.busy += d * o.time[i]
             if (band != null) { w.gatherHandle += d * o.time[i]; w.plantSeek += d * o.seek[i]; w.plantWalk += d * o.walk[i]
                 if (o.type[i] == Food.GRAIN) { if (o.from[i] == FoodSource.FIELD) w.fieldDays += d * o.time[i] else w.wildDays += d * o.time[i] } } }
+        when (o.type[i]) {
+            Food.FRUIT, Food.ROOTS, Food.FINDS -> w.plantWorkDays += expected * o.time[i] * w.party[o.who[i]]
+            Food.SEED, Food.GRAIN -> { val d = expected * o.time[i] * w.party[o.who[i]]; w.plantWorkDays += d; w.seedWorkDays += d }
+            else -> {}
+        }
         val fedBefore = w.fed
         when (o.type[i]) {
             Food.BIG_GAME -> {

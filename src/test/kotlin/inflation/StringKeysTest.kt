@@ -105,6 +105,7 @@ class StringKeysTest {
         "run/Nominal.kt" to (1 to "walks a part's tables by reflection"),
         "store/ObjectStore.kt" to (20 to "saves are by field name and runtime type; boxed value classes go as the value they wrap; hash map keys ordered as they come; an older save's shape ([FromOlderSave])"),
         "ui/GroupControlWindow.kt" to (1 to "Swing's table model"),
+        "ui/PlanPanel.kt" to (1 to "Swing's table model"),
         "ui/HexHistoryPanel.kt" to (1 to "Swing's tree nodes"),
         "world/WorldCaches.kt" to (1 to "the cache reader"),
     ), "`Any`", "Give it a type", ".")
@@ -156,6 +157,7 @@ class StringKeysTest {
      */
     @Test
     fun `no new numbered slots`() = check("""\b(?:Float|Int|Double|Boolean|Long)Array\([2-9]\)|\[[A-Z][A-Z0-9_]*\]""", mapOf(
+        "ecology/PlanDays.kt" to (25 to "the planning band's scored items as it had them before #804 (rate, ask and days by item), and KDoc references to constants; restored 2026-12-07"),
         "ecology/PathWear.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/ResidentMoving.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/Spread.kt" to (1 to "HexRing's own array: home and the six directions"),

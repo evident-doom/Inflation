@@ -87,7 +87,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
      */
     internal fun stayPlan(g: HexGroup): Plan {
         val h = gs.hw.placeHex[g.place]
-        g.safestPeril = Float.NaN; g.drawn = false; g.weighed = false; g.plan = null
+        g.safestPeril = Float.NaN; g.drawn = false; g.weighed = false; g.plan = null; g.band?.planLoads = Float.NaN
         planCounts.incrementAndGet(g.species.index * 3)
         return Plan(gs.hw.firstPlaceIn(h), hexArray(1) { h })
     }
@@ -115,6 +115,14 @@ internal class GroupPlanner(internal val gs: HexGroups) {
     }
 
     /**
+     * Whether [g]'s band is owed a move this week from its camp in [here] in [month]: its appointment falls this month or next
+     * and it is not there, it is set on a raid, or it leaves a camp after a death ([Band.unluckyHex]). Such a band is restless;
+     * a [Mind.PLANS] band moves for it ([plannedMove]).
+     */
+    private fun owed(g: HexGroup, here: Hex, month: Int) = g.band?.let { b -> b.appointment.let { ap -> ap != null && ap.hex != here && monthsFrom(month, ap.month) <= 1 } ||
+        b.unluckyHex == here || b.raid != null } ?: false
+
+    /**
      * What [g] knows as it plans its week ([PlanContext]): how far it will go and why, the hexes in its reach by least effort
      * ([searchReach]) and the way out of a peril at its camp ([searchWayOut]), its season's place, the homes it keeps off, and
      * for a band the rarer materials it lacks and where it remembers them.
@@ -136,8 +144,7 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // Far out of its country, it treks.
         val astray = gs.bearings.strength(gs.kindSlot[s.index], here) > ASTRAY
         // (A band whose appointment falls this month or next, and is not there, sets off: it is restless.)
-        val dueSoon = g.band?.let { b -> b.appointment.let { ap -> ap != null && ap.hex != here && monthsFrom(month, ap.month) <= 1 } ||
-            b.unluckyHex == here || b.raid != null } ?: false
+        val dueSoon = owed(g, here, month)
         // (And any group that foresees a deadly peril where it is flees as far as it can: [Peril]. Facing sure death, anything
         // living grasps the slightest chance (Olli 2026-11-05); stormwhy679: 85% of the band-weeks warned of a storm at camp had
         // no place free of it within a content week's reach.)
@@ -211,7 +218,9 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // (A choice the policy drew by chance to learn from stands; every other band draws by its will to explore, in training worlds as outside them.)
         val chosen = best
         if (w.traced) bookMove(chosen != g.place, buf)
-        if (w.explores && !g.drawn) best = if (g.weighed) explored(g, policy, buf, best, c.date) else best
+        g.band?.planLoads = Float.NaN
+        if (w.explores && !g.drawn) best = if (g.band?.mind?.gate == MoveGate.RECKONED) planned(g, policy, buf, best, owed(g, here, c.month), here, c.date)
+            else if (g.weighed) explored(g, policy, buf, best, c.date) else best
         // (A band that holds its home hex camps on its low ground by the hand-written rule, as one with no network does ([stayPlan]):
         // since people's net major 11 no network chooses its camp; the planner ran, held to the hex, for its camp's terms, which its
         // ways read (below). docs/design/band-movement-removal.md, Phase 6.)
@@ -480,6 +489,12 @@ internal class GroupPlanner(internal val gs: HexGroups) {
      * part did the most for ([MOVE_TRACE_LEADS]). Not saved: the census's, cleared as it prints.
      */
     @Transient val moveCounts = java.util.concurrent.atomic.AtomicLongArray(2 + 2 * MoveTerm.entries.size)
+
+    /**
+     * planTrace: planning bands' weeks by why they went or stayed ([Reckoned]), the weeks they judged a case for leaving
+     * ([RECKON_JUDGED]), and its parts summed, 1/10000 of a week ([RECKON_SUMS], [ReckonTerm]). Not saved: the census's, cleared as it prints.
+     */
+    @Transient val reckonCounts = java.util.concurrent.atomic.AtomicLongArray(Reckoned.entries.size + 1 + ReckonTerm.entries.size)
 
 }
 

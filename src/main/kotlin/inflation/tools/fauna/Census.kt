@@ -59,6 +59,7 @@ import inflation.ecology.FaunaKind
 import inflation.ecology.PlaceMemory
 import inflation.ecology.FRIEND_TIE
 import inflation.ecology.Mind
+import inflation.ecology.PlanTier
 import inflation.ecology.ForeseenBin
 import inflation.ecology.Warn
 import inflation.ecology.WarnBin
@@ -81,6 +82,10 @@ import inflation.ecology.HexFauna
 import inflation.ecology.trace.TallyKey
 import inflation.ecology.MoveTerm
 import inflation.ecology.MOVE_TRACE_WEEKS
+import inflation.ecology.RECKON_JUDGED
+import inflation.ecology.RECKON_SUMS
+import inflation.ecology.Reckoned
+import inflation.ecology.ReckonTerm
 import inflation.ecology.MOVE_TRACE_MOVES
 import inflation.ecology.MOVE_TRACE_SUMS
 import inflation.ecology.MOVE_TRACE_LEADS

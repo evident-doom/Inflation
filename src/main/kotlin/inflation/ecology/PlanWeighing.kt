@@ -50,9 +50,12 @@ internal class Choosing(
 
 /**
  * The week's food it foresees at [h], [fed], less the days a camp move there takes from its work where its larder cannot cover
- * them ([moveShort]).
+ * them ([moveShort]). A band whose gate reckons its moves ([MoveGate.RECKONED]) pays for the walk in its reckoning instead, as
+ * for what it leaves ([reckonedWalk]): keyed on the gate, as the leaving is ([GroupPlanner.leavingCost]), so that a slot
+ * setting ([Slots]) never counts the walk twice or not at all.
  */
-private fun GroupPlanner.fedThere(w: Choosing, h: Hex, fed: Float, km: Float) = max(0f, fed - moveShort(w.g, h, w.campHex, km))
+private fun GroupPlanner.fedThere(w: Choosing, h: Hex, fed: Float, km: Float) =
+    if (w.g.band?.mind?.gate == MoveGate.RECKONED) fed else max(0f, fed - moveShort(w.g, h, w.campHex, km))
 
 /** [Choosing.drowning] for [h], worked out when first wanted. */
 private fun GroupPlanner.drowningAt(w: Choosing, h: Hex): Float {

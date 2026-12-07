@@ -202,10 +202,11 @@ internal val CARRY_ORDER = EAT_ORDER.reversed()
 internal fun carryKg(g: HexGroup, b: Band) = CARRY_KG * max(1, g.adults) * (1f + BASKET_GAIN * b.has(Tool.BASKET))
 
 /**
- * Loads of [carryKg] each of [b]'s adults takes on a camp move, its choice ([BandWay.CARRY_LOADS]): under one, a lighter load and a faster walk; above one, they carry a load
+ * Loads of [carryKg] each of [b]'s adults takes on a camp move, its choice ([BandWay.CARRY_LOADS]; a [Mind.PLANS] band's as
+ * it reckoned them for this move, [relayLoads]): under one, a lighter load and a faster walk; above one, they carry a load
  * ahead, go back for the next and so on (relays).
  */
-internal fun carryLoads(b: Band) = b.will[BandWay.CARRY_LOADS]
+internal fun carryLoads(b: Band) = if (b.mind.gate == MoveGate.RECKONED && !b.planLoads.isNaN()) b.planLoads else b.will[BandWay.CARRY_LOADS]
 
 /** Times [b]'s adults walk the way of a camp move: once, and there and back again for each load past the first. */
 internal fun relayWalks(b: Band) = 1f + 2f * max(0f, carryLoads(b) - 1f)

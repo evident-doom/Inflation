@@ -97,7 +97,14 @@ class Tuning(
      * (domestic): 1 fully domesticated, lower for the cultivation of wild cereals before domestication.
      */
     val startDomestic = f("startDomestic", 1f).also { require(it in 0f..1f) { "t.startDomestic is $it: a share, 0-1" } }
-    /** Diagnostic: the nets' bands' gate over their own, `gate:draw|best|surplus` (as text; [inflation.ecology.Mind] reads and checks it). */
+    /**
+     * The share of people's founding bands that start with the planning kind's mind ([inflation.ecology.Mind.PLANS]): they
+     * choose from the week's menu of activities, and their camp and days follow from what they hold; 0, none.
+     */
+    val planners = f("planners", 1f).also { require(it in 0f..1f) { "t.planners is $it: a share of the bands, 0-1" } }
+    /** Diagnostic: the planning kind's slots over its own, for the slot-by-slot A/B (as text; [inflation.ecology.Mind] reads and checks it). */
+    val plannerSlots: String? = read("t.plannerSlots")
+    /** Diagnostic: the nets' bands' slots over their own, as [plannerSlots] (as text; [inflation.ecology.Mind] reads and checks it). */
     val foragerSlots: String? = read("t.foragerSlots")
     /**
      * Weeks over which a band's spread over its ground ([inflation.ecology.flowSpreads]) closes on where

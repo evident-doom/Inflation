@@ -136,6 +136,11 @@ class HexGroups(
     internal val planner = GroupPlanner(this)
     /** Learned choosers by kind; kinds without one use the hand-written score. */
     val policies = HashMap<Species, HexPolicy>()
+    /**
+     * Learned choosers for the bands of one mind ([Band.mind]) where it has its own network, by kind; bands of a mind
+     * without one choose by their kind's ([policies]). See [policyFor]. Not saved: the config sets what drives a run.
+     */
+    @Transient val mindPolicies = HashMap<Mind, HashMap<Species, HexPolicy>>()
     /** How bands set their ways each week; null for the scaffold's. Not saved: what drives a run is set by the config (ways=), not carried in a save. */
     @Transient var ways: BandWays? = null
     /** Counts how the bands' ways act (dialUse=FILE, see [DialUse]); null: not counted. Not saved. */
@@ -207,6 +212,8 @@ class HexGroups(
         startKnowledge()
         if (tuning.startSettled > 0f) startVillages()
         if (tuning.startHerders > 0f) startHerders()
+        // (Some founding bands start with the planning kind's mind, t.planners.)
+        foundMinds()
     }
 
     /**
@@ -285,6 +292,9 @@ class HexGroups(
     internal fun dealt(kind: Dealing.Kind, from: HexGroup, to: HexGroup) { if (keepDealings) dealings += Dealing(kind, from.id, to.id) }
     /** The player's hand on the followed group (the viewer's group controls), null for none: see [GroupControl]. */
     @Transient @Volatile var control: GroupControl? = null
+    /** The followed planning band's latest reckonings, for the viewer's Plan tab ([looked]): where to camp, and its week's days. */
+    @Transient @Volatile var moveLook: MoveLook? = null
+    @Transient @Volatile var daysLook: DaysLook? = null
 
     /**
      * Names the groups' stocks in [books]: the people in bands (the young at a
