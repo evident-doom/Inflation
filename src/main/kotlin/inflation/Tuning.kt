@@ -34,6 +34,12 @@ class Tuning(
     val humanBirths = f("humanBirths", 1f)
     /** The number of bands people start with, against the usual (a world started afresh; 4, 16, 64: how much more the land could carry than its people start at). */
     val peopleStart = f("peopleStart", 1f)
+    /**
+     * Kinds taken out of a world carried on from a save (or a fresh one) before it runs, by name, comma-separated (e.g.
+     * wolf,lion; people for the bands): every head of them, resident or in a group, gone at the start, for an ablation
+     * study of what each kind does to the rest. Empty: none.
+     */
+    val absentKinds: Set<String> = read("t.absentKinds")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
     /** The size of the bands people start in, against the usual, the same people in fewer, larger bands (2: half as many bands, twice the size). */
     val peopleBand = f("peopleBand", 1f).also { require(it > 0f) { "t.peopleBand is $it: a band's size is a positive multiple" } }
     /**

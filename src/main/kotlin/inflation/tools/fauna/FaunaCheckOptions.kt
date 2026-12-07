@@ -44,6 +44,7 @@ class FaunaCheckOptions(
             if (sim.groups.tuning.startSettled > 0f) sim.groups.startVillages()
             if (sim.groups.tuning.startHerders > 0f) sim.groups.startHerders()
         }
+        sim.groups.tuning.absentKinds.takeIf { it.isNotEmpty() }?.let { removeKinds(sim, it) }
         // (A fresh world's weather is drawn afresh too, so its replicates are other weathers on the same land.)
         if (replicate != 0L) { sim.weather.reseed(replicate); println("weather drawn afresh: replicate $replicate") }
         Tuning.changed().takeIf { it.isNotEmpty() }?.let { println("tuning: $it") }
@@ -52,6 +53,29 @@ class FaunaCheckOptions(
     }
 
     companion object {
+        /** Takes every head of the kinds [names] out of [sim] ([inflation.Tuning.absentKinds]): residents and groups alike. */
+        fun removeKinds(sim: HexSim, names: Set<String>) {
+            val known = inflation.ecology.Catalogue.all.map { it.name }.toSet()
+            require(names.all { it in known }) { "t.absentKinds: no kind ${names - known}; the kinds are $known" }
+            val fauna = sim.fauna; var heads = 0.0
+            for ((k, s) in fauna.kinds.withIndex()) if (s.name in names) {
+                for (p in 0 until fauna.adults[k].size) { heads += (fauna.adults[k][p] + fauna.young[k][p]) * sim.land.areaKm2[p]; fauna.adults[k][p] = 0f; fauna.young[k][p] = 0f }
+                // (And its grown young dispersing between hexes, of the kinds that hold ground.)
+                fauna.dispersing?.get(k)?.let { pool -> heads += pool.sum(); pool.fill(0f) }
+            }
+            for (g in sim.groups.groups) if (g.species.name in names && g.alive) { heads += g.adults + g.young; g.adults = 0; g.young = 0 }
+            // (And those the bands keep, in their herds and as their dogs: their strays go wild among their kind, and would
+            // bring it back.)
+            for (g in sim.groups.groups) { val b = g.band ?: continue
+                for ((k, s) in fauna.kinds.withIndex()) if (s.name in names) {
+                    if (k < b.herds.herd.size) { heads += b.herds.herd[k]; b.herds.herd[k] = 0f }
+                    if (k < b.herds.herdYoung.size) { heads += b.herds.herdYoung[k]; b.herds.herdYoung[k] = 0f }
+                }
+                for ((i, s) in inflation.ecology.Catalogue.all.withIndex()) if (s.name in names && i < b.dogs.kept.size) { heads += b.dogs.kept[i]; b.dogs.kept[i] = 0f }
+            }
+            println("taken out: ${names.joinToString()} (%.0f heads)".format(heads))
+        }
+
         private const val USAGE = "hex-fauna-check [--seed N] [--width KM] [--height KM] [--years N] [--save FILE] [--load FILE] [--world NAME] [--replicate R]"
 
         fun parse(args: Array<String>): FaunaCheckOptions {
