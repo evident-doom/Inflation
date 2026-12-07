@@ -239,6 +239,12 @@ object Catalogue {
         // (At its size alone it cropped 0.65 of its want on the 0.02-0.03 kg/m² sward of its reaches and was fed 0.61,
         // hunger 35-70% of its deaths, down to 1-5 head (tip1130): its broad lips crop the short lawns it keeps.)
         muzzle = 2f,
+        // (It lies the day in water and grazes the night near it: an unusually low metabolism for its size (Schwarm, Ortmann,
+        // Wolf, Streich and Clauss 2006, "Digestion studies in captive Hippopotamidae: a group of large ungulates with an
+        // unusually low metabolic rate", J Anim Physiol Anim Nutr 90: 300); wild ones eat some 1% of their weight a day of dry
+        // grass (Field 1970, from memory), against the rule's 1.3%. 0.6 of the rule: an estimate. On the rule's need it was fed
+        // 0.55 in the dry and cold months at a tenth of its usual numbers, cropping 0.64 of its want, and died out.)
+        metabolism = 0.6f,
         groupSize = 10, maxGroupSize = 30,
         dailyTravelKm = 4f, maxDailyTravelKm = 10f, senseKm = 1f,
         daysWithoutWater = 1, waterFromFood = 0f,
@@ -820,7 +826,10 @@ object Catalogue {
         birthMonth = 0, birthMonths = 12, youngPerFemale = 0.22f, yearsToMaturity = 12f,
         backgroundMortality = 0.03f, firstYearLost = 0.15f, snowLimitMm = 60f,
         products = Products(meat = 1500f, fat = 150f, hide = 300f, bone = 500f, sinew = 10f, hornOrAntler = 15f),
-        comfortC = 5f..40f,
+        // (Its bulk holds its heat: elephants lived by the Yellow River into the Shang and near Beijing some four thousand years
+        // ago, winters a little above freezing on the month's mean (Elvin, The Retreat of the Elephants, 2004, from memory). At
+        // 5 °C cold was a third of its deaths, and it fell 5% a year in every arm (main1207).)
+        comfortC = 0f..40f,
         speedKmh = 25f,
         foresight = 0.8f,
         domestication = floatArrayOf(0.9f, 0.05f, 0.1f, 0.4f, 0.5f, 0.7f), // tamed for work, never bred on
@@ -828,6 +837,10 @@ object Catalogue {
         defence = 1f,
         // (Elephants ferment in the hindgut and pass much of their food half digested: they eat their fill of poor forage.)
         gut = Gut.HINDGUT,
+        // (Its trunk wraps and plucks the grass a tuft at a time, kicked loose where it is short, and it feeds 16-18 hours a
+        // day (from memory): it crops a thin sward as a grazer's mouth crops one twice as thick. At its size alone it cropped
+        // 0.11-0.39 of its want of grass, against an aurochs' 0.45-0.65, and hunger took a fifth of its deaths (main1207).)
+        muzzle = 2f,
         activity = Niches.hours(dawn = 0.3f, day = 0.2f, dusk = 0.25f, night = 0.25f),
         shelters = setOf(Niches.Shelter.WATER),
         swimKm = 20f,

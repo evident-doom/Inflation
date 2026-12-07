@@ -251,6 +251,12 @@ class Species(
     val intakeKg: Float = 0f,
     /** With [intakeKg]: its daily need in [Nourishment]'s units, which [intakeKg] stands for. */
     val needUnits: Float = 0f,
+    /**
+     * Its need as a share of the plant-eaters' rule for its size ([Allometry.dailyIntakeKg]), where its life is unusually
+     * cheap: its gut holds and its mouth crops as much as its size's ([forage]), so a low need is met from poorer or thinner
+     * forage. 1 for all but the hippo, which lies the day in water.
+     */
+    val metabolism: Float = 1f,
     /** Hangs about people's camps for scraps and keeps clear of trouble with them: wolves (future dogs), jackals. */
     val followsPeople: Boolean = false,
     /**
@@ -335,7 +341,7 @@ class Species(
     /** The most of its body that can be fat, the share [maxFatDays] fills: 0.075 M^1.19 kg over M (Lindstedt and Boyce 1985). */
     val mostFatShare: Float get() = 0.075f * massKg.pow(0.19f)
     /** Dry-matter (or meat) intake per adult per day, kg. */
-    val dailyIntakeKg: Float get() = if (intakeKg > 0f) intakeKg else Allometry.dailyIntakeKg(massKg, diet)
+    val dailyIntakeKg: Float get() = if (intakeKg > 0f) intakeKg else Allometry.dailyIntakeKg(massKg, diet) * metabolism
     /**
      * What a unit of food energy ([Nourishment]) feeds it, in kg of its need ([dailyIntakeKg]): the allometric rule's
      * need over 0.08 M^0.75 units (1 for a plant-eater, 2.5 for a hunter, between for a mixed feeder), or [intakeKg]
