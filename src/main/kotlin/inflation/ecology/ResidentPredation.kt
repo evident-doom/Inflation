@@ -328,11 +328,14 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
 
 /**
  * The share of its standing weight a kind of game bears in a year, from its own breeding: a female's young a year, half
- * its grown being females, spread over the years a head lives before it breeds and the one it breeds in. Deer 0.14,
- * roe and gazelle 0.25-0.27, aurochs 0.09, boar 1.0. (Below what is taken of a growing herd, as it is of one near its
- * ceiling, where fewer young live: [inflation.Tuning.securedShare] takes the rest.)
+ * its grown being females, spread over the years a head lives before it breeds and the one it breeds in; less the young
+ * lost of chill, hunger and being lain on before any hunter comes ([Species.firstYearLost]), which no hunter lives on.
+ * Deer 0.11, roe and gazelle 0.20-0.22, aurochs 0.07, boar 0.5. (Below what is taken of a growing herd, as it is of one
+ * near its ceiling, where fewer young live: [inflation.Tuning.securedShare] takes the rest.) (Counting the lost too, a
+ * boar's big litters, half of them dead in weeks, gave the oak woods twice the hunters' room their game yields, and the
+ * cheetahs, lions and striped hyenas lived the most of them in the temperate forest, hunters-by-country on bal22_1206.)
  */
-internal fun yearlyYield(s: Species) = 0.5f * s.youngPerFemale / (1f + s.yearsToMaturity)
+internal fun yearlyYield(s: Species) = 0.5f * s.youngPerFemale * (1f - s.firstYearLost.coerceAtLeast(0f)) / (1f + s.yearsToMaturity)
 
 /**
  * How much more of a kind of game's yield its hunters can secure than [inflation.Tuning.securedShare] where it is fed
