@@ -83,7 +83,10 @@ internal class HerdWeek(
         fatDays = fat[k] * s.maxFatDays
         val surplus = SURPLUS_EAT * min(1f, max(0f, s.maxFatDays - fatDays + burnt[k]) / (FAT_EFFICIENCY * SURPLUS_EAT * days))
         val f = gs.herdForage(gz, s, (n + 0.5f * y) * (1f + surplus))
-        val got = land.plants.consume(gz, LifeForm.HERB, KgM2(f.grass)) + land.plants.eatBrowse(gz, KgM2(f.browse))
+        // (Of the sward's leaf first, as the residents graze it: [HexPlants.grazeLeaf]. Without it the herds' bites left the
+        // leaf whole for those that grazed after them.)
+        val grazed = land.plants.consume(gz, LifeForm.HERB, KgM2(f.grass)).also { land.plants.grazeLeaf(gz, it.v) }
+        val got = grazed + land.plants.eatBrowse(gz, KgM2(f.browse))
         val needKg = f.need / (1f + surplus)
         fed = if (needKg > 0f) min(1f, got.v / needKg) else 1f
         onFat = fed
