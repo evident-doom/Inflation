@@ -60,6 +60,8 @@ class FaunaCheckOptions(
             val fauna = sim.fauna; var heads = 0.0
             for ((k, s) in fauna.kinds.withIndex()) if (s.name in names) {
                 for (p in 0 until fauna.adults[k].size) { heads += (fauna.adults[k][p] + fauna.young[k][p]) * sim.land.areaKm2[p]; fauna.adults[k][p] = 0f; fauna.young[k][p] = 0f }
+                // (And its grown young dispersing between hexes, of the kinds that hold ground.)
+                fauna.dispersing?.get(k)?.let { pool -> heads += pool.sum(); pool.fill(0f) }
             }
             for (g in sim.groups.groups) if (g.species.name in names && g.alive) { heads += g.adults + g.young; g.adults = 0; g.young = 0 }
             // (And those the bands keep, in their herds and as their dogs: their strays go wild among their kind, and would
