@@ -62,6 +62,15 @@ class FaunaCheckOptions(
                 for (p in 0 until fauna.adults[k].size) { heads += (fauna.adults[k][p] + fauna.young[k][p]) * sim.land.areaKm2[p]; fauna.adults[k][p] = 0f; fauna.young[k][p] = 0f }
             }
             for (g in sim.groups.groups) if (g.species.name in names && g.alive) { heads += g.adults + g.young; g.adults = 0; g.young = 0 }
+            // (And those the bands keep, in their herds and as their dogs: their strays go wild among their kind, and would
+            // bring it back.)
+            for (g in sim.groups.groups) { val b = g.band ?: continue
+                for ((k, s) in fauna.kinds.withIndex()) if (s.name in names) {
+                    if (k < b.herds.herd.size) { heads += b.herds.herd[k]; b.herds.herd[k] = 0f }
+                    if (k < b.herds.herdYoung.size) { heads += b.herds.herdYoung[k]; b.herds.herdYoung[k] = 0f }
+                }
+                for ((i, s) in inflation.ecology.Catalogue.all.withIndex()) if (s.name in names && i < b.dogs.kept.size) { heads += b.dogs.kept[i]; b.dogs.kept[i] = 0f }
+            }
             println("taken out: ${names.joinToString()} (%.0f heads)".format(heads))
         }
 
