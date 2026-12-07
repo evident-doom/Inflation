@@ -108,6 +108,9 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
 @IgnorableReturnValue internal fun forage(s: Species, d: Diet, placeQ: Float, need: Float, underSnow: Float, pantry: Pantry, out: Bites,
     cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY,
     weekNeed: Float = need, priorGrass: Float = 0f, priorBrowse: Float = 0f): Bites {
+    // (A kind of a low [Species.metabolism] has its size's gut and mouth for a smaller need: it crops and holds the more of it.)
+    val bulk = 1f / s.metabolism
+    val cG = min(1f, cropG * bulk); val cB = min(1f, cropB * bulk)
     // (The forage as it picks it over, [selected]: a small kind eats better than the place's mean.)
     val q = s.selected(placeQ)
     // (Worked in energy, [Nourishment]'s units: a kg of green forage feeds a unit.)
@@ -120,8 +123,8 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     val fill = gutFill(s, q)
     // (As the residents: what it cannot get at is a share of the place's food it cannot reach, not a share
     // of its need it goes without; where food is plenty it still eats its fill.)
-    // (And as far as it can crop the grass and browse where they stand as thick as they do: [cropG] and [cropB], [cropRate].)
-    val grass = pantry.grass(cropG * underSnow * want * fill * d.grass / total)
+    // (And as far as it can crop the grass and browse where they stand as thick as they do: [cropG] and [cropB], [cropRate], over its metabolism.)
+    val grass = pantry.grass(cG * underSnow * want * fill * d.grass / total)
     // (Browse at most (1 + SWITCH) times its share of the kind's own diet, however it leans for protein or makes up a
     // shortfall: a grazer on poor grass loses condition rather than turning browser. Without the bound the aurochs, a
     // grazer of 0.2 browse, met 0.53-0.63 of its need with shoots and ate 41-47% of all the residents' browse, and roe,
@@ -129,7 +132,7 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     val sd = s.diet
     val browseShare = (1f + SWITCH) * fill * sd.browse / sd.plants.coerceAtLeast(1e-6f)
     val browseMost = min(browseShare * want, max(0f, browseShare * weekWant - priorBrowse))
-    val browse = pantry.browse(min(cropB * want * fill * d.browse / total, browseMost))
+    val browse = pantry.browse(min(cB * want * fill * d.browse / total, browseMost))
     val fruit = pantry.fruit(want * d.fruit / total / Nourishment.FRUIT)
     // (Roots and the mast on the ground lie under the snow as the grass does, and are got at the same way: boar root less
     // the deeper the snow, keep to oak woods under 40 cm of it and still find acorns there, Chiyojima et al., Mammalian
@@ -145,7 +148,7 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // But the gut holds only so much bulk a day: on poor forage a ruminant cannot make up by eating
     // more of it (switching shifts what it eats, not how much its gut takes).
     // (Its need is reckoned in forage of middling quality, [inflation.Tuning.gutQRef]: on that it fills its need exactly.)
-    val gut = fill / inflation.Tuning.config.gutQRef
+    val gut = fill / inflation.Tuning.config.gutQRef * bulk
     var room = max(0f, min(want * gut, weekWant * gut - prior) - (grass + browse))
     // (A kind that digests fibre poorly, a pig or a bear, makes up a shortfall with grass and browse only to (1 + SWITCH)
     // times their share of its diet: it cannot fill up on forage when its mast, roots and fruit fail, and goes hungry
@@ -168,9 +171,9 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     // from the browsers while the grass stood uneaten, eval 2026-11-19 diet-by-kind: aurochs took 41-47% of all the
     // residents' browse, horses and gazelle met a third to two thirds of their need with it, roe and deer starved.)
     fun makeBrowse() { if (gap > 0f && d.browse > 0f) {
-        browse2 = pantry.browse(min(max(0f, browseMost - browse), cropB * min(min(gap / qf, room), max(0f, gap - buried) / qf + SWITCH * want * fill * d.browse / total)))
+        browse2 = pantry.browse(min(max(0f, browseMost - browse), cB * min(min(gap / qf, room), max(0f, gap - buried) / qf + SWITCH * want * fill * d.browse / total)))
         gap -= browse2 * qf; room -= browse2 } }
-    fun makeGrass() { if (gap > 0f && d.grass > 0f && underSnow > 0f) { grass2 = pantry.grass(cropG * underSnow * min(gap / qf, room)); gap -= grass2 * qf; room -= grass2 } }
+    fun makeGrass() { if (gap > 0f && d.grass > 0f && underSnow > 0f) { grass2 = pantry.grass(cG * underSnow * min(gap / qf, room)); gap -= grass2 * qf; room -= grass2 } }
     if (d.grass >= d.browse) { makeGrass(); makeBrowse() } else { makeBrowse(); makeGrass() }
     if (gap > 0f && d.fruit > 0f) { fruit2 = pantry.fruit(gap / Nourishment.FRUIT); gap -= fruit2 * Nourishment.FRUIT }
     if (gap > 0f && d.mast > 0f && underSnow > 0f) { mast2 = pantry.mast(underSnow * gap / Nourishment.MAST); gap -= mast2 * Nourishment.MAST }

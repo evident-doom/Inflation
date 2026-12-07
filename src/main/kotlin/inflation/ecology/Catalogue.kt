@@ -239,6 +239,12 @@ object Catalogue {
         // (At its size alone it cropped 0.65 of its want on the 0.02-0.03 kg/m² sward of its reaches and was fed 0.61,
         // hunger 35-70% of its deaths, down to 1-5 head (tip1130): its broad lips crop the short lawns it keeps.)
         muzzle = 2f,
+        // (It lies the day in water and grazes the night near it: an unusually low metabolism for its size (Schwarm, Ortmann,
+        // Wolf, Streich and Clauss 2006, "Digestion studies in captive Hippopotamidae: a group of large ungulates with an
+        // unusually low metabolic rate", J Anim Physiol Anim Nutr 90: 300); wild ones eat some 1% of their weight a day of dry
+        // grass (Field 1970, from memory), against the rule's 1.3%. 0.6 of the rule: an estimate. On the rule's need it was fed
+        // 0.55 in the dry and cold months at a tenth of its usual numbers, cropping 0.64 of its want, and died out.)
+        metabolism = 0.6f,
         groupSize = 10, maxGroupSize = 30,
         dailyTravelKm = 4f, maxDailyTravelKm = 10f, senseKm = 1f,
         daysWithoutWater = 1, waterFromFood = 0f,
