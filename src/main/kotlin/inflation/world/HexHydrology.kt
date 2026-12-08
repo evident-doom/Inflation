@@ -501,11 +501,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         // (A save from before the layers holds no top layer of its own: keep it within what the soil holds.)
         val t0 = topWithin(top0, soil0, tc, dc)
         // (The bypass runs as the top layer is wet: the channels carry water down once the soil about them is soaked.)
-        // (And as the water comes in a soaking: a small rain wets the top few cm and is evaporated or taken by the herbs there,
-        // only one of some [BYPASS_EVENT] of the top layer's capacity or more runs down the channels in full, the way
-        // the deep soil under dry country is recharged only by the big events.)
-        val event = if (tc > 0f) (inflow / (BYPASS_EVENT * tc)).coerceIn(0f, 1f) else 0f
-        val bypass = if (tc > 0f) BYPASS * event * (t0 / tc).coerceIn(0f, 1f) else 0f
+        val bypass = if (tc > 0f) BYPASS * (t0 / tc).coerceIn(0f, 1f) else 0f
         s.bypassed = bypass * inflow
         var top = t0 + (1f - bypass) * inflow; var deep = soil0 - t0 + bypass * inflow
         if (top > tc) { deep += top - tc; top = tc }
@@ -634,11 +630,6 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
          * drinks it, from 17% to 31% in 25 years, and the trees seeded into it (drysteppe-probe, 2026-11-20).
          */
         const val BYPASS = 0.25f
-        /**
-         * The inflow in a tick, as a share of the top layer's capacity, from which all of [BYPASS] runs down; a smaller one runs
-         * down in proportion. A guess to source (deep drainage under dry country is a few percent of rain, from big events).
-         */
-        const val BYPASS_EVENT = 0.15f
         /** How moist the water table keeps the ground round fresh lakes and springs, as a share of a full soil. */
         const val WATER_TABLE = 0.6f
         /**
