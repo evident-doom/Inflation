@@ -26,7 +26,7 @@ fun main(args: Array<String>) {
     val acc = Array(f.kinds.size) { Array(12) { DoubleArray(5) } }
     repeat(weeks) {
         sim.step()
-        val month = sim.weather.date.month.ordinal.coerceIn(0, 11)
+        val month = sim.weather.date.month.coerceIn(0, 11)
         for (k in shown) { val s = f.kinds[k]; val line = Hazards.hungerLine(s); val a = acc[k][month]
             for (p in 0 until n) {
                 val h = ((f.adults[k][p] + f.young[k][p]) * land.areaKm2[p]).toDouble(); if (!(h > 0.0)) continue
