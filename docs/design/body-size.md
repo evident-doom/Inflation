@@ -1,6 +1,6 @@
 # Body size: should how well fed a population is set how big its animals are?
 
-Status: proposal (Olli asked for it 2026-12-08), not built. Read from code at b883a64, nothing run for it.
+Status: proposal (Olli asked for it 2026-12-08), not built. Read from code at b883a64. **Revised the same evening (Olli: mass follows fed in months, not generations): the section "Body store" below replaces "Proposal"; the old text is kept as the slow alternative.**
 
 ## What the model does now
 
@@ -53,3 +53,31 @@ Typed as a field on the residents' state, not an index: a `Map`-like typed holde
 1. Read-only probe of the growing-condition spread (above). Pod, minutes.
 2. If it shows spread: the state and accessor with all uses at size 1 (identical output), then the books test.
 3. Switch the uses on one at a time (intake first), 20-year A/B on the round-23 control, per-biome densities against field ranges, and the 5-year press.
+
+## Body store (revised design: mass follows fed within months)
+
+What the code already holds, per kind and place (read at b883a64):
+- `reserve[k][p]`: fat, days of need, 0..`maxFatDays` (`ResidentFeeding` draws it for any shortfall below fed 1, lays it on above; `ResidentLives.fatShare`).
+- `spent[k][p]`: days of body protein burnt, 0 up (`Hazards.spentAfter`: grows by (1 - economy - fed) x days when fed < `WELL_FED` past the fat, is won back at `REBUILD`; death by `starvedShare` as it nears `starveDays` = 4 x (mass/0.3 kg)^0.25, about 17 days for a boar). This is the wasting range: it already exists, so no change to the reserve's floor is needed.
+
+The probe (bodycondition-1208) measured the reserve only: it is empty for 90-100% of heads of boar, mouflon, onager, gazelle, horse and aurochs all year, while boar is fed under its hunger line 35% of head-weeks. That is the case where `spent`, not the reserve, moves. It was not measured; the first step below does.
+
+Mass, from the two:
+
+    bodyKg(k, p) = massKg x (1 - mostFatShare/2 + mostFatShare x reserve/maxFatDays) x (1 - WASTE x spent/starveDays)
+
+The first factor takes `massKg` as the animal at half-full reserves (what new worlds start at); the second takes the lean body down by WASTE of itself by the time it would die. WASTE 0.3 (starving men and animals lose a quarter to a third of their weight before death: the Minnesota men lost about a quarter and none died, Keys 1950, cited at `Hazards.HUMAN_ECONOMY`; an animal's death figure from memory, not checked). A mass index under 1 means thinner than the species' typical animal, over 1 fatter.
+
+Where mass is used (one accessor, grown animals; young by `youngShare` as now):
+1. Kills and carcasses: the kg a hunter or band takes, carrion deposits, and the fat of a kill (consistent with `fatShare`).
+2. Hunters' yield: `yearlyYield` and the weighed game at a place use the mean `bodyKg` of the prey there.
+3. Intake: `dailyIntakeKg` x (bodyKg/massKg)^0.75, the rule's own exponent. Whether to do this is Olli's call (open question 4 above): without it, thin animals still eat as much and the food stretches no further, and the only mass effect is on what they give hunters.
+4. The matter books: stocks use `adults x bodyKg`; the change in body mass in a week is booked as a flow (gained from the food eaten, burnt to the air as respiration), so mass still balances. The books' respiration counterpart must be checked first (`HexFauna.listStocks`, the "eaten" and "dung and frass" adders, "residents born and grew up").
+
+Saves: `reserve` and `spent` are already saved, so mass is derived: no new state, nothing to migrate; only the books' stock figure changes on load (MINOR bump).
+
+Steps:
+1. Probe `spent` as well (extend BodyCondition): the monthly mean of `bodyKg/massKg` by kind. If grazers' index stays within a few percent over the year, stop.
+2. The accessor, used nowhere: identical output.
+3. Books and kills/carcasses/yield on (no intake): books test, 20-year A/B on the round-23 control, per-biome densities against field ranges.
+4. Intake on, A/B and press.
