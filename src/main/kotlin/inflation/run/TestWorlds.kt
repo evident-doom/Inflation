@@ -148,11 +148,6 @@ object TestWorlds {
         Entry("w1202-1", 1, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-2", 2, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-3", 3, 1000, 2000, "the full map, settled on 7bb3fc2a"),
-        // The same seeds settled again for 30 years weekly on main 43c14d0 (packs gone, #826; hunters' territories by yield,
-        // body condition, planning bands by default, #827-#864) from t.startDay=150 with night1201-kept-last.
-        Entry("w1208-1", 1, 1000, 2000, "the full map, settled on 43c14d0"),
-        Entry("w1208-2", 2, 1000, 2000, "the full map, settled on 43c14d0"),
-        Entry("w1208-3", 3, 1000, 2000, "the full map, settled on 43c14d0"),
         // New seeds 4..6, settled for 30 years on main 2afaf7c4 from t.startDay=150 with the default nets of 2026-11-14
         // (night1114-kept-last): Olli 2026-11-14 "reseed a new world" for the overnight training and its checks.
         Entry("s6-4", 4, 1000, 2000, "the full map, new seed 4"),
