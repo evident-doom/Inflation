@@ -109,6 +109,17 @@ fun main(args: Array<String>) {
             edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
     }
+    println("open ground only (trees <= 0.1 and shrubs <= 0.1 kg/m² now), by normal rain: the herbs' growth where they have the light, against Sala's line (g/m²):")
+    for (b in 0 until edges.size - 1) {
+        val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] && pl.tree[it] <= 0.1f && pl.shrub[it] <= 0.1f }
+        if (ps.isEmpty()) continue
+        val a = ps.sumOf { land.areaKm2[it].toDouble() }
+        fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
+        val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
+        val mm = m { normal[it] }
+        println("  %5.0f%-6s land %4.1f%% of all | normal %5.0f rain %5.0f | herbs transpired %4.0f | herbs grown %4.0f | Sala %4.0f | herb light %.2f | soil %.2f".format(edges[b], hi,
+            100 * a / all, mm, m { rain[it] }, m { tr[0][it] }, m { grown[0][it] }, maxOf(0.0, 0.6 * mm - 34), m { herbLight[it] }, m { soilF[it] }))
+    }
     println("water balance by normal rain, mm a year over the run: rain in, out by bare evaporation, transpiration (herbs+shrubs+trees), runoff, change of soil water, and what is left to come from outside the rain (the wetting of floodplains, springs and lake edges from ground water and streams, snow melt held over):")
     for (b in 0 until edges.size - 1) {
         val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }
