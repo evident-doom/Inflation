@@ -262,10 +262,12 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             val sunny = layered(p, soil[p], soilTop[p], rain + weather.meltSun[p], sunDemand, s)
             val sunnyTop = s.top; val sunnySurplus = s.surplus
             for (k in 0..2) transpired[k][p] = (1 - f0) * s.transpired[k]
+            bypassMm[p] = (1 - f0) * s.bypassed
             evaporatedMm[p] = (1 - f0) * s.transpired[3]
             val shady = layered(p, soilShade[p], soilTopShade[p], rain + weather.meltShade[p], shadeDemand, s)
             val shadyTop = s.top; val shadySurplus = s.surplus
             for (k in 0..2) transpired[k][p] += f0 * s.transpired[k]
+            bypassMm[p] += f0 * s.bypassed
             evaporatedMm[p] += f0 * s.transpired[3]
             demandMm[p] = (1 - f0) * sunDemand + f0 * shadeDemand
             soil[p] = sunny - sunnySurplus; soilShade[p] = shady - shadySurplus
@@ -480,7 +482,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
      * (one slope at a time), the light shares of herbs, shrubs and trees, and what each transpired on the slope, mm (and,
      * last, what its bare ground evaporated).
      */
-    private class LayerScratch { var top = 0f; var surplus = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
+    private class LayerScratch { var top = 0f; var surplus = 0f; var bypassed = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
     @Transient private val layerScratch = ThreadLocal.withInitial { LayerScratch() }
 
     /**
@@ -499,7 +501,12 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         // (A save from before the layers holds no top layer of its own: keep it within what the soil holds.)
         val t0 = topWithin(top0, soil0, tc, dc)
         // (The bypass runs as the top layer is wet: the channels carry water down once the soil about them is soaked.)
-        val bypass = if (tc > 0f) BYPASS * (t0 / tc).coerceIn(0f, 1f) else 0f
+        // (And as the water comes in a soaking: a small rain wets the top few cm and is evaporated or taken by the herbs there,
+        // only one of some [BYPASS_EVENT] of the top layer's capacity or more runs down the channels in full, the way
+        // the deep soil under dry country is recharged only by the big events.)
+        val event = if (tc > 0f) (inflow / (BYPASS_EVENT * tc)).coerceIn(0f, 1f) else 0f
+        val bypass = if (tc > 0f) BYPASS * event * (t0 / tc).coerceIn(0f, 1f) else 0f
+        s.bypassed = bypass * inflow
         var top = t0 + (1f - bypass) * inflow; var deep = soil0 - t0 + bypass * inflow
         if (top > tc) { deep += top - tc; top = tc }
         plants.lightShares(p, light)
@@ -531,6 +538,8 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
      * their shares): what [HexPlants] grows on. Set before the plants' turn each tick ([HexLand] runs water before plants).
      */
     @Transient val transpired = Array(3) { FloatArray(n) }
+    /** The water each place's rain ran down past the top layer to the deep one this tick, mm (its slopes by their shares); for the probes. */
+    @Transient val bypassMm = FloatArray(n)
     /** The evaporative demand on each place this tick, mm (its slopes by their shares): the most its leaves could transpire. */
     @Transient val demandMm = FloatArray(n)
     /** What each place's bare ground evaporated from its soil this tick, mm (its slopes by their shares). */
@@ -625,6 +634,11 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
          * drinks it, from 17% to 31% in 25 years, and the trees seeded into it (drysteppe-probe, 2026-11-20).
          */
         const val BYPASS = 0.25f
+        /**
+         * The inflow in a tick, as a share of the top layer's capacity, from which all of [BYPASS] runs down; a smaller one runs
+         * down in proportion. A guess to source (deep drainage under dry country is a few percent of rain, from big events).
+         */
+        const val BYPASS_EVENT = 0.15f
         /** How moist the water table keeps the ground round fresh lakes and springs, as a share of a full soil. */
         const val WATER_TABLE = 0.6f
         /**

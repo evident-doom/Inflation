@@ -40,7 +40,7 @@ fun main(args: Array<String>) {
     val tr = Array(3) { DoubleArray(n) }; val runoff = DoubleArray(n); val herbLight = DoubleArray(n); val grazed = DoubleArray(n); val eatersKg = DoubleArray(n)
     val browseMean = DoubleArray(n); val browsed = DoubleArray(n); val browseMade = DoubleArray(n)
     val ls = FloatArray(3)
-    val grown = Array(3) { DoubleArray(n) }; val grassMade = DoubleArray(n); val browseMadeM = DoubleArray(n); val soilF = DoubleArray(n)
+    val bypassed = DoubleArray(n); val grown = Array(3) { DoubleArray(n) }; val grassMade = DoubleArray(n); val browseMadeM = DoubleArray(n); val soilF = DoubleArray(n)
     val perYear = sim.stepsPerYear; val steps = years * perYear; val y = years.toDouble()
     for (s in 0 until steps) {
         sim.step()
@@ -49,6 +49,7 @@ fun main(args: Array<String>) {
             val h = pl.herb[p].toDouble(); herbMean[p] += h / steps; if (h > herbPeak[p]) herbPeak[p] = h
             rain[p] += sim.weather.precipitation[p] / y
             evap[p] += hy.evaporatedMm[p] / y; for (k in 0..2) tr[k][p] += hy.transpired[k][p] / y; runoff[p] += hy.runoffMm[p] / y
+            bypassed[p] += hy.bypassMm[p] / y
             val sf = pl.soil(Place(p)).toDouble(); soilF[p] += sf / steps
             // (kg/m² per mm x mm = kg/m², x1000 g/m²; the plants grow only in growing weather, which the transpiration already follows.)
             for (k in 0..2) grown[k][p] += 1000.0 * HexPlants.WUE_KG_PER_MM * sf * hy.transpired[k][p] / y
@@ -88,7 +89,7 @@ fun main(args: Array<String>) {
     for ((lo, hi) in listOf(0f to 0.2f, 0.2f to 0.35f, 0.35f to 0.5f, 0.5f to 0.65f, 0.65f to 10f))
         report("  aridity %.2f-%.2f".format(lo, minOf(hi, 9.99f)), wg.filter { pl.tree[it] <= 0.1f && land.mean(it) { i -> c.aridity(i) }.let { a -> a >= lo && a < hi } })
     println("by normal rain, mm a year:")
-    println("  band        land%  rain normal | evap herbs shrubs trees runoff  T/ET | grown herbs shrubs trees g/m²  all  per mm  Sala line | soil | edible grass+browse g/m²")
+    println("  band        land%  rain normal | evap herbs shrubs trees runoff  T/ET deep-in | grown herbs shrubs trees g/m²  all  per mm  Sala line | soil | edible grass+browse g/m²")
     val edges = listOf(0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 700.0, 1000.0, Double.MAX_VALUE)
     for (b in 0 until edges.size - 1) {
         val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }
@@ -98,8 +99,8 @@ fun main(args: Array<String>) {
         val t = m { tr[0][it] + tr[1][it] + tr[2][it] }; val e = m { evap[it] }
         val g = DoubleArray(3) { k -> m { grown[k][it] } }; val mm = m { normal[it] }
         val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
-        println("  %5.0f%-6s %5.1f %5.0f %6.0f | %4.0f %5.0f %6.0f %5.0f %6.0f  %.2f | %11.0f %6.0f %5.0f %9.0f %7.2f %10.0f | %.2f | %5.0f + %.0f".format(
-            edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9),
+        println("  %5.0f%-6s %5.1f %5.0f %6.0f | %4.0f %5.0f %6.0f %5.0f %6.0f  %.2f %7.0f | %11.0f %6.0f %5.0f %9.0f %7.2f %10.0f | %.2f | %5.0f + %.0f".format(
+            edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
     }
 }
