@@ -12,9 +12,20 @@ class PlantEaterRebuildTest {
     @Test
     fun `a grazer fed above its line rebuilds what it burnt`() {
         val line = Hazards.hungerLine(grazer)
-        var spent = 40f
-        repeat(60) { spent = Hazards.spentAfter(grazer, spent, line + 0.2f, 6) }
+        // (At the rate of the line to fully fed: REBUILD x (fed - line) / (1 - line) days burnt a day.)
+        val most = Hazards.starveDays(grazer) * (1f + Hazards.STARVE_SPREAD)
+        var spent = 100f * most
+        spent = Hazards.spentAfter(grazer, spent, line + 0.2f, 6)
+        assertEquals(most - Hazards.REBUILD * 0.2f / (1f - line) * 6f, spent, 1e-3f)
+        repeat(200) { spent = Hazards.spentAfter(grazer, spent, 1f, 6) }
         assertEquals(0f, spent, 1e-4f)
+    }
+
+    @Test
+    fun `a grazer's counter stands no higher than what kills every animal`() {
+        val line = Hazards.hungerLine(grazer)
+        val most = Hazards.starveDays(grazer) * (1f + Hazards.STARVE_SPREAD)
+        assertEquals(most, Hazards.spentAfter(grazer, 3f * most, line - 0.3f, 6), 1e-4f)
     }
 
     @Test

@@ -65,7 +65,11 @@ object Hazards {
         // rest keep to [WELL_FED].)
         if (!s.human && !s.carnivore) {
             val line = hungerLine(s)
-            return if (fed < line) spent + (line - fed) * days else max(0f, spent - REBUILD * (fed - line) / (1f - line) * days)
+            // (A place's counter is the mean of the animals there, and past [STARVE_SPREAD] beyond [starveDays] every animal has died
+            // of it: it stands no higher, so a mean that ran to 100 times it in saves made before is brought back to it.)
+            val most = starveDays(s) * (1f + STARVE_SPREAD)
+            val now = min(spent, most)
+            return if (fed < line) min(most, now + (line - fed) * days) else max(0f, now - REBUILD * (fed - line) / (1f - line) * days)
         }
         return if (fed < WELL_FED) spent + max(0f, 1f - economy(s) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
     }
