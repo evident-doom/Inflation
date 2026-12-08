@@ -398,6 +398,11 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
         val shaded = land.slopeShade[p]
         return (1 - shaded) * (if (cured[p]) perennialShare[p] else 1f) + shaded * (if (curedShade[p]) perennialShare[p] else 1f)
     }
+    /**
+     * How far place [p]'s sward draws the top soil's water under the bare gaps between its tufts ([HexHydrology]'s layers):
+     * as far as it is in leaf ([inLeaf]), where any herbs stand.
+     */
+    internal fun swardActive(p: Place): Float = if (herb[p] > 0f) inLeaf(p) else 0f
     /** The light the shrubs take on the ground open between the trees' crowns (their [trees] share), and the herbs under the shrubs. */
     private fun shrubLight(p: Place, trees: Float) = understoryLight(p, trees) * (1f - exp(-LIGHT_K * shrubLeaf(p, 1f - trees)))
     private fun herbLight(p: Place, trees: Float) = (understoryLight(p, trees) - shrubLight(p, trees)) * (1f - exp(-LIGHT_K * herbLeaf(p, 1f - trees)))
