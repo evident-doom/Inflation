@@ -41,6 +41,8 @@ fun main(args: Array<String>) {
     val browseMean = DoubleArray(n); val browsed = DoubleArray(n); val browseMade = DoubleArray(n)
     val ls = FloatArray(3)
     val bypassed = DoubleArray(n); val woodyTop = DoubleArray(n); val woodyDeep = DoubleArray(n); val woodyTable = DoubleArray(n); val shrubLightM = DoubleArray(n); val treeLightM = DoubleArray(n); val grown = Array(3) { DoubleArray(n) }; val grassMade = DoubleArray(n); val browseMadeM = DoubleArray(n); val soilF = DoubleArray(n)
+    fun soilNow(p: Int) = (1.0 - land.slopeShade[p]) * hy.soil[p] + land.slopeShade[p] * hy.soilShade[p]
+    val soil0 = DoubleArray(n) { soilNow(it) }
     val perYear = sim.stepsPerYear; val steps = years * perYear; val y = years.toDouble()
     for (s in 0 until steps) {
         sim.step()
@@ -106,6 +108,17 @@ fun main(args: Array<String>) {
         println("  %5.0f%-6s %5.1f %5.0f %6.0f | %4.0f %5.0f %6.0f %5.0f %6.0f  %.2f %7.0f | %11.0f %6.0f %5.0f %9.0f %7.2f %10.0f | %.2f | %5.0f + %.0f".format(
             edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
+    }
+    println("water balance by normal rain, mm a year over the run: rain in, out by bare evaporation, transpiration (herbs+shrubs+trees), runoff, change of soil water, and what is left to come from outside the rain (the wetting of floodplains, springs and lake edges from ground water and streams, snow melt held over):")
+    for (b in 0 until edges.size - 1) {
+        val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }
+        if (ps.isEmpty()) continue
+        val a = ps.sumOf { land.areaKm2[it].toDouble() }
+        fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
+        val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
+        val rainIn = m { rain[it] }; val out = m { evap[it] + tr[0][it] + tr[1][it] + tr[2][it] + runoff[it] }; val dSoil = m { (soilNow(it) - soil0[it]) / y }
+        println("  %5.0f%-6s rain %5.0f | evap %4.0f T %4.0f runoff %4.0f | d-soil %5.0f | from outside %5.0f".format(edges[b], hi, rainIn,
+            m { evap[it] }, m { tr[0][it] + tr[1][it] + tr[2][it] }, m { runoff[it] }, dSoil, out + dSoil - rainIn))
     }
     println("woody water by source, mm a year, by normal rain (taken from the top layer, from the deep layer, from the water table under the wet valley floor [not in transpired]); crown and shrub light share:")
     for (b in 0 until edges.size - 1) {
