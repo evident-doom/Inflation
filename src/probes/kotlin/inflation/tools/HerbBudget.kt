@@ -40,7 +40,7 @@ fun main(args: Array<String>) {
     val tr = Array(3) { DoubleArray(n) }; val runoff = DoubleArray(n); val herbLight = DoubleArray(n); val grazed = DoubleArray(n); val eatersKg = DoubleArray(n)
     val browseMean = DoubleArray(n); val browsed = DoubleArray(n); val browseMade = DoubleArray(n)
     val ls = FloatArray(3)
-    val bypassed = DoubleArray(n); val grown = Array(3) { DoubleArray(n) }; val grassMade = DoubleArray(n); val browseMadeM = DoubleArray(n); val soilF = DoubleArray(n)
+    val bypassed = DoubleArray(n); val woodyTop = DoubleArray(n); val woodyDeep = DoubleArray(n); val woodyTable = DoubleArray(n); val shrubLightM = DoubleArray(n); val treeLightM = DoubleArray(n); val grown = Array(3) { DoubleArray(n) }; val grassMade = DoubleArray(n); val browseMadeM = DoubleArray(n); val soilF = DoubleArray(n)
     val perYear = sim.stepsPerYear; val steps = years * perYear; val y = years.toDouble()
     for (s in 0 until steps) {
         sim.step()
@@ -50,11 +50,15 @@ fun main(args: Array<String>) {
             rain[p] += sim.weather.precipitation[p] / y
             evap[p] += hy.evaporatedMm[p] / y; for (k in 0..2) tr[k][p] += hy.transpired[k][p] / y; runoff[p] += hy.runoffMm[p] / y
             bypassed[p] += hy.bypassMm[p] / y
+            woodyTop[p] += hy.woodyTopMm[p] / y; woodyDeep[p] += hy.woodyDeepMm[p] / y
             val sf = pl.soil(Place(p)).toDouble(); soilF[p] += sf / steps
             // (kg/m² per mm x mm = kg/m², x1000 g/m²; the plants grow only in growing weather, which the transpiration already follows.)
             for (k in 0..2) grown[k][p] += 1000.0 * HexPlants.WUE_KG_PER_MM * sf * hy.transpired[k][p] / y
             grassMade[p] += 1000.0 * pl.grassMade[p] / steps; browseMadeM[p] += 1000.0 * pl.browseMade[p] / steps
             pl.lightShares(Place(p), ls); herbLight[p] += ls[0].toDouble() / steps
+            shrubLightM[p] += ls[1].toDouble() / steps; treeLightM[p] += ls[2].toDouble() / steps
+            // (The water table's draw of the woody plants on the wet valley floor, as [HexPlants.growWoody] counts it, mm; not in transpired.)
+            woodyTable[p] += hy.demandMm[p] * maxOf(0f, hy.wetFloor(Place(p)) - hy.saturatedFloor(Place(p))) * (ls[1] + ls[2]) / y
             grazed[p] += pl.grazing[p] * days / 1000.0 / y
             val b = pl.browse(Place(p)).toDouble(); browseMean[p] += 1000.0 * b / steps
             val eatenB = pl.browsing[p] * days / 1000.0 / y; browsed[p] += eatenB
@@ -102,5 +106,15 @@ fun main(args: Array<String>) {
         println("  %5.0f%-6s %5.1f %5.0f %6.0f | %4.0f %5.0f %6.0f %5.0f %6.0f  %.2f %7.0f | %11.0f %6.0f %5.0f %9.0f %7.2f %10.0f | %.2f | %5.0f + %.0f".format(
             edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
+    }
+    println("woody water by source, mm a year, by normal rain (taken from the top layer, from the deep layer, from the water table under the wet valley floor [not in transpired]); crown and shrub light share:")
+    for (b in 0 until edges.size - 1) {
+        val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }
+        if (ps.isEmpty()) continue
+        val a = ps.sumOf { land.areaKm2[it].toDouble() }
+        fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
+        val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
+        println("  %5.0f%-6s top %5.0f deep %5.0f table %5.0f | tree light %.2f shrub light %.2f | wet floor %.3f".format(edges[b], hi,
+            m { woodyTop[it] }, m { woodyDeep[it] }, m { woodyTable[it] }, m { treeLightM[it] }, m { shrubLightM[it] }, m { hy.wetFloor(Place(it)).toDouble() }))
     }
 }

@@ -262,12 +262,12 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             val sunny = layered(p, soil[p], soilTop[p], rain + weather.meltSun[p], sunDemand, s)
             val sunnyTop = s.top; val sunnySurplus = s.surplus
             for (k in 0..2) transpired[k][p] = (1 - f0) * s.transpired[k]
-            bypassMm[p] = (1 - f0) * s.bypassed
+            bypassMm[p] = (1 - f0) * s.bypassed; woodyTopMm[p] = (1 - f0) * s.woodyTop; woodyDeepMm[p] = (1 - f0) * s.woodyDeep
             evaporatedMm[p] = (1 - f0) * s.transpired[3]
             val shady = layered(p, soilShade[p], soilTopShade[p], rain + weather.meltShade[p], shadeDemand, s)
             val shadyTop = s.top; val shadySurplus = s.surplus
             for (k in 0..2) transpired[k][p] += f0 * s.transpired[k]
-            bypassMm[p] += f0 * s.bypassed
+            bypassMm[p] += f0 * s.bypassed; woodyTopMm[p] += f0 * s.woodyTop; woodyDeepMm[p] += f0 * s.woodyDeep
             evaporatedMm[p] += f0 * s.transpired[3]
             demandMm[p] = (1 - f0) * sunDemand + f0 * shadeDemand
             soil[p] = sunny - sunnySurplus; soilShade[p] = shady - shadySurplus
@@ -482,7 +482,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
      * (one slope at a time), the light shares of herbs, shrubs and trees, and what each transpired on the slope, mm (and,
      * last, what its bare ground evaporated).
      */
-    private class LayerScratch { var top = 0f; var surplus = 0f; var bypassed = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
+    private class LayerScratch { var top = 0f; var surplus = 0f; var bypassed = 0f; var woodyTop = 0f; var woodyDeep = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
     @Transient private val layerScratch = ThreadLocal.withInitial { LayerScratch() }
 
     /**
@@ -527,6 +527,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         lastTranspired[1] = topPart * TOP_ROOTS[1] * shrubs + deepPart * (1f - TOP_ROOTS[1]) * shrubs
         lastTranspired[2] = topPart * TOP_ROOTS[2] * trees + deepPart * (1f - TOP_ROOTS[2]) * trees
         lastTranspired[3] = if (fromTop > 0f) demand * skinStress * bare * gotTop / fromTop else 0f
+        s.woodyTop = topPart * (TOP_ROOTS[1] * shrubs + TOP_ROOTS[2] * trees); s.woodyDeep = deepPart * ((1f - TOP_ROOTS[1]) * shrubs + (1f - TOP_ROOTS[2]) * trees)
         return top + deep
     }
     /**
@@ -536,6 +537,8 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
     @Transient val transpired = Array(3) { FloatArray(n) }
     /** The water each place's rain ran down past the top layer to the deep one this tick, mm (its slopes by their shares); for the probes. */
     @Transient val bypassMm = FloatArray(n)
+    /** What the shrubs and trees of each place took from the top layer and from the deep one this tick, mm (its slopes by their shares); for the probes. */
+    @Transient val woodyTopMm = FloatArray(n); @Transient val woodyDeepMm = FloatArray(n)
     /** The evaporative demand on each place this tick, mm (its slopes by their shares): the most its leaves could transpire. */
     @Transient val demandMm = FloatArray(n)
     /** What each place's bare ground evaporated from its soil this tick, mm (its slopes by their shares). */
