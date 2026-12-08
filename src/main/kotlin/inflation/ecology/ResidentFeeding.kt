@@ -419,13 +419,14 @@ private fun HexFauna.fatten(p: Place, z: Grazing, snow: Float) {
         if (want <= 0f || z.got[k] < 1f || reserve[k][p] >= s.maxFatDays) continue
         val d = s.diet
         z.access = z.avail[k]; z.fine = s.fineShare
-        // (In energy, as [forage] works: see [Species.needScale].)
-        val extra = surplusShare(FaunaKind(k), p) * want / s.needScale
+        // (In energy, as [forage] works: see [Species.needScale]; its need is forage worth [inflation.Tuning.gutQRef] of fresh growth's.)
+        val qRef = inflation.Tuning.config.gutQRef
+        val extra = surplusShare(FaunaKind(k), p) * want * qRef / s.needScale
         val gb = (d.grass + d.browse).coerceAtLeast(1e-6f)
         val qs = s.selected(z.quality[k])
         val grass3 = if (d.grass > 0f) z.grass(cropGrass(s, p) * grassUnderSnow(s, snow) * extra / qs * d.grass / gb) else 0f
         val browse3 = if (d.browse > 0f) z.browse(cropBrowse(s, p) * extra / qs * d.browse / gb) else 0f
-        z.surplus[k] += (grass3 + browse3) * qs * s.needScale / want
+        z.surplus[k] += (grass3 + browse3) * qs * s.needScale / (want * qRef)
         z.eatG += grass3; z.eatB += browse3
     }
 }

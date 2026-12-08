@@ -256,9 +256,13 @@ class Tuning(
      */
     val swardEdge = f("swardEdge", 1f)
     /**
-     * Residents: the forage quality (against fresh green growth, 1) at which a plant-eater's gut just holds its need
-     * ([inflation.ecology.forage]); on better it fills its need and lays on fat, on worse it goes short. At 0.8 only the
-     * leafiest weeks fill it, and plant-eaters stood about 0.75 fed the year round at any numbers (2026-11-25).
+     * Residents: the worth (against fresh green growth, 1) of the forage a plant-eater's need is reckoned in: its need is
+     * its field intake ([inflation.ecology.Allometry.dailyIntakeKg]) of forage as free animals find it, and its gut holds
+     * 1 / this times that intake in kg ([inflation.ecology.forage]). On better forage it fills its need and lays on fat,
+     * on worse it goes short. (Before 2026-12-08 the gut held it but the need was reckoned in fresh growth: only the
+     * leafiest weeks filled it, and plant-eaters stood about 0.75 fed the year round at any numbers, 2026-11-25,
+     * regulation5y-1208.) Forage of a typical ruminant diet holds some 8-9 MJ of metabolizable energy a kg of dry
+     * matter, fresh spring grass some 11: from memory, not checked.
      */
     val gutQRef = f("gutQRef", 0.8f)
     /** Residents: the feeding time a runner of the open plains loses in full cover, watching for stalkers ([inflation.ecology.inSight]); an estimate. */
