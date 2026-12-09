@@ -149,7 +149,7 @@ fun main(args: Array<String>) {
             fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
             println("  %4.0f-%-4.0f %-6s %4.1f%% | tree %.2f T %4.0f rain %4.0f runoff %4.0f bypass %4.0f | flood %.2f wetFloor %.2f seep %.2f lake %.2f spring %.2f streamKm %5.1f | air %4.1f height %4.0f soil %.2f".format(edges[b], edges[b + 1],
                 if (closed) "closed" else "other", 100 * a / ab, m { pl.tree[it].toDouble() }, m { tr[2][it] }, m { rain[it] }, m { runoff[it] }, m { bypassed[it] }, m { land.floodShare[it].toDouble() },
-                m { hy.wetFloor(Place(it)).toDouble() }, m { hy.seepShare[it].toDouble() }, m { hy.drink.nearLake[it].toDouble() }, m { hy.drink.nearSpring[it].toDouble() }, m { hy.drink.streamKm[it].toDouble() },
+                m { hy.wetFloor(Place(it)).toDouble() }, m { hy.seepShare[it].toDouble() }, m { land.drink.nearLake[it].toDouble() }, m { land.drink.nearSpring[it].toDouble() }, m { land.drink.streamKm[it].toDouble() },
                 m { air[it] }, m { hw.placeElevationM[it].toDouble() }, m { soilF[it] }))
         }
     }
