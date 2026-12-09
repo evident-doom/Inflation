@@ -250,10 +250,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         inflation.Par.forEachPlace("water: soil and runoff", n) { p ->
             val s = layerScratch.get()
             val t = weather.temperature[p]
-            val fell = weather.rain(p.i)
-            // The trees' crowns hold some of the rain, which the air takes back before it reaches the soil.
-            val caught = fell * INTERCEPTION * plants.treeLight(p)
-            val rain = fell - caught
+            val rain = weather.rain(p.i)
             // Evaporation follows the week's heat against the month's normal (about 6% a degree) and the sun on the
             // slopes. The plants give it to the air by the light their leaves take, each from the soil layers its roots
             // reach, and bare ground from the top layer ([layered]). The sunny and the shaded slopes each keep their own soil water.
@@ -266,7 +263,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             val sunnyTop = s.top; val sunnySurplus = s.surplus
             for (k in 0..2) transpired[k][p] = (1 - f0) * s.transpired[k]
             bypassMm[p] = (1 - f0) * s.bypassed; woodyTopMm[p] = (1 - f0) * s.woodyTop; woodyDeepMm[p] = (1 - f0) * s.woodyDeep
-            evaporatedMm[p] = (1 - f0) * s.transpired[3] + caught
+            evaporatedMm[p] = (1 - f0) * s.transpired[3]
             val shady = layered(p, soilShade[p], soilTopShade[p], rain + weather.meltShade[p], shadeDemand, s)
             val shadyTop = s.top; val shadySurplus = s.surplus
             for (k in 0..2) transpired[k][p] += f0 * s.transpired[k]
@@ -281,8 +278,8 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             if (t > 0f) groundwater[p] = max(0f, groundwater[p] - seepShare[p] * land.pet[m][p] * share * heat * seeping(p))
             if (rainAt != null && airAt != null) {
                 val f = land.slopeShade[p]
-                rainAt[p.i] = (fell + (1 - f) * weather.meltSun[p] + f * weather.meltShade[p]) / 1000.0 * land.areaM2[p]
-                airAt[p.i] = (caught + (1 - f) * (sunnyIn - sunny) + f * (shadyIn - shady) + ground0 - groundwater[p]) / 1000.0 * land.areaM2[p]
+                rainAt[p.i] = (rain + (1 - f) * weather.meltSun[p] + f * weather.meltShade[p]) / 1000.0 * land.areaM2[p]
+                airAt[p.i] = ((1 - f) * (sunnyIn - sunny) + f * (shadyIn - shady) + ground0 - groundwater[p]) / 1000.0 * land.areaM2[p]
             }
             // The rock takes in its share of what the soil cannot hold, as far as the aquifer has room; the rest runs off.
             val taken = min(excess * intake[p], aquiferCap[p] - groundwater[p]).coerceAtLeast(0f)
@@ -511,12 +508,7 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         plants.lightShares(p, light)
         val herbs = light[0]; val shrubs = light[1]; val trees = light[2]; val bare = max(0f, 1f - herbs - shrubs - trees)
         val topStress = min(1f, top / (UNSTRESSED * tc)); val deepStress = min(1f, deep / (UNSTRESSED * dc))
-        // (The skin is wet as full as the soil's top is, and as full as the water that came in this tick left it: a small rain
-        // on dry ground wets the skin alone, and it is the sun on the bare ground that dries it first. Measured against the top
-        // layer's fill alone, rain on dry country never wet the skin, and bare ground gave the air 10-15 mm a year: herb-budget
-        // balance on the round-23 save, 2026-12-08.)
-        val skinStress = max(((top - (1f - SKIN_SHARE) * tc) / (SKIN_SHARE * tc)).coerceIn(0f, 1f),
-            if (tc > 0f) ((1f - bypass) * inflow / (SKIN_SHARE * tc)).coerceIn(0f, 1f) else 0f)
+        val skinStress = ((top - (1f - SKIN_SHARE) * tc) / (SKIN_SHARE * tc)).coerceIn(0f, 1f)
         // The sward's roots fill the top layer under the bare gaps between its tufts too (dry grassland roots several times
         // the ground its leaves cover, Walter's two-layer model): once the gaps' skin has dried, the sun on them drives the
         // water those roots take up through the tufts' leaves, as far as the sward is in leaf. (Herbs drew only by the light
@@ -624,11 +616,6 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
          * water is left to the roots. A guess to source (Ritchie 1972 for the two stages).
          */
         const val SKIN_SHARE = 0.33f
-        /**
-         * Share of the rain a full closed canopy holds on its leaves and returns to the air ([step]), by the trees' crown cover:
-         * some 10-30% of the rain in broadleaf and needle-leaved forests (Gerrits et al. 2010, Hydrol Process 24; from memory). A guess to source.
-         */
-        const val INTERCEPTION = 0.2f
         /**
          * Share of each form's water drawn from the top layer, by [LifeForm] order (herbs, shrubs, trees): grasses root in the
          * top, shrubs and trees mostly below it (Walter's two-layer model of dry grassland). Guesses to source.
