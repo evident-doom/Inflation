@@ -39,6 +39,9 @@ class Tuning(
      * wolf,lion; people for the bands): every head of them, resident or in a group, gone at the start, for an ablation
      * study of what each kind does to the rest. Empty: none.
      */
+    /** Plant foods the residents cannot get at, for the ablation of a food source: any of grass, browse, fruit, mast, roots (comma separated). Empty as the model was. */
+    val absentFoods: Set<String> = (read("t.absentFoods")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()).also { names ->
+        require(names.all { it in setOf("grass", "browse", "fruit", "mast", "roots") }) { "t.absentFoods: $names; the foods are grass, browse, fruit, mast, roots" } }
     val absentKinds: Set<String> = read("t.absentKinds")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
     /** The size of the bands people start in, against the usual, the same people in fewer, larger bands (2: half as many bands, twice the size). */
     val peopleBand = f("peopleBand", 1f).also { require(it > 0f) { "t.peopleBand is $it: a band's size is a positive multiple" } }

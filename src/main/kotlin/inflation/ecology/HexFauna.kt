@@ -700,11 +700,15 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
             }
             eat(t); return t
         }
-        override fun grass(kg: Float): Float = take(kg, fine * spareG, askG, capG) { spareG -= it }
-        override fun browse(kg: Float): Float = take(kg, fine * spareB, askB, capB) { spareB -= it }
-        override fun fruit(kg: Float): Float = take(kg, spareF, askF, capF) { spareF -= it }
-        override fun mast(kg: Float): Float = take(kg, spareM, askM, capM) { spareM -= it }
-        override fun roots(kg: Float): Float = take(kg, spareR, askR, capR) { spareR -= it }
+        // (A food named in [inflation.Tuning.absentFoods] is one the residents cannot get at: for the ablation of a food source.)
+        private val absent = inflation.Tuning.config.absentFoods
+        private val noGrass = "grass" in absent; private val noBrowse = "browse" in absent; private val noFruit = "fruit" in absent
+        private val noMast = "mast" in absent; private val noRoots = "roots" in absent
+        override fun grass(kg: Float): Float = if (noGrass) 0f else take(kg, fine * spareG, askG, capG) { spareG -= it }
+        override fun browse(kg: Float): Float = if (noBrowse) 0f else take(kg, fine * spareB, askB, capB) { spareB -= it }
+        override fun fruit(kg: Float): Float = if (noFruit) 0f else take(kg, spareF, askF, capF) { spareF -= it }
+        override fun mast(kg: Float): Float = if (noMast) 0f else take(kg, spareM, askM, capM) { spareM -= it }
+        override fun roots(kg: Float): Float = if (noRoots) 0f else take(kg, spareR, askR, capR) { spareR -= it }
         companion object { const val ASKING = 0; const val SHARES = 1; const val FREE = 2 }
     }
 
