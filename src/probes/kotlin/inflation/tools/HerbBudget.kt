@@ -140,6 +140,19 @@ fun main(args: Array<String>) {
         val mm = ps.sumOf { normal[it] * land.areaKm2[it] } / a
         println("  %5.0f%-6s| %s | Sala %4.0f".format(edges[b], hi, cells.joinToString(" | "), maxOf(0.0, 0.6 * mm - 34)))
     }
+    println("closed forest (VegClass 5) against the rest at the same normal rain, below 700 mm: what could feed it. Per group: land share of the band %, tree kg/m², trees transpired mm, rain mm, runoff mm, bypass mm, flood share, wet floor, seep share, near lake, near spring, stream km, air mean C, height m, soil factor:")
+    for (b in 0 until 6) {
+        for (closed in listOf(true, false)) {
+            val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] && (VegClass.of(land, it) == 5) == closed }
+            if (ps.isEmpty()) continue
+            val a = ps.sumOf { land.areaKm2[it].toDouble() }; val ab = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }.sumOf { land.areaKm2[it].toDouble() }
+            fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
+            println("  %4.0f-%-4.0f %-6s %4.1f%% | tree %.2f T %4.0f rain %4.0f runoff %4.0f bypass %4.0f | flood %.2f wetFloor %.2f seep %.2f lake %.2f spring %.2f streamKm %5.1f | air %4.1f height %4.0f soil %.2f".format(edges[b], edges[b + 1],
+                if (closed) "closed" else "other", 100 * a / ab, m { pl.tree[it].toDouble() }, m { tr[2][it] }, m { rain[it] }, m { runoff[it] }, m { bypassed[it] }, m { land.floodShare[it].toDouble() },
+                m { hy.wetFloor(Place(it)).toDouble() }, m { hy.seepShare[it].toDouble() }, m { hy.drink.nearLake[it].toDouble() }, m { hy.drink.nearSpring[it].toDouble() }, m { hy.drink.streamKm[it].toDouble() },
+                m { air[it] }, m { hw.placeElevationM[it].toDouble() }, m { soilF[it] }))
+        }
+    }
     println("open ground only (trees <= 0.1 and shrubs <= 0.1 kg/m² now), by normal rain: the herbs' growth where they have the light, against Sala's line (g/m²):")
     for (b in 0 until edges.size - 1) {
         val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] && pl.tree[it] <= 0.1f && pl.shrub[it] <= 0.1f }
