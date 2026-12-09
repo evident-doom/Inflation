@@ -54,7 +54,7 @@ fun main(args: Array<String>) {
         if (area[b] <= 0.0) continue
         val mm = rainA[b] / area[b]; val tot = kg[b].sum() / weeks / area[b]
         val coe = 10.0.pow(1.685 * log10(mm.coerceAtLeast(1.0)) - 1.095)
-        val shares = eaters.filter { kg[b][it] > 0.0 }.sortedByDescending { kg[b][it] }.take(6)
+        val shares = eaters.filter { kg[b][it] > 0.0 }.sortedByDescending { kg[b][it] }.take(40)
             .joinToString { "%s %.0f%%".format(f.kinds[it].name, 100 * kg[b][it] / kg[b].sum()) }
         val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
         val w = weeks * area[b]; val g = 1000 * made[b][0] / w; val br = 1000 * made[b][1] / w; val need = made[b][2] / w

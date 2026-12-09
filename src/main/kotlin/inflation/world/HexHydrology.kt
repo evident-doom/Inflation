@@ -262,10 +262,12 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
             val sunny = layered(p, soil[p], soilTop[p], rain + weather.meltSun[p], sunDemand, s)
             val sunnyTop = s.top; val sunnySurplus = s.surplus
             for (k in 0..2) transpired[k][p] = (1 - f0) * s.transpired[k]
+            bypassMm[p] = (1 - f0) * s.bypassed; woodyTopMm[p] = (1 - f0) * s.woodyTop; woodyDeepMm[p] = (1 - f0) * s.woodyDeep
             evaporatedMm[p] = (1 - f0) * s.transpired[3]
             val shady = layered(p, soilShade[p], soilTopShade[p], rain + weather.meltShade[p], shadeDemand, s)
             val shadyTop = s.top; val shadySurplus = s.surplus
             for (k in 0..2) transpired[k][p] += f0 * s.transpired[k]
+            bypassMm[p] += f0 * s.bypassed; woodyTopMm[p] += f0 * s.woodyTop; woodyDeepMm[p] += f0 * s.woodyDeep
             evaporatedMm[p] += f0 * s.transpired[3]
             demandMm[p] = (1 - f0) * sunDemand + f0 * shadeDemand
             soil[p] = sunny - sunnySurplus; soilShade[p] = shady - shadySurplus
@@ -480,14 +482,14 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
      * (one slope at a time), the light shares of herbs, shrubs and trees, and what each transpired on the slope, mm (and,
      * last, what its bare ground evaporated).
      */
-    private class LayerScratch { var top = 0f; var surplus = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
+    private class LayerScratch { var top = 0f; var surplus = 0f; var bypassed = 0f; var woodyTop = 0f; var woodyDeep = 0f; val light = FloatArray(3); val transpired = FloatArray(4) }
     @Transient private val layerScratch = ThreadLocal.withInitial { LayerScratch() }
 
     /**
      * One slope of place [p] through the step: its soil water [soil0] mm, [top0] of it in the top layer, takes in [inflow]
      * mm ([BYPASS] of it, as far as the top layer is already wet, straight down to the deep layer, the rest to the top layer first and its overflow soaking down), and gives to the air what the plants on it transpire and its bare
      * ground evaporates against [demand] mm (the step's evaporative demand on that slope): each form by the share of the
-     * light its leaves take ([HexPlants.lightShares]) from the layers its roots reach ([TOP_ROOTS]), each at full rate until its
+     * light its leaves take ([HexPlants.lightShares]; the herbs also the dried bare gaps their roots reach, [HexPlants.swardActive]) from the layers its roots reach ([TOP_ROOTS]), each at full rate until its
      * layer is [UNSTRESSED] full, then less as it dries; bare ground from the uppermost [SKIN_SHARE] of the top layer only,
      * which dries in days after rain and then shields the water under it. Returns the water
      * left, mm, with the deep layer's surplus over its capacity in it ([LayerScratch.surplus] of [s], to run off or soak into
@@ -500,13 +502,20 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         val t0 = topWithin(top0, soil0, tc, dc)
         // (The bypass runs as the top layer is wet: the channels carry water down once the soil about them is soaked.)
         val bypass = if (tc > 0f) BYPASS * (t0 / tc).coerceIn(0f, 1f) else 0f
+        s.bypassed = bypass * inflow
         var top = t0 + (1f - bypass) * inflow; var deep = soil0 - t0 + bypass * inflow
         if (top > tc) { deep += top - tc; top = tc }
         plants.lightShares(p, light)
         val herbs = light[0]; val shrubs = light[1]; val trees = light[2]; val bare = max(0f, 1f - herbs - shrubs - trees)
         val topStress = min(1f, top / (UNSTRESSED * tc)); val deepStress = min(1f, deep / (UNSTRESSED * dc))
         val skinStress = ((top - (1f - SKIN_SHARE) * tc) / (SKIN_SHARE * tc)).coerceIn(0f, 1f)
-        val fromTop = demand * (topStress * (herbs + TOP_ROOTS[1] * shrubs + TOP_ROOTS[2] * trees) + skinStress * bare)
+        // The sward's roots fill the top layer under the bare gaps between its tufts too (dry grassland roots several times
+        // the ground its leaves cover, Walter's two-layer model): once the gaps' skin has dried, the sun on them drives the
+        // water those roots take up through the tufts' leaves, as far as the sward is in leaf. (Herbs drew only by the light
+        // their own leaves took, 0.1-0.2 of it on open steppe, and transpired some 45-60 mm a year at any rain, the shrubs and
+        // trees taking the rest: herb-budget on the round-23 save, 2026-12-08.)
+        val swardHerbs = herbs + bare * (1f - skinStress) * plants.swardActive(p)
+        val fromTop = demand * (topStress * (swardHerbs + TOP_ROOTS[1] * shrubs + TOP_ROOTS[2] * trees) + skinStress * bare)
         val fromDeep = demand * deepStress * ((1f - TOP_ROOTS[1]) * shrubs + (1f - TOP_ROOTS[2]) * trees)
         val gotTop = min(top, fromTop); val gotDeep = min(deep, fromDeep)
         top -= gotTop; deep -= gotDeep
@@ -514,10 +523,11 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
         // What each form transpired: its part of each layer's draw, each layer's draw cut alike when the layer ran short.
         val topPart = if (fromTop > 0f) demand * topStress * gotTop / fromTop else 0f
         val deepPart = if (fromDeep > 0f) demand * deepStress * gotDeep / fromDeep else 0f
-        lastTranspired[0] = topPart * herbs
+        lastTranspired[0] = topPart * swardHerbs
         lastTranspired[1] = topPart * TOP_ROOTS[1] * shrubs + deepPart * (1f - TOP_ROOTS[1]) * shrubs
         lastTranspired[2] = topPart * TOP_ROOTS[2] * trees + deepPart * (1f - TOP_ROOTS[2]) * trees
         lastTranspired[3] = if (fromTop > 0f) demand * skinStress * bare * gotTop / fromTop else 0f
+        s.woodyTop = topPart * (TOP_ROOTS[1] * shrubs + TOP_ROOTS[2] * trees); s.woodyDeep = deepPart * ((1f - TOP_ROOTS[1]) * shrubs + (1f - TOP_ROOTS[2]) * trees)
         return top + deep
     }
     /**
@@ -525,6 +535,10 @@ class HexHydrology(land: HexLand) : HexLandPart(land) {
      * their shares): what [HexPlants] grows on. Set before the plants' turn each tick ([HexLand] runs water before plants).
      */
     @Transient val transpired = Array(3) { FloatArray(n) }
+    /** The water each place's rain ran down past the top layer to the deep one this tick, mm (its slopes by their shares); for the probes. */
+    @Transient val bypassMm = FloatArray(n)
+    /** What the shrubs and trees of each place took from the top layer and from the deep one this tick, mm (its slopes by their shares); for the probes. */
+    @Transient val woodyTopMm = FloatArray(n); @Transient val woodyDeepMm = FloatArray(n)
     /** The evaporative demand on each place this tick, mm (its slopes by their shares): the most its leaves could transpire. */
     @Transient val demandMm = FloatArray(n)
     /** What each place's bare ground evaporated from its soil this tick, mm (its slopes by their shares). */
