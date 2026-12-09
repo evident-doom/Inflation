@@ -55,8 +55,24 @@ object Hazards {
      * The days of its body's protein an animal of [s] has burnt after a step of [days] fed [fed] past its fat, having burnt
      * [spent] before: what it lacks beyond what it saves by spending less ([economy]).
      */
-    fun spentAfter(s: Species, spent: Float, fed: Float, days: Int) =
-        if (fed < WELL_FED) spent + max(0f, 1f - economy(s) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
+    fun spentAfter(s: Species, spent: Float, fed: Float, days: Int): Float {
+        // (A plant-eater rebuilds the body it burnt whenever its feeding meets what its lean-season saving leaves it ([hungerLine]),
+        // at the rate it would win it back fully fed, falling to none at the line: its lean months burn it and its good months
+        // rebuild it, as the field's plant-eaters lose weight in winter and regain it in summer. With the rebuild only from
+        // [WELL_FED] up, the grazers that stand fed 0.7-0.9 even in the growing season never won back a day: the counter ran
+        // to 50-110 times what kills and starvation stopped killing them (mouflon, onager, horse: hunger a head a year
+        // 0.0002-0.002 with 19-31% of their head-weeks under the line, spent-trace, 2026-12-08). People, hunters and the
+        // rest keep to [WELL_FED].)
+        if (!s.human && !s.carnivore) {
+            val line = hungerLine(s)
+            // (A place's counter is the mean of the animals there, and past [STARVE_SPREAD] beyond [starveDays] every animal has died
+            // of it: it stands no higher, so a mean that ran to 100 times it in saves made before is brought back to it.)
+            val most = starveDays(s) * (1f + STARVE_SPREAD)
+            val now = min(spent, most)
+            return if (fed < line) min(most, now + (line - fed) * days) else max(0f, now - REBUILD * (fed - line) / (1f - line) * days)
+        }
+        return if (fed < WELL_FED) spent + max(0f, 1f - economy(s) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
+    }
 
     /**
      * The share of its need an animal of [s] short of food saves by spending less: plant-eaters lower their body heat and
