@@ -339,7 +339,11 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // (The trees' crop, acorns and nuts, is mast from the start: gathered as it drops and shelled, its bitter share
             // leached, never picked off the bough as berries are. It was counted as fruit while it hung and picked at the
             // berry rate with no leaching: some 95% of the "fruit" at the places bands live, bears 2026-11-10.)
-            val shrubIn = bore * fromShrub; val treeIn = bore - shrubIn
+            val shrubIn = bore * fromShrub
+            // (Of the trees' crop only [inflation.Tuning.mastKept] reaches the ground stock; the rest is what weevils, rodents and jays
+            // take or the crop that fails to set, and goes to the litter as it would have rotted. 1 = as before.)
+            val treeCrop = bore - shrubIn; val treeIn = treeCrop * inflation.Tuning.config.mastKept
+            if (treeCrop > treeIn) small.deposit(DeadPool.LITTER, p, KgM2(treeCrop - treeIn))
             val fallen = lostOver(fruit[p], shrubIn, lossShare(FRUIT_DAYS))
             fruit[p] = max(0f, fruit[p] + shrubIn - fallen)
             small.deposit(DeadPool.LITTER, p, KgM2(fallen))

@@ -331,6 +331,8 @@ class Tuning(
      * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
      */
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
+    /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
+    val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
     /**
      * The kinds that hold ground ([inflation.ecology.Catalogue.residentRivals]): the share of their young growing up that leave
      * wherever they are born, to disperse ([inflation.ecology.HexFauna.leaveShare]). (A tenth: at a half and a quarter, wolves, lynx and
