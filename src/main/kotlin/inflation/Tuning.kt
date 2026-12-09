@@ -39,9 +39,15 @@ class Tuning(
      * wolf,lion; people for the bands): every head of them, resident or in a group, gone at the start, for an ablation
      * study of what each kind does to the rest. Empty: none.
      */
-    /** Plant foods the residents cannot get at, for the ablation of a food source: any of grass, browse, fruit, mast, roots (comma separated). Empty as the model was. */
-    val absentFoods: Set<String> = (read("t.absentFoods")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()).also { names ->
-        require(names.all { it in setOf("grass", "browse", "fruit", "mast", "roots") }) { "t.absentFoods: $names; the foods are grass, browse, fruit, mast, roots" } }
+    /**
+     * The share of each plant food's stock the residents can get at, for ablating or severely limiting a food source:
+     * name=share pairs, comma separated, the names grass, browse, fruit, mast and roots, shares 0 to 1 (mast=0 ablates the
+     * mast, roots=0.1 leaves a tenth of the roots to be dug). Unnamed foods are whole, as the model was.
+     */
+    val foodAccess: Map<String, Float> = (read("t.foodAccess")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+        ?.associate { e -> val kv = e.split('='); require(kv.size == 2) { "t.foodAccess: '$e' is not name=share" }; kv[0].trim() to kv[1].trim().toFloat() } ?: emptyMap()).also { m ->
+        require(m.keys.all { it in setOf("grass", "browse", "fruit", "mast", "roots") }) { "t.foodAccess: ${m.keys}; the foods are grass, browse, fruit, mast, roots" }
+        require(m.values.all { it in 0f..1f }) { "t.foodAccess: shares must be between 0 and 1" } }
     val absentKinds: Set<String> = read("t.absentKinds")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
     /** The size of the bands people start in, against the usual, the same people in fewer, larger bands (2: half as many bands, twice the size). */
     val peopleBand = f("peopleBand", 1f).also { require(it > 0f) { "t.peopleBand is $it: a band's size is a positive multiple" } }
