@@ -37,6 +37,7 @@ fun main(args: Array<String>) {
     val land = sim.land; val pl = land.plants; val hy = land.hydro; val n = land.n; val c = land.hw.world.climate
     val fauna = sim.fauna; val eaters = fauna.kinds.indices.filter { !fauna.kinds[it].carnivore }
     val herbMean = DoubleArray(n); val herbPeak = DoubleArray(n); val rain = DoubleArray(n); val evap = DoubleArray(n)
+    val growDemand = DoubleArray(n); val herbPot = DoubleArray(n); val topFill = DoubleArray(n); val growWeeks = DoubleArray(n); val curedWeeks = DoubleArray(n)
     val tr = Array(3) { DoubleArray(n) }; val runoff = DoubleArray(n); val herbLight = DoubleArray(n); val grazed = DoubleArray(n); val eatersKg = DoubleArray(n)
     val browseMean = DoubleArray(n); val browsed = DoubleArray(n); val browseMade = DoubleArray(n)
     val ls = FloatArray(3)
@@ -58,6 +59,10 @@ fun main(args: Array<String>) {
             for (k in 0..2) grown[k][p] += 1000.0 * HexPlants.WUE_KG_PER_MM * sf * hy.transpired[k][p] / y
             grassMade[p] += 1000.0 * pl.grassMade[p] / steps; browseMadeM[p] += 1000.0 * pl.browseMade[p] / steps
             pl.lightShares(Place(p), ls); herbLight[p] += ls[0].toDouble() / steps
+            // (The growing weeks: the water the air asked of the place, what the herbs' light would draw of it, how full the top layer stood, and whether the sward had cured.)
+            if (pl.growthWarmth(Place(p), sim.weather.temperature[p]) > 0f) {
+                growDemand[p] += hy.demandMm[p] / y; herbPot[p] += hy.demandMm[p] * ls[0] / y; growWeeks[p] += 1.0 / y
+                topFill[p] += (hy.soilTop[p] / hy.topCap(Place(p))).toDouble(); if (pl.cured[p]) curedWeeks[p] += 1.0 }
             shrubLightM[p] += ls[1].toDouble() / steps; treeLightM[p] += ls[2].toDouble() / steps
             // (The water table's draw of the woody plants on the wet valley floor, as [HexPlants.growWoody] counts it, mm; not in transpired.)
             woodyTable[p] += hy.demandMm[p] * maxOf(0f, hy.wetFloor(Place(p)) - hy.saturatedFloor(Place(p))) * (ls[1] + ls[2]) / y
@@ -108,6 +113,18 @@ fun main(args: Array<String>) {
         println("  %5.0f%-6s %5.1f %5.0f %6.0f | %4.0f %5.0f %6.0f %5.0f %6.0f  %.2f %7.0f | %11.0f %6.0f %5.0f %9.0f %7.2f %10.0f | %.2f | %5.0f + %.0f".format(
             edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
+    }
+    println("what holds the herbs of grassland and wooded grassland (VegClass 1 and 3) by normal rain: height m, air mean C, soil factor, growing weeks a year, the air's ask in them mm, herbs' light share, what that light would draw mm, herbs transpired mm, share of that drawn, top layer fill in growing weeks, share of growing weeks cured:")
+    for (b in 0 until edges.size - 1) {
+        val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] && VegClass.of(land, it).let { c -> c == 1 || c == 3 } }
+        if (ps.isEmpty()) continue
+        val a = ps.sumOf { land.areaKm2[it].toDouble() }
+        fun m(f: (Int) -> Double) = ps.sumOf { f(it) * land.areaKm2[it] } / a
+        val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
+        val pot = m { herbPot[it] }; val tt = m { tr[0][it] }
+        println("  %5.0f%-6s land %4.1f%% | height %4.0f air %4.1f soil %.2f | weeks %4.1f ask %4.0f light %.2f pot %4.0f T %4.0f drawn %.2f | top fill %.2f cured %.2f".format(edges[b], hi, 100 * a / all,
+            m { hw.placeElevationM[it].toDouble() }, m { air[it] }, m { soilF[it] }, m { growWeeks[it] }, m { growDemand[it] }, m { herbLight[it] }, pot, tt, tt / pot.coerceAtLeast(1e-9),
+            m { topFill[it] / (growWeeks[it] * y).coerceAtLeast(1e-9) }, m { curedWeeks[it] / (growWeeks[it] * y).coerceAtLeast(1e-9) }))
     }
     println("tree-cover classes by normal rain (VegClass: land share %, and per class the herbs' growth g/m² and the shoots in reach made g/m²; Sala's line for the band):")
     println("  band       | " + VegClass.names.joinToString(" | ") { "%-22s".format(it) })
