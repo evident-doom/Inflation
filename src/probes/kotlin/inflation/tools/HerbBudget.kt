@@ -109,6 +109,20 @@ fun main(args: Array<String>) {
             edges[b], hi, 100 * a / all, m { rain[it] }, mm, e, m { tr[0][it] }, m { tr[1][it] }, m { tr[2][it] }, m { runoff[it] }, t / (t + e).coerceAtLeast(1e-9), m { bypassed[it] },
             g[0], g[1], g[2], g.sum(), g.sum() / mm.coerceAtLeast(1.0), maxOf(0.0, 0.6 * mm - 34), m { soilF[it] }, m { grassMade[it] }, m { browseMadeM[it] }))
     }
+    println("tree-cover classes by normal rain (VegClass: land share %, and per class the herbs' growth g/m² and the shoots in reach made g/m²; Sala's line for the band):")
+    println("  band       | " + VegClass.names.joinToString(" | ") { "%-22s".format(it) })
+    for (b in 0 until edges.size - 1) {
+        val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] }
+        if (ps.isEmpty()) continue
+        val a = ps.sumOf { land.areaKm2[it].toDouble() }
+        val hi = if (edges[b + 1] == Double.MAX_VALUE) "+" else "-%.0f".format(edges[b + 1])
+        val cells = VegClass.names.indices.map { c ->
+            val q = ps.filter { VegClass.of(land, it) == c }; val aq = q.sumOf { land.areaKm2[it].toDouble() }
+            if (aq <= 0.0) "%-22s".format("-") else "%-22s".format("%4.1f%% h%4.0f b%3.0f".format(100 * aq / a,
+                q.sumOf { grown[0][it] * land.areaKm2[it] } / aq, q.sumOf { browseMadeM[it] * land.areaKm2[it] } / aq)) }
+        val mm = ps.sumOf { normal[it] * land.areaKm2[it] } / a
+        println("  %5.0f%-6s| %s | Sala %4.0f".format(edges[b], hi, cells.joinToString(" | "), maxOf(0.0, 0.6 * mm - 34)))
+    }
     println("open ground only (trees <= 0.1 and shrubs <= 0.1 kg/m² now), by normal rain: the herbs' growth where they have the light, against Sala's line (g/m²):")
     for (b in 0 until edges.size - 1) {
         val ps = (0 until n).filter { normal[it] >= edges[b] && normal[it] < edges[b + 1] && pl.tree[it] <= 0.1f && pl.shrub[it] <= 0.1f }
