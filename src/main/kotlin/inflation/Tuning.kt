@@ -346,6 +346,17 @@ class Tuning(
      * sourced (from memory: oaks, beeches, hazels, chestnuts and pines make most of a forest's tree crop by weight); 0 as the model was.
      */
     val treeFruitShare = f("treeFruitShare", 0.15f).also { require(it in 0f..1f) { "t.treeFruitShare is $it: it must be between 0 and 1" } }
+    /**
+     * How patchy the food stands: the spread (coefficient of variation) of the density of the patches of grass, browse, fruit and
+     * mast within a place at rest, and of the roots ([rootsSpread]: the Cape's bulbs lay mostly under 200 kg/ha with hotspots over
+     * 3,000, Singels 2013); and how much more patchy a place grows with the share of its food the residents took lately
+     * ([patchWear], at 1 the spread doubles when they take it all). 0 = an even stand as the model was. Estimates, to tune.
+     */
+    val patchSpread = f("patchSpread", 0.6f).also { require(it >= 0f) { "t.patchSpread is $it: it must not be negative" } }
+    val rootsSpread = f("rootsSpread", 2f).also { require(it >= 0f) { "t.rootsSpread is $it: it must not be negative" } }
+    val patchWear = f("patchWear", 1f).also { require(it >= 0f) { "t.patchWear is $it: it must not be negative" } }
+    /** The ground an animal of 90 kg searches for fruit and mast lying on it in a day, m² (rooting is [rootingM2PerDay]): walking and nosing over it, not digging. An estimate to tune. */
+    val pickM2PerDay = f("pickM2PerDay", 500f).also { require(it > 0f) { "t.pickM2PerDay is $it: it must be above 0" } }
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
     val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
