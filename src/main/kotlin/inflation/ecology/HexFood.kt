@@ -342,10 +342,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             val shrubIn = bore * fromShrub
             // (Of the trees' crop only [inflation.Tuning.mastKept] reaches the ground stock; the rest is what weevils, rodents and jays
             // take or the crop that fails to set, and goes to the litter as it would have rotted. 1 = as before.)
-            val treeCrop = bore - shrubIn; val treeIn = treeCrop * inflation.Tuning.config.mastKept
-            if (treeCrop > treeIn) small.deposit(DeadPool.LITTER, p, KgM2(treeCrop - treeIn))
-            val fallen = lostOver(fruit[p], shrubIn, lossShare(FRUIT_DAYS))
-            fruit[p] = max(0f, fruit[p] + shrubIn - fallen)
+            // (Some of the trees' crop is soft fruit, not nuts: rowan, wild cherry, hawthorn, juniper, pear, olive. It falls as the
+            // shrubs' berries do, [inflation.Tuning.treeFruitShare].)
+            val treeCrop = bore - shrubIn; val treeFruit = treeCrop * inflation.Tuning.config.treeFruitShare
+            val nutCrop = treeCrop - treeFruit; val treeIn = nutCrop * inflation.Tuning.config.mastKept
+            if (nutCrop > treeIn) small.deposit(DeadPool.LITTER, p, KgM2(nutCrop - treeIn))
+            val fruitIn = shrubIn + treeFruit
+            val fallen = lostOver(fruit[p], fruitIn, lossShare(FRUIT_DAYS))
+            fruit[p] = max(0f, fruit[p] + fruitIn - fallen)
             small.deposit(DeadPool.LITTER, p, KgM2(fallen))
             // Grass seed ripens in early summer as the grass dries, and is shed over the following weeks.
             val ripeSeed = if (season in SEED_FROM..SEED_TO) SEED_SHARE * land.palatable[p] * land.plants.herb[p] / SEED_DAYS else 0f

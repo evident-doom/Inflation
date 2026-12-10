@@ -339,6 +339,12 @@ class Tuning(
      * estimate, some 50 m² dug a boar a day ([inflation.ecology.ROOTING_DAYS_PER_KG]); at 100 boar stood at 18 a km² over the
      * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
      */
+    /**
+     * The share of the trees' crop that is soft fruit (rowan, wild cherry, hawthorn, juniper, wild pear, olive, fig) rather than
+     * acorns, beechnuts and other mast: it goes to the fruit stock, as the shrubs' berries do. An approximate share, not
+     * sourced (from memory: oaks, beeches, hazels, chestnuts and pines make most of a forest's tree crop by weight); 0 as the model was.
+     */
+    val treeFruitShare = f("treeFruitShare", 0.15f).also { require(it in 0f..1f) { "t.treeFruitShare is $it: it must be between 0 and 1" } }
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
     val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
