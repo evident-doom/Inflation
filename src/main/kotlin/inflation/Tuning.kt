@@ -44,9 +44,10 @@ class Tuning(
      * name=share pairs, comma separated, the names grass, browse, fruit, mast and roots, shares 0 to 1 (mast=0 ablates the
      * mast, roots=0.1 leaves a tenth of the roots to be dug). Unnamed foods are whole, as the model was.
      */
-    val foodAccess: Map<String, Float> = (read("t.foodAccess")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
-        ?.associate { e -> val kv = e.split('='); require(kv.size == 2) { "t.foodAccess: '$e' is not name=share" }; kv[0].trim() to kv[1].trim().toFloat() } ?: emptyMap()).also { m ->
-        require(m.keys.all { it in setOf("grass", "browse", "fruit", "mast", "roots") }) { "t.foodAccess: ${m.keys}; the foods are grass, browse, fruit, mast, roots" }
+    val foodAccess: Map<PlantFood, Float> = (read("t.foodAccess")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+        ?.associate { e -> val kv = e.split('='); require(kv.size == 2) { "t.foodAccess: '$e' is not name=share" }
+            val food = PlantFood.entries.firstOrNull { it.name.equals(kv[0].trim(), ignoreCase = true) } ?: error("t.foodAccess: no food '${kv[0]}'; the foods are ${PlantFood.entries.map { it.name.lowercase() }}")
+            food to kv[1].trim().toFloat() } ?: emptyMap()).also { m ->
         require(m.values.all { it in 0f..1f }) { "t.foodAccess: shares must be between 0 and 1" } }
     val absentKinds: Set<String> = read("t.absentKinds")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
     /** The size of the bands people start in, against the usual, the same people in fewer, larger bands (2: half as many bands, twice the size). */
@@ -520,3 +521,6 @@ class Tuning(
         fun changed(): String = Config.set("t.")
     }
 }
+
+/** The plant foods the residents eat from the places' stocks ([Tuning.foodAccess]). */
+enum class PlantFood { GRASS, BROWSE, FRUIT, MAST, ROOTS }

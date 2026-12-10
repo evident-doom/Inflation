@@ -702,8 +702,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         }
         // (The share of each plant food's stock the residents can get at, [inflation.Tuning.foodAccess]: 0 = ablated, a small one = severely limited.)
         private val access0 = inflation.Tuning.config.foodAccess
-        private val aG = access0["grass"] ?: 1f; private val aB = access0["browse"] ?: 1f; private val aF = access0["fruit"] ?: 1f
-        private val aM = access0["mast"] ?: 1f; private val aR = access0["roots"] ?: 1f
+        private val aG = access0[inflation.PlantFood.GRASS] ?: 1f; private val aB = access0[inflation.PlantFood.BROWSE] ?: 1f; private val aF = access0[inflation.PlantFood.FRUIT] ?: 1f
+        private val aM = access0[inflation.PlantFood.MAST] ?: 1f; private val aR = access0[inflation.PlantFood.ROOTS] ?: 1f
         override fun grass(kg: Float): Float = take(kg, fine * aG * spareG, askG, capG) { spareG -= it }
         override fun browse(kg: Float): Float = take(kg, fine * aB * spareB, askB, capB) { spareB -= it }
         override fun fruit(kg: Float): Float = take(kg, aF * spareF, askF, capF) { spareF -= it }
