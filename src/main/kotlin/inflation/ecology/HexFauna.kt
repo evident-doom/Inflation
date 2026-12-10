@@ -470,6 +470,12 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal val travel = kinds.map { Catalogue.travel(it) }
     /** Young born to the residents this step (all its ticks: [HexSim.step] clears it), by kind. */
     @Transient val bornThisWeek = DoubleArray(kinds.size)
+    /**
+     * How hard the residents have taken each plant food at each place lately, 0..1 ([PlantFood]; a running share of the food on
+     * the ground they ate a week, [wearPatches]): a place taken hard has patchier food, [patchSpread]. (A save from before it
+     * holds none: it builds up within a season.)
+     */
+    internal val patchWorn = Array(inflation.PlantFood.entries.size) { FloatArray(n) }
     /** Eggs of the ground-nesting kinds ([Species.nestDays]) the nest robbers took this step, by kind. */
     @Transient val eggsTakenThisWeek = DoubleArray(kinds.size)
     /** The kinds that rob nests ([Species.robsNests]). */
@@ -671,6 +677,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         fun weight(k: Int, patch: Patch) = patchW[k][patch]
         /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
         var roots0 = 0f
+        /** The fruit and the mast in the patch being shared out as they lay before anyone took any this round, as [roots0] is for the roots. */
+        var fruit0 = 0f; var mast0 = 0f
         /**
          * The share of the place's ground the roots being shared out lie in ([patchArea]): a kind searches the patch's own ground
          * for them, at their density there; 0 where none can be dug this round (the time to dig was spent in the first).
@@ -700,11 +708,15 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
             }
             eat(t); return t
         }
-        override fun grass(kg: Float): Float = take(kg, fine * spareG, askG, capG) { spareG -= it }
-        override fun browse(kg: Float): Float = take(kg, fine * spareB, askB, capB) { spareB -= it }
-        override fun fruit(kg: Float): Float = take(kg, spareF, askF, capF) { spareF -= it }
-        override fun mast(kg: Float): Float = take(kg, spareM, askM, capM) { spareM -= it }
-        override fun roots(kg: Float): Float = take(kg, spareR, askR, capR) { spareR -= it }
+        // (The share of each plant food's stock the residents can get at, [inflation.Tuning.foodAccess]: 0 = ablated, a small one = severely limited.)
+        private val access0 = inflation.Tuning.config.foodAccess
+        private val aG = access0[inflation.PlantFood.GRASS] ?: 1f; private val aB = access0[inflation.PlantFood.BROWSE] ?: 1f; private val aF = access0[inflation.PlantFood.FRUIT] ?: 1f
+        private val aM = access0[inflation.PlantFood.MAST] ?: 1f; private val aR = access0[inflation.PlantFood.ROOTS] ?: 1f
+        override fun grass(kg: Float): Float = take(kg, fine * aG * spareG, askG, capG) { spareG -= it }
+        override fun browse(kg: Float): Float = take(kg, fine * aB * spareB, askB, capB) { spareB -= it }
+        override fun fruit(kg: Float): Float = take(kg, aF * spareF, askF, capF) { spareF -= it }
+        override fun mast(kg: Float): Float = take(kg, aM * spareM, askM, capM) { spareM -= it }
+        override fun roots(kg: Float): Float = take(kg, aR * spareR, askR, capR) { spareR -= it }
         companion object { const val ASKING = 0; const val SHARES = 1; const val FREE = 2 }
     }
 

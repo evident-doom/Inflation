@@ -77,6 +77,9 @@ class SavedStateTest {
         // (Mast falls in the autumn and the boar, bears and deer eat it out over the winter: a year from April to April may
         // begin and end with none lying, as once the plagues of crowding broke out half as readily among the fed, bal9_1204.)
         "fauna.food.mast",
+        // (Fruit ripens in late summer and falls within 30 days; the residents, rodents and songbirds eat what lies: a year from April
+        // to April may begin and end with none lying, as the mast does.)
+        "fauna.food.fruit",
     )
 
     @Test

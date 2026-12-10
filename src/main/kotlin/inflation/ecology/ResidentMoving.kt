@@ -60,8 +60,10 @@ internal fun HexFauna.fedOnSpare(s: Species, p: Place, heads: Float, each: Float
     dry.reach = reach; dry.fine = s.fineShare; dry.grass = spareGrass[p]; dry.browse = spareBrowse[p]
     dry.fruit = spareFruit[p]; dry.mast = spareMast[p]; dry.roots = spareRoots[p]
     // (As those there find their roots: by search, from what they left, [rootingMost].)
-    val dig = if (s.diet.roots > 0f) rootingMost(s, heads / land.areaKm2[p], reach * spareRoots[p], days, tuning.rootingM2PerDay) else Float.POSITIVE_INFINITY
-    return (forage(s, leanDiet(s, p), forageQuality(s, p), want, grassUnderSnow(s, snowMm), dry, b, cropGrass(s, p), cropBrowse(s, p), dig).got / want).coerceIn(0f, 1f)
+    val dig = if (s.diet.roots > 0f) rootingMost(s, heads / land.areaKm2[p], reach * spareRoots[p], days, tuning.rootingM2PerDay, patchSpread(inflation.PlantFood.ROOTS, p)) else Float.POSITIVE_INFINITY
+    val pickF = if (s.diet.fruit > 0f) pickMost(s, heads / land.areaKm2[p], reach * spareFruit[p], days, tuning.pickM2PerDay, patchSpread(inflation.PlantFood.FRUIT, p)) else Float.POSITIVE_INFINITY
+    val pickM = if (s.diet.mast > 0f) pickMost(s, heads / land.areaKm2[p], reach * spareMast[p], days, tuning.pickM2PerDay, patchSpread(inflation.PlantFood.MAST, p)) else Float.POSITIVE_INFINITY
+    return (forage(s, leanDiet(s, p), forageQuality(s, p), want, grassUnderSnow(s, snowMm), dry, b, cropGrass(s, p), cropBrowse(s, p), dig, pickFruit = pickF, pickMast = pickM).got / want).coerceIn(0f, 1f)
 }
 
 /** [fedOnSpare] for [heads] of plant-eating kind [k] coming to place [p] this week. */

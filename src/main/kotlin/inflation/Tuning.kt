@@ -39,6 +39,16 @@ class Tuning(
      * wolf,lion; people for the bands): every head of them, resident or in a group, gone at the start, for an ablation
      * study of what each kind does to the rest. Empty: none.
      */
+    /**
+     * The share of each plant food's stock the residents can get at, for ablating or severely limiting a food source:
+     * name=share pairs, comma separated, the names grass, browse, fruit, mast and roots, shares 0 to 1 (mast=0 ablates the
+     * mast, roots=0.1 leaves a tenth of the roots to be dug). Unnamed foods are whole, as the model was.
+     */
+    val foodAccess: Map<PlantFood, Float> = (read("t.foodAccess")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+        ?.associate { e -> val kv = e.split('='); require(kv.size == 2) { "t.foodAccess: '$e' is not name=share" }
+            val food = PlantFood.entries.firstOrNull { it.name.equals(kv[0].trim(), ignoreCase = true) } ?: error("t.foodAccess: no food '${kv[0]}'; the foods are ${PlantFood.entries.map { it.name.lowercase() }}")
+            food to kv[1].trim().toFloat() } ?: emptyMap()).also { m ->
+        require(m.values.all { it in 0f..1f }) { "t.foodAccess: shares must be between 0 and 1" } }
     val absentKinds: Set<String> = read("t.absentKinds")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
     /** The size of the bands people start in, against the usual, the same people in fewer, larger bands (2: half as many bands, twice the size). */
     val peopleBand = f("peopleBand", 1f).also { require(it > 0f) { "t.peopleBand is $it: a band's size is a positive multiple" } }
@@ -325,12 +335,44 @@ class Tuning(
      */
     val residentFloor = f("residentFloor", 0.01f)
     /**
+     * The share of the trees' crop that is soft fruit (rowan, wild cherry, hawthorn, juniper, wild pear, olive, fig) rather than
+     * acorns, beechnuts and other mast: it goes to the fruit stock, as the shrubs' berries do. An approximate share, not
+     * sourced (from memory: oaks, beeches, hazels, chestnuts and pines make most of a forest's tree crop by weight); 0 as the model was.
+     */
+    val treeFruitShare = f("treeFruitShare", 0.15f).also { require(it in 0f..1f) { "t.treeFruitShare is $it: it must be between 0 and 1" } }
+    /**
+     * How patchy the food stands: the spread (coefficient of variation) of the density of the patches of grass, browse, fruit and
+     * mast within a place at rest, and of the roots ([rootsSpread]: the Cape's bulbs lay mostly under 200 kg/ha with hotspots over
+     * 3,000, Singels 2013); and how much more patchy a place grows with the share of its food the residents took lately
+     * ([patchWear], at 1 the spread doubles when they take it all). 0 = an even stand as the model was. Estimates, to tune.
+     */
+    val patchSpread = f("patchSpread", 0.6f).also { require(it >= 0f) { "t.patchSpread is $it: it must not be negative" } }
+    val rootsSpread = f("rootsSpread", 2f).also { require(it >= 0f) { "t.rootsSpread is $it: it must not be negative" } }
+    val patchWear = f("patchWear", 1f).also { require(it >= 0f) { "t.patchWear is $it: it must not be negative" } }
+    /** The ground an animal of 90 kg searches for fruit and mast lying on it in a day, m² (rooting is [rootingM2PerDay]): walking and nosing over it, not digging. An estimate to tune. */
+    val pickM2PerDay = f("pickM2PerDay", 500f).also { require(it > 0f) { "t.pickM2PerDay is $it: it must be above 0" } }
+    /**
      * Rooting residents: the ground an animal of 90 kg searches for roots and bulbs in a day, m² ([inflation.ecology.rootingMost]):
      * an estimate from the ground wild boar turn over (8-11% of an oak forest's floor a year at a few boar a km²). 50: that
      * estimate, some 50 m² dug a boar a day ([inflation.ecology.ROOTING_DAYS_PER_KG]); at 100 boar stood at 18 a km² over the
      * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
      */
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
+    /** The roots and bulbs a place can hold, as a share of the palatable herbs' weight ([inflation.ecology.HexFood.ROOTS_SHARE], 0.03: the Cape's bulbs, a high mean). */
+    val rootsShare = f("rootsShare", inflation.ecology.HexFood.ROOTS_SHARE).also { require(it >= 0f) { "t.rootsShare is $it: it must not be negative" } }
+    /** The most root diggers (voles, mole-rats, squirrels, porcupines) a place holds, kg/km2, on plenty of roots and open ground ([inflation.ecology.HexSmallLife.DIGGER_MOST], 300). */
+    val diggerMost = f("diggerMost", inflation.ecology.HexSmallLife.DIGGER_MOST).also { require(it >= 0f) { "t.diggerMost is $it: it must not be negative" } }
+    /**
+     * How animals dig roots: [rootsPick] is how strongly they search the rich clumps (bulb beds, tuber patches) rather than the
+     * ground evenly: the time on a patch goes with its density to this power (0 = evenly, as the model was; 1 = in proportion to
+     * the density), the total search the same. [rootsGiveUp] is the density, kg/m², below which a patch is not worth the digging (a
+     * giving-up density): what stands under it stays, so thin ground gives nothing and the intake curve bends sharply with the
+     * stock. Both estimates, to tune; 0 as the model was.
+     */
+    val rootsPick = f("rootsPick", 0f).also { require(it >= 0f) { "t.rootsPick is $it: it must not be negative" } }
+    val rootsGiveUp = f("rootsGiveUp", 0f).also { require(it >= 0f) { "t.rootsGiveUp is $it: it must not be negative" } }
+    /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
+    val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
     /**
      * The kinds that hold ground ([inflation.ecology.Catalogue.residentRivals]): the share of their young growing up that leave
      * wherever they are born, to disperse ([inflation.ecology.HexFauna.leaveShare]). (A tenth: at a half and a quarter, wolves, lynx and
@@ -503,3 +545,6 @@ class Tuning(
         fun changed(): String = Config.set("t.")
     }
 }
+
+/** The plant foods the residents eat from the places' stocks ([Tuning.foodAccess]). */
+enum class PlantFood { GRASS, BROWSE, FRUIT, MAST, ROOTS }

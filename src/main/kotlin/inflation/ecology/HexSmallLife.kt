@@ -51,6 +51,8 @@ class BirdKind(
      * live mostly on insects ([followsInsects]) come and go with the insect booms within their months.
      */
     val insectShare: Float = 0f,
+    /** Share of the food that is soft fruit where there is any (made up with insects where there is none): thrushes, finches, tits. */
+    val fruitShare: Float = 0f,
 ) {
     val followsInsects get() = present != null && insectShare >= 0.3f
 }
@@ -597,7 +599,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         // raising their broods on insects. About half the adults die each year; the hunters here take
         // some 10-15% of them, so the rest (cold, hunger, sickness, old age) is about 0.45.
         val SONGBIRDS = BirdKind("songbirds", 4..7, 3f, 0.45f, null,
-            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.7f)
+            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.5f, fruitShare = 0.2f)
         /**
          * The wild birds. Months count from the winter solstice (0 about January): quail are here
          * from spring to early autumn, greylag geese from autumn to early spring.
@@ -790,7 +792,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
 enum class HerpLedger { BORN, DIED_OUT, HUNGER, LYING_UP, HUNTED, ATE, NEEDED, EATEN_BY_BIRDS }
 
 /** Slots of [HexSmallLife.rodentLedger]: born, died of age and the rest, of cold and deep snow, of hunger; what they needed and ate, of it mast, grass seed and roots. */
-enum class RodentLedger { BORN, DIED, COLD, STARVED, NEEDED, ATE, MAST, SEED, ROOTS }
+enum class RodentLedger { BORN, DIED, COLD, STARVED, NEEDED, ATE, MAST, SEED, ROOTS, FRUIT }
 
 /** Slots of [HexSmallLife.tortLedger]. */
 enum class TortLedger { GROWN, DIED, CROWDED, HUNTED, BURNT, BREEDING_DAYS, DAYS_OUT }

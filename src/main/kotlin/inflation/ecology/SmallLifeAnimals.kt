@@ -6,7 +6,6 @@ import inflation.ecology.HexSmallLife.Companion.DIGGER_DEATH
 import inflation.ecology.HexSmallLife.Companion.DIGGER_HALF
 import inflation.ecology.HexSmallLife.Companion.DIGGER_HUNGER
 import inflation.ecology.HexSmallLife.Companion.DIGGER_INTAKE
-import inflation.ecology.HexSmallLife.Companion.DIGGER_MOST
 import inflation.ecology.HexSmallLife.Companion.DIGGER_YOUNG
 import inflation.ecology.HexSmallLife.Companion.DUNG
 import inflation.ecology.HexSmallLife.Companion.FRASS
@@ -53,15 +52,17 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val need = KgKm2(r * 0.1f * days).perM2
     val f = this.food
     val nuts = f?.takeMast(HexFood.MastFate.SMALL_LIFE, p, need) ?: KgM2(0f)
-    val seed = f?.take(f.seeds, p, need - nuts) ?: KgM2(0f)
-    val short = need - nuts - seed
+    // (Then the fallen fruit, berries and the soft fruit of trees: mice, voles, dormice and squirrels eat it where it lies.)
+    val fruitEaten = f?.take(f.fruit, p, need - nuts) ?: KgM2(0f)
+    val seed = f?.take(f.seeds, p, need - nuts - fruitEaten) ?: KgM2(0f)
+    val short = need - nuts - fruitEaten - seed
     val dug = f?.take(f.roots, p, KgM2(min(RODENT_ROOTS * short.v, f.diggable(p)))) ?: KgM2(0f)
-    val eaten = nuts + seed + dug + land.plants.consume(p, LifeForm.HERB, short - dug)
+    val eaten = nuts + fruitEaten + seed + dug + land.plants.consume(p, LifeForm.HERB, short - dug)
     litter[p] += FRASS * eaten.v
     ateM2(p, eaten.v); dropped(p, FRASS * eaten.v)
     val fed = if (need.v > 0f) eaten / need else 1f
     // (The seed left standing after their week's meal, kg/m², in herbs' worth.)
-    val seedWorth = SEED_WORTH * (if (f != null) f.mast[p] + f.seeds[p] else 0f)
+    val seedWorth = SEED_WORTH * (if (f != null) f.mast[p] + f.seeds[p] + f.fruit[p] else 0f)
     val rich = (if (t > 5f) food * land.plants.green[p] else 0f) + (if (t > 0f) seedWorth else 0f)
     val birth = 10f * years * fed * rich / (rich + 0.025f) // (half the most at 0.025 kg/m² of green forage, or 1 g/m² of seed: rodent1201, R2)
     val death = tuning.rodentDeath * years + (if (snow > 30f || t < -5f) 3f * years else 0f)
@@ -76,6 +77,7 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     led[RodentLedger.BORN][p] += max(0f, bornR); led[RodentLedger.DIED][p] += r * (death - cold); led[RodentLedger.COLD][p] += r * cold
     led[RodentLedger.STARVED][p] += starved; led[RodentLedger.NEEDED][p] += need.v * 1e6f; led[RodentLedger.ATE][p] += eaten.v * 1e6f
     led[RodentLedger.MAST][p] += nuts.v * 1e6f; led[RodentLedger.SEED][p] += seed.v * 1e6f; led[RodentLedger.ROOTS][p] += dug.v * 1e6f
+    led[RodentLedger.FRUIT][p] += fruitEaten.v * 1e6f
     r += bornR - r * death - starved
     // (Starving below none: those dead are all there were.)
     smallDead[p] += rodents[p] * death + starved + min(0f, r)
@@ -100,7 +102,7 @@ internal fun HexSmallLife.stepDiggers(p: Place) {
     litter[p] += FRASS * dug.v
     ateM2(p, dug.v); dropped(p, FRASS * dug.v)
     val fed = if (need.v > 0f) dug / need else 1f
-    val room = DIGGER_MOST * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p))
+    val room = tuning.diggerMost * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p))
     val born = d * DIGGER_YOUNG * years * fed * max(0f, 1f - d / room.coerceAtLeast(1e-3f))
     val died = d * (DIGGER_DEATH + DIGGER_HUNGER * (1f - fed)) * years
     if (born > 0f) grew(p, born)
@@ -184,14 +186,22 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
     // The insects they eat (most of what the chicks are raised on): short of them, fewer young
     // are raised and more birds die.
     var fed = 1f
-    if (here && b.insectShare > 0f && f[p] > 0f) {
-        val need = f[p] * BIRD_INTAKE * days * b.insectShare
+    if (here && b.insectShare + b.fruitShare > 0f && f[p] > 0f) {
+        val whole = f[p] * BIRD_INTAKE * days
+        val need = whole * (b.insectShare + b.fruitShare)
         // (A few birds' need can round to nothing.)
         if (need > 0f) {
-            val ate = takeSwitching(p, need, 0.5f, insectFood, insectEaseAt(p))
+            // Fruit first as far as the place has it (a guild that eats both: thrushes, finches, tits, pigeons); what it lacks of it
+            // they make up with insects, as birds do out of the fruit season.
+            val hf = this.food
+            val gotFruit = if (b.fruitShare > 0f && hf != null) hf.take(hf.fruit, p, KgKm2(whole * b.fruitShare).perM2).v else 0f
+            val ateFruit = gotFruit * 1e6f
+            if (gotFruit > 0f) { ateM2(p, gotFruit); litter[p] += FRASS * gotFruit; dropped(p, FRASS * gotFruit) }
+            val insectNeed = whole * b.insectShare + (whole * b.fruitShare - ateFruit)
+            val ate = if (insectNeed > 0f) takeSwitching(p, insectNeed, 0.5f, insectFood, insectEaseAt(p)) else 0f
             ate(p, ate)
             herpLedger[HerpLedger.EATEN_BY_BIRDS][p] += ate
-            fed = ate / need
+            fed = (ate + ateFruit) / need
         }
     }
     f[p] = when {
@@ -203,7 +213,7 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
             f[p] + back
         }
         else -> {
-            val hunger = b.insectShare * (1f - fed)
+            val hunger = (b.insectShare + b.fruitShare) * (1f - fed)
             // (Insect-eating migrants settling this week arrive where the insects boom, and live on as the rest.)
             val arrived = if (b.followsInsects && returning[k] > 0.0) (returning[k] * birdCapacity(k, p) * boom(p)).toFloat() else 0f
             birdLedger[k][BirdLedger.BACK][p] += arrived
