@@ -6,7 +6,6 @@ import inflation.ecology.HexSmallLife.Companion.DIGGER_DEATH
 import inflation.ecology.HexSmallLife.Companion.DIGGER_HALF
 import inflation.ecology.HexSmallLife.Companion.DIGGER_HUNGER
 import inflation.ecology.HexSmallLife.Companion.DIGGER_INTAKE
-import inflation.ecology.HexSmallLife.Companion.DIGGER_MOST
 import inflation.ecology.HexSmallLife.Companion.DIGGER_YOUNG
 import inflation.ecology.HexSmallLife.Companion.DUNG
 import inflation.ecology.HexSmallLife.Companion.FRASS
@@ -103,7 +102,7 @@ internal fun HexSmallLife.stepDiggers(p: Place) {
     litter[p] += FRASS * dug.v
     ateM2(p, dug.v); dropped(p, FRASS * dug.v)
     val fed = if (need.v > 0f) dug / need else 1f
-    val room = DIGGER_MOST * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p))
+    val room = tuning.diggerMost * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p))
     val born = d * DIGGER_YOUNG * years * fed * max(0f, 1f - d / room.coerceAtLeast(1e-3f))
     val died = d * (DIGGER_DEATH + DIGGER_HUNGER * (1f - fed)) * years
     if (born > 0f) grew(p, born)

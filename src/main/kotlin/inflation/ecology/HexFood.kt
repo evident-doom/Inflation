@@ -271,7 +271,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private fun bearing(p: Place, crop: EnumFloats<MastTrees>) = shrubBearing(p) + treeBearing(p, crop)
     /** The fruit-bearing share of [p]'s shrubs, kg/m²: the edible share of them ([HexLand.palatable]), by [SHRUB_BEARING]. */
     private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p]
-    private fun rootsCap(p: Place) = ROOTS_SHARE * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
+    private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
 
     private var standYear = -1
     /** Grain ripened at each place so far this year, kg/m², and over all the land in the last whole year, t. */

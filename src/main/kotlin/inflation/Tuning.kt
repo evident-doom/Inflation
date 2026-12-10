@@ -358,6 +358,10 @@ class Tuning(
      * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
      */
     val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
+    /** The roots and bulbs a place can hold, as a share of the palatable herbs' weight ([inflation.ecology.HexFood.ROOTS_SHARE], 0.03: the Cape's bulbs, a high mean). */
+    val rootsShare = f("rootsShare", inflation.ecology.HexFood.ROOTS_SHARE).also { require(it >= 0f) { "t.rootsShare is $it: it must not be negative" } }
+    /** The most root diggers (voles, mole-rats, squirrels, porcupines) a place holds, kg/km2, on plenty of roots and open ground ([inflation.ecology.HexSmallLife.DIGGER_MOST], 300). */
+    val diggerMost = f("diggerMost", inflation.ecology.HexSmallLife.DIGGER_MOST).also { require(it >= 0f) { "t.diggerMost is $it: it must not be negative" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
     val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
     /**
