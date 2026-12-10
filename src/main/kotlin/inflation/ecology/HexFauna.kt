@@ -472,10 +472,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient val bornThisWeek = DoubleArray(kinds.size)
     /**
      * How hard the residents have taken each plant food at each place lately, 0..1 ([PlantFood]; a running share of the food on
-     * the ground they ate a week, [wearPatches]): a place taken hard has patchier food, [patchSpread]. Not saved: it builds up
-     * again within a season of a load.
+     * the ground they ate a week, [wearPatches]): a place taken hard has patchier food, [patchSpread]. (A save from before it
+     * holds none: it builds up within a season.)
      */
-    @Transient internal val patchWorn = Array(inflation.PlantFood.entries.size) { FloatArray(n) }
+    internal val patchWorn = Array(inflation.PlantFood.entries.size) { FloatArray(n) }
     /** Eggs of the ground-nesting kinds ([Species.nestDays]) the nest robbers took this step, by kind. */
     @Transient val eggsTakenThisWeek = DoubleArray(kinds.size)
     /** The kinds that rob nests ([Species.robsNests]). */
