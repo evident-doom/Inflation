@@ -39,6 +39,23 @@ internal inline fun patchMean(m: Float, c: Float, f: (Float) -> Float): Float {
     return (f(m * lo / norm) + 4f * f(m / norm) + f(m * hi / norm)) / 6f
 }
 
+/**
+ * The mean of [f] over the same three patches as [patchMean], where the animals spend their search by density: [f] takes the
+ * patch's density and the factor its search is multiplied by ([pick]: the time on a patch goes with density to that power, the
+ * total search over the place the same, so 0 gives [patchMean]).
+ */
+internal inline fun patchMeanSeeking(m: Float, c: Float, pick: Float, f: (Float, Float) -> Float): Float {
+    if (!(m > 0f)) return 0f
+    if (!(c > 0f) || !(pick > 0f)) return patchMean(m, c) { f(it, 1f) }
+    val e = sqrt(3f * ln(1f + c * c))
+    val lo = exp(-e); val hi = exp(e)
+    val norm = (lo + 4f + hi) / 6f
+    val d0 = lo / norm; val d1 = 1f / norm; val d2 = hi / norm
+    val w0 = exp(pick * ln(d0)); val w1 = exp(pick * ln(d1)); val w2 = exp(pick * ln(d2))
+    val mean = (w0 + 4f * w1 + w2) / 6f
+    return (f(m * d0, w0 / mean) + 4f * f(m * d1, w1 / mean) + f(m * d2, w2 / mean)) / 6f
+}
+
 /** The spread of the patches of [food] at [p] now: at rest [inflation.Tuning.patchSpread] (the roots' own, [inflation.Tuning.rootsSpread]), more where the residents have taken much of it lately. */
 internal fun HexFauna.patchSpread(food: PlantFood, p: Place): Float {
     val rest = if (food == PlantFood.ROOTS) tuning.rootsSpread else tuning.patchSpread

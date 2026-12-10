@@ -87,7 +87,13 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     if (!(perKm2 > 0f) || !(rootsKgM2 > 0f)) return 0f
     val a = searchM2 * kotlin.math.sqrt(kotlin.math.sqrt((s.massKg / ROOTING_MASS_KG).let { it * it * it }))
     // (The roots lie in patches of density [spread] apart, [patchMean]: each patch gives its own rate and the place's is their mean.)
-    return patchMean(rootsKgM2, spread) { r -> perKm2 * 1e-6f * days * a * r / (1f + a * ROOTING_DAYS_PER_KG * r) }
+    // (They search the rich clumps more, [inflation.Tuning.rootsPick], and leave what stands under the giving-up density, [inflation.Tuning.rootsGiveUp].)
+    val giveUp = inflation.Tuning.config.rootsGiveUp
+    return patchMeanSeeking(rootsKgM2, spread, inflation.Tuning.config.rootsPick) { r, seek ->
+        val worth = kotlin.math.max(0f, r - giveUp)
+        val s2 = a * seek
+        perKm2 * 1e-6f * days * s2 * worth / (1f + s2 * ROOTING_DAYS_PER_KG * worth)
+    }
 }
 
 /**

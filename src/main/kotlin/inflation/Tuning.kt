@@ -362,6 +362,15 @@ class Tuning(
     val rootsShare = f("rootsShare", inflation.ecology.HexFood.ROOTS_SHARE).also { require(it >= 0f) { "t.rootsShare is $it: it must not be negative" } }
     /** The most root diggers (voles, mole-rats, squirrels, porcupines) a place holds, kg/km2, on plenty of roots and open ground ([inflation.ecology.HexSmallLife.DIGGER_MOST], 300). */
     val diggerMost = f("diggerMost", inflation.ecology.HexSmallLife.DIGGER_MOST).also { require(it >= 0f) { "t.diggerMost is $it: it must not be negative" } }
+    /**
+     * How animals dig roots: [rootsPick] is how strongly they search the rich clumps (bulb beds, tuber patches) rather than the
+     * ground evenly: the time on a patch goes with its density to this power (0 = evenly, as the model was; 1 = in proportion to
+     * the density), the total search the same. [rootsGiveUp] is the density, kg/m², below which a patch is not worth the digging (a
+     * giving-up density): what stands under it stays, so thin ground gives nothing and the intake curve bends sharply with the
+     * stock. Both estimates, to tune; 0 as the model was.
+     */
+    val rootsPick = f("rootsPick", 0f).also { require(it >= 0f) { "t.rootsPick is $it: it must not be negative" } }
+    val rootsGiveUp = f("rootsGiveUp", 0f).also { require(it >= 0f) { "t.rootsGiveUp is $it: it must not be negative" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
     val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
     /**
