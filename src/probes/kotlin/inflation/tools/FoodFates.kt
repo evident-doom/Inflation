@@ -29,7 +29,7 @@ fun main(args: Array<String>) {
     val country = IntArray(n) { land.country.kind[it] }
     val phases = ArrayList<String>()
     // [phase][country][food]: tonnes added, tonnes taken (positive numbers)
-    val added = ArrayList<Array<Array<DoubleArray>>>(); val taken = ArrayList<Array<Array<DoubleArray>>>()
+    val added = ArrayList<Array<DoubleArray>>(); val taken = ArrayList<Array<DoubleArray>>()
     var recording = false
     val before = Array(nf) { DoubleArray(n) }
     fun wrap(list: List<Phase>) {
