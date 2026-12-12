@@ -83,10 +83,17 @@ internal const val ROOTING_MASS_KG = 90f
  * place dug over feeds less and less, however much else fell short (docs: Olli 2026-11-23, rooting by search, not a bound on
  * switching).
  */
-internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int, searchM2: Float): Float {
+internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int, searchM2: Float, spread: Float = 0f): Float {
     if (!(perKm2 > 0f) || !(rootsKgM2 > 0f)) return 0f
     val a = searchM2 * kotlin.math.sqrt(kotlin.math.sqrt((s.massKg / ROOTING_MASS_KG).let { it * it * it }))
-    return perKm2 * 1e-6f * days * a * rootsKgM2 / (1f + a * ROOTING_DAYS_PER_KG * rootsKgM2)
+    // (The roots lie in patches of density [spread] apart, [patchMean]: each patch gives its own rate and the place's is their mean.)
+    // (They search the rich clumps more, [inflation.Tuning.rootsPick], and leave what stands under the giving-up density, [inflation.Tuning.rootsGiveUp].)
+    val giveUp = inflation.Tuning.config.rootsGiveUp
+    return patchMeanSeeking(rootsKgM2, spread, inflation.Tuning.config.rootsPick) { r, seek ->
+        val worth = kotlin.math.max(0f, r - giveUp)
+        val s2 = a * seek
+        perKm2 * 1e-6f * days * s2 * worth / (1f + s2 * ROOTING_DAYS_PER_KG * worth)
+    }
 }
 
 /**
@@ -107,7 +114,8 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
  */
 @IgnorableReturnValue internal fun forage(s: Species, d: Diet, placeQ: Float, need: Float, underSnow: Float, pantry: Pantry, out: Bites,
     cropG: Float = 1f, cropB: Float = 1f, digMost: Float = Float.POSITIVE_INFINITY,
-    weekNeed: Float = need, priorGrass: Float = 0f, priorBrowse: Float = 0f): Bites {
+    weekNeed: Float = need, priorGrass: Float = 0f, priorBrowse: Float = 0f,
+    pickFruit: Float = Float.POSITIVE_INFINITY, pickMast: Float = Float.POSITIVE_INFINITY): Bites {
     // (A kind of a low [Species.metabolism] has its size's gut and mouth for a smaller need: it crops and holds the more of it.)
     val bulk = 1f / s.metabolism
     val cG = min(1f, cropG * bulk); val cB = min(1f, cropB * bulk)
@@ -133,11 +141,11 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
     val browseShare = (1f + SWITCH) * fill * sd.browse / sd.plants.coerceAtLeast(1e-6f)
     val browseMost = min(browseShare * want, max(0f, browseShare * weekWant - priorBrowse))
     val browse = pantry.browse(min(cB * want * fill * d.browse / total, browseMost))
-    val fruit = pantry.fruit(want * d.fruit / total / Nourishment.FRUIT)
+    val fruit = pantry.fruit(min(pickFruit, want * d.fruit / total / Nourishment.FRUIT))
     // (Roots and the mast on the ground lie under the snow as the grass does, and are got at the same way: boar root less
     // the deeper the snow, keep to oak woods under 40 cm of it and still find acorns there, Chiyojima et al., Mammalian
     // Science 2022; deep snow stops their rooting and starves them, Okarma et al., Acta Theriologica 1995.)
-    val mast = pantry.mast(underSnow * want * d.mast / total / Nourishment.MAST)
+    val mast = pantry.mast(min(pickMast, underSnow * want * d.mast / total / Nourishment.MAST))
     // (Roots as far as it finds and digs them out in the week, [digMost], [rootingMost].)
     val roots = pantry.roots(min(digMost, underSnow * want * d.roots / total / Nourishment.ROOTS))
     // Diet switching: a food that fell short is made up from the others: grass and browse as far as the gut holds,
@@ -175,8 +183,8 @@ internal fun rootingMost(s: Species, perKm2: Float, rootsKgM2: Float, days: Int,
         gap -= browse2 * qf; room -= browse2 } }
     fun makeGrass() { if (gap > 0f && d.grass > 0f && underSnow > 0f) { grass2 = pantry.grass(cG * underSnow * min(gap / qf, room)); gap -= grass2 * qf; room -= grass2 } }
     if (d.grass >= d.browse) { makeGrass(); makeBrowse() } else { makeBrowse(); makeGrass() }
-    if (gap > 0f && d.fruit > 0f) { fruit2 = pantry.fruit(gap / Nourishment.FRUIT); gap -= fruit2 * Nourishment.FRUIT }
-    if (gap > 0f && d.mast > 0f && underSnow > 0f) { mast2 = pantry.mast(underSnow * gap / Nourishment.MAST); gap -= mast2 * Nourishment.MAST }
+    if (gap > 0f && d.fruit > 0f) { fruit2 = pantry.fruit(min(max(0f, pickFruit - fruit), gap / Nourishment.FRUIT)); gap -= fruit2 * Nourishment.FRUIT }
+    if (gap > 0f && d.mast > 0f && underSnow > 0f) { mast2 = pantry.mast(min(max(0f, pickMast - mast), underSnow * gap / Nourishment.MAST)); gap -= mast2 * Nourishment.MAST }
     if (gap > 0f && d.roots > 0f && underSnow > 0f) { roots2 = pantry.roots(min(max(0f, digMost - roots), underSnow * gap / Nourishment.ROOTS)); gap -= roots2 * Nourishment.ROOTS }
     val short = max(0f, gap) * s.needScale
     // Grass and browse nourish fully only when green; fruit, mast and roots keep their value. (What it switched to, as its gut

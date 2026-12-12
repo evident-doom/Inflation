@@ -262,16 +262,12 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private fun treeBearing(p: Place, crop: EnumFloats<MastTrees>): Float {
         var s = 0f
         for (t in crop.a.indices) s += foodTrees.a[t][p] * crop.a[t]
-        return TREE_BEARING * s * land.plants.tree[p]
+        // (By the ground under the crowns, not the wood in the stand: an open oak with a wide crown bears much for its trunk.)
+        return TREE_BEARING * s * land.plants.treeLight(p)
     }
-    /**
-     * Fruit-bearing plants at [p] in a year of mast crop [crop], kg/m²: the edible share of the shrubs ([HexLand.palatable])
-     * and the fruiting share of trees ([treeBearing]).
-     */
-    private fun bearing(p: Place, crop: EnumFloats<MastTrees>) = shrubBearing(p) + treeBearing(p, crop)
     /** The fruit-bearing share of [p]'s shrubs, kg/m²: the edible share of them ([HexLand.palatable]), by [SHRUB_BEARING]. */
     private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p]
-    private fun rootsCap(p: Place) = ROOTS_SHARE * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
+    private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
 
     private var standYear = -1
     /** Grain ripened at each place so far this year, kg/m², and over all the land in the last whole year, t. */
@@ -324,24 +320,30 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // plants die back; a warm year brings all of it on earlier, high ground later.
             val season = land.plants.gdd[p] / land.plants.annualGdd[p].coerceAtLeast(1f)
             frozen[p] = weather.temperature[p] <= HexDrinkingWater.THAW_C
-            // Fruit ripens from midsummer to autumn, as many as the spring's flowers were pollinated
-            // for and the spring was wet enough to fill; then it falls: the shrubs' berries rot, the trees'
-            // acorns and nuts lie on the ground as mast for rooting animals through the winter.
-            val ripe = if (season in FRUIT_FROM..FRUIT_TO) FRUIT_SHARE * bearing(p, weather.mastCrop) * small.fruitSet(p) *
-                min(1f, land.plants.moisture[p] / 0.5f) / FRUIT_DAYS else 0f
+            // Fruit ripens from midsummer to autumn, as much as the spring was wet enough to fill, the shrubs'
+            // as many as their flowers were pollinated for (the oaks, beeches and hazels shed their pollen on the
+            // wind); then it falls: the shrubs' berries rot, the trees' acorns and nuts lie on the ground as mast
+            // for rooting animals through the winter.
+            val ripe = if (season in FRUIT_FROM..FRUIT_TO) FRUIT_SHARE * min(1f, land.plants.moisture[p] / 0.5f) / FRUIT_DAYS else 0f
             // (It grows on the shrubs and trees that bear it, and comes off them.)
-            val shrubBears = shrubBearing(p); val treeBears = treeBearing(p, weather.mastCrop)
-            val fromShrub = if (shrubBears + treeBears > 0f) shrubBears / (shrubBears + treeBears) else 1f
-            val newFruit = days * ripe
-            val bore = if (newFruit > 0f) (land.plants.consume(p, LifeForm.SHRUB, KgM2(newFruit * fromShrub)) +
-                land.plants.consume(p, LifeForm.TREE, KgM2(newFruit * (1f - fromShrub)))).v else 0f
-            shrubFruitNow[p] += bore * fromShrub; treeFruitNow[p] += bore * (1f - fromShrub)
+            val newShrub = days * ripe * shrubBearing(p) * small.fruitSet(p)
+            val newTree = days * ripe * treeBearing(p, weather.mastCrop)
+            val shrubIn = if (newShrub > 0f) land.plants.consume(p, LifeForm.SHRUB, KgM2(newShrub)).v else 0f
+            val treeCrop = if (newTree > 0f) land.plants.consume(p, LifeForm.TREE, KgM2(newTree)).v else 0f
+            shrubFruitNow[p] += shrubIn; treeFruitNow[p] += treeCrop
             // (The trees' crop, acorns and nuts, is mast from the start: gathered as it drops and shelled, its bitter share
             // leached, never picked off the bough as berries are. It was counted as fruit while it hung and picked at the
             // berry rate with no leaching: some 95% of the "fruit" at the places bands live, bears 2026-11-10.)
-            val shrubIn = bore * fromShrub; val treeIn = bore - shrubIn
-            val fallen = lostOver(fruit[p], shrubIn, lossShare(FRUIT_DAYS))
-            fruit[p] = max(0f, fruit[p] + shrubIn - fallen)
+            // (Of the trees' crop only [inflation.Tuning.mastKept] reaches the ground stock; the rest is what weevils, rodents and jays
+            // take or the crop that fails to set, and goes to the litter as it would have rotted. 1 = as before.)
+            // (Some of the trees' crop is soft fruit, not nuts: rowan, wild cherry, hawthorn, juniper, pear, olive. It falls as the
+            // shrubs' berries do, [inflation.Tuning.treeFruitShare].)
+            val treeFruit = treeCrop * inflation.Tuning.config.treeFruitShare
+            val nutCrop = treeCrop - treeFruit; val treeIn = nutCrop * inflation.Tuning.config.mastKept
+            if (nutCrop > treeIn) small.deposit(DeadPool.LITTER, p, KgM2(nutCrop - treeIn))
+            val fruitIn = shrubIn + treeFruit
+            val fallen = lostOver(fruit[p], fruitIn, lossShare(FRUIT_DAYS))
+            fruit[p] = max(0f, fruit[p] + fruitIn - fallen)
             small.deposit(DeadPool.LITTER, p, KgM2(fallen))
             // Grass seed ripens in early summer as the grass dries, and is shed over the following weeks.
             val ripeSeed = if (season in SEED_FROM..SEED_TO) SEED_SHARE * land.palatable[p] * land.plants.herb[p] / SEED_DAYS else 0f
@@ -671,11 +673,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         const val MUTANT = 0.003f
         const val SEED_DAYS = 40f
         /**
-         * Fruit-bearing share of the trees: mast (acorns, nuts) a year of about 20 kg/ha per kg/m² of trees, some
-         * 200 kg/ha in a woodland of 10 kg/m² (oak stands in Moravia bore 182-667 kg/ha of acorns, dry, in 2013; wild
-         * boar ate over 90% of it: Zeman et al. 2016, Acta Univ. Agric. Silvic. Mendel. Brun. 64:579).
+         * Fruit-bearing weight of the trees per share of the ground under their crowns ([inflation.world.HexPlants.treeLight]),
+         * kg/m²: the crop comes off the crowns, which close at a few kg/m² of trees, so it levels off where the wood does not.
+         * At 15 a closed forest of 10 kg/m² bears as it did by its mass (some 200 kg/ha of mast where every tree bears, before
+         * the year and the water; oak stands in Moravia bore 182-667 kg/ha of acorns, dry, in 2013: Zeman et al. 2016, Acta
+         * Univ. Agric. Silvic. Mendel. Brun. 64:579), and open woodland of 1.5 kg/m² some three times what it did (Spanish
+         * holm oak dehesas, managed, 250-700 kg/ha: Gea-Izquierdo et al. 2006).
          */
-        const val TREE_BEARING = 1.25f
+        const val TREE_BEARING = 15f
         /**
          * The share of the trees that bear food people and beasts eat on fine cell [i], by its climate on the lines world-gen
          * draws its kinds of country by, not by their labels (Olli 2026-11-18); null for none (an estimate, by the trees that
@@ -700,8 +705,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 else -> MastTrees.TEMPERATE to 0.3f
             }
         }
-        /**
-         * Bulbs, corms, tubers and rhizomes to be dug, per kg/m² of herbs; days to replace them, and for fallen mast to
+        /*
+         * ([inflation.Tuning.rootsShare], 0.03.) Bulbs, corms, tubers and rhizomes to be dug, per kg/m² of herbs; days to replace them, and for fallen mast to
          * rot or sprout. Edible underground storage organs in the southern Cape's shrublands, sampled at random, came to
          * 52-160 kg/ha fresh by kind of country (Singels 2013, thesis, Stellenbosch University), at 41-228 kcal/100 g fresh,
          * most of them corms at 170-230 (Singels et al. 2015, PeerJ PrePrints 3:e1573), some 1.9 kcal/g: 10-30 kcal/m². Counted
@@ -709,7 +714,6 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * [ROOT_SEARCH_M2_PER_DAY] was fitted to the same ground. The Cape is among the
          * richest in bulbs there is, so this is a high mean; the plots are patchy (most under 200 kg/ha, hotspots over 3,000).
          */
-        const val ROOTS_SHARE = 0.03f
         /** [softness]: the share of what it can hold the soil holds of water at which the ground is soft to dig, an estimate. */
         const val SOFT_SOIL = 0.3f
         const val ROOTS_DAYS = 180f
