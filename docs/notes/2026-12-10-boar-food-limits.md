@@ -30,3 +30,11 @@ mastKept (1), foodAccess, treeFruitShare 0.15, patchSpread 0.6, rootsSpread 2, p
 3. Before merging #867 pick/patch must not push Mediterranean boar below range; do not default-on until then.
 4. Soft limits for small life (Olli 12-10 "all at once", then "finish 867 first"): replace capped() 3000 on rodents/diggers/insects, 100 pollinators, HERP_MOST, HARE_MOST/hyrax and fixed birdCapacity with food- and density-dependent death so stocks fluctuate.
 5. Trace roots sink in small life (63-72%); trace modelled-vs-ledger hunger gap; songbird fruit take not shown by any probe.
+
+## 2026-12-12: the tree crop checked, and pollination taken off it
+
+- Field: mature European oak stands very roughly 100-300 kg/ha of acorns a year (several studies), Spanish holm oak dehesas 250-700 (Gea-Izquierdo et al. 2006). The model's Mediterranean woodland bore some 11 kg/ha in an average year: trees of 1.3-1.5 kg/m2 against 10.7 in temperate forest, and the crop goes by biomass.
+- Changed: the trees' crop no longer goes by insect pollination (oak, beech and hazel are wind-pollinated); the shrubs' fruit still does. Also the two layering failures of LayersTest (ROOTS_SHARE and DIGGER_MOST moved into Tuning's defaults).
+- Run: boar1209 ctl saves (year 150), 10 years, two replicates, old against new. Tree crop over 11 further years: temperate forest 7.5 -> 11.7 g/m2, Mediterranean woodland 1.3 -> 2.9. Boar +33% over the map; Mediterranean woodland 0.09 -> 0.22/km2, temperate forest 4.1 -> 5.4; roe +2%, wolf +10%, lion +11%, people +5%.
+- Tried and dropped: 5x the crop of the dry-group trees (MastTrees.DRY). Mediterranean reached 14 g/m2 and boar 1.44/km2, but about half of "temperate forest" trees are in that group too, so its crop rose 5x (38 g/m2) and boar 120% over the map.
+- Open: the Mediterranean crop is still some ten times under the dehesas. A crop that goes by crown cover (saturating in biomass) rather than biomass would raise sparse woods and leave dense ones; a new rule, not yet agreed.

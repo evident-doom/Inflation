@@ -558,13 +558,12 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         /** Share of rodents and of hares a fire kills where it burns all of a place (the rest bolt). Not measured. */
         const val RODENTS_BURNT = 0.5f
         /**
-         * The root diggers ([stepDiggers]): the most a place holds, kg/km², where the ground is open and its roots stand
+         * The root diggers ([stepDiggers]): the most a place holds ([inflation.Tuning.diggerMost], 300), kg/km², where the ground is open and its roots stand
          * thick (blind mole-rats some 1-15 a hectare of 150 g on good ground, crested porcupines 0.5-2 a km² of 13 kg: from
          * memory, not checked); the roots standing, kg/m², at which they hold half of it; what they eat a day for their weight
          * (a mole-rat's few tens of grams of bulbs, less than a mouse's for its size: it lives slow underground); their young
          * a year per head; and their deaths a year, of age and, wholly unfed, of hunger.
          */
-        const val DIGGER_MOST = 300f
         const val DIGGER_HALF = 0.002f
         const val DIGGER_INTAKE = 0.05f
         const val DIGGER_YOUNG = 1.2f
