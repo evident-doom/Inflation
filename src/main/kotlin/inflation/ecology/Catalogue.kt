@@ -719,7 +719,7 @@ object Catalogue {
         groupSize = 10, maxGroupSize = 30,
         dailyTravelKm = 10f, maxDailyTravelKm = 40f, senseKm = 4f,
         daysWithoutWater = 30, waterFromFood = 0.95f,
-        birthMonth = 3, birthMonths = 6, youngPerFemale = 0.8f, yearsToMaturity = 2.5f,
+        birthMonth = 3, birthMonths = 6, youngPerFemale = 1.1f, yearsToMaturity = 2.5f,
         liesOut = true,
         backgroundMortality = 0.08f, firstYearLost = HOOFED_YOUNG_LOST, snowLimitMm = 20f,
         products = Products(meat = 30f, fat = 2f, hide = 5f, bone = 8f, sinew = 0.6f, hornOrAntler = 2f),
