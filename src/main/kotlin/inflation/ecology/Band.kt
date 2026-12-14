@@ -339,6 +339,15 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     fun paces() = enumFloats<Activity> { paceAt(it.where) }
     /** Its name among the bands for the useful gifts it has given (fading a fifth a year; with trade on). */
     var renown = 0f
+    /**
+     * Its leader's standing ([Standing.kt]): won by what the leader does for others, fading as renown does, lost when the
+     * leader dies. In favours' units. The leader stays with the band an offshoot leaves; of two joining, the greater leads.
+     */
+    var lead = 0f
+    /** For the census, since its last print: the standing its leaders won by each [LeadFrom], lost to their deaths, and how many died. Report only, not carried. */
+    @Transient val leadWon = FloatArray(LeadFrom.entries.size)
+    @Transient var leadLost = 0f
+    @Transient var leadersDied = 0
     var campWeeks = 0
     /** Weeks it has lately kept a camp before moving on, a running mean ([STAY_LEARN]): over how long a move pays back its walk. */
     var stayWeeks = STAY_WEEKS_START
@@ -1165,6 +1174,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
         for ((k, v) in b.labourFrom) a.labourFrom.merge(k, v, Float::plus)
         a.herds.absorb(b.herds)
         a.renown = max(a.renown, b.renown)
+        a.lead = max(a.lead, b.lead)
         a.raidDeathRate += w * (b.raidDeathRate - a.raidDeathRate)
         for (i in Tool.entries) a.knows[i] = a.knows[i] || b.knows[i]
         for (i in a.lineage.indices) a.lineage[i] += w * (b.lineage[i] - a.lineage[i])

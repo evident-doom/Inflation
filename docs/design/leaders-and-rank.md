@@ -97,11 +97,21 @@ Against the record:
 
 The first two increments are rules alone, with no new inputs for the nets, and can be checked in 30-year runs on the server.
 
-## Decisions for Olli
+## Decisions (approved by Olli 2026-12-14)
 
-1. **A leader as a band quantity** (`lead`), with no persons inside bands. Is this right, or should rank live only between bands (renown alone)?
-2. **Inheritance by `unevenness`:** the share held unevenly is the share that passes down. Is this the right link?
+1. **A leader as a band quantity** (`lead`), with no persons inside bands.
+2. **Inheritance by `unevenness`:** the share held unevenly is the share that passes down.
 3. **`LEVELLING` as a new custom** whose force is the cost of leaving, rather than folding it into `SHARING`.
 4. **Standing as an input to the ways, not a reward,** at first.
-5. **Whether to wait on 8e** until the check passes.
+5. **8e waits** until the check passes.
+
+## 8a result (2026-12-14)
+
+Six 30-year server runs (`/runs/lead1214`): three on a new 1000×2000 km world, three continuing the oryx1212 saves to year 60.
+
+- **No side effects.** People ended at 26,114 / 26,914 / 26,178 against 25,510 / 26,601 / 26,144 in the control (oryx1212 new11, the same code without 8a). Every species is within a few percent of its control.
+- **Standing settles where it should.** It is won at about 0.3 a band a year and fades at 0.2 a year, so the mean settles near 1.2–1.5 by year 30. 35–50% of bands reach 1 or more, and the top tenth holds 34–52% of all standing.
+- **Little difference by way of life.** Mobile, settled foraging and herding bands differ little. Bands that keep the least food a head sit lower (0.8–1.2) than the middle and top thirds (1.2–1.8), most clearly in the older worlds.
+- **Only gifts and help pay.** Nearly all standing comes from gifts and help. Feasts, work feasts and raids give 0.00 a band. Feasts almost never happen in the current model: in a year, across about 1,300 bands, there was one feast at a meeting and two on kills. Raids are rare too, and larders are seldom raided. Those routes are wired but idle until feasting and raiding happen more often.
+- **Leaders die often enough to matter.** 25–42 leaders die a run a year, each losing their band's standing (no inheritance until 8c).
 

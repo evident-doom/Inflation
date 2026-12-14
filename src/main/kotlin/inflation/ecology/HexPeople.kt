@@ -162,6 +162,7 @@ internal fun HexGroups.bandWeek(g: HexGroup, b: Band, weather: Weather, date: Da
     makeTools(b, people, time)
     time.release(Activity.TOOLS)
     b.renown *= 1f - RENOWN_FADE * years
+    b.lead *= 1f - LEAD_FADE * years
     ledgerOnScale(b)
     noteOrnaments(OrnamentFlow.BROKEN, wearOrnaments(b, years))
     // (Its weeks are ticks: a step of several ticks uses up as many, so the mark lasts the same days at any step length.)
