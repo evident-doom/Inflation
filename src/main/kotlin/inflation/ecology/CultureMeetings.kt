@@ -428,6 +428,8 @@ internal fun helpedBy(giver: HexGroup, taker: HexGroup, f: Float, kind: FavourKi
     // (For the census: what of it settled what the giver owed, and what is new credit, by what it was: [Band.favoursMade].)
     val settled = min(f, gb.owesTo(taker.id))
     gb.favoursSettled[kind.ordinal] += settled; gb.favoursMade[kind.ordinal] += f - settled
+    // (Help beyond what it owed wins its leader standing; repaying a debt wins none.)
+    wonStanding(gb, f - settled, LeadFrom.GIFTS)
     fun add(b: Band, other: Int, by: Float) { val v = (b.favours[other] ?: 0f) + by; if (abs(v) < 0.01f) b.favours.remove(other) else b.favours[other] = v }
     add(gb, taker.id, f); add(tb, giver.id, -f)
 }

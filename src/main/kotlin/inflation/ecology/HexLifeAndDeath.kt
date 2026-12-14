@@ -220,6 +220,7 @@ internal const val FAMINE_SPENT = 10f
 internal fun adultsDied(g: HexGroup, n: Int, r: Random, elderRisk: Float = 1f) {
     val dead = min(n, g.adults)
     if (dead <= 0) return
+    g.band?.let { leaderMayDie(it, dead, g.adults, r) }
     g.band?.let { b ->
         // (The elders' share of the dead is the heavier by [elderRisk] when they are likelier to die: of hunger, see [ageTilts].)
         if (elderRisk == 1f || b.elders <= 0 || b.elders >= g.adults) {
@@ -703,6 +704,7 @@ private fun GroupWorld.drawDeaths(g: HexGroup, r: kotlin.random.Random, born: Bi
     var oldAge = 0
     if (band != null) {
         oldAge = binomial(band.elders, ELDER_DEATHS * years, r)
+        leaderMayDie(band, oldAge, g.adults, r)
         band.elders -= oldAge; g.adults -= oldAge
     }
     run {

@@ -284,7 +284,7 @@ internal fun HexGroups.fight(g: HexGroup, b: Band, o: HexGroup, ob: Band, planne
         small.deposit(DeadPool.CARRION, sides.place, Kg(lost * who.species.massKg))
     }
     // The stronger side carries off food, if it fell on the camp where the larder is; the raided remember.
-    if (atCamp && sg > so) { val t = RAID_TAKE * o.larder; moveFood(o, g, t, LarderMove.RAIDED); stats.meeting(Met.LARDERS_RAIDED) }
+    if (atCamp && sg > so) { val t = RAID_TAKE * o.larder; moveFood(o, g, t, LarderMove.RAIDED); fedStanding(b, g, t, LeadFrom.RAIDS); stats.meeting(Met.LARDERS_RAIDED) }
     // A band beaten at its home may be driven from it, the likelier the more the raiders overpower it (none when they are
     // only as strong; Wrangham and Glowacki 2012: victors drove the defeated off their land in most non-state wars).
     if (atCamp && ob.atHome && sg > so && rnd.nextFloat() < 1f - so / sg) driveOff(o, ob, b, hw.placeHex[g.place])

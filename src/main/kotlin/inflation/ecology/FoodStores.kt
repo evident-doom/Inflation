@@ -150,6 +150,7 @@ internal fun HexGroups.feastOnKills(weather: Weather) {
                 host.stores[Store.FRESH] -= meal; addFood(guest.stores, guest.storeKgPer, Store.FRESH, meal, meal * host.storeKgPer[Store.FRESH])
                 hb.larderMoved(host, LarderMove.FEAST, -meal); guest.band?.larderMoved(guest, LarderMove.FEAST, meal)
                 left -= meal
+                fedStanding(hb, guest, meal, LeadFrom.FEASTS)
                 guest.band?.befriend(host.id, TIE_FEAST); hb.befriend(guest.id, 0.5f * TIE_FEAST)
                 stats.meeting(Met.KILL_FEASTS)
             }
