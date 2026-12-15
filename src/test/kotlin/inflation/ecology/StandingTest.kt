@@ -43,4 +43,18 @@ class StandingTest {
         assertEquals(1, ranked.graves[Grave.LEADER.ordinal]); assertEquals(2, ranked.gravesWithGoods[Grave.CHILD.ordinal])
         assertEquals(0f, ranked.leaderDied)
     }
+
+    @Test fun aHeadmanHoldsHisBandOnlyWithStanding() {
+        val b = Band(0).also { it.disputeWay = DisputeWay.HEADMAN; it.lead = HEADMAN_LEAD }
+        assertEquals(DisputeWay.HEADMAN, heldBy(b))
+        // (He dies with nothing to pass down: the elders are left to hold it, and the way itself is kept.)
+        leaderMayDie(b, 5, 5, Random(1))
+        assertEquals(DisputeWay.ELDERS, heldBy(b)); assertEquals(DisputeWay.HEADMAN, b.disputeWay)
+        for (w in listOf(DisputeWay.LEAVING, DisputeWay.ELDERS)) assertEquals(w, heldBy(Band(0).also { it.disputeWay = w }), "the other ways need no leader")
+    }
+
+    @Test fun standingCarriesTheCallForLabourFarther() {
+        assertEquals(CONTACT_KM, labourReachKm(Band(0)))
+        assertEquals(2f * CONTACT_KM, labourReachKm(Band(0).also { it.lead = LEAD_REACH }), 1e-3f)
+    }
 }

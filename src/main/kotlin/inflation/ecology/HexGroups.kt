@@ -670,9 +670,9 @@ class HexGroups(
         return strained(b, if (b.atHome) settledMost(g.species, b) else mobileMost(g.species, b))
     }
 
-    /** The most a roaming band of kind [s] holds: its kind's most, by its [DisputeWay] and [Tradition.FEASTS] (held, not how keenly: [Band.feastKeen]), at most [BAND_MOST]. */
+    /** The most a roaming band of kind [s] holds: its kind's most, by how its quarrels are settled ([heldBy]) and [Tradition.FEASTS] (held, not how keenly: [Band.feastKeen]), at most [BAND_MOST]. */
     private fun mobileMost(s: Species, b: Band): Int {
-        val held = (s.maxGroupSize * b.disputeWay.sizeTimes).toInt()
+        val held = (s.maxGroupSize * heldBy(b).sizeTimes).toInt()
         return min(BAND_MOST, if (b.holds(Tradition.FEASTS)) (held * FEAST_SIZE).toInt() else held)
     }
 
@@ -681,7 +681,7 @@ class HexGroups(
      * ([DisputeWay.settledMost]: leaving holds no more than a roaming band; elders and a headman more, Bandy 2004, Alberti 2014,
      * Johnson 1982), never less than it would hold roaming.
      */
-    private fun settledMost(s: Species, b: Band) = max(mobileMost(s, b), b.disputeWay.settledMost)
+    private fun settledMost(s: Species, b: Band) = max(mobileMost(s, b), heldBy(b).settledMost)
 
     /** A strained belief is one more quarrel: strained as far as it bears, a band holds together at half the size. */
     private fun strained(b: Band, size: Int) = if (tuning.rounds && b.strain > 0f) (size / (1f + b.strain / b.strainBorne())).toInt() else size
