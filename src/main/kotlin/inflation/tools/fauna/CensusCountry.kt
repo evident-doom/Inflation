@@ -424,8 +424,8 @@ private fun Census.printBandsGoods(lastYear: Map<TallyKey, Int>, stepsPerYear: I
             (lastYear[ceremonyKey(CeremonyCount.MONUMENT)] ?: 0) / 10.0 / people, (lastYear[ceremonyKey(CeremonyCount.ADORNED)] ?: 0) / 10.0 / people,
             monuments.size, monuments.sumOf { it.size.toDouble() }, monuments.maxOfOrNull { it.size.toDouble() } ?: 0.0,
             sim.groups.bands.built.count { it.kind == Built.HOUSES && it.adorned >= 1f }))
-        println("labour for favours, last year (person-days a person given, of them built with; kg of food a person set before the workers): %.3f, %.3f; %.3f".format(
-            c(LabourCount.GIVEN) / people, c(LabourCount.USED) / people, c(LabourCount.FED) / people))
+        println("labour for favours, last year (person-days a person given, of them from beyond two days' walk, built with; kg of food a person set before the workers): %.3f, %.4f, %.3f; %.3f".format(
+            c(LabourCount.GIVEN) / people, c(LabourCount.FAR) / people, c(LabourCount.USED) / people, c(LabourCount.FED) / people))
     }
     println("goods given at meetings, last year (kg or a person's sets of tools; days a kg or set to the taker, to the giver; favours owed for a day): " +
         GIVEN_OF.joinToString(", ") { of ->

@@ -63,7 +63,7 @@ enum class BurialWay(val about: String) {
  * and its easy size with it. Foragers settle quarrels by leaving (Woodburn 1982, Lee 1979); a council of household or lineage
  * heads lets each settle its own first and the heads the rest (sequential hierarchy: Johnson 1982, about six units of six);
  * a headman who settles and speaks for the band holds villages of 100-200 (Amazonia, the Northwest Coast's house groups).
- * Taken up where leaving is dear: a band tied to its spot or hemmed in (circumscription: Carneiro 1970; Bandy 2004, Formative
+ * A headman does so only while he has the standing for it ([heldBy]). Taken up where leaving is dear: a band tied to its spot or hemmed in (circumscription: Carneiro 1970; Bandy 2004, Formative
  * villages split until a regional religion held them). All from memory, to check; the multiples are estimates.
  */
 enum class DisputeWay(val about: String, val sizeTimes: Float, val settledMost: Int) {

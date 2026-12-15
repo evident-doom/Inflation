@@ -78,6 +78,9 @@ object BandInputs : NamedSlots() {
     // strongest of those it holds a grudge against or is wary of, and how many it saw within [SEEN_DAYS].
     val SEEN = one("seen: strongest band against ours"); val SEEN_HOSTILE = one("seen: strongest hostile band against ours")
     val SEEN_COUNT = one("seen: bands seen lately")
+    // Its leader's standing ([Band.lead], [leadSeen]), how far it came down from leaders before ([Band.leadHeirs], whole at
+    // [HEIR_GRAVES]), and the highest standing among the leaders of the bands about it (in its hex and the next).
+    val LEAD = one("leader's standing"); val LEAD_INHERITED = one("leader's standing inherited"); val RIVAL_LEAD = one("highest standing of leaders about")
 }
 
 /** The slots of a band's ways ([setWays]' outputs, [BandWays]), each 0 for the scaffold's choice. */

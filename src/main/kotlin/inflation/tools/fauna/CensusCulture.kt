@@ -38,6 +38,7 @@ import inflation.ecology.Language
 import inflation.ecology.Tradition
 import inflation.ecology.BurialWay
 import inflation.ecology.DisputeWay
+import inflation.ecology.heldBy
 
 // The census of the bands' cultures: islands, cultures and how uneven they are, and the identity clusters.
 
@@ -332,7 +333,9 @@ fun Census.printIdentity(thisYear: Map<TallyKey, Int>, metYear: Map<TallyKey, In
     println("     ways of settling quarrels: " + DisputeWay.entries.joinToString("; ") { w ->
         val of = bands.filter { it.second.disputeWay == w }
         "%s %.0f%% of bands, %.0f people a band".format(w.name.lowercase(), 100.0 * of.size / n,
-            if (of.isEmpty()) 0.0 else of.sumOf { it.first.size.toDouble() } / of.size) })
+            if (of.isEmpty()) 0.0 else of.sumOf { it.first.size.toDouble() } / of.size) } +
+        "; of those with a headman, %d of %d led by one with the standing to hold them".format(
+            bands.count { it.second.disputeWay == DisputeWay.HEADMAN && heldBy(it.second) == DisputeWay.HEADMAN }, bands.count { it.second.disputeWay == DisputeWay.HEADMAN }))
     // (Ways of life: held ([Band.heldLivelihood]) and lived ([livelihood]), and the bands that live other than they hold.)
     val other = bands.filter { (_, b) -> b.livelihood() != b.heldLivelihood }
     println("     ways of life: held by bands %s; lived %s; %.0f%% of bands live other than they hold (%s), %.1f years so far a band of those; held firmly (0 to 1) %.2f a band; %d bands came to hold the way they live in the past year, %d took up another's"

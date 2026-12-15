@@ -520,7 +520,7 @@ internal fun HexGroups.bandInputs(g: HexGroup, b: Band, weather: Weather, into: 
     into[x.BEASTS] = SIGN_GUESS + b.skill(Skill.TRACK) * (beasts / (beasts + 3f) - SIGN_GUESS)
     // The bands about it (in its hex and the next): friends, strangers and those it holds a grudge
     // against, and how sick they are; how lately it was raided, and whether it is set on a raid.
-    var friends = 0; var strangers = 0; var foes = 0; var theirSick = 0f; var near = 0
+    var friends = 0; var strangers = 0; var foes = 0; var theirSick = 0f; var near = 0; var rival = 0f
     val here = hw.placeHex[g.place]
     for (d in -1 until 6) {
         val h = if (d < 0) here else hex.neighbour(here, d)
@@ -530,11 +530,13 @@ internal fun HexGroups.bandInputs(g: HexGroup, b: Band, weather: Weather, into: 
             val ob = o.band ?: continue
             val r = Regard(b, o.id, ob, map = hex)
             if (r.friend) friends++ else if (r.tie < 0f || r.grudge > 0.5f) foes++ else strangers++
-            theirSick += ob.sick.sum(); near++
+            theirSick += ob.sick.sum(); near++; rival = max(rival, ob.lead)
         }
     }
     into[x.FRIENDS] = min(1f, friends / 3f); into[x.STRANGERS] = min(1f, strangers / 3f); into[x.FOES] = min(1f, foes / 3f)
     into[x.THEIR_SICKNESS] = if (near > 0) min(1f, theirSick / near) else 0f
+    // Its leader's standing, whether it came down from leaders before, and the highest of the leaders about.
+    into[x.LEAD] = leadSeen(b.lead); into[x.LEAD_INHERITED] = min(1f, b.leadHeirs / HEIR_GRAVES.toFloat()); into[x.RIVAL_LEAD] = leadSeen(rival)
     seenInputs(g, b, into, weather.date.absoluteDay)
     into[x.RAIDED] = 1f - min(1f, b.sinceRaided / ticksPerYear)
     into[x.ON_A_RAID] = if (!b.raidHex.none) 1f else 0f

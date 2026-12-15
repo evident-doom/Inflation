@@ -17,16 +17,16 @@ import kotlin.math.min
 /** The person-days an adult of a band that owes may work for its creditor a week, at most: a day a week. An estimate. */
 internal const val LABOUR_DAYS_A_WEEK = 1f
 
-/** The census of labour for favours, person-days: given (sent to work), used (built with), fed (kg of food set before the workers). */
-enum class LabourCount(val label: String) { GIVEN("days given/10"), USED("days used/10"), FED("kg fed/10") }
+/** The census of labour for favours, person-days: given (sent to work), far (of them by bands beyond [CONTACT_KM], called by their creditor's leader's standing), used (built with), fed (kg of food set before the workers). */
+enum class LabourCount(val label: String) { GIVEN("days given/10"), FAR("days given from afar/10"), USED("days used/10"), FED("kg fed/10") }
 
 @OptIn(RawKey::class)
 internal fun labourKey(c: LabourCount) = TallyKey.raw("labour for favours:${c.label}")
 
 /**
  * Bands whose house and hall building ran short of days last week ([Band.buildShort]) and that have food to set before
- * workers, in a drawn order, call on the bands within [CONTACT_KM] of easy going that owe them favours ([Band.owesTo]),
- * nearest first by id, if it ate its fill ([FINERY_FED]: a band going hungry keeps its people at home), of its leisure only
+ * workers, in a drawn order, call on the bands that owe them favours ([Band.owesTo]) within [CONTACT_KM] of easy
+ * going, farther the higher their leader stands ([labourReachKm]), nearest first, if it ate its fill ([FINERY_FED]: a band going hungry keeps its people at home), of its leisure only
  * (half the rest its last week left it at most, [Band.spareDays]): each pledges people for as many of the days as it owes ([daysOfFavours] of [weeksOfFavours]), as
  * fully as it returns favours ([Band.repayWill]), at most [LABOUR_DAYS_A_WEEK] an adult. They walk there and back by the
  * ground at once ([tripAlong]); the days are the creditor's to build with next week ([Band.labourFrom], [BandTime.lend]). What
@@ -53,8 +53,11 @@ internal fun HexGroups.callInLabour(weather: Weather) {
         val perPerson = c.dailyNeedKg / max(1, c.size)
         var short = cb.buildShort - cb.labourFrom.values.sum()
         val y = cb.recentYield(weather.date, days)
+        val reach = labourReachKm(cb)
+        fun kmTo(d: HexGroup) = hex.crowFliesKm(here, hw.placeHex[d.place])
         val debtors = cb.favours.entries.filter { it.value > 0f }.mapNotNull { byId[it.key] }
-            .filter { it.alive && it.adults > 0 && it !== c && it.fed >= FINERY_FED && hex.crowFliesKm(here, hw.placeHex[it.place]) <= CONTACT_KM }.sortedBy { it.id }
+            .filter { it.alive && it.adults > 0 && it !== c && it.fed >= FINERY_FED && kmTo(it) <= reach }
+            .sortedWith(compareBy({ kmTo(it) }, { it.id }))
         for (d in debtors) {
             if (short <= 0f || c.larder <= 0f) break
             val db = d.band ?: continue
@@ -66,7 +69,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
             val work = minOf(short, owedDays * max(0f, db.repayWill), LABOUR_DAYS_A_WEEK * d.adults * ticks, c.larder / max(1e-3f, perPerson),
                 FINERY_LEISURE * max(0f, db.spareDays))
             if (work <= 0f) continue
-            val way = findWay(d, hw.placeHex[d.place], here, weather, CONTACT_KM) ?: continue
+            val way = findWay(d, hw.placeHex[d.place], here, weather, reach) ?: continue
             // (Its people walk there and back, wearing the way, from their band's next step's days: the work is paid as it is done.)
             val walkers = min(d.adults.toFloat(), work / days)
             tripAlong(d, way, walkers, WalkPaid.BY_CALLER)
@@ -74,6 +77,7 @@ internal fun HexGroups.callInLabour(weather: Weather) {
             cb.labourFrom.merge(d.id, work, Float::plus); cb.labourUsed = Float.NaN; short -= work
             stats.meeting(Met.BANDS_WORKED_FOR_FAVOURS)
             stats.tally(labourKey(LabourCount.GIVEN), Math.round(10f * work))
+            if (way.km > CONTACT_KM) stats.tally(labourKey(LabourCount.FAR), Math.round(10f * work))
             note(d) { "sent people to build for band #%d, which it owed: %.1f person-days".format(c.id, work) }
         }
     }

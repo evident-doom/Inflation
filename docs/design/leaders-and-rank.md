@@ -133,3 +133,14 @@ The same six 30-year runs as 8a (`/runs/level1214`), against 8a's runs (`/runs/l
 - **The graves show it.** Leaders' graves are richer where standing is high: 15–17 ornaments against 6 for other adults on the continued worlds, and about the same as other adults on the levelled new worlds. Children's graves are bare, except 0.04 a grave in one run's richest bands.
 - **Side effects:** people on the new worlds ended 2.8–3.2% below 8a, but the gap wanders from year to year and changes sign by replicate in the early years. On the continued worlds they ended 1% below. Raids and larders taken are unchanged. This is read as within noise, to watch.
 
+## 8d as built (2026-12-15)
+
+- **Holding together:** a band keeping `HEADMAN` is held by its headman only while `lead` is `HEADMAN_LEAD` (1) or more; below it, its elders hold it (`heldBy`). The band keeps the custom, so a new leader who wins the standing holds it again.
+- **Calling in labour:** a leader's call reaches `CONTACT_KM · (1 + lead / LEAD_REACH)`, with `LEAD_REACH` 2: two days' walk without standing, three at standing 1. Debtors are called nearest first (before, by id), and pay the longer walk as they paid the shorter.
+- **Inputs for the nets** (`BandInputs`): `leader's standing`, `leader's standing inherited` (0, ½, or 1 at two leaders or more) and `highest standing of leaders about`, the highest among the bands in its hex and the six around it, where the draft said the nearest rival. They are appended, so today's nets give them no weight until a training. Standing is not in the reward.
+
+Twelve 30-year server runs (`/runs/choice1215`), all with the day1215-kept-last nets: three on new 1000×2000 km worlds and three continuing the oryx1212 saves, each against main 5c2bc7af:
+- **No side effects seen.** Over the last ten years people are +1.5%, +2.2% and −2.6% against the control on the new worlds (mean +0.3%), and −0.5%, 0.0% and −0.6% on the continued ones. Every species is within 2.5% on the new worlds; on the continued ones the largest are oryx +5.6%, lynx −4.9% and gazelle +3.7%, from three runs each.
+- **Standing calls labour from farther.** 12–24% of the days given come from beyond two days' walk. All the days given are no more than in the control on the new worlds (0.27 a person a year in both) and 0.43 against 0.37 on the continued ones, within the spread between runs. About four fifths are built with, as in the control.
+- **The headman rule has not been tried.** No run had a band with a headman at the end: 94–99% settle quarrels by leaving, the rest by elders. Bands average about 20 people, so few quarrel where leaving is dear, and fewer twice. Only the unit test shows that rule at work.
+- **The nets do not use the inputs yet:** that needs a training.

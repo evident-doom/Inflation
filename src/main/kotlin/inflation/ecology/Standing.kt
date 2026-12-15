@@ -22,7 +22,10 @@ import kotlin.random.Random
  * builds up. A leader's grave gets ornaments by its standing, and a child's only where standing has come down two
  * leaders or more: the rich child graves by which the record reads inherited rank ([graveGoodsOf]).
  *
- * For now it is read only by the census: nothing chooses by it.
+ * Standing in choices (8d): a headman holds his band together only while his standing is [HEADMAN_LEAD] or more, else its
+ * elders do ([heldBy]); a leader's call for debtors' labour carries farther the higher it stands ([labourReachKm]); and the
+ * people's network reads the band's own leader and the highest of the bands about ([BandInputs.LEAD] and after). It is an
+ * input to the ways, not a reward: nothing teaches a band to seek standing for its own sake.
  */
 
 /** What a leader's standing was won by, for the census ([Band.leadWon]). */
@@ -41,6 +44,27 @@ internal const val LEVEL_RATE = 1f
 
 /** Of the ease of leaving, the share left to a band with fields sown ([leaveEase]). An estimate. */
 internal const val FIELDS_TIE = 0.5f
+
+/** Standing a headman needs to hold his band together ([heldBy]). An estimate: a year's decent gifts, where nothing levels him. */
+internal const val HEADMAN_LEAD = 1f
+
+/** Standing at which a leader's call for labour carries twice as far ([labourReachKm]). An estimate. */
+internal const val LEAD_REACH = 2f
+
+/**
+ * How [b]'s quarrels are settled now, which sets the size it holds together ([HexGroups.maxSize], [HexGroups.easySize]): by the
+ * way it keeps ([Band.disputeWay]), but a band with a headman of less standing than [HEADMAN_LEAD] (a new one after a death, or
+ * one whose name has faded) has only its elders to settle them, and parts if it is past what they hold (the Melanesian big
+ * man's village, which breaks up when he dies: Sahlins 1963, from memory).
+ */
+internal fun heldBy(b: Band): DisputeWay =
+    if (b.disputeWay == DisputeWay.HEADMAN && b.lead < HEADMAN_LEAD) DisputeWay.ELDERS else b.disputeWay
+
+/** How far, in km of easy going, [b]'s leader can call debtors to work ([callInLabour]): [CONTACT_KM], as much again for each [LEAD_REACH] of standing. */
+internal fun labourReachKm(b: Band): Float = CONTACT_KM * (1f + b.lead / LEAD_REACH)
+
+/** A leader's standing [lead] as a network reads it: 0 for none, towards 1. */
+internal fun leadSeen(lead: Float): Float = lead / (1f + lead)
 
 /**
  * How cheaply [b]'s people could leave an overbearing leader, 0..1: less the more of its time it lives in its houses

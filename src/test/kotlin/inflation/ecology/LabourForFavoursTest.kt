@@ -47,4 +47,27 @@ class LabourForFavoursTest {
         assertTrue(d.larder > dLarder, "the workers were not fed")
         assertTrue(db.owesTo(c.id) < owes, "the debt did not shrink")
     }
+
+    @Test
+    fun `a leader of standing calls a debtor from beyond two days' walk, one without does not`() {
+        val sim = HexSim(World.generate(cfg))
+        sim.step()
+        val gs = sim.groups; val w = sim.weather
+        val bs = gs.groups.liveBands().filter { it.adults > 0 }.sortedBy { it.id }
+        fun hexOf(g: HexGroup) = gs.hw.placeHex[g.place]
+        val most = 3f * CONTACT_KM
+        val (c, d) = bs.firstNotNullOf { a -> bs.firstOrNull { b -> a !== b && gs.hex.crowFliesKm(hexOf(a), hexOf(b)) > CONTACT_KM &&
+            gs.hex.crowFliesKm(hexOf(a), hexOf(b)) <= most && gs.findWay(b, hexOf(b), hexOf(a), w, most) != null }?.let { a to it } }
+        val cb = c.band!!; val db = d.band!!
+        gs.groups.forEachLiveBand { _, b -> b.buildShort = 0f; b.labourFrom.clear(); b.labourUsed = Float.NaN }
+        cb.buildShort = 50f; c.stores[Store.entries.first()] += 1000f
+        cb.favours.clear(); cb.favours[d.id] = 5f; db.favours[c.id] = -5f
+        d.fed = 1f; db.spareDays = 50f
+        cb.lead = 0f
+        gs.callInLabour(w)
+        assertTrue(cb.labourFrom.isEmpty(), "called from afar without standing")
+        cb.lead = 2f * LEAD_REACH
+        gs.callInLabour(w)
+        assertTrue((cb.labourFrom[d.id] ?: 0f) > 0f, "standing did not reach the debtor")
+    }
 }
