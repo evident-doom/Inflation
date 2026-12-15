@@ -43,6 +43,7 @@ enum class Tradition(val about: String, val mark: Boolean) {
     HYGIENE("middens and water kept apart, camps cleaned: a kept camp fouls slowly", false),
     SHARING("food is shared on demand: insurance against hunger, but little point in storing up for oneself", false),
     LEAVE_DEAD("after a death the camp is unlucky and abandoned (unless the band buries its dead)", true),
+    LEVELLING("the boastful are mocked and an overbearing leader is left: standing is cut down as far as people can leave", true),
 }
 
 /**
@@ -604,7 +605,7 @@ internal const val TOTEM_SHAME_YEARS = 1f
 /**
  * The traditions a band founded in a lineage's country starts with. Marrying out, sharing food,
  * caring for the sick and handing down knowledge are near universal among foragers, so every band
- * holds them; burying the dead nine lineages in ten ([BURYING_LINEAGES]); the others come about a quarter each, the same
+ * holds them, and so is levelling the would-be great (Boehm 1999, from memory); burying the dead nine lineages in ten ([BURYING_LINEAGES]); the others come about a quarter each, the same
  * for neighbours.
  */
 fun traditionsAt(lineage: Int) = EnumBools<Tradition>(BooleanArray(Tradition.entries.size) { t ->
@@ -619,7 +620,7 @@ fun traditionsAt(lineage: Int) = EnumBools<Tradition>(BooleanArray(Tradition.ent
  */
 internal const val BURYING_LINEAGES = 90
 
-private val UNIVERSAL = setOf(Tradition.EXOGAMY, Tradition.SHARING, Tradition.MEDICINE, Tradition.ORAL_TRADITION)
+private val UNIVERSAL = setOf(Tradition.EXOGAMY, Tradition.SHARING, Tradition.MEDICINE, Tradition.ORAL_TRADITION, Tradition.LEVELLING)
 
 /** Kinship of two lineage mixes: the chance two people, one from each, share a founding lineage. */
 fun kinship(a: FloatArray, b: FloatArray): Float { var s = 0f; for (i in a.indices) s += a[i] * b[i]; return s }
@@ -771,6 +772,7 @@ internal fun HexGroups.cultureWeek(g: HexGroup, b: Band, rnd: kotlin.random.Rand
     }
     b.inbred += (1f - b.inbred) / (2f * max(2, g.adults)) * years / GENERATION_YEARS
     unevenYear(g, b)
+    levelYear(b, keptDays(g, b), years)
     val keep = exp(-years / HEARD_YEARS)
     for (t in Tradition.entries) b.heard[t] *= keep
     b.heardOf *= keep

@@ -509,11 +509,15 @@ private fun HexGroups.mournDead(g: HexGroup, o: Outcome, date: Date, weather: We
         g.memory.mark(at, PlaceMemory.seasonOf(date.month), stepOf(date), ticksPerYear, g.memory.dead, o.deaths.toFloat())
         land.burials[p] += o.deaths.toFloat()
         land.sanctity[p] += o.deaths.toFloat()
-        // Ornaments go into the grave with them: the more a band has, the richer its graves.
-        val goods = min(b.ornaments, GRAVE_GOODS * b.ornaments * o.deaths)
+        // Ornaments go into the grave with them: the more a band has, the richer its graves; a leader's by its standing, and
+        // children's only as heirs to standing that has come down ([graveGoodsOf]).
+        val young = min(o.youngDied, o.deaths)
+        val goods = min(b.ornaments, graveGoodsOf(b, o.deaths - young, young))
         noteOrnaments(OrnamentFlow.BURIED, b.ornamentWorthOf(goods))
         b.takeOrnaments(goods); land.graveGoods[p] += goods
     }
+    // (A leader who died where its band does not bury, or died out of this week's toll, leaves no grave to furnish.)
+    g.band?.leaderDied = 0f
 }
 
 /**

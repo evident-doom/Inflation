@@ -115,3 +115,21 @@ Six 30-year server runs (`/runs/lead1214`): three on a new 1000×2000 km world, 
 - **Only gifts and help pay.** Nearly all standing comes from gifts and help. Feasts, work feasts and raids give 0.00 a band. Feasts almost never happen in the current model: in a year, across about 1,300 bands, there was one feast at a meeting and two on kills. Raids are rare too, and larders are seldom raided. Those routes are wired but idle until feasting and raiding happen more often.
 - **Leaders die often enough to matter.** 25–42 leaders die a run a year, each losing their band's standing (no inheritance until 8c).
 
+## 8b–8c result (2026-12-15)
+
+As built:
+- **Levelling:** `Tradition.LEVELLING` is a mark held by every founding lineage (Boehm), drifting as customs do. Each year it takes `1 − exp(−LEVEL_RATE · ease)` of the standing above `LEAD_FLOOR` (0.25), with `LEVEL_RATE` 1. The ease of leaving is `(1 − homeTime while housed) · (1 − kept/(kept + 90 days)) · (½ with fields sown)`.
+- **Inheritance:** at a leader's death, the heir keeps `lead · unevenness`. If that is `LEAD_FLOOR` or more, the standing has passed down (`Band.leadHeirs` counts the leaders in a row).
+- **Graves:** a leader's grave gets an adult's share of ornaments times `1 + lead`. A child's grave gets goods only where standing has come down two leaders or more (`HEIR_GRAVES`). Before this, every child's grave had goods.
+
+The same six 30-year runs as 8a (`/runs/level1214`), against 8a's runs (`/runs/lead1214`) as the control:
+- **Levelling orders standing by the ease of leaving.** On the new worlds every band holds it:
+  - Mobile bands: ease 0.94–0.97, mean standing 0.36–0.46, 3–9% at 1 or more.
+  - Settled foragers: ease 0.69–0.76, mean 0.54–0.60.
+  - Herders: ease 0.56–0.60, mean 0.60–0.64, 18–19% at 1 or more.
+  - The third keeping the most food sits at 0.55–0.66, and the third keeping the least at 0.40–0.46. Without levelling (8a), all groups sat at 1.3–2.0.
+  - On the continued worlds, restored bands start without the custom and only 2–15% have taken it up by drift, so standing stays near 8a's (about 1.2).
+- **Standing seldom passes down.** 0–2 of 25–47 leaders' deaths a year pass it down, and 0–3% of bands hold standing that came down once, at most 1% twice. Unevenness stays under 0.3, because a split by fortune resets it, and levelled standing is about 0.6, so an heir keeps less than the floor. The first check passes: among mobile bands, under 1 in 10 successions pass standing down. Inherited rank has not formed anywhere yet; these worlds have no farming. That fits the record for the Natufian, which shows only hints of standing.
+- **The graves show it.** Leaders' graves are richer where standing is high: 15–17 ornaments against 6 for other adults on the continued worlds, and about the same as other adults on the levelled new worlds. Children's graves are bare, except 0.04 a grave in one run's richest bands.
+- **Side effects:** people on the new worlds ended 2.8–3.2% below 8a, but the gap wanders from year to year and changes sign by replicate in the early years. On the continued worlds they ended 1% below. Raids and larders taken are unchanged. This is read as within noise, to watch.
+
