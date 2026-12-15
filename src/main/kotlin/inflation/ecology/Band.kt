@@ -340,14 +340,28 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     /** Its name among the bands for the useful gifts it has given (fading a fifth a year; with trade on). */
     var renown = 0f
     /**
-     * Its leader's standing ([Standing.kt]): won by what the leader does for others, fading as renown does, lost when the
-     * leader dies. In favours' units. The leader stays with the band an offshoot leaves; of two joining, the greater leads.
+     * Its leader's standing ([Standing.kt]): won by what the leader does for others, fading as renown does, levelled where
+     * the band holds [Tradition.LEVELLING], passed down at a leader's death in the share its wealth is held unevenly. In
+     * favours' units. The leader stays with the band an offshoot leaves; of two joining, the greater leads.
      */
     var lead = 0f
-    /** For the census, since its last print: the standing its leaders won by each [LeadFrom], lost to their deaths, and how many died. Report only, not carried. */
+    /** How many leaders in a row have passed their standing down ([leaderMayDie]): 0 where it was won by the one leading now. */
+    var leadHeirs = 0
+    /**
+     * For the census, since its last print: the standing its leaders won by each [LeadFrom], lost to their deaths, levelled,
+     * how many died and how many of them passed their standing down. Report only, not carried.
+     */
     @Transient val leadWon = FloatArray(LeadFrom.entries.size)
     @Transient var leadLost = 0f
+    @Transient var leadLevelled = 0f
     @Transient var leadersDied = 0
+    @Transient var leadPassed = 0
+    /** The standing of a leader who died this week, for its grave ([graveGoodsOf]); 0 when none did. */
+    @Transient var leaderDied = 0f
+    /** For the census, since its last print, by [Grave]: graves dug, those with goods in them, and the ornaments laid in. */
+    @Transient val graves = IntArray(Grave.entries.size)
+    @Transient val gravesWithGoods = IntArray(Grave.entries.size)
+    @Transient val graveGoodsLaid = FloatArray(Grave.entries.size)
     var campWeeks = 0
     /** Weeks it has lately kept a camp before moving on, a running mean ([STAY_LEARN]): over how long a move pays back its walk. */
     var stayWeeks = STAY_WEEKS_START
@@ -1174,6 +1188,8 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
         for ((k, v) in b.labourFrom) a.labourFrom.merge(k, v, Float::plus)
         a.herds.absorb(b.herds)
         a.renown = max(a.renown, b.renown)
+        // (Of two leaders, the one with the greater standing leads, with the line it came down.)
+        if (b.lead > a.lead) a.leadHeirs = b.leadHeirs
         a.lead = max(a.lead, b.lead)
         a.raidDeathRate += w * (b.raidDeathRate - a.raidDeathRate)
         for (i in Tool.entries) a.knows[i] = a.knows[i] || b.knows[i]

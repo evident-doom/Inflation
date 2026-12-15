@@ -39,6 +39,9 @@ import inflation.ecology.Tradition
 import inflation.ecology.bandLiving
 import inflation.ecology.keptDays
 import inflation.ecology.LeadFrom
+import inflation.ecology.Grave
+import inflation.ecology.HEIR_GRAVES
+import inflation.ecology.leaveEase
 import inflation.ecology.Livelihood
 import inflation.ecology.livelihood
 import inflation.ecology.houseFoodAYear
@@ -429,7 +432,7 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         println("     favours between bands (a favour is a week of the helped band's need): " + debts(bs))
         println("     wealth, a person (mean; Gini across bands; the tenth best-off bands' share of all): " + wealth(bands))
         println("     who holds the credit (bands by net favours: the tenth most owed, the middle, the tenth most owing; since the last census): " + creditors(bands))
-        println("     leaders' standing (by how they live: bands, mean, share at 1 or more, the tenth highest's share of all; since the last census, won a band by what, leaders died, standing lost): " + standing(bands))
+        println("     leaders' standing (by how they live: bands, mean, share at 1 or more, the tenth highest's share of all, share holding levelling, mean ease of leaving, share whose standing came down 1 and 2 leaders or more; since the last census, won and levelled a band, leaders died, of them passed down, standing lost; graves: dug, share with goods, ornaments a grave): " + standing(bands))
         println("     bands by km from the nearest source of each good as the crow flies (share of bands; kg an adult held; days a kg as they reckon it): " + bySource(bands))
         println("     bands by fish within reach of their camp, thirds from least to most: " + fishing(bands) + weirs(bands))
     }
@@ -740,19 +743,24 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
      * Leaders' standing ([Band.lead], docs/design/leaders-and-rank.md): bands by how they live (mobile, and settled foragers,
      * herders and farmers), each with its bands, mean standing, the share at 1 or more and the tenth highest's share of
      * all its standing; the same by thirds of food kept back a head ([keptDays]); then, since the last census, the standing
-     * won a band by each [LeadFrom], the leaders who died and the standing lost with them. Then the counts start again.
-     * Report only.
+     * won a band by each [LeadFrom], the levelling ([Tradition.LEVELLING], [leaveEase]), the leaders who died, those who passed
+     * their standing down ([Band.leadHeirs]) and the standing lost; and the graves by whose they were ([Grave]): how many, the
+     * share with goods in them and the ornaments laid in a grave. Then the counts start again. Report only.
      */
     private fun standing(bands: List<HexGroup>): String {
         val groups = sim.groups
+        val bs = bands.mapNotNull { g -> g.band?.let { g to it } }
+        val ease = bs.associate { (g, b) -> b to leaveEase(b, groups.keptDays(g, b)).toDouble() }
         fun part(name: String, bs: List<Band>): String {
             if (bs.isEmpty()) return "$name none"
             val leads = bs.map { it.lead.toDouble() }.sortedDescending()
             val all = leads.sum()
             val top = leads.take((leads.size / 10).coerceAtLeast(1)).sum()
-            return "%s %d, %.2f, %.0f%%, %.0f%%".format(name, bs.size, all / bs.size, 100.0 * leads.count { it >= 1.0 } / bs.size, if (all > 0.0) 100.0 * top / all else 0.0)
+            fun pc(f: (Band) -> Boolean) = 100.0 * bs.count(f) / bs.size
+            return "%s %d, %.2f, %.0f%%, %.0f%%, %.0f%%, %.2f, %.0f%%, %.0f%%".format(name, bs.size, all / bs.size, 100.0 * leads.count { it >= 1.0 } / bs.size,
+                if (all > 0.0) 100.0 * top / all else 0.0, pc { it.holds(Tradition.LEVELLING) }, bs.sumOf { ease.getValue(it) } / bs.size,
+                pc { it.leadHeirs >= 1 }, pc { it.leadHeirs >= HEIR_GRAVES })
         }
-        val bs = bands.mapNotNull { g -> g.band?.let { g to it } }
         fun living(b: Band) = when {
             groups.bandLiving(b) == Tally.Living.MOBILE -> "mobile"
             b.livelihood() == Livelihood.FARMING -> "farming"
@@ -765,9 +773,18 @@ class PeopleTally(private val sim: HexSim, private val stepsPerYear: Int) {
         val byKept = listOf("least kept", "middle", "most kept").withIndex().joinToString("; ") { (i, n) -> part(n, kept.drop(i * third).take(third).map { it.second }) }
         val n = bs.size.coerceAtLeast(1).toDouble()
         val won = LeadFrom.entries.joinToString(", ") { f -> "%s %.2f".format(f.label, bs.sumOf { it.second.leadWon[f.ordinal].toDouble() } / n) }
-        val out = "$byLiving | by food kept a head: $byKept | won $won; " + "leaders died %d, standing lost %.2f a band".format(
-            bs.sumOf { it.second.leadersDied }, bs.sumOf { it.second.leadLost.toDouble() } / n)
-        for ((_, b) in bs) { b.leadWon.fill(0f); b.leadLost = 0f; b.leadersDied = 0 }
+        val graves = Grave.entries.joinToString("; ") { k ->
+            val dug = bs.sumOf { it.second.graves[k.ordinal] }
+            "%s %d, %.0f%%, %.3f".format(k.label, dug, if (dug > 0) 100.0 * bs.sumOf { it.second.gravesWithGoods[k.ordinal] } / dug else 0.0,
+                if (dug > 0) bs.sumOf { it.second.graveGoodsLaid[k.ordinal].toDouble() } / dug else 0.0)
+        }
+        val out = "$byLiving | by food kept a head: $byKept | won $won; " + "levelled %.2f; leaders died %d, passed down %d, standing lost %.2f a band".format(
+            bs.sumOf { it.second.leadLevelled.toDouble() } / n, bs.sumOf { it.second.leadersDied }, bs.sumOf { it.second.leadPassed },
+            bs.sumOf { it.second.leadLost.toDouble() } / n) + " | graves: $graves"
+        for ((_, b) in bs) {
+            b.leadWon.fill(0f); b.leadLost = 0f; b.leadLevelled = 0f; b.leadersDied = 0; b.leadPassed = 0
+            b.graves.fill(0); b.gravesWithGoods.fill(0); b.graveGoodsLaid.fill(0f)
+        }
         return out
     }
 
