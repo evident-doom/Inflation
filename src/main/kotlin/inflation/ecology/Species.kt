@@ -534,6 +534,11 @@ enum class Gut(val fibre: Float, val eatsItsFill: Boolean) {
      * autumn peak, and lost 17-22% of their weight over the winter (Kuntz et al. 2006, J Exp Biol 209:4557).
      */
     HINDGUT(1f, true),
-    /** A simple stomach that gets far less from fibre: pigs, and bears (captive grizzlies on high-fibre feed). */
-    SIMPLE(0.5f, false),
+    /**
+     * A simple stomach that gets less from fibre: pigs, and bears (captive grizzlies on high-fibre feed). 0.8, fitted: sows
+     * on grass and clover met about half their upkeep from it (Rivera Ferre et al. 2001; Thünen Institute). At 1 boar
+     * stood at 5.8 a km² of temperate forest where at this 2.4, and at 0.5 a quarter of what this gave (boarsweep1216; the
+     * field's 2.2-4.3, Białowieża).
+     */
+    SIMPLE(0.8f, false),
 }

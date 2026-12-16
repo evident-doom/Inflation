@@ -142,7 +142,10 @@ object Catalogue {
         // checked. The three together as the roots and fruit were before mast was a food of its own.)
         // (Eats carrion as old as carcasses some days old: [Species.carrionAgeDays].)
         carrionAgeDays = 6f,
-        diet = Diet(grass = 0.15f, browse = 0.1f, roots = 0.25f, mast = 0.3f, fruit = 0.1f, smallPrey = 0.05f, carrion = 0.05f),
+        // (Grass and herbs its mainstay when the mast is gone: leaves rose to some 30% of 470 stomachs in central Poland in
+        // spring, roots to 12% in autumn, Animals 2026, 16:2688, a farmed country. At 0.15, with its grubs held to what it
+        // digs ([inflation.ecology.rootingMost]), it starved from February to July and died out, grub1216.)
+        diet = Diet(grass = 0.35f, browse = 0.08f, roots = 0.19f, mast = 0.23f, fruit = 0.08f, smallPrey = 0.04f, carrion = 0.03f),
         groupSize = 6, maxGroupSize = 20,
         dailyTravelKm = 5f, maxDailyTravelKm = 20f, senseKm = 1.5f,
         daysWithoutWater = 2, waterFromFood = 0.4f,
