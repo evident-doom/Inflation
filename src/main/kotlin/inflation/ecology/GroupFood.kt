@@ -262,7 +262,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
             // (What its herds will feed it this week it need not forage for: their increase and milk, see [herdFoodWeek].)
             val need = max(0f, w.forageWant - w.fed - herdFoodWeek(g, w.band, weather.date))
             fun daysFor(kg: Float) = if (intake > 0f) min(days.toFloat(), kg / intake) else 0f
-            planWeek(w, daysFor(need), daysFor(left) - daysFor(need), if (intake > 0f) intake / w.hands.coerceAtLeast(1) else 0f)
+            planWeek(w, daysFor(need), daysFor(left) - daysFor(need), if (intake > 0f) intake / w.hands.coerceAtLeast(1) else 0f, o.laidByKeeps(w.toStore, w.keeps))
         }
         val time = w.time
         var f = if (intake > 0f) min(1f, left / (w.workDays * intake)) else 0f
@@ -346,13 +346,13 @@ private fun restedDays(w: ForageWeek, time: BandTime) {
 
 /**
  * A band's plan of its week, made once [forage] sees what food asks of it: [needDays] of its hands' week to eat what it
- * wants this week, [storeDays] more to lay by what it aims to keep. The walk, when it moved camp ([moveDays]), and digging
+ * wants this week, [storeDays] more to lay by what it aims to keep (the share [keeps] of it would last till it is needed). The walk, when it moved camp ([moveDays]), and digging
  * soaks for water, where that is the only water, come off first. Then the days the hearth's firewood and the camp's
  * shelters take to keep its people warm ([survivalDays]), then the week's food, then its herders' days; then the rest of what each activity asks for ([choreAsks]: the rest of the week's food, the stores and its chores),
  * shared out when it comes to more than the days left ([BandTime.plan]). Leisure asks for nothing: it is what the week
  * leaves (and takes less food: [restedDays]). Then it fetches the hearth's firewood, puts up its shelters and herds, in the days the plan gives them.
  */
-internal fun HexGroups.planWeek(w: ForageWeek, needDays: Float, storeDays: Float, perDay: Float) {
+internal fun HexGroups.planWeek(w: ForageWeek, needDays: Float, storeDays: Float, perDay: Float, keeps: Float = 0f) {
     val g = w.g; val b = checkNotNull(w.band); val hands = w.hands
     // (What a day of all its hands' foraging brings, in days of its people's need: for the reckoned move, [Band.weekYield].)
     b.yieldNow = perDay * hands / g.dailyNeedKg.coerceAtLeast(1e-3f)
@@ -396,7 +396,7 @@ internal fun HexGroups.planWeek(w: ForageWeek, needDays: Float, storeDays: Float
     // (The band weighs the rest of the asks against each other by its ways: see [timeWay]. A planning band holds its days by
     // its customs, the lives they save and what is left: [planDays].)
     if (b.mind.days == DaySplit.TIERED) {
-        time.plan(needs, planDays(g, b, w.weather, time, needs, asks, warm, kept, perDay), null, warm, kept)
+        time.plan(needs, planDays(g, b, w.weather, time, needs, asks, warm, kept, perDay, keeps), null, warm, kept)
         // (The viewer's Plan tab: what the plan held of the essentials, not what they asked, [DaysLook.essentialsHeld].)
         if (looked(g)) daysLook?.takeIf { it.group == g.id && it.date == w.weather.date }?.let { l ->
             for (a in Activity.entries) l.essentialsHeld[a.ordinal] = time.heldFirstFor(a)
@@ -600,14 +600,23 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // A band also works to fill its stores towards what it aims to keep (its choice); party-days spent this week.
     // (A band holding to demand sharing stores less: what it lays by is asked of it.)
     val aim = forageWant + (band?.let { b -> gs.storeWork(g, b).also { v -> gs.dialUse?.let { u -> countStoreWork(u, g, b, v) } } } ?: 0f)
+    /** The part of the week's foraging that is for the stores. */
+    val toStore = if (band != null && aim > forageWant) (aim - forageWant) / aim else 0f
     // What it weighs a kg of each food at in its choice: what it feeds, the part of the week's work that is for the stores
     // weighed by its will to lay that food by (its choice, [Band.storeWill]: what keeps, how long, and against what
     // lean season is for it to learn).
-    private val weights = enumFloats<Food> { t ->
-        val toStore = if (band != null && aim > forageWant) (aim - forageWant) / aim else 0f
-        feedsBy[t] * (1f - toStore + toStore * (band?.storeWill(t) ?: 1f)) }
-    /** What it weighs a kg of [t] at in choosing its foods ([Offers.takeUp]). */
-    fun weigh(t: Food) = weights[t]
+    private val weights = enumFloats<Food> { t -> feedsBy[t] * (1f - toStore + toStore * (band?.storeWill(t) ?: 1f)) }
+    /**
+     * Of each kind of store, the share a planning band would still have of it in its leanest month ([keepsFor]), by which it
+     * weighs the food it lays by: all of it for a band that lives by its nets' ways alone, whose will to store a food says it.
+     */
+    val keeps = if (band != null && toStore > 0f && band.mind.days == DaySplit.TIERED) gs.keepsFor(band, weeksToLean(band, weather.date.month))
+        else enumFloats<Store> { 1f }
+    /** What it weighs a kg of [t] from [src] at in choosing its foods ([Offers.takeUp]). */
+    fun weigh(t: Food, src: FoodSource = FoodSource.PLAIN): Float {
+        if (toStore <= 0f) return weights[t]
+        return feedsBy[t] * (1f - toStore + toStore * (band?.storeWill(t) ?: 1f) * keeps[storeOf(t, src)])
+    }
     init {
         val u = gs.dialUse
         if (u != null && band != null && aim > forageWant) for (t in Food.entries)

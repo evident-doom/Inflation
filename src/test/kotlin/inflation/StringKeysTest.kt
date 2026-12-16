@@ -157,7 +157,6 @@ class StringKeysTest {
      */
     @Test
     fun `no new numbered slots`() = check("""\b(?:Float|Int|Double|Boolean|Long)Array\([2-9]\)|\[[A-Z][A-Z0-9_]*\]""", mapOf(
-        "ecology/PlanDays.kt" to (25 to "the planning band's scored items as it had them before #804 (rate, ask and days by item), and KDoc references to constants; restored 2026-12-07"),
         "ecology/PathWear.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/ResidentMoving.kt" to (2 to "a hex's six directions: map geometry stays Int"),
         "ecology/Spread.kt" to (1 to "HexRing's own array: home and the six directions"),
