@@ -21,9 +21,9 @@ import kotlin.math.roundToInt
  * - what its customs owe ([PlanTier.OBLIGED]: rites and burials, keeping clean and nursing where it holds to them, its ornaments), not
  *   scored in lives: belief and custom decide them, and what cannot be paid strains them as now;
  * - what it holds by lives saved this year ([PlanTier.SCORED], survival now; doc: Needs tiers for band choices): the stores
- *   ([planRates]), as far as they ask, while they save any;
+ *   ([planRates]), as far as they ask, while they save any; stores that save none by its forecast go by days, below;
  * - then what it holds by the days a work saves it and its heirs over the years it serves them ([PlanTier.GENERATIONS],
- *   security over generations): the houses, weirs and tools ([toolRates]), with the days the stores left, the one that
+ *   security over generations): the houses, weirs, tools ([toolRates]), sowing and the stores ([storeRate]), the one that
  *   saves the most days for its days first, each as far as it asks, while it saves more days than it takes;
  * - what has no reckoning in lives yet ([PlanTier.UNRECKONED]: training, materials, drying, skins, caching,
  *   sowing, palisade), shared out at equal weights of what is left, no dials;
@@ -73,22 +73,29 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     toolRates(g, b, perDay, skip = if (rate[GRUEL] > 0f) Tool.GRINDER else null, look = look).let { (r, a) -> rate[TOOLS] = r; ask[TOOLS] = a }
     // (Its sowing by the days its crop saves, less what living against its way of life would cost it: [sowRate].)
     rate[SOW] = sowRate(g, b, perDay, ask[SOW], weather)
+    // (Its stores by the days they save, if by its forecast they save no lives: [storeRate].)
+    val none = SAVES_NONE * g.size
+    val storesByDays = rate[STORES] <= none
+    if (storesByDays) storeRate(b, perDay).let { rate[STORES] = it; look?.note(STORES, "days saved a day of laying by", "%.2f".format(it)) }
+    fun byLives(i: Int) = i < LIVES_ITEMS && !(i == STORES && storesByDays)
+    fun bar(i: Int) = if (byLives(i)) none else 1f
     val d = FloatArray(SCORED_ITEMS)
-    // (The stores and the gruel while they save any lives; a house, a weir or its tools when they save more days than they take.)
-    val order = (0 until LIVES_ITEMS).toList() + (LIVES_ITEMS until SCORED_ITEMS).sortedByDescending { rate[it] }
+    // (What is held by lives while it saves any; the rest, when they save more days than they take.)
+    val (lives, saving) = (0 until SCORED_ITEMS).partition { byLives(it) }
+    val order = lives + saving.sortedByDescending { rate[it] }
     // (A pick of the player's: held whatever its rate, or dropped; held items first of their tier.)
     val picked = Array(SCORED_ITEMS) { if (ctl != null) pick(SCORED_PICKS[it]) else PlanPick.MODEL }
-    val weighed = if (ctl == null) order else order.sortedBy { if (picked[it] == PlanPick.HOLD) (if (it < LIVES_ITEMS) 0 else 1) else (if (it < LIVES_ITEMS) 0 else 2) }
+    val weighed = if (ctl == null) order else order.sortedBy { if (picked[it] == PlanPick.HOLD) (if (byLives(it)) 0 else 1) else (if (byLives(it)) 0 else 2) }
     for (i in weighed) {
         if (picked[i] == PlanPick.DROP) continue
-        if ((picked[i] != PlanPick.HOLD && rate[i] <= (if (i < LIVES_ITEMS) SAVES_NONE * g.size else 1f)) || left <= 0f) continue
+        if ((picked[i] != PlanPick.HOLD && rate[i] <= bar(i)) || left <= 0f) continue
         d[i] = min(ask[i], left * time.pace(acts[i])); left -= d[i] / time.pace(acts[i])
     }
     // (Added: the grinding stones and the other tools are both tools' days.)
     for (i in 0 until SCORED_ITEMS) given[acts[i]] += d[i]
     look?.let { l ->
-        for (i in 0 until SCORED_ITEMS) l.items += ItemLook(SCORED_PICKS[i], SCORED_NAMES[i], if (i < LIVES_ITEMS) "lives" else "days", ask[i] / time.pace(acts[i]), rate[i],
-            if (i < LIVES_ITEMS) SAVES_NONE * g.size else 1f, d[i] / time.pace(acts[i]), order.indexOf(i), l.pending[i])
+        for (i in 0 until SCORED_ITEMS) l.items += ItemLook(SCORED_PICKS[i], SCORED_NAMES[i], if (byLives(i)) "lives" else "days", ask[i] / time.pace(acts[i]), rate[i],
+            bar(i), d[i] / time.pace(acts[i]), order.indexOf(i), l.pending[i])
     }
     left = max(0f, left)
     // What has no reckoning in lives yet, at equal weights.
@@ -118,8 +125,8 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     }
     // (For the census: the days of each tier, and the lives the scored days were reckoned to save.)
     fun add(t: PlanTier, v: Float) { stats.tally(Tally.planTier(t), (10f * v).roundToInt()) }
-    add(PlanTier.OBLIGED, paid.sum()); add(PlanTier.SCORED, (0 until LIVES_ITEMS).sumOf { (d[it] / time.pace(acts[it])).toDouble() }.toFloat())
-    add(PlanTier.GENERATIONS, (LIVES_ITEMS until SCORED_ITEMS).sumOf { (d[it] / time.pace(acts[it])).toDouble() }.toFloat())
+    add(PlanTier.OBLIGED, paid.sum()); add(PlanTier.SCORED, lives.sumOf { (d[it] / time.pace(acts[it])).toDouble() }.toFloat())
+    add(PlanTier.GENERATIONS, saving.sumOf { (d[it] / time.pace(acts[it])).toDouble() }.toFloat())
     add(PlanTier.UNRECKONED, shared.sum()); add(PlanTier.LEISURE, left)
     add(PlanTier.ASKED_BEYOND, max(0f, rest.sum() - shared.sum()))
     add(PlanTier.STORES_ASKED, days(Activity.FOOD, ask[0])); add(PlanTier.STORES_HELD, days(Activity.FOOD, d[0]))
@@ -129,7 +136,7 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     add(PlanTier.GRUEL_ASKED, days(Activity.TOOLS, ask[GRUEL])); add(PlanTier.GRUEL_HELD, days(Activity.TOOLS, d[GRUEL]))
     add(PlanTier.SOWING_ASKED, days(Activity.SOWING, ask[SOW])); add(PlanTier.SOWING_HELD, days(Activity.SOWING, d[SOW]))
     add(PlanTier.REAPING_HELD, days(Activity.SOWING, reap))
-    stats.tally(Tally.planTier(PlanTier.LIVES), (1e4f * (d[0] * rate[0] + d[GRUEL] * rate[GRUEL])).roundToInt())
+    stats.tally(Tally.planTier(PlanTier.LIVES), (1e4f * lives.sumOf { (d[it] * rate[it]).toDouble() }.toFloat()).roundToInt())
     return given
 }
 
@@ -289,13 +296,15 @@ private val UNRECKONED_ACTS = arrayOf(Activity.TRAINING, Activity.MATERIALS, Act
     Activity.PALISADE)
 /**
  * The chores [planDays] holds by what they save ([planRates], [gruelRate], [toolRates], [sowRate]): the stores and the
- * grinding stones for gruel in lives (the first [LIVES_ITEMS]), then houses, weirs, tools and sowing in days.
+ * grinding stones for gruel in lives (the first [LIVES_ITEMS]; the stores in days where they save none), then houses,
+ * weirs, tools and sowing in days.
  */
 private val SCORED_ACTS = arrayOf(Activity.FOOD, Activity.TOOLS, Activity.HOUSES, Activity.WEIRS, Activity.TOOLS, Activity.SOWING)
 private val SCORED_ITEMS = SCORED_ACTS.size
 /** The scored items held by lives: the stores, then the grinding stones by their gruel. */
 private const val LIVES_ITEMS = 2
 /** The scored items by their place in [SCORED_ACTS]: the grinding stones by their gruel ([gruelRate]), houses, weirs, tools by their days. */
+private const val STORES = 0
 private const val GRUEL = 1
 private const val HOUSES = 2
 private const val WEIRS = 3
@@ -324,7 +333,7 @@ private fun HexGroups.sowRate(g: HexGroup, b: Band, perDay: Float, ask: Float, w
     val against = if (b.heldLivelihood != Livelihood.FARMING) livingAgainstDays(g, b) else 0f
     // (Grain is a store, eaten when foraging is poor: its food as days of foraging in the month a day's foraging brought it
     // least, as a herd's is ([herdWorth], [Band.forageReturn]); this week's with no month on record yet.)
-    val leanDay = min(perDay, b.forageReturn.filter { it >= 0f }.minOrNull()?.takeIf { it > 0f } ?: perDay)
+    val leanDay = leanReturn(b, perDay)
     val rate = (food / leanDay - reap - against) / ask
     if (SOW_TRACE.wants(g.id.toLong(), weather.date.absoluteDay))
         System.err.println(("sow trace: band %d, %s, %d people, holds %s (firmly %.2f), lives %s; sows %.0f kg in %.0f days; crop beyond the seed %.0f kg of need " +
@@ -332,6 +341,24 @@ private fun HexGroups.sowRate(g: HexGroup, b: Band, perDay: Float, ask: Float, w
             .format(g.id, weather.date, g.size, b.heldLivelihood.name.lowercase(), b.livelihoodHold, b.livelihood().name.lowercase(), raw, ask, food,
                 food / leanDay, leanDay, reap, against, b.raidDeathRate, rate))
     return rate
+}
+
+/**
+ * What a day of band [b]'s foraging brings in its leanest month, kg of its need, as it has lived its months
+ * ([Band.forageReturn]); at most [perDay], this week's, and that with no month on record yet.
+ */
+internal fun leanReturn(b: Band, perDay: Float) = min(perDay, b.forageReturn.filter { it >= 0f }.minOrNull()?.takeIf { it > 0f } ?: perDay)
+
+/**
+ * The days of work a day of laying food by saves band [b]: what a day's foraging brings now ([perDay]), less what its stores
+ * would lose of it ([cropKept]), as days of foraging in the month that brings least ([leanReturn]), when stores are eaten. So
+ * it lays by in the season of plenty and not in the lean one. (Its forecast foresees little of the hunger that comes, and by
+ * lives alone the stores were given 0 to 1% of the days they asked: docs/design/storing-food.md. All food is taken to keep as
+ * grain does: meat and fruit keep worse.)
+ */
+internal fun storeRate(b: Band, perDay: Float): Float {
+    val lean = leanReturn(b, perDay)
+    return if (lean > 0f) cropKept(b) * perDay / lean else 0f
 }
 
 /**
