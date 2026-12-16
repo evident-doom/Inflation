@@ -6,7 +6,6 @@ import inflation.Part
 import inflation.Trace
 import inflation.ecology.HexSmallLife.DeadPool
 import inflation.enumBools
-import inflation.EnumFloats
 import inflation.enumFloats
 import inflation.enumInts
 import inflation.heapify
@@ -87,20 +86,6 @@ internal class Offers(n: Int) {
         return 0f
     }
 
-    /**
-     * The share of the food taken up that would keep ([keeps], by [Store]) of the part of it laid by, [toStore] of it: what keeps
-     * best is laid by first, as what spoils soonest is eaten first ([EAT_ORDER]).
-     */
-    fun laidByKeeps(toStore: Float, keeps: EnumFloats<Store>): Float {
-        val by = enumFloats<Store>()
-        for (r in 0 until used) { val i = order[r]; by[storeOf(type[i], from[i])] += rate[i] * value[i] / spent[who[i]] }
-        val all = by.sum() * toStore
-        if (all <= 0f) return 0f
-        var left = all; var kept = 0f
-        for (st in Store.entries.sortedByDescending { keeps[it] }) { val x = min(left, by[st]); kept += x * keeps[st]; left -= x }
-        return kept / all
-    }
-
     /** How a food paying [p] a day of handling, as the gatherers weigh it, would have pulled against their least paying food taken up (see [pull]). */
     fun pullAt(p: Float): Float = if (p > 0f) p / (p + gain[Party.GATHERERS] / spent[Party.GATHERERS]) else 0f
 }
@@ -116,15 +101,6 @@ internal enum class Party { HUNTERS, GATHERERS, CHILDREN }
  * gave some 840-1,400 kcal/h, Simms 1987, from memory); of [Food.GRAIN], a sown field's.
  */
 internal enum class FoodSource { PLAIN, SHELLFISH, WEIR, RUN, MAST, FIELD }
-
-/** The store a band keeps food [t] from [src] in: mast, dried, keeps as seed does, for a year or more; bulbs and roots as roots. */
-internal fun storeOf(t: Food, src: FoodSource) = when (t) {
-    Food.BIG_GAME, Food.SMALL_GAME, Food.CARRION, Food.FISH -> Store.FRESH
-    Food.BONES -> Store.GREASE
-    Food.ROOTS -> if (src == FoodSource.MAST) Store.SEED else Store.ROOTS
-    Food.SEED, Food.GRAIN -> Store.SEED
-    Food.FRUIT, Food.FINDS -> Store.FRUIT
-}
 
 /**
  * Offers [t] to [w]'s party in [o]: [r] a day of [e] kg each, taking [h] days each, each kg feeding [rich] times a kg of [t]
@@ -145,7 +121,7 @@ private fun HexGroups.offer(w: ForageWeek, o: Offers, t: Food, k: Int, p: Place,
     val hh = if (band != null) harassedDays(p, h) else h
     // (What it weighs a food at is over the days it takes and the days its [danger] costs: game that may kill a hunter is
     // weighed down as if it took that much longer, though it yields as it does.)
-    o.add(t, k, src, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t, src) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) Party.CHILDREN else if (band != null && t != Food.BIG_GAME) Party.GATHERERS else Party.HUNTERS,
+    o.add(t, k, src, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) Party.CHILDREN else if (band != null && t != Food.BIG_GAME) Party.GATHERERS else Party.HUNTERS,
         seek * hh / h.coerceAtLeast(1e-9f), walk * hh / h.coerceAtLeast(1e-9f))
 }
 
@@ -382,7 +358,7 @@ private fun HexGroups.offerWater(w: ForageWeek, o: Offers, band: Band) {
     val whole = weirLengthM(h)
     val wholeKg = if (whole > 0f) fauna.water.weirWouldTake(h, whole / width) else 0f
     w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
-        w.weigh(Food.FISH, FoodSource.WEIR) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
+        w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
     if (wholeKg > 0f) { w.weirFood = wholeKg * w.worth(Food.FISH); w.weirTend = weirDays(whole, wholeKg) * wholeKg }
 }
 
@@ -447,7 +423,8 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 val rich = if (o.type[i] == Food.ROOTS && o.from[i] == FoodSource.MAST) MAST_RICH else 1f
                 val fed = haul.kg * w.worth(o.type[i]) * rich
                 w.plants += haul.kg; w.fed += haul.kg * w.feeds(o.type[i]) * rich
-                val st = storeOf(o.type[i], o.from[i])
+                // (Mast, dried, keeps as seed does, for a year or more; bulbs and roots as roots.)
+                val st = when (o.type[i]) { Food.ROOTS -> if (o.from[i] == FoodSource.MAST) Store.SEED else Store.ROOTS; Food.SEED -> Store.SEED; else -> Store.FRUIT }
                 w.plantKind[st] += fed; w.plantKg[st] += haul.mass
                 val from = when (o.type[i]) { Food.FRUIT -> PlantFrom.FRUIT; Food.SEED -> PlantFrom.SEED; Food.FINDS -> PlantFrom.FINDS
                     else -> if (o.from[i] == FoodSource.MAST) PlantFrom.MAST else PlantFrom.BULBS }

@@ -89,9 +89,12 @@ class DaysLook(val group: Int, val date: Date, val people: Int, val total: Float
     val picks = Array(PlanItem.entries.size) { PlanPick.MODEL }
     var leisure = 0f
     /** Inputs gathered while the rates were reckoned, by item (in [planDays]' table order), for [items]. */
-    internal val pending = Array(Scored.entries.size) { ArrayList<Pair<String, String>>() }
-    internal fun note(item: Scored, label: String, value: String) { pending[item.ordinal] += label to value }
+    internal val pending = Array(SCORED_ITEMS_SHOWN) { ArrayList<Pair<String, String>>() }
+    internal fun note(item: Int, label: String, value: String) { pending[item] += label to value }
 }
+
+/** The scored items [planDays] reckons ([DaysLook.pending]). */
+internal const val SCORED_ITEMS_SHOWN = 6
 
 /** A chore with no reckoning yet ([planDays]): what it asked and what it was given, days. */
 class ChoreLook(val item: PlanItem, val name: String, val asked: Float, val given: Float)

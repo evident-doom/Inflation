@@ -1,6 +1,7 @@
 # Laying food by: a proposal
 
-Written 16 Dec 2026. Olli said to go on the same day; A and B are built and under test, C is not built.
+Written 16 Dec 2026. Olli said to go on the same day; A and B are built and
+tested; C was built, tested and taken out again (Results, below).
 
 ## What is wrong
 
@@ -77,3 +78,25 @@ Not known until tested:
 Build A and B together, then C. For each, 3 fresh and 3 settled worlds for 20 years against the same code without it
 (about the size of the boar runs). Read: hunger deaths by month, days of food held in November and in March, people,
 farming's share and seed corn, big game, and how the week is spent.
+
+## Results (16 Dec 2026)
+
+Three fresh and three settled worlds, 20 years, against main 8fa86dc2, all on day1215's nets (`/runs/store1216`,
+`/runs/store1216c`). Last five years, mean of the three pairs and their range:
+
+| | A+B, fresh | A+B, settled | A+B+C, fresh | A+B+C, settled |
+|---|---|---|---|---|
+| People | +2% (-1 to +4) | +4% (+3 to +5) | -5% (-6 to -4) | -4% (-5 to -2) |
+| Hunger deaths a head | -16% (-28 to +6) | -12% (-24 to +2) | -22% (-35 to +1) | +10% (+5 to +12) |
+| Food held a head, by weight | +70% | +130% | +49% | +102% |
+| Farming's share of band time, last year | 48 to 55% | - | 48 to 53% | - |
+
+Game and hunters moved by 3% or less under A+B, but for oryx in the settled worlds, which are few and swing either way.
+
+**A and B stay.** Most of what they lay by is fruit (9 to 47 days of need a person a year), which spoils within weeks.
+
+**C is out.** Bands stopped taking the fruit, as meant, and laid by more nuts and grain (seed kept 13 to 22 days). But all
+they laid by fell from 85 to 49 days a person a year, and people fell in all six pairs. The likely reason, not tested:
+the weights act on the whole week's gathering, not only on the part laid by, so bands passed over quick fruit for slower food;
+and fruit eaten over the next weeks, which spares those weeks' foraging, counted for nothing. Drying weighed in days was
+in the same runs, so its own effect is not known.

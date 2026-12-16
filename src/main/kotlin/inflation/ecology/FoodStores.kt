@@ -5,10 +5,8 @@ import inflation.weeksIn
 import inflation.compound
 import inflation.ecology.HexSmallLife.DeadPool
 import inflation.EnumFloats
-import inflation.enumFloats
 import inflation.Kg
 import inflation.Part
-import inflation.world.Date
 import inflation.world.Weather
 import inflation.world.get
 import inflation.world.set
@@ -41,8 +39,12 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     for (st in Store.entries) addFood(g.stores, g.storeKgPer, st, got[st], gotKg[st])
     band.larderMoved(g, LarderMove.KEPT, g.larder - unkept)
     band.storeMoved(g, StoreFlow.KEPT, unkeptStores)
-    val (sun, smoke, salting) = dryingWays(g, band, weather)
+    // (Racks in the sun dry little in wet weather; smoking over a slow fire works in any.)
+    val sun = band.skill(Skill.STORE) / (1f + weather.tickPrecipitation(g.place) / DRY_RAIN_MM)
+    val smoke = if (band.knowsSkill[Skill.SMOKING] && band.fire > 0f) band.skill(Skill.SMOKING) * min(1f, band.fire) else 0f
+    // (A band that knows salting and has salt salts what it cures: salt cures in any weather.)
     val salt = if (band.knowsSkill[Skill.SALTING]) band.goods[Material.SALT] else 0f
+    val salting = if (salt > 0f) band.skill(Skill.SALTING) else 0f
     val dryRate = max(max(sun, smoke), salting)
     // (As much of it as the band chooses to, in the days its week gives drying. Fresh food is kept at what it feeds;
     // drying takes its time by what it weighs. What it would have liked to dry is what drying asks of next week's plan.)
@@ -115,44 +117,6 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     band.storeMoved(g, StoreFlow.SPOILT, unspoiltStores)
     g.stores[Store.FRESH] += band.feastMeat
     small.deposit(DeadPool.CARRION, g.place, Kg(rotten + unskinned))
-}
-
-/** How fast band [band] (group [g]) dries its meat this step, a share of full skill: in the sun, smoked and salted ([DRY_DAYS_PER_KG]). */
-internal fun dryingWays(g: HexGroup, band: Band, weather: Weather): Triple<Float, Float, Float> {
-    // (Racks in the sun dry little in wet weather; smoking over a slow fire works in any.)
-    val sun = band.skill(Skill.STORE) / (1f + weather.tickPrecipitation(g.place) / DRY_RAIN_MM)
-    val smoke = if (band.knowsSkill[Skill.SMOKING] && band.fire > 0f) band.skill(Skill.SMOKING) * min(1f, band.fire) else 0f
-    // (A band that knows salting and has salt salts what it cures: salt cures in any weather.)
-    val salting = if (band.knowsSkill[Skill.SALTING] && band.goods[Material.SALT] > 0f) band.skill(Skill.SALTING) else 0f
-    return Triple(sun, smoke, salting)
-}
-
-/**
- * The weeks from [month] till band [b]'s leanest month, by what a day's foraging brought it in each ([Band.forageReturn]): how
- * long what it lays by now is to keep. 0 in that month; half a year with no month on record yet.
- */
-internal fun weeksToLean(b: Band, month: Int): Float {
-    val lean = b.forageReturn.indices.filter { b.forageReturn[it] > 0f }.minByOrNull { b.forageReturn[it] } ?: return CROP_KEPT_WEEKS
-    return (lean - month + Date.MONTHS_PER_YEAR) % Date.MONTHS_PER_YEAR * weeksIn(Date.DAYS_PER_MONTH)
-}
-
-/**
- * The share of each kind of food band [b] would still have after keeping it [weeks] weeks, by [spoil]'s rates, the mice's and
- * the insects' as its stores are now: fresh meat and fish as the share of it the band dries ([Band.dryWill]) keeps dried.
- */
-internal fun GroupWorld.keepsFor(b: Band, weeks: Float): EnumFloats<Store> {
-    val home = if (b.atHome) b.house else 0f
-    val sealed = b.sealedLetsThrough()
-    fun kept(weekly: Float) = 1f - overWeeks(weekly, weeks)
-    fun damp(st: Store) = st.lostWeekly * (1f - PIT_KEEP * home)
-    val dried = kept(damp(Store.DRIED) * driedKeep(b) + Store.DRIED.pestWeekly * b.pests * curedKeep(b))
-    return enumFloats { st -> when (st) {
-        Store.FRESH -> dried * b.dryWill.coerceIn(0f, 1f)
-        Store.DRIED -> dried
-        Store.SEED -> cropKept(b, weeks)
-        Store.FRUIT, Store.ROOTS -> kept(damp(st) + MICE * sealed * home)
-        Store.GREASE -> kept(damp(st))
-    } }
 }
 
 /**
