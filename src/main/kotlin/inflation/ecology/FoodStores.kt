@@ -304,9 +304,14 @@ internal fun GroupWorld.spoil(stores: EnumFloats<Store>, t: Float, keep: Float =
 
 /**
  * The food [band] works to lay by this week: while its kit is worn it holds back from storing as far as its way of
- * mending first goes ([Band.mendFirst]: the scaffold's 1 stores a tenth of it, mending in the time the rest would take).
+ * mending first goes ([Band.mendFirst]: at the scaffold's 1 it stores nothing, mending in the time that would take). A
+ * planning band weighs its tools against its stores in days instead ([planDays]), so a worn kit holds nothing back there:
+ * it makes only the tools that pay, and one it does not make stayed worn, and its stores unfilled, for good.
  */
-internal fun GroupWorld.storeWork(g: HexGroup, band: Band) = if (band.worn()) storeWant(g, band) * (1f - band.mendFirst) else storeWant(g, band)
+internal fun GroupWorld.storeWork(g: HexGroup, band: Band) = if (mendsFirst(band)) storeWant(g, band) * (1f - band.mendFirst) else storeWant(g, band)
+
+/** Whether [band] holds back from laying food by this week to mend its worn kit first ([storeWork]). */
+internal fun mendsFirst(band: Band) = band.mind.days != DaySplit.TIERED && band.worn()
 
 /**
  * What band [g] works this week to lay by towards the stores it aims to keep (its choice), kg: a share
@@ -338,7 +343,7 @@ internal fun perishablesHeld(g: HexGroup) = PERISHABLE.sumOf { g.stores[it].toDo
 
 /** Counts in [u] how band [b]'s store aim and its mending first set the food [work] it works to lay by ([storeWork]). */
 internal fun countStoreWork(u: DialUse, g: HexGroup, b: Band, work: Float) {
-    val worn = b.worn()
+    val worn = mendsFirst(b)
     val mendAt1 = if (b.worn(MEND_BELOW)) 0f else storeWant(g, b)
     u.amount(DialSite.STORE_WANT, b.storeShare, work, if (worn) storeWant(g, b, b.storeAimAt1) * (1f - b.mendFirst) else storeWant(g, b, b.storeAimAt1))
     if (worn) u.amount(DialSite.MENDING_FIRST, b.will[BandWay.MENDING_FIRST], work, mendAt1)

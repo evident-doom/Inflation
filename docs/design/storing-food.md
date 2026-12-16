@@ -1,6 +1,6 @@
 # Laying food by: a proposal
 
-Written 16 Dec 2026. For Olli to mark up; nothing is built.
+Written 16 Dec 2026. Olli said to go on the same day; A and B are built and under test, C is not built.
 
 ## What is wrong
 
@@ -11,8 +11,8 @@ the lean days they foresee).
 Planning bands want to lay food by, and have the time. Two rules stop them. Both were checked with a counting probe that
 changes nothing (`/runs/storeprobe1216`: three settled worlds, 3 years; one fresh world, years 3-6).
 
-**1. A worn tool stops all storing.** While any tool a band knows is below half a kit, `storeWork` cuts its storing to
-nothing, so that it mends first (`MEND_BELOW`, Olli's choice, from before the planner). Under the planner this holds in
+**1. A worn tool stops all storing.** While any tool a band knows is below half a kit, `storeWork` cuts its storing, to
+nothing at the hand-set way and to a small part by the nets, so that it mends first (`MEND_BELOW`, Olli's choice, from before the planner). Under the planner this holds in
 93-94% of settled band-weeks and all fresh ones. In about half of them (37-67% by month) every worn tool is one the
 planner was not making, because it does not pay or is never weighed (the pick). Those kits never mend, so the bands never store.
 
