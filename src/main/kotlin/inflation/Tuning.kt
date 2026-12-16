@@ -352,12 +352,13 @@ class Tuning(
     /** The ground an animal of 90 kg searches for fruit and mast lying on it in a day, m² (rooting is [rootingM2PerDay]): walking and nosing over it, not digging. An estimate to tune. */
     val pickM2PerDay = f("pickM2PerDay", 500f).also { require(it > 0f) { "t.pickM2PerDay is $it: it must be above 0" } }
     /**
-     * Rooting residents: the ground an animal of 90 kg searches for roots and bulbs in a day, m² ([inflation.ecology.rootingMost]):
-     * an estimate from the ground wild boar turn over (8-11% of an oak forest's floor a year at a few boar a km²). 50: that
-     * estimate, some 50 m² dug a boar a day ([inflation.ecology.ROOTING_DAYS_PER_KG]); at 100 boar stood at 18 a km² over the
-     * temperate forest and 32 at its 90th percentile, the field's 1-10, and were a third of its plant-eaters' plague deaths (bal9_1204).
+     * Rooting residents: the ground an animal of 90 kg searches for roots, bulbs, grubs and nests in a day, m²
+     * ([inflation.ecology.rootingMost]). 200, fitted: with the grubs held to this search, boar stand at some 2-4 a km² of the
+     * temperate forest (the field's 2.2-4.3, Białowieża) and find a sixth of their food as small animals; at 50 they died out
+     * or nearly (boarsweep1216). Some 4 times what they turn over (8-11% of an oak forest's floor a year at a few boar a km²,
+     * some 50 m² a boar a day): they smell out where to dig. Before, grubs were without limit, and at 100 boar stood at 18 a km².
      */
-    val rootingM2PerDay = f("rootingM2PerDay", 50f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
+    val rootingM2PerDay = f("rootingM2PerDay", 200f).also { require(it > 0f) { "t.rootingM2PerDay is $it: it must be above 0" } }
     /** The roots and bulbs a place can hold, as a share of the palatable herbs' weight (0.03: the Cape's bulbs, a high mean; the sources are in HexFood). */
     val rootsShare = f("rootsShare", 0.03f).also { require(it >= 0f) { "t.rootsShare is $it: it must not be negative" } }
     /** The most root diggers (voles, mole-rats, squirrels, porcupines) a place holds, kg/km2, on plenty of roots and open ground (300: the sources are in HexSmallLife). */
