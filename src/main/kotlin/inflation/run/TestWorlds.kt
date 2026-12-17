@@ -148,6 +148,10 @@ object TestWorlds {
         Entry("w1202-1", 1, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-2", 2, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-3", 3, 1000, 2000, "the full map, settled on 7bb3fc2a"),
+        // Seeds 1 and 2 settled again for 30 years weekly on main c223d6cb (boar on greens, #873; planning bands, #874) from
+        // t.startDay=150 with day1216-kept-last (Olli 2026-12-17: the boar of w1202 were not at rest on this build, census1216).
+        Entry("w1217-1", 1, 1000, 2000, "the full map, settled on c223d6cb"),
+        Entry("w1217-2", 2, 1000, 2000, "the full map, settled on c223d6cb"),
         // New seeds 4..6, settled for 30 years on main 2afaf7c4 from t.startDay=150 with the default nets of 2026-11-14
         // (night1114-kept-last): Olli 2026-11-14 "reseed a new world" for the overnight training and its checks.
         Entry("s6-4", 4, 1000, 2000, "the full map, new seed 4"),
