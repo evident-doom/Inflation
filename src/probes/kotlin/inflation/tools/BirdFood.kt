@@ -31,7 +31,7 @@ fun main(args: Array<String>) {
             val per = ins / x
             val v = acc[k][month]
             v[0] += w; v[1] += w * ins; v[8] += w * per
-            if (food != null) { v[2] += w * food.fruit[p] * 1e3; v[3] += w * food.seeds[p] * 1e3 }
+            v[2] += w * food.fruit[p] * 1e3; v[3] += w * food.seeds[p] * 1e3
             v[4] += w * land.plants.herb[p]
             if (per < 2.0) v[5] += w; if (per < 5.0) v[6] += w; if (per < 20.0) v[7] += w
         }
