@@ -186,6 +186,13 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
     // The insects they eat (most of what the chicks are raised on): short of them, fewer young
     // are raised and more birds die.
     var fed = 1f
+    // (How the year's insects stand to the birds: per kg of bird, against a middling summer's, [birdPlenty]. Fed alone
+    // sits at 1 wherever insects are more than a few weeks' need, and the birds' numbers then repeat each year.)
+    var plenty = 1f
+    if (here && b.insectShare > 0f && f[p] > 0f) {
+        val perKg = (insects[p] + pollinators[p] + locusts[p] + biting[p]) / f[p]
+        plenty = birdPlenty(perKg, tuning.birdInsectHalf, tuning.birdInsectRef)
+    }
     if (here && b.insectShare + b.fruitShare > 0f && f[p] > 0f) {
         val whole = f[p] * BIRD_INTAKE * days
         val need = whole * (b.insectShare + b.fruitShare)
@@ -221,7 +228,7 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
                 birdLedger[k][BirdLedger.FED_DAYS][p] += fed * days
                 birdLedger[k][BirdLedger.INSECT_DAYS][p] += days
             }
-            var x = logistic(p, f[p] + arrived, if (month in b.breedMonths && mild) inSeason(b.growth, b.breedMonths.count()) * (1f - hunger) else 0f,
+            var x = logistic(p, f[p] + arrived, if (month in b.breedMonths && mild) inSeason(b.growth, b.breedMonths.count()) * (1f - hunger) * plenty else 0f,
                 b.deaths * (1f + hunger), birdCapacity(k, p), grazes = true, grown = birdLedger[k][BirdLedger.GROWN], died = birdLedger[k][BirdLedger.DIED],
                 crowdedTo = birdLedger[k][BirdLedger.CROWDED], born = Nest.BIRDS)
             // Insect-eating migrants leave a place where the insects have failed, for one where they boom.
@@ -350,3 +357,13 @@ internal const val SEED_WORTH = 25f
  * of the winter, blind mole-rats on little else, wood mice dig few (an estimate over the kinds, from memory of the record).
  */
 internal const val RODENT_ROOTS = 0.3f
+
+/**
+ * How well the birds' breeding goes on the insects there are, [perKg] of them (kg) a kg of the birds: a saturating curve,
+ * [half] where it is half its top, scaled to 1 at [ref] (a middling summer's insects, about 30 a kg of songbird, birdfood1216),
+ * so the birds' mean stays and the year's insects add the swing: a poor year breeds less, a rich one a little more.
+ */
+internal fun birdPlenty(perKg: Float, half: Float, ref: Float): Float {
+    if (!(perKg > 0f)) return 0f
+    return perKg / (perKg + half) * (ref + half) / ref
+}

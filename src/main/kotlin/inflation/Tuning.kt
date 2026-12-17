@@ -370,6 +370,13 @@ class Tuning(
      * giving-up density): what stands under it stays, so thin ground gives nothing and the intake curve bends sharply with the
      * stock. Both estimates, to tune; 0 as the model was.
      */
+    /**
+     * How the birds' breeding follows the year's insects: the insects (kg) a kg of bird has where it stands, [birdInsectHalf] where
+     * its young are half as many as at the most, scaled to 1 at [birdInsectRef] (a middling summer's, some 30 for songbirds). Only
+     * the birds that raise their young on insects. Estimates to tune from birdfood1216; a half of 0 takes the curve away.
+     */
+    val birdInsectHalf = f("birdInsectHalf", 10f).also { require(it >= 0f) { "t.birdInsectHalf is $it: it must not be negative" } }
+    val birdInsectRef = f("birdInsectRef", 30f).also { require(it > 0f) { "t.birdInsectRef is $it: it must be above 0" } }
     val rootsPick = f("rootsPick", 0f).also { require(it >= 0f) { "t.rootsPick is $it: it must not be negative" } }
     val rootsGiveUp = f("rootsGiveUp", 0f).also { require(it >= 0f) { "t.rootsGiveUp is $it: it must not be negative" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
