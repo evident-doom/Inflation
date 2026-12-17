@@ -77,7 +77,8 @@ class EcoCheck(private val out: File) {
     private fun check(round: Int, candidate: File, withReference: Boolean): Verdict {
         val dir = File(out, "checks/round-${round + 1}").also { it.mkdirs() }
         val arms = linkedMapOf("new" to Role.entries.associateWith { candidate }, "kept" to Role.entries.associateWith { kept })
-        for (r in Role.entries) arms["kept-$r"] = Role.entries.associateWith { if (it == r) kept else candidate }
+        // (With one role, its "kept alone, the others new" arm is the kept arm itself: not run twice.)
+        if (Role.entries.size > 1) for (r in Role.entries) arms["kept-$r"] = Role.entries.associateWith { if (it == r) kept else candidate }
         // (The reference arm's roles that play by the hand-written choices get no file copied: a role without a network keeps them.)
         if (withReference) arms[REFERENCE] = referenceRoles.filterValues { it.startsWith(USES) }.keys.mapNotNull { r -> reference?.let { r to it } }.toMap()
         val runs = arms.mapValues { (name, from) ->
@@ -172,7 +173,7 @@ class EcoCheck(private val out: File) {
         lines += "check round %d within nominal limits (series): every role new %s; every role kept %s".format(round + 1,
             new.joinToString(", ") { it.nominal.brief() }, kept.joinToString(", ") { it.nominal.brief() })
         val roles = Role.entries.associateWith { r ->
-            val alone = runs.getValue("kept-$r")
+            val alone = runs["kept-$r"] ?: kept
             val why = fails(new, alone, kinds)
             val own = Catalogue.learned.filter { Role.of(it) == r }.map { it.name }
             // Its own kinds' relative change, weather by weather (each kind counts the same, as in training), and whether the mean beats
