@@ -365,5 +365,7 @@ internal const val RODENT_ROOTS = 0.3f
  */
 internal fun birdPlenty(perKg: Float, half: Float, ref: Float): Float {
     if (!(perKg > 0f)) return 0f
-    return perKg / (perKg + half) * (ref + half) / ref
+    // (Where almost no birds stand the insects a kg of them are beyond counting: held finite, or inf / inf is not a number.)
+    val q = min(perKg, 1e9f)
+    return q / (q + half) * (ref + half) / ref
 }
