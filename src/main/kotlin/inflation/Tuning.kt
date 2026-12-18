@@ -370,6 +370,13 @@ class Tuning(
      * giving-up density): what stands under it stays, so thin ground gives nothing and the intake curve bends sharply with the
      * stock. Both estimates, to tune; 0 as the model was.
      */
+    /**
+     * How strongly the small animals' breeding follows the year's rain: their young are the rain of the last months against the
+     * place's usual, to this power (0 = as before, the same every year; 0.5 = a wet year of half as much again brings a fifth more
+     * young, a dry year of half the rain a third fewer). It is what makes rodents, hares, hyrax, reptiles, amphibians and the birds
+     * boom and crash from year to year, most in the dry country where the rain swings most. An estimate to tune.
+     */
+    val yearEffect = f("yearEffect", 0.5f).also { require(it >= 0f) { "t.yearEffect is $it: it must not be negative" } }
     val rootsPick = f("rootsPick", 0f).also { require(it >= 0f) { "t.rootsPick is $it: it must not be negative" } }
     val rootsGiveUp = f("rootsGiveUp", 0f).also { require(it >= 0f) { "t.rootsGiveUp is $it: it must not be negative" } }
     /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */

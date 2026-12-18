@@ -245,6 +245,23 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     @Transient private val meanTemp = FloatArray(n) { p -> (0 until 12).map { hw.placeTemp(Place(p), it) }.average().toFloat() }
     @Transient internal val annualRain = FloatArray(n) { p -> (0 until 12).sumOf { hw.precip[it][hw.placeHex[p]].toDouble() }.toFloat() }
     /**
+     * The rain and snow of the last months at each place, mm a day, smoothed over [RAIN_MEMORY_DAYS]: how wet the year has been, against
+     * the place's usual ([yearGood]). 0 until the first step, taken as the usual.
+     */
+    internal val rainSeen = FloatArray(n)
+    /**
+     * How good the year is for the small animals at [p]: the rain of the last months against the place's usual, held to a quarter
+     * and four times it, to the power [inflation.Tuning.yearEffect] (1 at the usual, more in a wet year, less in a dry one). It
+     * multiplies the animals' breeding, so they boom and crash with the years and most where the rain swings most (the dry
+     * country, [Weather]). Where nothing falls on average it is 1.
+     */
+    internal fun yearGood(p: Place): Float {
+        val usual = annualRain[p] / 360f
+        val seen = rainSeen[p]
+        if (!(usual > 0f) || !(seen > 0f)) return 1f
+        return (seen / usual).coerceIn(0.25f, 4f).pow(tuning.yearEffect)
+    }
+    /**
      * The warmth, °C, at which the plant-eating insects of each place start to grow: about 10 °C,
      * lower where summers are cool and the insects are adapted to them.
      */
@@ -358,8 +375,11 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
                 }
             }
         }
+        val rainStep = 1f - exp(-days.toFloat() / RAIN_MEMORY_DAYS)
         Par.forEachPlace("small life: step", n) { p ->
             val t = weather.temperature[p]
+            // (The year's rain so far, [yearGood]: from the usual at the first step.)
+            rainSeen[p] = if (rainSeen[p] > 0f) rainSeen[p] + (weather.precipitation[p] / days - rainSeen[p]) * rainStep else annualRain[p] / 360f
             val soilWater = land.hydro.soil[p]
             stepSoil(p, t, soilWater, carcassKg)
             val food = land.plants.herb[p] + 0.3f * land.plants.shrub[p]
@@ -697,6 +717,8 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
          * insects out, kg/km², at which a place draws them half as strongly as a booming one.
          */
         const val BIRD_INTAKE = 0.1f
+        /** Days the small animals' sense of the year's rain ([rainSeen]) reaches back: about a growing season. An estimate. */
+        const val RAIN_MEMORY_DAYS = 150f
         const val SETTLE = 0.5
         const val BOOM_HALF = 200f
         /**

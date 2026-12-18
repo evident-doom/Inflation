@@ -338,8 +338,12 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // take or the crop that fails to set, and goes to the litter as it would have rotted. 1 = as before.)
             // (Some of the trees' crop is soft fruit, not nuts: rowan, wild cherry, hawthorn, juniper, pear, olive. It falls as the
             // shrubs' berries do, [inflation.Tuning.treeFruitShare].)
-            val treeFruit = treeCrop * inflation.Tuning.config.treeFruitShare
-            val nutCrop = treeCrop - treeFruit; val treeIn = nutCrop * inflation.Tuning.config.mastKept
+            // (The soft fruit of trees is set by insects, as the shrubs' berries are ([HexSmallLife.fruitSet]); what is not goes to the litter. The nuts are
+            // wind-pollinated, oak, beech and hazel.)
+            val softFruit = treeCrop * inflation.Tuning.config.treeFruitShare
+            val treeFruit = softFruit * small.fruitSet(p)
+            if (softFruit > treeFruit) small.deposit(DeadPool.LITTER, p, KgM2(softFruit - treeFruit))
+            val nutCrop = treeCrop - softFruit; val treeIn = nutCrop * inflation.Tuning.config.mastKept
             if (nutCrop > treeIn) small.deposit(DeadPool.LITTER, p, KgM2(nutCrop - treeIn))
             val fruitIn = shrubIn + treeFruit
             val fallen = lostOver(fruit[p], fruitIn, lossShare(FRUIT_DAYS))
