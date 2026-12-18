@@ -252,7 +252,8 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     /**
      * How good the year is for the small animals at [p]: the rain of the last months against the place's usual, held to a quarter
      * and four times it, to the power [inflation.Tuning.yearEffect] (1 at the usual, more in a wet year, less in a dry one). It
-     * multiplies the animals' breeding, so they boom and crash with the years and most where the rain swings most (the dry
+     * multiplies the animals' breeding and the room their food and ground give them (with breeding alone they stood at the room
+     * every year, yearq1218), so they boom and crash with the years and most where the rain swings most (the dry
      * country, [Weather]). Where nothing falls on average it is 1.
      */
     internal fun yearGood(p: Place): Float {
@@ -312,9 +313,10 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         val dry = (1f - annualRain[p] / 500f).coerceIn(0f, 1f)
         return when (BIRDS[k]) {
             // Ground birds, resident, as the four they stand for: the chukar of the rocks and scrub, quail and sandgrouse of the open
-            // ground and the dry country, the rock dove of the cliffs, each by its habitat; their capacities added.
+            // ground and the dry country, the rock dove of the cliffs, each by its habitat; their capacities added (the quail's halved:
+            // it was here half the year, and with it all year the guild stood at 1.3-1.4 times the four, guilds1218).
             GROUND_BIRDS -> 6f * rockChukar[p] * (0.3f + 0.7f * open(p)) * (0.3f + 0.7f * shrubby) * grass +
-                5f * open(p) * grass + 3f * open(p) * dry + 4f * rockKopje[p] * (0.3f + 0.7f * grass)
+                2.5f * open(p) * grass + 3f * open(p) * dry + 4f * rockKopje[p] * (0.3f + 0.7f * grass)
             // Waterbirds, the winter flocks of the marshes and fields: mallard, greylag goose, crane and stork, by the wet ground and
             // the open grass they feed on, added.
             WATERBIRDS -> 6f * waterfowl(p) * (0.5f + 0.5f * grass) + 10f * waterfowl(p) * grass +

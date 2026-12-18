@@ -34,6 +34,9 @@ fun main(args: Array<String>) {
     val total = DoubleArray(k); val atCap = DoubleArray(k); val atFlat = DoubleArray(k); val weight = DoubleArray(k)
     val yearSum = Array(k) { ArrayList<Double>() }; val weeks = Array(k) { ArrayList<Double>() }
     val acc = DoubleArray(k); var inYear = 0
+    // (The same year means over the dry country, under 400 mm a year, and the wet, over 800 mm: where the rain swings most and least.)
+    val dryAcc = DoubleArray(k); val wetAcc = DoubleArray(k)
+    val dryYears = Array(k) { ArrayList<Double>() }; val wetYears = Array(k) { ArrayList<Double>() }
     val perYear = sim.stepsPerYear
     repeat(perYear * (withYears[withYears.indexOf("--years") + 1].toInt())) {
         sim.step()
@@ -43,18 +46,27 @@ fun main(args: Array<String>) {
                 val x = stock(i, p); if (x <= 0f) continue
                 val w = x.toDouble() * land.areaKm2[p]
                 t += w
+                val rain = sl.annualRain[p]
+                if (rain < 400f) dryAcc[i] += w else if (rain > 800f) wetAcc[i] += w
                 if (x >= 0.95f * capacity(i, p)) c += w
                 if (x >= 0.95f * flatCap(i)) f += w
             }
             total[i] += t; atCap[i] += c; atFlat[i] += f; weight[i] += t
             weeks[i].add(t); acc[i] += t
         }
-        if (++inYear == perYear) { for (i in 0 until k) { yearSum[i].add(acc[i] / perYear); acc[i] = 0.0 }; inYear = 0 }
+        if (++inYear == perYear) {
+            for (i in 0 until k) {
+                yearSum[i].add(acc[i] / perYear); acc[i] = 0.0
+                dryYears[i].add(dryAcc[i] / perYear); wetYears[i].add(wetAcc[i] / perYear); dryAcc[i] = 0.0; wetAcc[i] = 0.0
+            }
+            inYear = 0
+        }
     }
     fun cv(v: List<Double>): Double { if (v.size < 2) return 0.0; val m = v.average(); return if (m <= 0.0) 0.0 else Math.sqrt(v.sumOf { (it - m) * (it - m) } / v.size) / m }
-    println("small-stocks: stock | mean total t | CV of year means | CV of weeks | share at capacity (>=95%) | share at flat cap")
+    println("small-stocks: stock | mean total t | CV of year means | CV of weeks | share at capacity (>=95%) | share at flat cap | CV of year means, dry country (<400 mm) | wet (>800 mm)")
     for (i in 0 until k) {
         val w = weight[i].coerceAtLeast(1e-9)
-        println("%-14s | %10.1f | %.3f | %.3f | %.2f | %.2f".format(names[i], total[i] / weeks[i].size.coerceAtLeast(1) / 1000.0, cv(yearSum[i]), cv(weeks[i]), atCap[i] / w, atFlat[i] / w))
+        println("%-14s | %10.1f | %.3f | %.3f | %.2f | %.2f | %.3f | %.3f".format(names[i], total[i] / weeks[i].size.coerceAtLeast(1) / 1000.0, cv(yearSum[i]), cv(weeks[i]), atCap[i] / w, atFlat[i] / w,
+            cv(dryYears[i]), cv(wetYears[i])))
     }
 }

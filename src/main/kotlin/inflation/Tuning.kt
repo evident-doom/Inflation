@@ -371,8 +371,8 @@ class Tuning(
      * stock. Both estimates, to tune; 0 as the model was.
      */
     /**
-     * How strongly the small animals' breeding follows the year's rain: their young are the rain of the last months against the
-     * place's usual, to this power (0 = as before, the same every year; 0.5 = a wet year of half as much again brings a fifth more
+     * How strongly the small animals follow the year's rain: their young, and the room the place gives them, go with the rain of
+     * the last months against the place's usual, to this power (0 = as before, the same every year; 0.5 = a wet year of half as much again brings a fifth more
      * young, a dry year of half the rain a third fewer). It is what makes rodents, hares, hyrax, reptiles, amphibians and the birds
      * boom and crash from year to year, most in the dry country where the rain swings most. An estimate to tune.
      */
