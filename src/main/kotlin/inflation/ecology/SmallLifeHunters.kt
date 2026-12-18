@@ -1,7 +1,7 @@
 package inflation.ecology
 
 import inflation.ecology.HexSmallLife.Companion.BONE_SHARE
-import inflation.ecology.HexSmallLife.Companion.CHUKAR_AT
+import inflation.ecology.HexSmallLife.Companion.GROUND_BIRDS_AT
 import inflation.ecology.HexSmallLife.Companion.EAGLE_HALF
 import inflation.ecology.HexSmallLife.Companion.EAGLE_NEED
 import inflation.ecology.HexSmallLife.Companion.EAGLE_RATE
@@ -12,7 +12,6 @@ import inflation.ecology.HexSmallLife.Companion.INSECT_CATCH
 import inflation.ecology.HexSmallLife.Companion.OWL_HALF
 import inflation.ecology.HexSmallLife.Companion.OWL_INTAKE
 import inflation.ecology.HexSmallLife.Companion.OWL_SEED
-import inflation.ecology.HexSmallLife.Companion.ROCK_DOVE_AT
 import inflation.ecology.HexSmallLife.Companion.VULTURE_FIND
 import inflation.ecology.HexSmallLife.Companion.VULTURE_MOST
 import inflation.ecology.HexSmallLife.Companion.VULTURE_YOUNG
@@ -71,7 +70,7 @@ internal fun HexSmallLife.stepFoxesAndOwls(p: Place, month: Int) {
 /** Eagles at place [p]: a pair needs about a kilo a day; they take what is out in the open, among the rocks and on the plains. */
 internal fun HexSmallLife.stepEagles(p: Place, month: Int) {
     val open = open(p)
-    val prey = (hyrax[p] + hares[p] + bird[CHUKAR_AT][p] + bird[ROCK_DOVE_AT][p]) * (0.3f + 0.7f * open)
+    val prey = (hyrax[p] + hares[p] + bird[GROUND_BIRDS_AT][p]) * (0.3f + 0.7f * open)
     val need = eagles[p] * EAGLE_NEED * days
     // Carrion first, as the foxes: a carcass seen from the air costs no chase, and in winter it is
     // much of what they live on. They see it as they see prey, best in the open.
