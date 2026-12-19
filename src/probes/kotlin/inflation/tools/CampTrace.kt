@@ -28,6 +28,8 @@ fun main(args: Array<String>) {
     val nb = Biome.entries.size
     // (Per kind of country: band-steps, people-steps, fixed, house, settled, river, shifts, hex moves, fixed steps' shifts+moves, loose steps' shifts+moves.)
     val s = Array(nb) { DoubleArray(12) }
+    // (Time away from the home hex, people-weighted: per kind of country, fixed and loose apart: people, people x away.)
+    val away = Array(nb) { DoubleArray(4) }
     val lastHex = HashMap<Int, Int>()
     val lastPlace = HashMap<Int, Int>(); var placeMoves = 0.0; var bandSteps = 0.0
     // (Per band: steps, steps fixed, shifts, moves, swing.)
@@ -45,6 +47,7 @@ fun main(args: Array<String>) {
             lastPlace.put(g.id, g.place.i)?.let { if (it != g.place.i) placeMoves += 1.0 }; bandSteps += 1.0
             val shifts = b.shiftsUncounted.toDouble(); b.shiftsUncounted = 0
             val v = s[c]
+            if (b.spreadHex == h.i) { val a = away[c]; val o = if (fixed) 0 else 2; a[o] += g.size.toDouble(); a[o + 1] += g.size * (1.0 - b.spread.home) }
             v[0] += 1.0; v[1] += g.size.toDouble(); if (fixed) v[2] += 1.0; if (b.house >= Thresholds.HOUSE_STANDING) v[3] += 1.0
             if (sim.groups.bandLiving(b) == Tally.Living.SETTLED) v[4] += 1.0
             if (sim.fauna.water.riverWidthM(h) > 0f) v[5] += 1.0
@@ -70,6 +73,7 @@ fun main(args: Array<String>) {
         row(Biome.entries[bi].label, v, y)
     }
     row("all", all, y)
+    println("time away from the home hex, share (bands living fixed / not): " + (0 until nb).filter { away[it][0] + away[it][2] > 0 }.sortedByDescending { away[it][0] + away[it][2] }.joinToString(", ") { val a = away[it]; "%s %.2f / %.2f".format(Biome.entries[it].label, a[1] / a[0].coerceAtLeast(1e-9), a[3] / a[2].coerceAtLeast(1e-9)) })
     // (Whole-year bands only, by food swing, steadiest third first.)
     val whole = perBand.values.filter { it[0] >= perYear - 0.5 && it[4] > 0.0 }.sortedBy { it[4] }
     println("by food swing, thirds of bands there all year (steadiest first): bands, median swing, share of steps fixed, shifts a year, hex moves a year")
