@@ -245,6 +245,24 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     @Transient private val meanTemp = FloatArray(n) { p -> (0 until 12).map { hw.placeTemp(Place(p), it) }.average().toFloat() }
     @Transient internal val annualRain = FloatArray(n) { p -> (0 until 12).sumOf { hw.precip[it][hw.placeHex[p]].toDouble() }.toFloat() }
     /**
+     * The rain and snow of the last months at each place, mm a day, smoothed over [RAIN_MEMORY_DAYS]: how wet the year has been, against
+     * the place's usual ([yearGood]). 0 until the first step, taken as the usual.
+     */
+    internal val rainSeen = FloatArray(n)
+    /**
+     * How good the year is for the small animals at [p]: the rain of the last months against the place's usual, held to a quarter
+     * and four times it, to the power [inflation.Tuning.yearEffect] (1 at the usual, more in a wet year, less in a dry one). It
+     * multiplies the animals' breeding and the room their food and ground give them (with breeding alone they stood at the room
+     * every year, yearq1218), so they boom and crash with the years and most where the rain swings most (the dry
+     * country, [Weather]). Where nothing falls on average it is 1.
+     */
+    internal fun yearGood(p: Place): Float {
+        val usual = annualRain[p] / 360f
+        val seen = rainSeen[p]
+        if (!(usual > 0f) || !(seen > 0f)) return 1f
+        return (seen / usual).coerceIn(0.25f, 4f).pow(tuning.yearEffect)
+    }
+    /**
      * The warmth, °C, at which the plant-eating insects of each place start to grow: about 10 °C,
      * lower where summers are cool and the insects are adapted to them.
      */
@@ -294,14 +312,15 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         val shrubby = min(1f, land.plants.shrub[p])
         val dry = (1f - annualRain[p] / 500f).coerceIn(0f, 1f)
         return when (BIRDS[k]) {
-            CHUKAR -> 6f * rockChukar[p] * (0.3f + 0.7f * open(p)) * (0.3f + 0.7f * shrubby) * grass
-            QUAIL -> 5f * open(p) * grass
-            SANDGROUSE -> 3f * open(p) * dry
-            ROCK_DOVE -> 4f * rockKopje[p] * (0.3f + 0.7f * grass)
-            MALLARD -> 6f * waterfowl(p) * (0.5f + 0.5f * grass)
-            GREYLAG_GOOSE -> 10f * waterfowl(p) * grass
-            CRANE -> 8f * waterfowl(p) * (0.5f + 0.5f * grass) + 1f * open(p) * grass
-            WHITE_STORK -> 3f * waterfowl(p) + 2f * open(p) * grass
+            // Ground birds, resident, as the four they stand for: the chukar of the rocks and scrub, quail and sandgrouse of the open
+            // ground and the dry country, the rock dove of the cliffs, each by its habitat; their capacities added (the quail's halved:
+            // it was here half the year, and with it all year the guild stood at 1.3-1.4 times the four, guilds1218).
+            GROUND_BIRDS -> 6f * rockChukar[p] * (0.3f + 0.7f * open(p)) * (0.3f + 0.7f * shrubby) * grass +
+                2.5f * open(p) * grass + 3f * open(p) * dry + 4f * rockKopje[p] * (0.3f + 0.7f * grass)
+            // Waterbirds, the winter flocks of the marshes and fields: mallard, greylag goose, crane and stork, by the wet ground and
+            // the open grass they feed on, added.
+            WATERBIRDS -> 6f * waterfowl(p) * (0.5f + 0.5f * grass) + 10f * waterfowl(p) * grass +
+                8f * waterfowl(p) * (0.5f + 0.5f * grass) + 1f * open(p) * grass + 3f * waterfowl(p) + 2f * open(p) * grass
             // Rich woodland and scrub hold some 40-120 breeding pairs per 10 ha (Bialowieza, Tomialojc &
             // Wesolowski, J. Ornithol. 2004, doi:10.1007/s10336-003-0017-2); at some 20-25 g a bird, up to
             // about 40 kg/km2. Open grass holds a tenth of that (larks, pipits).
@@ -358,8 +377,11 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
                 }
             }
         }
+        val rainStep = 1f - exp(-days.toFloat() / RAIN_MEMORY_DAYS)
         Par.forEachPlace("small life: step", n) { p ->
             val t = weather.temperature[p]
+            // (The year's rain so far, [yearGood]: from the usual at the first step.)
+            rainSeen[p] = if (rainSeen[p] > 0f) rainSeen[p] + (weather.precipitation[p] / days - rainSeen[p]) * rainStep else annualRain[p] / 360f
             val soilWater = land.hydro.soil[p]
             stepSoil(p, t, soilWater, carcassKg)
             val food = land.plants.herb[p] + 0.3f * land.plants.shrub[p]
@@ -491,7 +513,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     internal val insectEase = ThreadLocal.withInitial { floatArrayOf(1f, 1f, 1f, 1f, 0f) }
     /** [harassment] this week, worked out once a step for all who ask. */
     internal val harass = FloatArray(n)
-    @delegate:Transient internal val eaglePrey by lazy { arrayOf(hyrax, hares, bird[CHUKAR_AT], bird[ROCK_DOVE_AT]) }
+    @delegate:Transient internal val eaglePrey by lazy { arrayOf(hyrax, hares, bird[GROUND_BIRDS_AT]) }
 
     /** The pools of dead matter on the ground: what dies, drops or falls anywhere in the model comes to them through [deposit]. */
     enum class DeadPool { CARRION, LITTER, DUNG }
@@ -576,24 +598,15 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         const val HARES_BURNT = 0.3f
         /** Share of what small plant-eaters eat that becomes their own growth (about a tenth for warm-blooded animals, Lindeman's rule). */
         const val SMALL_EFFICIENCY = 0.1f
-        val CHUKAR = BirdKind("chukar", 4..6, 4f, 0.9f, null,
-            floatArrayOf(0.7f, 0.7f, 0.5f, 0.5f, 0.6f, 0.6f), insectShare = 0.3f)
-        val QUAIL = BirdKind("quail", 4..7, 6f, 1.2f, (4..9).toSet(),
-            floatArrayOf(0.7f, 0.9f, 0.7f, 0.5f, 0.5f, 0.4f), insectShare = 0.4f)
-        val SANDGROUSE = BirdKind("sandgrouse", 4..7, 1.5f, 0.7f, null,
-            floatArrayOf(0.5f, 0.6f, 0.2f, 0.3f, 0.3f, 0.4f), insectShare = 0.05f)
-        val ROCK_DOVE = BirdKind("rock dove", 3..10, 5f, 0.8f, null,
-            floatArrayOf(0.9f, 0.9f, 0.9f, 0.8f, 0.7f, 0.6f)) // became the pigeon
-        val MALLARD = BirdKind("mallard", 4..6, 4f, 0.8f, null,
-            floatArrayOf(0.9f, 0.8f, 0.8f, 0.7f, 0.6f, 0.6f), insectShare = 0.3f) // became the duck
-        val GREYLAG_GOOSE = BirdKind("greylag goose", 5..6, 1.5f, 0.5f, (setOf(10, 11, 0, 1, 2, 3)),
-            floatArrayOf(0.8f, 0.8f, 0.8f, 0.6f, 0.6f, 0.8f)) // became the goose
-        // Common cranes winter by the thousand in the rift's marshes and fields; white storks pass
-        // through on the way to and from Africa in spring and late summer. Both breed far away.
-        val CRANE = BirdKind("crane", 5..6, 0.5f, 0.3f, setOf(10, 11, 0, 1, 2),
-            floatArrayOf(0.5f, 0.3f, 0.3f, 0.4f, 0.3f, 0.5f), insectShare = 0.1f)
-        val WHITE_STORK = BirdKind("white stork", 5..6, 1.2f, 0.3f, setOf(2, 3, 7, 8),
-            floatArrayOf(0.5f, 0.3f, 0.3f, 0.5f, 0.4f, 0.4f), insectShare = 0.6f)
+        // Ground birds as one guild, resident: chukar, quail, sandgrouse and rock dove (the pigeon's wild kind). Some 4 young a year
+        // for each, about 0.9 of them dying a year (chukar 4 and 0.9, quail 6 and 1.2, sandgrouse 1.5 and 0.7, rock dove 5 and 0.8,
+        // from the kinds this replaces); a fifth of the food insects.
+        val GROUND_BIRDS = BirdKind("ground birds", 4..7, 4f, 0.9f, null,
+            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.2f)
+        // Waterbirds as one guild: the geese, cranes, ducks and storks that winter or pass through, breeding far away, as many as
+        // the wet ground and the grass draw (the mallard that breed here are no longer told apart: some 85 t of the 180 t they were).
+        val WATERBIRDS = BirdKind("waterbirds", 5..6, 2.3f, 0.5f, setOf(10, 11, 0, 1, 2, 3),
+            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.2f)
         // Songbirds (larks, warblers, tits, finches, thrushes) as one guild: small, many, short-lived,
         // raising their broods on insects. About half the adults die each year; the hunters here take
         // some 10-15% of them, so the rest (cold, hunger, sickness, old age) is about 0.45.
@@ -603,7 +616,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
          * The wild birds. Months count from the winter solstice (0 about January): quail are here
          * from spring to early autumn, greylag geese from autumn to early spring.
          */
-        val BIRDS = listOf(CHUKAR, QUAIL, SANDGROUSE, ROCK_DOVE, MALLARD, GREYLAG_GOOSE, CRANE, WHITE_STORK, SONGBIRDS)
+        val BIRDS = listOf(GROUND_BIRDS, WATERBIRDS, SONGBIRDS)
         /**
          * How far vultures soar from the colony for carcasses, km; land per colony at most, km (colonies on the cliffs some
          * 20-40 km apart where there are cliffs, the vultures of several kinds: griffon, black, lappet-faced and Egyptian
@@ -697,6 +710,8 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
          * insects out, kg/km², at which a place draws them half as strongly as a booming one.
          */
         const val BIRD_INTAKE = 0.1f
+        /** Days the small animals' sense of the year's rain ([rainSeen]) reaches back: about a growing season. An estimate. */
+        const val RAIN_MEMORY_DAYS = 150f
         const val SETTLE = 0.5
         const val BOOM_HALF = 200f
         /**
@@ -782,8 +797,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         const val SPREAD = 0.2f
         /** Share of what animals eat that comes back as dung. */
         const val DUNG = 0.5f
-        internal val CHUKAR_AT = BIRDS.indexOf(CHUKAR)
-        internal val ROCK_DOVE_AT = BIRDS.indexOf(ROCK_DOVE)
+        internal val GROUND_BIRDS_AT = BIRDS.indexOf(GROUND_BIRDS)
     }
 }
 

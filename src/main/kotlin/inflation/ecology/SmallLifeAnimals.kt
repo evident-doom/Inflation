@@ -64,11 +64,11 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     // (The seed left standing after their week's meal, kg/m², in herbs' worth.)
     val seedWorth = SEED_WORTH * (if (f != null) f.mast[p] + f.seeds[p] + f.fruit[p] else 0f)
     val rich = (if (t > 5f) food * land.plants.green[p] else 0f) + (if (t > 0f) seedWorth else 0f)
-    val birth = 10f * years * fed * rich / (rich + 0.025f) // (half the most at 0.025 kg/m² of green forage, or 1 g/m² of seed: rodent1201, R2)
+    val birth = 10f * years * fed * rich / (rich + 0.025f) * yearGood(p) // (half the most at 0.025 kg/m² of green forage, or 1 g/m² of seed: rodent1201, R2)
     val death = tuning.rodentDeath * years + (if (snow > 30f || t < -5f) 3f * years else 0f)
     val starved = r * (1f - fed)
     val room = food + seedWorth
-    val ceil = 600f * room / (room + 0.3f)
+    val ceil = 600f * room / (room + 0.3f) * yearGood(p)
     // (What a place holds for rodents wandering in: room on its food, less what the cold and deep snow kill; fire, below.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
     val bornR = r * birth * (1 - r / ceil.coerceAtLeast(1f))
@@ -102,8 +102,8 @@ internal fun HexSmallLife.stepDiggers(p: Place) {
     litter[p] += FRASS * dug.v
     ateM2(p, dug.v); dropped(p, FRASS * dug.v)
     val fed = if (need.v > 0f) dug / need else 1f
-    val room = tuning.diggerMost * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p))
-    val born = d * DIGGER_YOUNG * years * fed * max(0f, 1f - d / room.coerceAtLeast(1e-3f))
+    val room = tuning.diggerMost * f.roots[p] / (f.roots[p] + DIGGER_HALF) * (0.3f + 0.7f * open(p)) * yearGood(p)
+    val born = d * DIGGER_YOUNG * years * fed * yearGood(p) * max(0f, 1f - d / room.coerceAtLeast(1e-3f))
     val died = d * (DIGGER_DEATH + DIGGER_HUNGER * (1f - fed)) * years
     if (born > 0f) grew(p, born)
     d += born - died
@@ -130,7 +130,7 @@ internal fun HexSmallLife.stepHerps(p: Place, t: Float, soilWater: Float) {
         val died = old + hungry
         smallDead[p] += died
         // (Young crowd the place's breeding sites: tadpoles the pools, eggs the warm sheltered ground.)
-        val born = h * HERP_YOUNG * fed * max(0f, 1f - h / herpSites(p).coerceAtLeast(1e-3f)) * years
+        val born = h * HERP_YOUNG * fed * yearGood(p) * max(0f, 1f - h / (herpSites(p) * yearGood(p)).coerceAtLeast(1e-3f)) * years
         h += born - died; herpBorn = born
         grew(p, born)
         herpLedger[HerpLedger.BORN][p] += born; herpLedger[HerpLedger.DIED_OUT][p] += old; herpLedger[HerpLedger.HUNGER][p] += hungry
@@ -157,8 +157,8 @@ internal fun HexSmallLife.stepGame(p: Place, t: Float, month: Int, burnt: Float)
     if (land.plants.biomass(p) <= 0f) { smallDead[p] += hares[p] + hyrax[p] + birdSum(p) + tortoises[p] + foxes[p]; hares[p] = 0f; hyrax[p] = 0f; birds[p] = 0f; for (b in bird) b[p] = 0f; tortoises[p] = 0f; foxes[p] = 0f; hareRoom[p] = 0f; return }
     val mild = t > 5f
     // Young raised a year per head, all born in the breeding months (so the rate in them is higher).
-    hares[p] = logistic(p, hares[p], if (month in 3..9 && mild) inSeason(4f, 7) else 0f, 0.9f, hareCapacity(p), grazes = true, born = Nest.HARES)
-    hyrax[p] = logistic(p, hyrax[p], if (month in 4..6) inSeason(1.2f, 3) else 0f, 0.4f, hyraxCapacity(p), grazes = true, born = Nest.HYRAX)
+    hares[p] = logistic(p, hares[p], if (month in 3..9 && mild) inSeason(4f, 7) * yearGood(p) else 0f, 0.9f, hareCapacity(p) * yearGood(p), grazes = true, born = Nest.HARES)
+    hyrax[p] = logistic(p, hyrax[p], if (month in 4..6) inSeason(1.2f, 3) * yearGood(p) else 0f, 0.4f, hyraxCapacity(p) * yearGood(p), grazes = true, born = Nest.HYRAX)
     var all = 0f
     for (k in bird.indices) { stepBird(k, p, month, mild); all += bird[k][p] }
     birds[p] = all
@@ -221,8 +221,8 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
                 birdLedger[k][BirdLedger.FED_DAYS][p] += fed * days
                 birdLedger[k][BirdLedger.INSECT_DAYS][p] += days
             }
-            var x = logistic(p, f[p] + arrived, if (month in b.breedMonths && mild) inSeason(b.growth, b.breedMonths.count()) * (1f - hunger) else 0f,
-                b.deaths * (1f + hunger), birdCapacity(k, p), grazes = true, grown = birdLedger[k][BirdLedger.GROWN], died = birdLedger[k][BirdLedger.DIED],
+            var x = logistic(p, f[p] + arrived, if (month in b.breedMonths && mild) inSeason(b.growth, b.breedMonths.count()) * (1f - hunger) * yearGood(p) else 0f,
+                b.deaths * (1f + hunger), birdCapacity(k, p) * yearGood(p), grazes = true, grown = birdLedger[k][BirdLedger.GROWN], died = birdLedger[k][BirdLedger.DIED],
                 crowdedTo = birdLedger[k][BirdLedger.CROWDED], born = Nest.BIRDS)
             // Insect-eating migrants leave a place where the insects have failed, for one where they boom.
             if (b.followsInsects && fed < 0.5f && x > 0f) {

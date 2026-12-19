@@ -148,6 +148,10 @@ object TestWorlds {
         Entry("w1202-1", 1, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-2", 2, 1000, 2000, "the full map, settled on 7bb3fc2a"),
         Entry("w1202-3", 3, 1000, 2000, "the full map, settled on 7bb3fc2a"),
+        // Seeds 1 and 2 settled for 30 years weekly on the bird-guild branch debc4f70 (birds as three guilds, year quality; model
+        // major 8, so no older save loads) from t.startDay=150 with day1216-kept-last (guilds1218, 2026-12-18).
+        Entry("w1218-1", 1, 1000, 2000, "the full map, settled on debc4f70"),
+        Entry("w1218-2", 2, 1000, 2000, "the full map, settled on debc4f70"),
         // New seeds 4..6, settled for 30 years on main 2afaf7c4 from t.startDay=150 with the default nets of 2026-11-14
         // (night1114-kept-last): Olli 2026-11-14 "reseed a new world" for the overnight training and its checks.
         Entry("s6-4", 4, 1000, 2000, "the full map, new seed 4"),
