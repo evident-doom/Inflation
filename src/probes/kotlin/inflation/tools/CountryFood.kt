@@ -15,10 +15,12 @@ import inflation.world.Place
  * ([inflation.ecology.startWeight]'s parts: ground, climate, water). Area-weighted means. For why the forest draws
  * people (docs/design/natufian-country.md: closed forest gave less food at ground level).
  *
- * Usage: country-food (--world NAME | --load FILE | --seed N ...)
+ * Usage: country-food (--world NAME | --load FILE | --seed N ...) [--years N: steps N years first, 0 by default]
  */
 fun main(args: Array<String>) {
-    val sim = FaunaCheckOptions.parse((args.toList() + listOf("--years", "0")).toTypedArray()).start()
+    val o = FaunaCheckOptions.parse((if ("--years" in args) args.toList() else args.toList() + listOf("--years", "0")).toTypedArray())
+    val sim = o.start()
+    repeat(o.years * sim.stepsPerYear) { sim.step() }
     val land = sim.land; val fauna = sim.fauna; val food = fauna.food; val h = Catalogue.HUMAN
     val nb = Biome.entries.size
     // (Per country: area, people, fruit, mast, roots, herb, canopy, game, ground, climate, water.)

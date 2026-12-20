@@ -262,8 +262,10 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private fun treeBearing(p: Place, crop: EnumFloats<MastTrees>): Float {
         var s = 0f
         for (t in crop.a.indices) s += foodTrees.a[t][p] * crop.a[t]
-        // (By the ground under the crowns, not the wood in the stand: an open oak with a wide crown bears much for its trunk.)
-        return TREE_BEARING * s * land.plants.treeLight(p)
+        // (By the ground under the crowns, not the wood in the stand: an open oak with a wide crown bears much for its trunk;
+        // and each crown the more, the more open the stand, as its crown is in light all round ([OPEN_CROWN]).)
+        val crowns = land.plants.treeLight(p)
+        return TREE_BEARING * s * crowns * (1f + OPEN_CROWN * (1f - crowns / (1f - inflation.world.HexPlants.GAP_SHARE)))
     }
     /** The fruit-bearing share of [p]'s shrubs, kg/m²: the edible share of them ([HexLand.palatable]), by [SHRUB_BEARING]. */
     private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p]
@@ -679,12 +681,20 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         /**
          * Fruit-bearing weight of the trees per share of the ground under their crowns ([inflation.world.HexPlants.treeLight]),
          * kg/m²: the crop comes off the crowns, which close at a few kg/m² of trees, so it levels off where the wood does not.
-         * At 15 a closed forest of 10 kg/m² bears as it did by its mass (some 200 kg/ha of mast where every tree bears, before
-         * the year and the water; oak stands in Moravia bore 182-667 kg/ha of acorns, dry, in 2013: Zeman et al. 2016, Acta
-         * Univ. Agric. Silvic. Mendel. Brun. 64:579), and open woodland of 1.5 kg/m² some three times what it did (Spanish
-         * holm oak dehesas, managed, 250-700 kg/ha: Gea-Izquierdo et al. 2006).
+         * At 13.7, with [OPEN_CROWN], a closed forest of 10 kg/m² bears as it did by its mass (some 200 kg/ha of mast where
+         * every tree bears, before the year and the water; oak stands in Moravia bore 182-667 kg/ha of acorns, dry, in 2013:
+         * Zeman et al. 2016, Acta Univ. Agric. Silvic. Mendel. Brun. 64:579).
          */
-        const val TREE_BEARING = 15f
+        const val TREE_BEARING = 13.7f
+        /**
+         * How much more an open-grown crown bears than one in closed forest, for the ground it covers: each crown bears
+         * 1 + [OPEN_CROWN] x the share of the stand's most crown cover still open (1 - cover / (1 - GAP_SHARE)). Its crown
+         * is in light all round and crops far more for its size. At 2.8 open woodland of 1.5 kg/m² of trees (cover some
+         * 0.35) bears about what closed forest of 10 kg/m² does a hectare, as Spanish holm oak dehesas, managed, bore
+         * 250-700 kg/ha (Gea-Izquierdo et al. 2006) against the Moravian stands' 182-667; an open crown about 2.5 times a
+         * closed one. An estimate (docs/design/open-mast.md); 1.4 is the fallback if woodland boar run too high.
+         */
+        const val OPEN_CROWN = 2.8f
         /**
          * The share of the trees that bear food people and beasts eat on fine cell [i], by its climate on the lines world-gen
          * draws its kinds of country by, not by their labels (Olli 2026-11-18); null for none (an estimate, by the trees that
