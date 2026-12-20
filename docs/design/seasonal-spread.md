@@ -18,7 +18,17 @@ shares are fitted on w1218-2 so that in temperate forest the pull at loose bands
   out in autumn and winter, to the mast. Not living fixed, they are now away more than fixed ones (0.56 / 0.50; before
   0.33 / 0.34).
 - Fixed bands are away more in general (temperate forest 0.35, was 0.26), which may lower what houses are worth to them.
-- People, bands, settled and fixed shares within one year are as before; that wants the ten-year check.
+- People, bands, settled and fixed shares within one year are as before.
+
+Ten years from year 30 on w1218-1/2, two weathers each, against main (`/runs/seas1220`, `/runs/flow1220` on the pod):
+people within 0.2% of main, children reaching 15, years left at 15 and hunger deaths within weather noise; camp moves
+2.73 -> 2.90 a year, ground 640 -> 660 km². Homes drift from Mediterranean woodland, open woodland and steppe to
+temperate forest (net, people over the four runs: -2,695, -530, -97 and +3,506, against main's -297, +271, +1,702 and
+-1,922); bands there do not die out more (fewer cease than on main). Steppe loses people within bands and by bands
+dying out in both arms; on main drift refilled it. Fresh worlds at 1x people, 30 years (`/runs/sweep1220`): people
++29% (seed 1) and +7% (seed 2), the extra all in temperate forest; outside it +5% and -5%. Olli (20 Dec): better
+estimates let people find the best spots; with few people the forest fills first and livable but poorer country stays
+empty. Merged; a training on it follows.
 
 ## Why
 
