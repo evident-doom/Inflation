@@ -468,8 +468,20 @@ private fun HexFauna.closingIn(s: Species, ps: Species, massKg: Float, shelter: 
     // the gaps that hold a whole dash close up (Olli 2026-12-02). (Without it a cheetah kept 60% of its chances in a closed
     // wood and stood three times the field's most in the oak woods, cats1202/room1202.)
     val sprint = 1f - sprintNeed(s) * trees * trees
-    return refuge * hide * dark * speed * room * sprint
+    // And first it must find it: among trees a hunter that goes by the eye sees game at tens of metres, not hundreds, and
+    // walks past most of it, as far as the crowns close ([inflation.world.HexPlants.canopy]); one that waits in ambush lets
+    // the game come to it, and one that goes by the nose ([Species.scent]) finds it by the wind.
+    val sight = 1f - SIGHT_TREES * trees * (1f - s.stalking) * (1f - s.scent)
+    return refuge * hide * dark * speed * room * sprint * sight
 }
+
+/**
+ * [closingIn]'s finding: the share of the game a hunter that goes wholly by the eye and does not wait in ambush walks past
+ * under a closed canopy. An estimate: in distance sampling the strip in which forest ungulates are seen runs to some 20-40 m,
+ * against some 200 m and more in open woodland and savanna (from memory), a tenth or less; hunters make up much of it by
+ * spoor, calls and waiting at trails and licks, so a closed canopy is taken to hide 0.8 of it.
+ */
+internal const val SIGHT_TREES = 0.8f
 
 /**
  * How much hunter [s] lives by a sprint, 0..1: by how far its speed passes an endurance runner's ([SPRINT_FROM_KMH]: wolves

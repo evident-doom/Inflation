@@ -285,6 +285,7 @@ object Catalogue {
         // (Eats carrion as old as old carcasses, the winter-killed ones of spring above all: [Species.carrionAgeDays].)
         carrionAgeDays = 8f,
         diet = Diet(grass = 0.1f, browse = 0.1f, roots = 0.2f, fruit = 0.15f, mast = 0.15f, meat = 0.1f, smallPrey = 0.1f, carrion = 0.1f),
+        scent = 0.8f,
         gut = Gut.SIMPLE, // a bear digests cellulose poorly (captive grizzlies on high-fibre feed); set as the boar
         groupSize = 2, maxGroupSize = 4,
         dailyTravelKm = 8f, maxDailyTravelKm = 30f, senseKm = 4f,
@@ -343,6 +344,7 @@ object Catalogue {
         domestication = floatArrayOf(0.7f, 0.5f, 0.6f, 0.4f, 0.6f, 0.9f), // became the dog
         packLitter = 4,
         stalking = 0.3f,
+        scent = 0.8f,
         // (Packs take mostly red deer hinds and calves, some 100 kg, at 25-40 kg a wolf (Nowak et al. 2005), and in
         // Yellowstone elk of five or six times their weight, bison seldom: ranges inferred, not stated by the sources.
         // Packs also kill moose of 350-450 kg (from memory). At 6 and 3 times a 22 kg wolf, 130 and 65 kg, no wolf took an
@@ -482,6 +484,7 @@ object Catalogue {
         domestication = floatArrayOf(0.8f, 0.3f, 0.2f, 0.3f, 0.3f, 0.2f),
         habitat = Habitat(rugged = 0.3f),
         stalking = 0.2f,
+        scent = 0.8f,
         // (The striped hyena is shy and gives way to wolves, leopards and dogs, unlike the spotted hyena; from memory, not checked.)
         ferocity = 0.8f,
         startKm2PerAnimal = 50f,
@@ -518,6 +521,7 @@ object Catalogue {
         domestication = floatArrayOf(0.8f, 0.6f, 0.4f, 0.4f, 0.4f, 0.6f),
         habitat = Habitat(cover = 0.2f, wet = 0.2f),
         stalking = 0.4f,
+        scent = 0.8f,
         ferocity = 0.8f,
         // (Jackals bite back and stand by each other: an estimate, as the onager's (0.4).)
         defence = 0.4f,
