@@ -16,6 +16,8 @@ import inflation.ecology.pinnedHome
 import inflation.ecology.shuns
 import inflation.ecology.storesFetched
 import inflation.ecology.SPREAD_SOFTNESS
+import inflation.ecology.SeasonFood
+import inflation.ecology.FoodFrom
 import inflation.ecology.trace.Tally
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
@@ -45,6 +47,10 @@ fun main(args: Array<String>) {
     // houses cost, ln best food a head beside over home's, open hexes beside, away the target asks, away now, home food a head
     // over need, hexes beside of another kind of country, hexes beside crowded more than home a head, best beside's own country is steppe.)
     val why = Array(nb) { DoubleArray(12) }
+    // (The pull's foods at loose bands' home hexes, people-weighted: [country][season of 4 (3 months each)][SeasonFood]; and
+    // bands' food by where it came from, [country][FoodFrom], people-weighted, at the year's end.)
+    val pull = Array(nb) { Array(4) { DoubleArray(SeasonFood.entries.size) } }
+    val diet = Array(nb) { DoubleArray(FoodFrom.entries.size) }
     val sampleEvery = (perYear / 12).coerceAtLeast(1)
     val lastHex = HashMap<Int, Int>()
     val lastPlace = HashMap<Int, Int>(); var placeMoves = 0.0; var bandSteps = 0.0
@@ -54,7 +60,7 @@ fun main(args: Array<String>) {
     for (step in 0 until perYear) {
         sim.step()
         val month = sim.weather.date.month.coerceIn(0, 11)
-        if (step % sampleEvery == 0) whyHome(sim.groups, why)
+        if (step % sampleEvery == 0) whyHome(sim.groups, why, Array(nb) { pull[it][month / 3] })
         for (g in sim.groups.groups) {
             val b = g.band ?: continue
             if (!g.alive) continue
@@ -75,6 +81,7 @@ fun main(args: Array<String>) {
             val p = perBand.getOrPut(g.id) { DoubleArray(5) }
             p[0] += 1.0; if (fixed) p[1] += 1.0; p[2] += shifts; p[3] += moved
             if (step == perYear - 1) {
+                for (f in FoodFrom.entries) diet[c][f.ordinal] += g.size * b.foodFrom[f].toDouble()
                 val mean = (0 until 12).sumOf { m -> b.monthSupply[m].toDouble() } / 12
                 val spread = (0 until 12).sumOf { m -> val d = b.monthSupply[m] - mean; val y = b.supplySpread(m).toDouble(); d * d + y * y } / 12
                 p[4] = kotlin.math.sqrt(spread) / mean.coerceAtLeast(1e-6)
@@ -100,6 +107,11 @@ fun main(args: Array<String>) {
     println("what holds loose bands home, monthly samples, people-weighted: walk cost, stores cost, houses cost, ln(best food a head beside / home), open hexes beside, away asked, away now, home food a head / need, beside of other country, beside poorer a head")
     for (bi in top) { val w = why[bi]; val n = w[0].coerceAtLeast(1e-9); if (w[0] <= 0.0) continue
         println("  %-24s %.3f %.3f %.3f %+.3f %.2f %.2f %.2f %.2f %.2f %.2f".format(Biome.entries[bi].label, w[1] / n, w[2] / n, w[3] / n, w[4] / n, w[5] / n, w[6] / n, w[7] / n, w[8] / n, w[9] / n, w[10] / n)) }
+    println("the pull's foods at loose bands' homes, shares by season (months 0-2, 3-5, 6-8, 9-11): " + SeasonFood.entries.joinToString(" ") { it.name.lowercase() })
+    for (bi in top) println("  %-24s ".format(Biome.entries[bi].label) + (0 until 4).joinToString("  |  ") { q -> val v = pull[bi][q]; val t = v.sum().coerceAtLeast(1e-9)
+        v.joinToString(" ") { "%.2f".format(it / t) } })
+    println("bands' food by where it came from, shares: " + FoodFrom.entries.joinToString(" ") { it.label })
+    for (bi in top) { val v = diet[bi]; val t = v.sum().coerceAtLeast(1e-9); println("  %-24s ".format(Biome.entries[bi].label) + v.joinToString(" ") { "%.2f".format(it / t) }) }
     // (Whole-year bands only, by food swing, steadiest third first.)
     val whole = perBand.values.filter { it[0] >= perYear - 0.5 && it[4] > 0.0 }.sortedBy { it[4] }
     println("by food swing, thirds of bands there all year (steadiest first): bands, median swing, share of steps fixed, shifts a year, hex moves a year")
@@ -131,7 +143,8 @@ private fun row(name: String, v: DoubleArray, y: Double) {
 }
 
 /** For loose bands at home in their spread, by country: what [inflation.ecology.flowSpreads] weighs (see [why] above). */
-private fun whyHome(gs: inflation.ecology.HexGroups, why: Array<DoubleArray>) = with(gs) {
+private fun whyHome(gs: inflation.ecology.HexGroups, why: Array<DoubleArray>, pull: Array<DoubleArray>) = with(gs) {
+    val parts = FloatArray(SeasonFood.entries.size)
     val people = bandPeopleByHex()
     val food = HashMap<Int, Float>()
     fun foodAt(g: inflation.ecology.HexGroup, h: inflation.world.Hex) = food.getOrPut(h.i) { hexFoodNow(g.species, h) }
@@ -141,6 +154,7 @@ private fun whyHome(gs: inflation.ecology.HexGroups, why: Array<DoubleArray>) = 
         val h = hw.placeHex[g.place]; if (b.spreadHex != h.i) continue
         val c = land.country.kind[g.place.i]
         val w = why[c]; val n = g.size.toDouble()
+        parts.fill(0f); val unused = hexFoodNow(g.species, h, parts); check(unused >= 0f); for (k in parts.indices) pull[c][k] += n * parts[k] / kotlin.math.max(1f, people[h.i])
         val walk = 2f * moveDays(g, hex.hexKm.toFloat()) / (inflation.DAYS_PER_WEEK * tuning.bandFlowWeeks)
         val stores = storesFetched(g, b)
         val houses = if (b.atHome) b.house * houseSaves(b) / (g.species.dailyIntakeKg * inflation.world.Date.DAYS_PER_YEAR) else 0f

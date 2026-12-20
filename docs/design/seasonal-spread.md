@@ -3,7 +3,22 @@
 Written 20 Dec 2026 after the camp probe (`src/probes/kotlin/inflation/tools/CampTrace.kt`, `runs/camp1219/season.txt`,
 world w1218-2 at year 30, nets night1218-kept-last). It builds on [band-flow.md](band-flow.md) and keeps Olli's
 decisions of 8 Nov ([band-movement-removal.md](band-movement-removal.md)): the band's home moves only by drift and
-budding, and its day-to-day movement stays invisible to the home. It is a proposal for Olli to mark up. Nothing is built.
+budding, and its day-to-day movement stays invisible to the home. It is a proposal for Olli to mark up.
+
+**Status (20 Dec 2026):** built on `claude/camp-probe` (local): `hexFoodNow` counts every food as a stay takes it
+(`GAME_TAKEN_STAY` … `FISH_TAKEN_STAY`, replacing `GAME_TAKE`, by energy), roots only as they can be dug. The take
+shares are fitted on w1218-2 so that in temperate forest the pull at loose bands' homes splits as they eat: game 0.47
+(eaten 0.46), fish 0.21 (0.19), plants 0.32 (0.31). One year (`runs/camp1219/seasonal2.txt`, against `season.txt`):
+
+- Time away now follows the year; months from the winter solstice, lowest about May–July, highest October–February.
+  Bands not living fixed, against before: steppe 0.31–0.72 (was 0.30–0.36), open woodland 0.46–0.75 (0.26–0.47),
+  Mediterranean woodland 0.47–0.61 (0.45–0.59), temperate forest 0.55–0.66 (0.52–0.60). Living fixed, Mediterranean
+  woodland 0.17 in summer to 0.53 in winter.
+- Steppe bands stay on the steppe in spring and early summer (seed and finds are a third of the pull there then) and go
+  out in autumn and winter, to the mast. Not living fixed, they are now away more than fixed ones (0.56 / 0.50; before
+  0.33 / 0.34).
+- Fixed bands are away more in general (temperate forest 0.35, was 0.26), which may lower what houses are worth to them.
+- People, bands, settled and fixed shares within one year are as before; that wants the ten-year check.
 
 ## Why
 
@@ -22,7 +37,7 @@ probe found:
 The cause is what the pull counts. `flowSpreads` compares food a head in each hex beside with home's, from
 `hexFoodNow` (PeopleSpread.kt). That counts only:
 
-- game that can be caught (`preyHere × GAME_TAKE`);
+- game that can be caught (`preyHere × GAME_TAKE`, since removed);
 - the whole standing root stock (`fauna.food.roots × ROOTS_TAKEN`), even when the ground is frozen or baked and the
   gatherers cannot dig;
 - fish.

@@ -31,11 +31,6 @@ internal const val SPREAD_KM = 3f * DAY_WALK_KM
 internal const val SPREAD_RING_KEEP = 0.7f
 /** The fewest grown people who leave together: a household or two. */
 internal const val SEEP_ADULTS = 3
-/**
- * Share of the standing game people can catch ([GroupWorld.preyHere]) that a band can take from it a year without running
- * it down: big game makes some 20-30% of its mass a year (an estimate, of the order of ungulates' production, from memory).
- */
-internal const val GAME_TAKE = 0.2f
 
 
 /**
@@ -110,22 +105,63 @@ private fun HexGroups.hexFish(h: Hex): Float {
     return fish * Date.DAYS_PER_YEAR / days * FISH_TAKEN
 }
 
+/** The foods [hexFoodNow] counts, for a probe's breakdown of it. */
+internal enum class SeasonFood { GAME, ROOTS, FRUIT, MAST, SEED, FINDS, FISH }
+
 /**
- * What hex [h] gives people of kind [s] now, kg a year as they can live on it: the game standing on its places that they
- * can catch ([GroupWorld.preyHere], as hunted down or grown back) at [GAME_TAKE] and the roots of [hexFood], over each
- * place's area as it suits them ([HexFauna.startWeight]), with the fish of [hexFood]. For where a
- * band moves its camp ([moveCamps]): unlike [hexFood], it sees the game a band has hunted out.
+ * Of each food standing in a place this week, the share a band camped there takes over a stay
+ * ([inflation.Tuning.bandFlowWeeks]), for how its time is drawn over its ground ([hexFoodNow]). Ripe fruit, grass seed and
+ * small finds go within weeks; mast lies for months and piles up; the root stock is the work of years; game and fish
+ * breed back. Fitted (camp1219, w1218-2 at year 30, temperate forest) so that the foods' shares of the pull at loose bands'
+ * homes over the year come near their shares of what bands eat (big game about a third, fish a fifth, mast a fifth,
+ * small finds, fruit, seed and roots the rest; docs/design/seasonal-spread.md): estimates, to tune.
  */
-internal fun HexGroups.hexFoodNow(s: Species, h: Hex): Float {
-    var kg = 0f
+internal const val GAME_TAKEN_STAY = 0.015f
+internal const val ROOTS_TAKEN_STAY = 1.3e-4f
+internal const val FRUIT_TAKEN_STAY = 0.0036f
+internal const val MAST_TAKEN_STAY = 6.8e-4f
+internal const val SEED_TAKEN_STAY = 0.018f
+internal const val FINDS_TAKEN_STAY = 0.18f
+/** Of the fish a band lands a year ([hexFish]), the share counted for a stay in [hexFoodNow] (as [GAME_TAKEN_STAY]), over the stays of a year. */
+internal const val FISH_TAKEN_STAY = 0.24f
+
+/**
+ * What hex [h] gives people of kind [s] now, as a year of it at this week's rate, in units of food's worth
+ * ([Nourishment]: a kg of each food by its energy), at what a stay takes of each ([GAME_TAKEN_STAY] and the rest): over
+ * each place's area as it suits them ([HexFauna.startWeight]), the game standing that they can catch
+ * ([GroupWorld.preyHere], as hunted down or grown back), the roots they can dig this week ([HexFood.diggable]: none in
+ * frozen ground, less in baked), the ripe fruit, fallen mast, ripe grass seed and small finds standing this week, so these
+ * follow their seasons; and its fish. For how a band's time is drawn over its ground ([flowSpreads]): unlike [hexFood], it sees the game a band
+ * has hunted out and the foods of the season. Into [parts], if given, each food's share ([SeasonFood]), added to.
+ */
+internal fun HexGroups.hexFoodNow(s: Species, h: Hex, parts: FloatArray? = null): Float {
+    val food = fauna.food
+    val stays = Date.DAYS_PER_YEAR / (inflation.DAYS_PER_WEEK * tuning.bandFlowWeeks)
+    var game = 0f; var roots = 0f; var fruit = 0f; var mast = 0f; var seed = 0f; var finds = 0f
     for (pi in hw.placesOf(h)) {
         val p = Place(pi)
         // (Weighed by how the place suits people to live on, [HexFauna.startWeight]: its ground, its worst month's cold or
         // heat and its water. move736: on food alone, bands moved to game-rich dry and open country and died there of
         // exposure and thirst.)
-        kg += (preyHere(s, p) * GAME_TAKE + fauna.food.roots[p.i] * 1e6f * ROOTS_TAKEN) * fauna.startWeight(s, p)
+        val w = fauna.startWeight(s, p); if (w <= 0f) continue
+        val km2 = 1e6f * w
+        game += preyHere(s, p) * w
+        roots += food.diggable(p) * km2
+        fruit += food.fruit[pi] * km2; mast += food.mast[pi] * km2; seed += food.seeds[pi] * km2; finds += food.finds[pi] * km2
     }
-    return kg + hexFish(h)
+    val g = game * GAME_TAKEN_STAY * stays * Nourishment.PREY
+    val r = roots * ROOTS_TAKEN_STAY * stays * Nourishment.ROOTS
+    val f = fruit * FRUIT_TAKEN_STAY * stays * Nourishment.FRUIT
+    val m = mast * MAST_TAKEN_STAY * stays * Nourishment.MAST
+    val sd = seed * SEED_TAKEN_STAY * stays * Nourishment.GRAIN
+    val fi = finds * FINDS_TAKEN_STAY * stays * Nourishment.FINDS
+    val fish = hexFish(h) * FISH_TAKEN_STAY * Nourishment.FISH
+    if (parts != null) {
+        parts[SeasonFood.GAME.ordinal] += g; parts[SeasonFood.ROOTS.ordinal] += r; parts[SeasonFood.FRUIT.ordinal] += f
+        parts[SeasonFood.MAST.ordinal] += m; parts[SeasonFood.SEED.ordinal] += sd; parts[SeasonFood.FINDS.ordinal] += fi
+        parts[SeasonFood.FISH.ordinal] += fish
+    }
+    return g + r + f + m + sd + fi + fish
 }
 
 /** The people of the bands living in each hex, by the hex's index, those in [also] counted too (bands made this step). */
