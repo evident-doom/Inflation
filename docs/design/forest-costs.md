@@ -4,6 +4,13 @@ Olli, 20 Dec 2026: "add forest costs". After open mast (#879) the temperate fore
 against 24 in the Mediterranean woodland (`country-food`, w1218-2, year 30). The record puts the Natufian core in the open
 oak-terebinth woodland, not the closed forest (natufian-country.md).
 
+## A hypothesis, aimed at the record
+
+The record shows the balance, not why it held (Olli, 20 Dec). People and animals reached their densities and habitats over
+generations of selection and learning, so the record's numbers are close to the best choices under pressures we can only
+guess at. The target is the record: few people in closed forest, boar near none on the open steppe. The cost below is one
+plausible pressure toward it, not a known cause. If it falls short, another plausible pressure is fair.
+
 ## What the model already charges
 
 - **Beasts of prey:** the loss to them grows with cover (`stalkRate`: `0.5 + cover`, three times as much in full cover as
