@@ -129,6 +129,12 @@ class Species(
      * runs prey down in the open) to 1 (a stalker like the leopard, which needs cover to strike).
      */
     val stalking: Float = 0f,
+    /**
+     * For hunters: how far it finds its game by scent rather than by sight, 0..1. Among trees the eye reaches tens of metres,
+     * the nose as far as the wind carries ([inflation.ecology.SIGHT_TREES]): wolves, hyenas, jackals and bears hunt by the
+     * nose, cats and people by the eye.
+     */
+    val scent: Float = 0f,
     /** Its gut ([Gut]): how it digests coarse forage and how much of poor forage it eats. */
     val gut: Gut = Gut.FOREGUT,
     /**
