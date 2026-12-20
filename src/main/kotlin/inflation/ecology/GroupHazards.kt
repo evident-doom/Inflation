@@ -239,7 +239,8 @@ internal fun HexGroups.houseWorthWeek(g: HexGroup, b: Band, weather: Weather, st
     val exposure = lives(max(0f, had.odds - whole.odds))
     b.houseLivesWeek += exposure
     val walls = if (b.homeWalls > 0f) b.homeWalls else 1f
-    val taken = stalked * (1f - stalkGuard(b, walls, b.fencedNow()) / stalkGuard(b, b.walledNow(), b.fencedNow()))
+    val cover = land.plants.cover(g.place)
+    val taken = stalked * (1f - coverGuard(b, walls, b.fencedNow(), cover) / coverGuard(b, b.walledNow(), b.fencedNow(), cover))
     val beasts = (g.adults + g.young * YOUNG_STALKED / b.childWatch.coerceAtLeast(0.25f)) * max(0f, taken)
     b.houseLivesWeek += beasts
     val warmKg = max(0f, warmthNeed(s, b, g.place, weather, fire, now) - warmthNeed(s, b, g.place, weather, fire, 1f)) * g.dailyNeedKg / g.warmth.coerceAtLeast(1e-3f) * days
