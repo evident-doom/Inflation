@@ -3,7 +3,14 @@
 Olli, 20 Dec 2026: "yes design it". This follows the forest cost (#880), which moved people the right way but only a little,
 because forest bands live mostly on fish and mast, not game.
 
-It is a proposal for Olli to mark up. Nothing is built.
+**Status (20 Dec 2026):** built on `claude/cover-guard` (Olli: "yes build it"), `DAY_OPEN` 0.2, `DAY_COVER` 2, `STALKED`
+unchanged. Checked on the PC from w1218-2 at year 30 against main baffeaf6, nets day1220-kept-last, ten years, two weathers
+(`runs/guard1220`):
+
+- **Loss to beasts:** 0.77 / 0.63 per 1,000 a year on main, 0.94 / 0.85 with the guard. Still under
+  `BEASTS_TAKE_PEOPLE_MAX` (1.0), so `STALKED` needs no refit.
+- **People:** temperate forest 19,459 / 21,671 -> 19,822 / 21,353; Mediterranean woodland 2,096 / 1,982 -> 2,003 / 1,778;
+  totals 23,351 / 25,540 -> 23,674 / 25,261. No shift yet: the nets were not trained on it, as expected.
 
 ## A hypothesis, aimed at the record
 
