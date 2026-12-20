@@ -1,7 +1,20 @@
 # Mast that open-grown trees bear: a proposal
 
 Written 20 Dec 2026 after the seasonal spread (#878, [seasonal-spread.md](seasonal-spread.md)) drew bands from the
-woodland and steppe into temperate forest. It is a proposal for Olli to mark up. Nothing is built.
+woodland and steppe into temperate forest. It is a proposal for Olli to mark up.
+
+**Status (20 Dec 2026):** built on `claude/forest-draw` (local) at `OPEN_CROWN` 2.8, `TREE_BEARING` 13.7. Checked on the
+PC from w1218-2 at year 30 against main 0099de6a, nets night1218-kept-last (`runs/mast1220`):
+
+- **Mast, one year, same weather:** temperate forest +6% (6,734 -> 7,163 kg/km²), Mediterranean woodland ×2.1, open
+  woodland ×1.6, steppe ×2.7.
+- **Boar, ten years, two weathers (heads a km²):** temperate forest 5.0 / 7.7 -> 5.2 / 8.2 (holds); Mediterranean
+  woodland 1.0 / 1.4 -> 2.2 / 3.3; open woodland 1.1 / 1.7 -> 1.9 / 2.9; steppe 0.08 / 0.06 -> 0.40 / 0.59. Woodland
+  stays well below the forest and within 0.2–15. Bears, roe, aurochs and the big cats unchanged; wolves in the
+  Mediterranean woodland +20%.
+- **People, ten years:** totals the same (23,736 / 25,629 -> 23,734 / 25,604). Mediterranean woodland 1,263 / 1,405 ->
+  2,031 / 1,650 (from 1,526 at the start); temperate forest 20,878 / 22,448 -> 19,874 / 22,185; steppe and open
+  woodland within noise.
 
 ## Why
 
