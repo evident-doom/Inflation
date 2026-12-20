@@ -42,3 +42,21 @@ Ten years from w1218-2 at year 30, against main 8f2a604c, nets day1220-kept-last
 - people by country and drift;
 - game, lions, wolves and leopards by country;
 - what people catch in the forest.
+
+## Results (20 Dec 2026)
+
+People after ten years, main against forest cost, two weathers:
+
+| Kind of country | Main | Forest cost |
+|---|---|---|
+| Temperate forest | 20,037 / 21,844 | 19,459 / 21,671 |
+| Mediterranean woodland | 1,800 / 1,638 | 2,096 / 1,982 |
+| Steppe | 958 / 954 | 816 / 789 |
+| Open woodland | 338 / 432 | 380 / 493 |
+| All | 23,774 / 25,616 | 23,351 / 25,540 |
+
+- New bands started in the forest over the ten years: about 5,500 on main, 4,700 with the cost.
+- Forest deer rose about a tenth and forest lions fell a fifth. Wolves, leopards, lynx and boar barely changed.
+
+The cost is in the right direction but too weak to undo the forest's draw. Forest bands live mostly on fish and mast, not
+game. A further pressure would have to fall on those foods.
