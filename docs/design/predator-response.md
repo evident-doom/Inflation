@@ -1,0 +1,120 @@
+# Predators that answer their prey
+
+Status: design, for Olli's OK before building (2026-12-21). Nothing here is built.
+
+## The problem
+
+Kill rates and densities in the record come from systems that have settled. They aren't targets in themselves. What the
+model needs is the response: when a prey grows common, its hunters should rise in number (the numerical response) and
+each should take more of it (the functional response). Together the predators' share of that prey's deaths should rise
+with its density. That is what holds roe at 1-5 a km² in Białowieża while the woods could feed 20-50.
+
+The response probe (rr1221: roe ×0.3, ×1 and ×3 from year 40, 5 years, main f0ab949a) shows none of this. World 1 at
+year 5:
+
+| Roe at the start | Roe a km² of forest | Lynx | Leopards | Wolves | Roe deaths by predators | by hunger | Roe killed a lynx | a leopard | a wolf |
+|---|---|---|---|---|---|---|---|---|---|
+| ×0.3 | 6.1 | 9,795 | 4,869 | 31,874 | 27% | 9% | 7.2 | 13.6 | 0.5 |
+| ×1 | 14.9 | 10,909 | 7,657 | 34,607 | 22% | 18% | 10.6 | 20.6 | 1.2 |
+| ×3 | 18.2 | 11,141 | 8,477 | 35,063 | 21% | 21% | 11.1 | 22.0 | 1.7 |
+
+Kills a head count all heads, young among them. World 2 is alike.
+
+- **Food holds the roe.** Tripled roe fell back within a year; roe cut to 0.3 grew back from 3.7 to 6.1 in 5 years.
+- **Lynx numbers barely follow roe:** three times the roe gives 13% more lynx.
+- **Kills a lynx makes level off** at its need: up by half from roe 6 to 15, then flat.
+- **The predators' share of roe deaths falls** as roe rise. Hunger takes over.
+
+## What the model has now, and where the response is lost
+
+1. **Breeding goes by food, any food.** A resident mother bears what her food and fat can build
+   (`breeding`, `nursingSpare`, `dueLaid`; ResidentLives.kt, HexGroupRules.kt). Her young's protein is met in full by any
+   animal food (`proteinMet`, ResidentFeeding.kt). A lynx fed on voles breeds as well as one fed on roe.
+2. **Each kill is eaten to the step's need.** In `huntResidents` (ResidentPredation.kt) a kill gives
+   `meat1 = min(kg × (1 − lost), most)`, where `most` is the party's need over the step. The best parts are worth more
+   (`bestFirst`: the organs, gut fat and marrow, `BEST_SHARE` 0.15 of the carcass at `BEST_WORTH` 2.5 times muscle). That
+   only ranks the offers. How much of each kill is eaten doesn't depend on how easy the next kill is. So kills a head
+   stop at need ÷ meat a kill, whatever the prey density.
+3. **Room goes by fixed diet shares.** A hunter's territories (`holdersAt`) hold `securedShare` × its foods' yield ÷ its
+   need. The yield (`foodYield`) and the food it lives on (`huntersFood`) weigh game, small prey and carrion by the
+   catalogue's diet shares (`Diet(meat, smallPrey, carrion)`). The first feeding round also asks each food for its
+   catalogue share (`animalFood`). Small prey yields about 300 kg a km² a year almost everywhere
+   (`SMALL_PREY_YIELD` 1.5 × reached), and at the lynx's 0.25 share it outweighs its roe. So its room hardly moves with
+   the roe. This is the fixed main-prey classification: the catalogue, not the simulation, says what each hunter lives on.
+
+## The design
+
+None of the three names a main prey. Each works from rates and sizes the simulation already reckons, so a hunter's main
+prey is whatever pays it best where it lives.
+
+### A. Young fed by what can be brought to them
+
+The record (from memory, not checked): in Canada lynx, kitten survival collapses when hares crash, while the grown live
+through on squirrels and grouse (O'Donoghue et al. 1997). Felids and canids raise young on kills they can share at the
+carcass or carry to the den. A vole feeds the hunter that caught it; a litter needs food brought in loads.
+
+Rule: a mother's spare for her young (`nursingSpare`) counts each food by how much of it can reach the litter. A kill big
+enough for the litter feeds it at the carcass (or carried back by a canid), so game counts in full. Small prey caught one
+at a time costs a trip per catch, so it counts at the days its provisioning takes: its handling time
+(`BEAST_SMALL_HANDLING_DAYS_PER_KG`) plus a carrying time per kg. The mother's days left after her own feeding set how
+much of that she manages. Fed on small prey, a mother keeps herself but raises fewer young; fed on game, she raises them.
+Recruitment then follows the game's density through the rates, with no kind named.
+
+- New: a carrying time per kg of small prey brought to the young (one constant, from the field: a fox carries a few
+  voles a trip).
+- It needs the food split of the mother's week (`gotMeat`, `gotSmall`, `gotCarrion`) at breeding, kept per place as a
+  short memory, as `protein` is kept now.
+- People are untouched: their children are fed by the bands' choices.
+
+### B. Less of each kill eaten when kills come easily
+
+The record (from memory, not checked): kill rates of lynx on roe rise with roe density in Scandinavia (Nilsen et al.
+2009). Wolves and big cats eat less of each carcass when prey is plentiful and leave more to scavengers. This is the
+marginal-value rule: leave a carcass once the next bite of it pays less than going on to a fresh kill.
+
+Rule: in `huntResidents`, each offer's eaten share is chosen, not fixed. A carcass's worth a kg falls as it is eaten:
+first its best parts (`bestFirst`'s organs, fat and marrow), then the muscle, falling to the hide, gristle and bone
+scraps. The hunter eats on while the next kg is worth more a day of eating than its average rate of hunting there,
+`gain / spentRate`, which the function already reckons. Where game is easy the average rate is high, so it eats the best
+and leaves the rest. Then the kills it needs, and makes, rise with the prey's density, which is the functional response.
+Where game is hard it eats the whole carcass, as now.
+
+- It replaces the fixed `meat1 = min(kg × (1 − lost), most)`. It needs a falling worth for the muscle part of
+  `bestFirst`: one constant, how much a kg of the last muscle is worth against the first.
+- What is left lies as carrion, as the uneaten parts do now. Scavengers (hyenas, jackals, wolves, bears) gain from rich
+  game, which the record also shows.
+- The same rule serves packs, where they share `bestFirst`.
+
+### C. Room and first asks by what the hunter actually lives on
+
+Rule: replace the catalogue diet shares in `huntersFood`, `foodYield` and `animalFood`'s first round with each kind's
+realized diet at the place. That is a slow memory of the shares of game, small prey and carrion it actually got, as
+`fedByMonth` keeps its feeding now. The catalogue diet stays only as the start, before anything has been eaten.
+
+- With A, a lynx on roe-rich ground lives on roe, its room follows the roe yield and its young are raised there. On
+  roe-less ground it lives on voles, keeps itself and raises few. So the numerical response comes from what pays, and no
+  kind is named.
+- Risk: a feedback. A kind that eats out its game turns to small prey, its room follows the small prey, and it never
+  comes back to the game. The memory's length (a year or so) and A's lower recruitment on small prey should guard
+  against that. The check below watches for it.
+
+## Order and checks
+
+Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
+
+After each, rerun the response probe (KindCut, roe ×0.3, ×1, ×3, 5 years, both worlds). It should show:
+- kills of roe a lynx (and a leopard) rising with roe density, past their need's flat line;
+- lynx numbers rising with roe (A, C);
+- the predators' share of roe deaths rising with roe density, and hunger's falling;
+- roe at ×1 ending below where they start, without the lynx collapsing at ×0.3.
+
+Then a 10-year check of both worlds against wg1221. It should check:
+- forest roe (now 19-27 a km²) and the hunters' densities against their field ranges;
+- carrion and the scavengers;
+- people's use of the forest.
+
+## Separately: why wolves pass up roe
+
+Wolves kill about one roe a year (rr1221). Their catch of roe in forest is 0.2, against the lynx's 0.86, because cover
+strips a courser's catch (`coverLeaves`, `closingIn`). In Białowieża wolves kill red deer most and roe less, but not
+almost never (from memory). This is a parameter question in the cover rules, apart from A-C, and wants its own trace.
