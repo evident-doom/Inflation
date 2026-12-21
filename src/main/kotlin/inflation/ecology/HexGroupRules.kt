@@ -149,11 +149,18 @@ internal const val SWITCH = 1f
 /**
  * Hunters of other kinds: strength ratio from which the stronger robs a kill (with this chance), and the
  * chance a much stronger party kills an adult of the other, or one of its young.
+ * (Kills of young were 0.1 and of grown 0.01: then other hunters took some 30% of the lynx's kit deaths and 45% of its
+ * grown ones, a fifth of the wolves' deaths were pups killed by leopards and lions, and lions took 39% of the leopard cubs
+ * killed, against the record's few: Swanepoel et al. 2014 had three quarters of leopard cub deaths at the hands of their own
+ * kind and a few by lions and hyenas; lynx kits die mostly of hunger and disease, the grown at people's hands, wolves
+ * killing few (from memory, not checked). Lowered to 0.03 and 0.004 (lynx1221, ig1221).)
  */
 internal const val THEFT_RATIO = 1.3f
 internal const val THEFT = 0.5f
-internal const val INTRAGUILD_KILL = 0.01f
-internal const val INTRAGUILD_KILL_YOUNG = 0.1f
+internal const val INTRAGUILD_KILL = 0.004f
+internal const val INTRAGUILD_KILL_YOUNG = 0.03f
+/** As [INTRAGUILD_KILL] where people are one side, killing or killed: kept at the old 0.01, as people's losses to beasts and their kills of them were fitted to it. */
+internal const val PEOPLE_KILL = 0.01f
 /** The share of a much stronger party's chances at young in hiding that come to nothing ([youngHidden]); an estimate, not checked. */
 internal const val YOUNG_HIDDEN = 0.5f
 /** How much a hunting party is put off a place held by a much stronger party of another kind. */
