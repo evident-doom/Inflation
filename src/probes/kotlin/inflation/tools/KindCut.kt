@@ -17,7 +17,9 @@ import inflation.world.Place
  * of its need, the share of its party-days it hunted), its kills a head of the cut kind and of all game, its own deaths by
  * cause, and at the year's end, over the temperate forest weighted by its heads, the parts of its rate on the cut kind's grown
  * as [huntResidents] reckons them: the ground a party sweeps a day, how often it comes on a group unseen, its search image,
- * its odds of a kill, and the kills a party-day of hunting these come to.
+ * its odds of a kill, and the kills a party-day of hunting these come to. And where the hunter starves: its head-weeks,
+ * how it was fed and its hunger deaths as the model reckons them ([Hazards.hunger], as [HungerByCountry] does), by the cut
+ * kind's heads a km² at the place.
  *
  * Usage: kind-cut (--world NAME | --load FILE | --seed N ...) --cut NAME [--factor 0.15] [--years 5] [--kinds a,b,c] [--hunter NAME]
  */
@@ -51,7 +53,18 @@ fun main(args: Array<String>) {
     repeat(years) { y ->
         val byCause = HashMap<String, Double>(); val hunterCause = HashMap<String, Double>()
         var hunterHeadSteps = 0.0
+        // [bin]: hunter head-weeks, fed x heads, modelled hunger deaths (grown, young), place-weeks
+        val byRoe = Array(BINS.size + 1) { DoubleArray(5) }
         repeat(sim.stepsPerYear) {
+            val hs = f.kinds[hunter]; val days = sim.clock.days
+            for (p in 0 until n) {
+                val ha = (f.adults[hunter][p] * land.areaKm2[p]).toDouble(); val h = ha + (f.young[hunter][p] * land.areaKm2[p]).toDouble()
+                if (!(h > 0.0)) continue
+                val roe = f.adults[cut][p] + f.young[cut][p]
+                val b = byRoe[BINS.indexOfFirst { roe < it }.let { if (it < 0) BINS.size else it }]
+                val fd = f.fed[hunter][p]; val odds = Hazards.hunger(hs, f.spent[hunter][p], fd, days).toDouble()
+                b[0] += h; b[1] += h * fd; b[2] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds); b[4] += 1.0
+            }
             sim.step()
             for ((key, v) in f.deaths) if (names[Tally.kindOf(key)] == hunter) hunterCause.merge(Tally.whatOf(key), v, Double::plus)
             for ((key, v) in f.stats.deaths) if (names[Tally.kindOf(key)] == hunter) hunterCause.merge("met: " + Tally.whatOf(key), v.toDouble(), Double::plus)
@@ -79,8 +92,17 @@ fun main(args: Array<String>) {
         val hd = hunterCause.values.sum()
         println("    %s deaths %.0f: ".format(hn, hd) + hunterCause.entries.sortedByDescending { it.value }.take(8).joinToString(", ") { "%s %.0f%%".format(it.key, 100 * it.value / hd) })
         rateParts(f, sim.weather, hunter, cut, forest)
+        val allH = byRoe.sumOf { it[0] }; val allD = byRoe.sumOf { it[2] }
+        println("    where %s starves, by %s heads/km² at the place: share of its head-weeks | fed | share of its modelled hunger deaths | those a head a year".format(hn, f.kinds[cut].name))
+        println("      " + byRoe.indices.filter { byRoe[it][0] > 0.0 }.joinToString("; ") { i -> val b = byRoe[i]
+            val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))
+            "%s: %.0f%% | %.2f | %.0f%% | %.2f".format(label, 100 * b[0] / allH, b[1] / b[0], if (allD > 0) 100 * b[2] / allD else 0.0, b[2] / b[0] * 365.0 / sim.clock.days) })
     }
 }
+
+/** The bins of the cut kind's heads a km² ([main]'s hunger map). */
+private val BINS = floatArrayOf(0.5f, 1f, 2f, 5f, 10f, 20f, 50f)
+private fun fmt(v: Float) = if (v == v.toInt().toFloat()) v.toInt().toString() else v.toString()
 
 /**
  * [huntResidents]'s parts of hunter [hk]'s rate on kind [pk]'s grown at the temperate-forest places ([forest]), weighted by the
