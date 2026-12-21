@@ -58,6 +58,8 @@ fun main(args: Array<String>) {
         val byRoe = Array(BINS.size + 1) { DoubleArray(7) }
         // [bin], by the hex's cut kind a km²: hunter heads at the moves, heads that left the hex at them
         val leaving = Array(BINS.size + 1) { DoubleArray(2) }; var moves = 0
+        // [fed bin] on ground under the first roe bin: hunter head-weeks, modelled hunger deaths
+        val byFed = Array(FED_BINS.size + 1) { DoubleArray(2) }
         f.flowOf = hunter
         repeat(sim.stepsPerYear) {
             val hs = f.kinds[hunter]; val days = sim.clock.days
@@ -69,6 +71,8 @@ fun main(args: Array<String>) {
                 val fd = f.fed[hunter][p]; val odds = Hazards.hunger(hs, f.spent[hunter][p], fd, days).toDouble()
                 b[0] += h; b[1] += h * fd; b[2] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds); b[4] += 1.0
                 b[5] += ha * f.spent[hunter][p]; b[6] += ha
+                if (roe < BINS[0]) { val fb = byFed[FED_BINS.indexOfFirst { fd < it }.let { if (it < 0) FED_BINS.size else it }]
+                    fb[0] += h; fb[1] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds) }
             }
             f.flowOut.fill(0f)
             sim.step()
@@ -111,6 +115,10 @@ fun main(args: Array<String>) {
         println("      " + byRoe.indices.filter { byRoe[it][0] > 0.0 }.joinToString("; ") { i -> val b = byRoe[i]
             val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))
             "%s: %.0f%% | %.2f | %.0f%% | %.2f | burnt %.1f d".format(label, 100 * b[0] / allH, b[1] / b[0], if (allD > 0) 100 * b[2] / allD else 0.0, b[2] / b[0] * 365.0 / sim.clock.days, if (b[6] > 0) b[5] / b[6] else 0.0) })
+        val fh = byFed.sumOf { it[0] }; val fdd = byFed.sumOf { it[1] }
+        println("    %s where %s under %s/km², by how fed: share of its head-weeks there | share of its hunger deaths there".format(hn, f.kinds[cut].name, fmt(BINS[0])))
+        println("      " + byFed.indices.filter { byFed[it][0] > 0.0 }.joinToString("; ") { i -> val lo = if (i == 0) 0f else FED_BINS[i - 1]; val hi = if (i < FED_BINS.size) FED_BINS[i] else 1f
+            "fed %s-%s: %.0f%% | %.0f%%".format(fmt(lo), fmt(hi), 100 * byFed[i][0] / fh, if (fdd > 0) 100 * byFed[i][1] / fdd else 0.0) })
         println("    %s leaving its hex at each of %d moves, by the hex's %s heads/km²: share of the heads there that left (starves at %.0f days burnt)".format(hn, moves, f.kinds[cut].name, Hazards.starveDays(f.kinds[hunter])))
         println("      " + leaving.indices.filter { leaving[it][0] > 0.0 }.joinToString("; ") { i -> val b = leaving[i]
             val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))
@@ -120,6 +128,8 @@ fun main(args: Array<String>) {
 
 /** The bins of the cut kind's heads a km² ([main]'s hunger map). */
 private val BINS = floatArrayOf(0.5f, 1f, 2f, 5f, 10f, 20f, 50f)
+/** The bins of the hunter's fed share on ground with almost none of the cut kind ([main]'s hunger map). */
+private val FED_BINS = floatArrayOf(0.25f, 0.5f, 0.75f, 0.9f, 0.99f)
 private fun fmt(v: Float) = if (v == v.toInt().toFloat()) v.toInt().toString() else v.toString()
 
 /**
