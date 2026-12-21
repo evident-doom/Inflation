@@ -959,9 +959,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val FEAR_KEEP = 0.7f
         /** Weekly share moving between bands at full advantage. */
         const val BAND_SHIFT = 0.15f
-        /** Weekly share spilling to neighbouring hexes anyway, and more when hungry. */
+        /**
+         * Weekly share spilling to neighbouring hexes anyway, and more when hungry: [SPILL_HUNGER] times the want (a hunter fed
+         * a half leaves at a fifth a week). (At 0.1 the lynx fed 0.25-0.75 on ground without roe, a tenth of the lynx there and
+         * 92-99% of their hunger deaths, left at 2.5-7.5% a week and starved where they were; at 0.4, 11-18% more lynx and their
+         * hunger deaths on that ground near halved, sh1221.)
+         */
         const val SPILL_BASE = 0.005f
-        const val SPILL_HUNGER = 0.1f
+        const val SPILL_HUNGER = 0.4f
         /** Share of its usual density a kind starts at. */
         const val START_SHARE = 0.5f
         /** [sharers]: how far another kind that shares its parasites crowds it, at a diet the same as its own. (At 0.3 the cud-chewers
