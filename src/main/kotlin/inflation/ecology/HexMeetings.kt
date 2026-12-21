@@ -500,7 +500,7 @@ private fun HexGroups.standInsMeetDraw(strong: HexGroup, weak: HexGroup, p: Plac
     // (A resident kind's young are born in its season there: [HexFauna.birthMonthAt].)
     val youngKilled = if (weak.young > 0 && !strong.species.human)
         binomial(stayed, min(1f, INTRAGUILD_KILL_YOUNG * tuning.intraguildYoung * odds * youngHidden(weak.species, fauna.birthMonthAt(weak.species, p), month)), r) else 0
-    val grownKilled = if (weak.adults > 0) binomial(stayed - youngKilled, min(1f, INTRAGUILD_KILL * odds * caught(weak.species, strong.species)), r) else 0
+    val grownKilled = if (weak.adults > 0) binomial(stayed - youngKilled, min(1f, grownKill(strong.species, weak.species) * odds * caught(weak.species, strong.species)), r) else 0
     return StandInsMet(times, away, slipped, youngKilled, grownKilled)
 }
 
@@ -795,6 +795,9 @@ internal fun cubShare(s: Species): Float = min(1f, 1f / s.yearsToMaturity)
  */
 internal fun caught(s: Species, o: Species): Float = if (o.human) 1f else min(1f, o.speedKmh / s.speedKmh)
 
+/** The chance a much stronger party of [strong] kills a grown one of [weak] it meets: [INTRAGUILD_KILL] between beasts, [PEOPLE_KILL] where people are one side. */
+internal fun grownKill(strong: Species, weak: Species) = if (strong.human || weak.human) PEOPLE_KILL else INTRAGUILD_KILL
+
 /** What keeps a much stronger party ([enemiesMeet]) from killing one of kind [weak] at place [p]: its shelter there. */
 internal fun HexGroups.shelteredFromKilling(weak: Species, p: Place) = 1f - SHELTER_EFFECT * Niches.shelter(weak, p, land)
 
@@ -877,7 +880,7 @@ internal fun HexGroups.enemiesClash(enc: Encounter, sa: Float, sb: Float) {
         weak.young--
         small.deposit(DeadPool.CARRION, weak.place, Kg(HexFauna.YOUNG_WEIGHT * weak.species.massKg))
         stats.deaths.merge(Tally.of(weak.species, ByBeast.of(ByBeast.How.YOUNG_KILLED_BY, strong.species)), 1, Int::plus)
-    } else if (ratio > 2f && weak.adults > 0 && rnd.nextFloat() < INTRAGUILD_KILL * odds * caught(weak.species, strong.species)) {
+    } else if (ratio > 2f && weak.adults > 0 && rnd.nextFloat() < grownKill(strong.species, weak.species) * odds * caught(weak.species, strong.species)) {
         adultsDied(weak, 1, rnd)
         small.deposit(DeadPool.CARRION, weak.place, Kg(weak.species.massKg))
         stats.deaths.merge(Tally.of(weak.species, ByBeast.of(ByBeast.How.KILLED_BY, strong.species)), 1, Int::plus)
