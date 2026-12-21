@@ -5,6 +5,7 @@ import inflation.tools.fauna.FaunaCheckOptions
 import inflation.ecology.*
 import inflation.world.Biome
 import inflation.world.Place
+import inflation.world.get
 
 /**
  * Whether a kind stays where it is put: scales [--cut] (a kind's heads, grown, young and dispersing) by [--factor] at the
@@ -53,8 +54,11 @@ fun main(args: Array<String>) {
     repeat(years) { y ->
         val byCause = HashMap<String, Double>(); val hunterCause = HashMap<String, Double>()
         var hunterHeadSteps = 0.0
-        // [bin]: hunter head-weeks, fed x heads, modelled hunger deaths (grown, young), place-weeks
-        val byRoe = Array(BINS.size + 1) { DoubleArray(5) }
+        // [bin]: hunter head-weeks, fed x heads, modelled hunger deaths (grown, young), place-weeks, body burnt x grown, grown head-weeks
+        val byRoe = Array(BINS.size + 1) { DoubleArray(7) }
+        // [bin], by the hex's cut kind a km²: hunter heads at the moves, heads that left the hex at them
+        val leaving = Array(BINS.size + 1) { DoubleArray(2) }; var moves = 0
+        f.flowOf = hunter
         repeat(sim.stepsPerYear) {
             val hs = f.kinds[hunter]; val days = sim.clock.days
             for (p in 0 until n) {
@@ -64,8 +68,18 @@ fun main(args: Array<String>) {
                 val b = byRoe[BINS.indexOfFirst { roe < it }.let { if (it < 0) BINS.size else it }]
                 val fd = f.fed[hunter][p]; val odds = Hazards.hunger(hs, f.spent[hunter][p], fd, days).toDouble()
                 b[0] += h; b[1] += h * fd; b[2] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds); b[4] += 1.0
+                b[5] += ha * f.spent[hunter][p]; b[6] += ha
             }
+            f.flowOut.fill(0f)
             sim.step()
+            if (f.flowOut.any { it > 0f }) { moves++
+                for (h in f.hex.all) { val out = f.flowOut[h].toDouble()
+                    var heads = 0.0; var roe = 0.0; var km2 = 0.0
+                    for (q in f.hw.placesOf(h)) { heads += (f.adults[hunter][q] + f.young[hunter][q]) * land.areaKm2[q]; roe += (f.adults[cut][q] + f.young[cut][q]) * land.areaKm2[q]; km2 += land.areaKm2[q] }
+                    if (heads + out <= 0.0 || km2 <= 0.0) continue
+                    val d = (roe / km2).toFloat()
+                    val b = leaving[BINS.indexOfFirst { d < it }.let { if (it < 0) BINS.size else it }]
+                    b[0] += heads + out; b[1] += out } }
             for ((key, v) in f.deaths) if (names[Tally.kindOf(key)] == hunter) hunterCause.merge(Tally.whatOf(key), v, Double::plus)
             for ((key, v) in f.stats.deaths) if (names[Tally.kindOf(key)] == hunter) hunterCause.merge("met: " + Tally.whatOf(key), v.toDouble(), Double::plus)
             (f.stats.kills[f.kinds[hunter]] ?: 0).let { if (it > 0) hunterCause.merge("killed by groups", it.toDouble(), Double::plus) }
@@ -96,7 +110,11 @@ fun main(args: Array<String>) {
         println("    where %s starves, by %s heads/km² at the place: share of its head-weeks | fed | share of its modelled hunger deaths | those a head a year".format(hn, f.kinds[cut].name))
         println("      " + byRoe.indices.filter { byRoe[it][0] > 0.0 }.joinToString("; ") { i -> val b = byRoe[i]
             val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))
-            "%s: %.0f%% | %.2f | %.0f%% | %.2f".format(label, 100 * b[0] / allH, b[1] / b[0], if (allD > 0) 100 * b[2] / allD else 0.0, b[2] / b[0] * 365.0 / sim.clock.days) })
+            "%s: %.0f%% | %.2f | %.0f%% | %.2f | burnt %.1f d".format(label, 100 * b[0] / allH, b[1] / b[0], if (allD > 0) 100 * b[2] / allD else 0.0, b[2] / b[0] * 365.0 / sim.clock.days, if (b[6] > 0) b[5] / b[6] else 0.0) })
+        println("    %s leaving its hex at each of %d moves, by the hex's %s heads/km²: share of the heads there that left (starves at %.0f days burnt)".format(hn, moves, f.kinds[cut].name, Hazards.starveDays(f.kinds[hunter])))
+        println("      " + leaving.indices.filter { leaving[it][0] > 0.0 }.joinToString("; ") { i -> val b = leaving[i]
+            val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))
+            "%s: %.3f".format(label, b[1] / b[0]) })
     }
 }
 
