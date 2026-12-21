@@ -700,7 +700,10 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
             val had = when (food) { AnimalFood.MEAT -> gotMeat; AnimalFood.SMALL_PREY -> gotSmall; AnimalFood.CARRION -> gotCarrion }
             val want = if (food == AnimalFood.MEAT) min(gap, max(0f, most * share(food) - had)) else gap
             val x = when (food) {
-                AnimalFood.MEAT -> want.let { if (it > 0f) huntResidents(k, p, KgM2(it * avail[k]), weather, huntDays).v else 0f }
+                // (Game here too only while it pays more a party-day than the small game ([smallRate]): hunted whatever it paid,
+                // the lynx on ground the roe had left spent the week's days on rare game and went hungry with small prey enough
+                // for 1.7 times their need about them, lr1221.)
+                AnimalFood.MEAT -> want.let { if (it > 0f) huntResidents(k, p, KgM2(it * avail[k]), weather, huntDays, minRate = smallRate).v else 0f }
                 AnimalFood.SMALL_PREY -> want.let { if (it > 0f) smallFood(k, p, KgM2(it * avail[k]), weather, huntDays, dug).v else 0f }
                 AnimalFood.CARRION -> if (want > 0f) scavengeMine(want) else 0f
             }
@@ -712,7 +715,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
             // (No more than lays on what the reserves still have room for over the step's days: [surplusShare].)
             var more = min(SURPLUS_EAT * animalNeed, max(0f, surplusShare(k, p) - surplus[k]) * needAll)
             val moreMeat = min(more, most * d.meat - gotMeat)
-            if (moreMeat > 0f) { val x = huntResidents(k, p, KgM2(moreMeat * avail[k]), weather, huntDays).v; surplus[k] += x / needAll; more -= x }
+            if (moreMeat > 0f) { val x = huntResidents(k, p, KgM2(moreMeat * avail[k]), weather, huntDays, minRate = smallRate).v; surplus[k] += x / needAll; more -= x }
             val moreSmall = min(more, most * d.smallPrey - gotSmall)
             if (moreSmall > 0f) { val x = smallFood(k, p, KgM2(moreSmall * avail[k]), weather, huntDays, dug).v; surplus[k] += x / needAll
                 ateBook?.add(-x * land.areaM2[p].toDouble()) }

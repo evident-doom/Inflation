@@ -60,6 +60,9 @@ fun main(args: Array<String>) {
         val leaving = Array(BINS.size + 1) { DoubleArray(2) }; var moves = 0
         // [fed bin] on ground under the first roe bin: hunter head-weeks, modelled hunger deaths
         val byFed = Array(FED_BINS.size + 1) { DoubleArray(2) }
+        // [group: hungry (fed under 0.75) and fed (0.99 and more) on ground under the first roe bin, and all on 5+]: head-weeks,
+        // winter (Dec-Mar) head-weeks, small prey reached x heads, small-could-feed x heads, heads/room x heads, snow x heads, cover x heads
+        val look = Array(3) { DoubleArray(7) }; val lookBiome = Array(3) { HashMap<String, Double>() }
         f.flowOf = hunter
         repeat(sim.stepsPerYear) {
             val hs = f.kinds[hunter]; val days = sim.clock.days
@@ -71,6 +74,14 @@ fun main(args: Array<String>) {
                 val fd = f.fed[hunter][p]; val odds = Hazards.hunger(hs, f.spent[hunter][p], fd, days).toDouble()
                 b[0] += h; b[1] += h * fd; b[2] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds); b[4] += 1.0
                 b[5] += ha * f.spent[hunter][p]; b[6] += ha
+                val g = if (roe < BINS[0] && fd < 0.75f) 0 else if (roe < BINS[0] && fd >= 0.99f) 1 else if (roe >= 5f) 2 else -1
+                if (g >= 0) { val l = look[g]; val pl = Place(p); val party = partyHeads(hs)
+                    val m = sim.weather.date.month; l[0] += h; if (m == 11 || m <= 2) l[1] += h
+                    l[2] += h * f.small.smallPreyReached(pl, SmallHunt.STALK)
+                    l[3] += h * minOf(9f, 1f / f.smallDaysPerKg(hs, pl, party) / (party * hs.dailyIntakeKg))
+                    l[4] += h * (f.adults[hunter][p] + f.young[hunter][p]) / f.roomAt(hunter, pl)
+                    l[5] += h * sim.weather.snowpack[p]; l[6] += h * land.plants.cover(pl)
+                    lookBiome[g].merge(Biome.entries[land.country.kind[p]].name.lowercase(), h, Double::plus) }
                 if (roe < BINS[0]) { val fb = byFed[FED_BINS.indexOfFirst { fd < it }.let { if (it < 0) FED_BINS.size else it }]
                     fb[0] += h; fb[1] += ha * odds + (h - ha) * minOf(0.95, Hazards.YOUNG_HARDER * odds) }
             }
@@ -119,6 +130,11 @@ fun main(args: Array<String>) {
         println("    %s where %s under %s/km², by how fed: share of its head-weeks there | share of its hunger deaths there".format(hn, f.kinds[cut].name, fmt(BINS[0])))
         println("      " + byFed.indices.filter { byFed[it][0] > 0.0 }.joinToString("; ") { i -> val lo = if (i == 0) 0f else FED_BINS[i - 1]; val hi = if (i < FED_BINS.size) FED_BINS[i] else 1f
             "fed %s-%s: %.0f%% | %.0f%%".format(fmt(lo), fmt(hi), 100 * byFed[i][0] / fh, if (fdd > 0) 100 * byFed[i][1] / fdd else 0.0) })
+        println("    %s by ground and how fed: head-weeks share | winter share | small prey reached kg/km² | small alone could feed | heads/room | snow mm | cover | biomes".format(hn))
+        val lw = look.sumOf { it[0] }
+        for ((g, label) in listOf("hungry on roe-less", "fed on roe-less", "on roe 5+").withIndex()) { val l = look[g]; if (l[0] <= 0.0) continue
+            val bs = lookBiome[g].entries.sortedByDescending { it.value }.take(4).joinToString(", ") { "%s %.0f%%".format(it.key, 100 * it.value / l[0]) }
+            println("      %s: %.0f%% | %.2f | %.0f | %.2f | %.2f | %.0f | %.2f | %s".format(label, 100 * l[0] / lw, l[1] / l[0], l[2] / l[0], l[3] / l[0], l[4] / l[0], l[5] / l[0], l[6] / l[0], bs)) }
         println("    %s leaving its hex at each of %d moves, by the hex's %s heads/km²: share of the heads there that left (starves at %.0f days burnt)".format(hn, moves, f.kinds[cut].name, Hazards.starveDays(f.kinds[hunter])))
         println("      " + leaving.indices.filter { leaving[it][0] > 0.0 }.joinToString("; ") { i -> val b = leaving[i]
             val lo = if (i == 0) 0f else BINS[i - 1]; val label = if (i < BINS.size) "%s-%s".format(fmt(lo), fmt(BINS[i])) else "%s+".format(fmt(BINS.last()))

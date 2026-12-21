@@ -365,11 +365,13 @@ internal const val SMALL_SENSE_SHARE = 0.05f
 /**
  * A beast's days to catch and eat a kilo of small game, shared by its hands ([smallSenseKm]'s kin): it pounces and bolts
  * a vole where people set and check snares and skin and cook it ([SMALL_HANDLING_DAYS_PER_KG]). With eating
- * ([SMALL_EATING]) at most some 2.5 kg a head a day, the need of a hunter of some 30 kg: above it none
- * lives on small prey (Carbone et al. 1999 found the switch at 21.5 kg). (At people's 0.3, jackal pairs could not feed
- * their pups on it, and stood at a tenth of their field numbers, bal1203.)
+ * ([SMALL_EATING]) at most some 2 kg a head a day, about the need of a hunter of Carbone et al.'s 21.5 kg (1999), above
+ * which none lives on small prey. (At 0.2, once hungry hunters made up their need from small prey before poor game,
+ * lr1221, the 22 kg wolf could live on it at 1.6 times its need: half its food was small prey, against a quarter in its
+ * diet, and wolves stood at 0.08 a km² of forest. At 0.3 its diet came back, with jackals and lynx as they were; at 0.38
+ * the leopard fell to a third, wh1221, wg1221. At 0.3 in bal1203 jackal pairs could not feed their pups, before much else changed.)
  */
-internal const val BEAST_SMALL_HANDLING_DAYS_PER_KG = 0.2f
+internal const val BEAST_SMALL_HANDLING_DAYS_PER_KG = 0.3f
 /** [SMALL_HANDLING_DAYS_PER_KG] for people, [BEAST_SMALL_HANDLING_DAYS_PER_KG] for a beast. */
 internal fun smallHandlingDaysPerKg(s: Species) = if (s.human) SMALL_HANDLING_DAYS_PER_KG else BEAST_SMALL_HANDLING_DAYS_PER_KG
 /** How far to each side of its way [s] finds small game, km: [SMALL_SENSE_KM] for people, its senses' [SMALL_SENSE_SHARE] for a beast. */
