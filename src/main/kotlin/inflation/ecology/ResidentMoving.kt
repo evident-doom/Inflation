@@ -377,7 +377,14 @@ private fun HexFauna.spillHunters(k: FaunaKind, weather: Weather, arrived: Float
         // (And people pressing them: a want as hunger is. Not more of them than the territories there hold: leaving for
         // that, the cheetahs and lynx, thin on their food, stood at a half to two thirds of main, and the drift does it,
         // fidel1206, nocrowd1206.)
-        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), thirst, max(uneasy, snowedIn), pressure(k, p))
+        // (And the body they have burnt, against what kills them ([Hazards.starveDays]): a hunter short of a twelfth of its food a
+        // week on ground with no game it can live on burns its body down a little at a time, and leaves as one that has burnt
+        // that much would. Driven by the week's shortfall alone, lynx on ground the roe had left stood fed 0.92-0.95 and left
+        // no more than those among plenty, 10-14% a move against 4-10%, their bodies burnt to 4-70 days against the 11 that
+        // kill them, and died there: 98-99% of the lynx's hunger deaths fell where roe were under 0.5 a km², lm1221, lv1221.
+        // Canada lynx leave their ground and wander far once the hares crash (from memory, not checked).)
+        val burnt = (spent[k][p] / Hazards.starveDays(s)).coerceIn(0f, 1f)
+        val need = maxOf((1f - f[p]).coerceIn(0f, 1f), burnt, thirst, max(uneasy, snowedIn), pressure(k, p))
         val h = hw.placeHex[p]
         // Hungry, thirsty, cold or snowed-in ones leave, and so do those whose country does not suit them, towards better.
         // (Those that hold ground too, a few at a time, as territories shift towards the game: held by want alone, leopards,

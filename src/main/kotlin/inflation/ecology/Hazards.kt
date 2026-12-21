@@ -71,7 +71,10 @@ object Hazards {
             val now = min(spent, most)
             return if (fed < line) min(most, now + (line - fed) * days) else max(0f, now - REBUILD * (fed - line) / (1f - line) * days)
         }
-        return if (fed < WELL_FED) spent + max(0f, 1f - economy(s) - fed) * days else max(0f, spent - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
+        // (A beast of prey's counter stands no higher than where every animal has died of it, as a plant-eater's: unbounded, the
+        // lynx left on ground without roe stood at 39-70 days burnt against the 11 that kill them, lv1221.)
+        val most = if (s.human) Float.POSITIVE_INFINITY else starveDays(s) * (1f + STARVE_SPREAD)
+        return if (fed < WELL_FED) min(most, min(spent, most) + max(0f, 1f - economy(s) - fed) * days) else max(0f, min(spent, most) - REBUILD * (fed - WELL_FED) / (1f - WELL_FED) * days)
     }
 
     /**
