@@ -47,12 +47,32 @@ private inline fun GroupWorld.eachResidentManEater(p: Place, each: (Species, Flo
  * hold) and a palisade as far as [fenced]; by day, out at work, only its dogs. (Scouts keep beasts off only by where they find
  * them, which the band's choice of camp weighs: [Band.scoutShare].)
  */
-internal fun stalkGuard(b: Band, walled: Float, fenced: Float, watchHours: Float = b.watchHours, nightGuard: Float = b.nightGuard): Float {
+internal fun stalkGuard(b: Band, walled: Float, fenced: Float, watchHours: Float = b.watchHours, nightGuard: Float = b.nightGuard): Float =
+    coverGuard(b, walled, fenced, null, watchHours, nightGuard)
+
+/**
+ * [stalkGuard] in cover [cover] ([inflation.world.HexPlants.cover]), each half weighed by how the cover hides the beasts then;
+ * with [cover] null, unweighed, as [stalkGuard]. By night the band is at its fire in the place it cleared for camp, wherever
+ * it stands: `0.5 + cover`, as before. By day its gatherers are as far from sight as the cover makes them: [DAY_OPEN] +
+ * [DAY_COVER] x cover, nine times as much under a closed canopy as on open ground (docs/design/cover-guard.md).
+ */
+internal fun coverGuard(b: Band, walled: Float, fenced: Float, cover: Float?, watchHours: Float = b.watchHours, nightGuard: Float = b.nightGuard): Float {
     val dogs = 1f - DOGS_GUARD * min(1f, b.dogs.dogShare)
     val night = (1f - FIRE_GUARD * nightGuard) * dogs * (1f - shareOfWill(watchHours / WATCH_HOURS, WATCH_GUARD)) *
         (1f - HOUSE_GUARD * walled) * (1f - PALISADE_GUARD * fenced)
-    return NIGHT_STALKED * night + (1f - NIGHT_STALKED) * dogs
+    val byNight = if (cover == null) 1f else 0.5f + cover
+    val byDay = if (cover == null) 1f else DAY_OPEN + DAY_COVER * cover
+    return NIGHT_STALKED * night * byNight + (1f - NIGHT_STALKED) * dogs * byDay
 }
+
+/**
+ * [coverGuard]'s day: how the cover hides beasts from gatherers by day, on open ground and as much more in full cover.
+ * Estimates (docs/design/cover-guard.md): in the open a beast is seen at hundreds of metres, under trees at tens; foragers
+ * of the forest keep their children within reach and go out together (the Ache, Hill and Hurtado 1996; the Batek, Kraft
+ * et al. 2022), those of open country let them forage in small groups (the Hadza, Hawkes et al. 1995).
+ */
+internal const val DAY_OPEN = 0.2f
+internal const val DAY_COVER = 2f
 
 /** How far [b]'s houses keep beasts off it this week ([stalkGuard]'s walled): at home, their shelter times how their walls hold. */
 internal fun Band.walledNow() = homeShelter() * homeWalls
@@ -67,19 +87,19 @@ internal fun Band.fencedNow() = if (atHome) palisade else 0f
 internal fun HexGroups.stalkRate(g: HexGroup, b: Band, p: Place, pressure: Float, walled: Float = b.walledNow(), fenced: Float = b.fencedNow()): Float {
     if (pressure <= 0f) return 0f
     val h = hw.placeHex[p]
-    val cover = 0.5f + land.plants.cover(p)
-    val guard = stalkGuard(b, walled, fenced)
+    val cover = land.plants.cover(p)
+    val guard = coverGuard(b, walled, fenced, cover)
     // (Gatherers spread further from camp leave more ground to watch: about as its square.)
     val spread = b.gatherRange * b.gatherRange
     dialUse?.let { u ->
-        u.amount(DialSite.NIGHT_FIRE_GUARD, b.nightFire, guard, stalkGuard(b, walled, fenced, nightGuard = min(1f, b.fire) * b.nightWood))
-        u.amount(DialSite.NIGHT_WATCH_GUARD, b.will[BandWay.NIGHT_WATCH], guard, stalkGuard(b, walled, fenced, watchHours = WATCH_HOURS))
+        u.amount(DialSite.NIGHT_FIRE_GUARD, b.nightFire, guard, coverGuard(b, walled, fenced, cover, nightGuard = min(1f, b.fire) * b.nightWood))
+        u.amount(DialSite.NIGHT_WATCH_GUARD, b.will[BandWay.NIGHT_WATCH], guard, coverGuard(b, walled, fenced, cover, watchHours = WATCH_HOURS))
         u.amount(DialSite.GATHER_SPREAD, b.gatherRange, spread, 1f)
     }
     val company = (STALKED_BAND / max(1, g.size).toFloat()).coerceIn(0.5f, 2f).pow(0.3f)
     val sign = b.lapse(Skill.TRACK).pow(0.5f)
     // (Beasts lie up by the paths people and game use: a camp on a busy way is the more dangerous.)
-    return STALKED * pressure / (pressure + STALKED_HALF) * cover * guard * company * sign * spread * (1f + 0.5f * AMBUSH * wear.at(h)) * years
+    return STALKED * pressure / (pressure + STALKED_HALF) * guard * company * sign * spread * (1f + 0.5f * AMBUSH * wear.at(h)) * years
 }
 
 /** A band's [rate] of loss to beasts of prey (yearly-scaled share) and the beast most to blame, [by] (null when none). */
