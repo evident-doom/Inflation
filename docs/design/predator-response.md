@@ -160,6 +160,50 @@ shows why:
   their game rate falls under small prey's (cheetah at about 1.7 a km², lynx 1.9, leopard 0.8). Hunting days and
   eating more of each kill keep them fed until then, so their numbers do not answer.
 
+### The hunters' ledger (hl1222)
+
+A new probe, `HunterLedger`, sets each hunter's numbers by biome over a year against three things: its room
+(`holdersAt`), the meat it eats (heads × need × the catalogue's meat share) and the game it kills (kg). It also gives
+what the game bears in a year. World 1, from year 40:
+
+| steppe | main before B | graded | graded + A + C |
+|---|---|---|---|
+| game bears, kg a km² a year | 101 | 71 | 61 |
+| gazelle a km² | 8.0 | 2.7 | 1.7 |
+| beasts' kills, share of what game bears | 0.56 | 0.62 | 0.60 |
+| leopard: killed per kg eaten | 1.62 | 2.24 | 3.06 |
+| lynx: killed per kg eaten | 1.53 | 2.17 | 2.03 |
+| cheetah: killed per kg eaten | 1.83 | 2.06 | 2.33 |
+| wolf: killed per kg eaten | 1.94 | 1.79 | 1.82 |
+
+This corrects the hotspot reading above:
+- **On average the steppe's hunters are not far over the field.** Wolves stand at 0.03-0.06 a km², leopards at
+  0.006 and cheetahs at 0.002-0.01. The hotspots of the hunt-offers trace are not the mean.
+- **Leopards, lynx and cheetahs stand under their room.** Only wolves, striped hyenas and jackals fill theirs. Rivals,
+  their young killed and age hold the cats, not their food: hunger was a tenth of the lynx's deaths.
+- **So their numbers cannot answer their prey either way.** What rose is their kills per kg eaten, by 40-100% for the
+  cats. The beasts take a steady 0.6 of what the steppe's game bears while it falls, and with people's kills and the
+  other deaths that is more than the gazelle can bear.
+- In the temperate forest the same holds: leopards and lynx kill 2.8-3.6 kg a kg eaten, against 1.6-1.7 on main.
+
+### The search image's half-point (sh1222)
+
+`SEARCH_HALF` 3 halves the image at one meeting in 60 days, so it never bites. It was tested at 60 (one meeting in
+3 days) and 180 (one a day), on graded + A + C, 10 years from year 30. Its value is shared with the bands' hunting;
+Olli 2026-12-22: people may well spend more time hunting, so no value of its own for residents. Map totals at year
+10:
+
+| | gazelle w1 | gazelle w2 | roe w1 | roe w2 | deer w1 | boar w1 | people w1 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 0.94M | 1.61M | 22,928 |
+| graded + A + C, half 3 | 0.58M | 0.28M | 2.32M | 2.92M | 0.76M | 1.37M | 22,722 |
+| half 60 | 0.66M | 0.26M | 2.49M | 3.19M | 0.93M | 1.64M | 22,765 |
+| half 180 | 0.79M | 0.35M | 2.74M | 3.39M | 1.10M | 1.79M | 22,780 |
+
+At 180 the image fades as it should, and deer and boar gain from it. It slows the gazelle's fall only a little,
+because a hunter that is not short of food still hunts until fed. A fainter image moves its kills to other game but
+does not cut them. Gazelle still fall 25-35% a year. The lever is the kills per kg eaten, which B and grading raised.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
