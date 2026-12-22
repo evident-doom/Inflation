@@ -1,6 +1,7 @@
 # Predators that answer their prey
 
-Status: design (2026-12-21). B built 2026-12-22 on claude/predator-response; A and C wait.
+Status: B built and merged 2026-12-22 (#885). A and C built 2026-12-22 on claude/predator-numbers, checked once
+(pn1222), not merged. See "As built" below.
 
 ## The problem
 
@@ -103,6 +104,29 @@ realized diet at the place. That is a slow memory of the shares of game, small p
 - Risk: a feedback. A kind that eats out its game turns to small prey, its room follows the small prey, and it never
   comes back to the game. The memory's length (a year or so) and A's lower recruitment on small prey should guard
   against that. The check below watches for it.
+
+## As built: A and C (2026-12-22)
+
+- **C.** `HexFauna.dietMean` holds a season's memory (`DIET_MEMORY` 1/13 a week) of each kind's shares of game, small
+  prey and carrion at each place. `foodYield` and `huntersFood` weigh the foods by it (`ateShare`), not by the catalogue.
+  It is saved; in older saves it starts from the catalogue. The first feeding round differs from the rule above. It
+  hunts game for as much of the need as game pays more than small prey (`minRate`), up to the `SWITCH` guard
+  (`(1 + SWITCH)` × the catalogue share, which keeps bears and jackals from turning wolf), then small prey for the rest.
+  Asking for the remembered shares instead would have kept each kind on whatever it ate first.
+  `holdsByPrey` and `fareFor` still go by the catalogue.
+- **A.** `broughtShare`: of a hunting mother's spare food, small prey reaches the young at a catch's days over the
+  catch's and a trip home's, taken as long again as handling it (`smallHandlingDaysPerKg`). Game and carrion count in
+  full. No new constant.
+
+pn1222, single replicates, against B alone (rb1222, bg1222):
+- Lynx diet now follows the roe. In the roe probe, world 1 at year 5, game was 0.55 / 0.73 / 0.76 of their food at
+  roe ×0.3 / ×1 / ×3, against 0.57 / 0.62 / 0.64 with B. Lynx numbers rise with roe, but only 14% from ×0.3 to ×3.
+- 10-year check: forest roe 5.4 and 7.0 a km², against 9.0 and 12.7 with B. Forest lynx 0.016 / 0.020, against
+  0.028 / 0.030. Wolves 10-20% fewer, jackals about 40% more. People are unchanged.
+- Roe still falling at year 10, by 5-13% a year.
+- Steppe gazelle 2.0 / 1.7 a km², against 3.9 / 4.3 with B and 8.0 / 10.5 on main before B (wg1221). Cheetahs
+  2,000 → under 900 in world 1; hunger is 56% of their deaths in both B and A+C. B started the gazelle's fall and A+C
+  deepens it. That wants a trace before A+C is merged.
 
 ## Order and checks
 
