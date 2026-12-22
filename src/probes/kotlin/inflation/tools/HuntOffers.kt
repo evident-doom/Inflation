@@ -109,7 +109,7 @@ fun main(args: Array<String>) {
         val metKind = FloatArray(f.kinds.size); var metAll = 0f
         for (r in rows) { metKind[r.kind] += r.meets; metAll += r.meets }
         for (r in rows) {
-            val img = if (metAll > 0f) searchImage(r.meets * inflation.ecology.SEARCH_DAYS.toFloat(), metKind[r.kind] / metAll) else 1f
+            val img = if (metAll > 0f) searchImage(metKind[r.kind] / metAll) else 1f
             val rate = r.meets * r.success * img
             if (r.d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %6.3f %9.4f %9.2f %6.1f %6.2f".format(r.name, r.part, r.d, r.kg, r.c, r.success, r.met, r.meets, img, rate, r.time, r.worth, r.worth / r.time))
             if (rate > 0f) os += O(r.label, rate, r.time, r.worth)

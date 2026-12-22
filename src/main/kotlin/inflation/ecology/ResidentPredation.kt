@@ -146,8 +146,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
         val met = Niches.meets(hunter, ps) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps)) / groupHeads.coerceAtLeast(1f))
-        // (Its search image of the kind, by the packs' rule ([searchImage]): by m, its meetings with it over SEARCH_DAYS as often as
-        // it comes on them here, and by their share of all its meetings here, below once they are all known.)
+        // (Its search image of the kind comes below, once all its meetings here are known: [searchImage].)
         val meets = d * swept * met / days
         val r = meets * success
         if (!(r > 0f)) return
@@ -188,7 +187,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // small part of them there, the switching that lets scarce game recover.)
     val metKind = FloatArray(kinds.size); var metAll = 0f
     for (i in 0 until m) { metKind[kindOf[i]] += metOf[i]; metAll += metOf[i] }
-    if (metAll > 0f) for (i in 0 until m) rate[i] *= searchImage(metOf[i] * SEARCH_DAYS.toFloat(), metKind[kindOf[i]] / metAll)
+    if (metAll > 0f) for (i in 0 until m) rate[i] *= searchImage(metKind[kindOf[i]] / metAll)
     // (Best first by kg a day of handling; taken while each raises the party's rate.)
     fun ranked(): Triple<List<Int>, Float, Float> {
         val order = (0 until m).sortedByDescending { worth[it] / time[it] }

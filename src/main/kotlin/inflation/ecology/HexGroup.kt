@@ -146,11 +146,9 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
     var deathOdds = 0f
     /** The share of its meetings with game lately that were of [k] ([searchImage]); 1 before it has met any. (All fade alike, so the share needs no day.) */
     fun metShare(k: Int): Float = herdsMet?.let { m -> val all = m.sum(); if (all > 0f) m[k] / all else 1f } ?: 1f
-    /** How often it has come on game of [k] lately, at [day] ([searchImage]). */
-    fun metLately(k: Int, day: Double): Float = herdsMet?.let { it[k] * exp(-(day - herdsMetOn) / SEARCH_DAYS).toFloat() } ?: SEARCH_HALF
     /** Counts the meetings in [counts] (by [Species.index]) at [day]. */
     fun metGame(counts: FloatArray, day: Double) {
-        val m = herdsMet ?: FloatArray(Catalogue.all.size) { SEARCH_HALF }.also { herdsMet = it; herdsMetOn = day }
+        val m = herdsMet ?: FloatArray(Catalogue.all.size).also { herdsMet = it; herdsMetOn = day }
         val fade = exp(-(day - herdsMetOn) / SEARCH_DAYS).toFloat()
         for (i in m.indices) m[i] = m[i] * fade + counts[i]
         herdsMetOn = day
