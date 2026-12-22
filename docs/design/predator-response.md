@@ -253,6 +253,44 @@ What is left: gazelle still fall 5% a year in w1 and 8% in w2. Main itself loses
 main, w2's leopards stand at 20.6k against 13.4k, and on the steppe at 0.024 a km², past their room. Cheetahs stand at
 2.2-2.7k against 2.9-4.2k. The leopards' rise came with A + C. That wants a trace of the steppe's leopards next.
 
+### The steppe's leopards (lt1222)
+
+World 2 at year 10, main before B (wg1221) against c (et1222). The ledger now also gives, by heads, the shares of game,
+small prey and carrion each hunter has lately lived on (`ateShare`) and the share of its room's yield that is game.
+
+| steppe, w2 | main before B | c |
+|---|---|---|
+| gazelle a km² | 10.5 | 4.3 |
+| leopards a km² | 0.0098 | 0.0236 |
+| leopards' room a km² | 0.028 | 0.017 |
+| game the leopards kill, kg a km² a year | 6.6 | 25.6 |
+| leopards' deaths from hunger (whole map) | 34% | 2% |
+| leopards' deaths from rivals and their young killed (whole map) | 19% | 51% |
+
+- **A correction.** The ledger's "meat eaten" took the catalogue's meat share, 0.6 of a leopard's animal food. Under C
+  they live on game for 0.92-0.96 of it, the cheetahs for 0.96-0.99 and the lynx for 0.5-0.86. Counted on what they
+  really eat, a steppe leopard kills about 1.7 kg a kg of game eaten (2.65 × 0.6 / 0.96), as on main. So the "floor"
+  of 2.5-2.7 in ew1222 was the probe's error, not the hunt. The same holds for gn's and c's figures in hl1222.
+- **What changed is how they are held.** On main the leopards stood at a third of their room and died of hunger: asked
+  first for the catalogue's 0.35 of small prey, they went short. With C they hunt the game as far as it pays, live on it
+  almost wholly, and stop going hungry. Hunger fell from 32-48% of their deaths with graded eating alone, to 11-19%
+  with A + C, 4-14% at search half 180 and 2-8% under c. They now stand at strife's level, 1.4 times their room, as the
+  wolves do. Their numbers follow their room, which is the response we wanted. But on the steppe that is 2.4 times
+  main's leopards, and they kill 4 times the game, more by themselves than the gazelle bears there in a year (15 kg a
+  km²; they take other game too). The cheetahs, on the same gazelle, are fewer.
+- **Why the steppe feeds a leopard so well.** It hunts by stalking (`stalking` 1), and in `closingIn` a stalker "gets
+  close unseen and needs no speed" whatever the ground. So a bare plain gives it the catch a wood gives. Its liking
+  for cover and broken ground (`habitat` cover 0.7, rugged 0.6) steers only where it settles, not what it catches or
+  its room. The record (from memory, not checked) has leopards scarce on open plains, which they cross rather than
+  hold, while cheetahs and lions own them.
+
+Proposal, a new mechanism: **a stalker that hunts from cover closes in less on open ground.** In `closingIn`, a
+hunter's stalk is cut on open ground by how much it hunts from cover (its `habitat` cover, where above 0) and how open
+the place is (its cover, or broken ground as `preyShelter` counts it). One new constant: the share of its stalk a
+wholly cover-bound stalker loses on bare open ground. Cheetahs (habitat cover -0.8), lions (-0.2), people (0) and
+striped hyenas are untouched; the lynx (0.3) loses a little; the leopard most. `coverLeaves` must then measure against
+the best ground, not the open, or the room would not follow.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
