@@ -239,6 +239,20 @@ People are unchanged in every setting.
 - **The nearer to whole eating, the better the gazelle do.** So the eating that kills more where kills come easily
   is what pulls them down, at any premium for the best parts tested yet.
 
+### Nearer whole eating (ew1222), and what is set
+
+The same runs at three more settings: d 1.0 / 0.75, e 1.0 / 0.9 and f 1.25 / 0.9. All three land within a few
+percent of c. At year 10, gazelle are at 1.50-1.53M in w1 and 0.66-0.68M in w2, and roe and the hunters are as
+under c. Leopards and cheetahs still kill 2.5-2.7 kg a kg eaten on the steppe even at 1.0 / 0.9. That is the floor:
+the parts left (`MEAT_SHARE`) and the scavengers' take (`scavengedShare`), not the choice of what to eat. The eating
+is no longer the lever past c.
+
+Set on claude/predator-numbers: `BEST_WORTH` 1.25, `MUSCLE_TAIL` 0.75 and `SEARCH_HALF` 180.
+
+What is left: gazelle still fall 5% a year in w1 and 8% in w2. Main itself loses 10% in w2 over the 10 years. Against
+main, w2's leopards stand at 20.6k against 13.4k, and on the steppe at 0.024 a km², past their room. Cheetahs stand at
+2.2-2.7k against 2.9-4.2k. The leopards' rise came with A + C. That wants a trace of the steppe's leopards next.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.

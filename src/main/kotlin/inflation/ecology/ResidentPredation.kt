@@ -602,15 +602,21 @@ internal fun shareAtWorth(w: Float): Float = when {
     else -> BEST_SHARE + (1f - w) * (1f - BEST_SHARE) / (1f - MUSCLE_TAIL)
 }
 
-/** [bestFirst]: the share of a carcass that is organs, gut fat and marrow, and what a kg of it is worth against a kg of muscle. Estimates. */
+/**
+ * [bestFirst]: the share of a carcass that is organs, gut fat and marrow, and what a kg of it is worth against a kg of
+ * muscle. Estimates. (At 2.5 the hunters ate a third to a half of each kill where kills came easily, and the gazelle
+ * fell to a quarter in 10 years; 1.25 with [MUSCLE_TAIL] 0.75 kept the roe, and nearer whole eating gained nothing
+ * more, et1222 and ew1222.)
+ */
 internal const val BEST_SHARE = 0.15f
-internal const val BEST_WORTH = 2.5f
+internal const val BEST_WORTH = 1.25f
 /**
  * [bestFirst]: what a kg of the last of a carcass is worth, the hide, gristle and scraps off the bone, against a kg of
  * the first muscle: its worth falls evenly from that to this as it is eaten. An estimate: a cat gnaws a carcass to the
- * bone where kills are hard and leaves the half where they are easy (from memory of the kill studies).
+ * bone where kills are hard and leaves the half where they are easy (from memory of the kill studies). (0.25 before:
+ * with [BEST_WORTH] 2.5 its value changed nothing, et1222.)
  */
-internal const val MUSCLE_TAIL = 0.25f
+internal const val MUSCLE_TAIL = 0.75f
 /** A whole carcass's worth, eaten best first, in kg of the first muscle: what [bestFirst] scales by. */
 internal val WHOLE_WORTH = eatenGot(1f)
 /** How many times [huntResidents] goes to the share it eats of its kills before it settles. */

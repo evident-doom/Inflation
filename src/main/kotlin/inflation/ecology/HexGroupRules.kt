@@ -555,8 +555,11 @@ internal const val SURPRISE = 1.03f
  * it has come on that kind lately, m / (m + [SEARCH_HALF]), m counting meetings that fade over [SEARCH_DAYS] (to 1/e).
  * Hunters keep to the game they meet often and pass up what has grown rare, as predators with other prey do in the
  * field (the sigmoid, type III, response that lets scarce prey recover); a new hunter starts at [SEARCH_HALF] of every kind.
+ * 180: the image halves at a meeting a day. (At 3, one meeting in 60 days, it never bit: the steppe's hunters met
+ * 40-200 gazelle a party-day and held them in full, and even roe at 0.04 a km² at 0.73-0.96, ho1222. At 180 deer and
+ * boar rose a fifth and the gazelle fell less, sh1222. People may well hunt longer for it, Olli 2026-12-22.)
  */
-internal const val SEARCH_HALF = 3f
+internal const val SEARCH_HALF = 180f
 internal const val SEARCH_DAYS = 180.0
 /** Body mass below which an animal can hide in thick cover, kg, and how much of a hunter's chance cover takes away. */
 internal const val HIDING_KG = 70f
