@@ -402,6 +402,35 @@ in kills, 41-47% more with the same hunters (graded eating and C), on a prey who
 game. What remains to weigh is how many kills a hunter makes for its food on game that is easy to kill, and whether
 the gazelle bear what the record has them bear.
 
+### What the gazelle bear (gy1222)
+
+`KindBooks` over 60 weeks from year 10, per head standing, a year:
+
+| | births | killed by beasts | other deaths | change |
+|---|---|---|---|---|
+| main w1 | 0.29 | 0.13 | 0.16 | -0.01 |
+| main w2 | 0.29 | 0.12 | 0.16 | +0.00 |
+| c w1 | 0.28 | 0.17 | 0.16 | -0.04 |
+| c w2 | 0.28 | 0.19 | 0.15 | -0.06 |
+| c + stalker 0.6 w2 | 0.28 | 0.18 | 0.15 | -0.05 |
+
+The other deaths are age (14-17% of all deaths), causes not modelled (12-15%), foxes taking fawns (11-15%), then hunger,
+eagles and cold.
+
+- **The gazelle's own yield is unchanged.** They bear 0.28-0.29 young a head a year on main and on the branch alike,
+  some 0.78 a grown female. They lose 0.15-0.16 a head a year to all but the beasts. So they have about 0.13 a head a
+  year to spare for the beasts, and main's beasts take just that. The branch's take 0.04-0.06 more, which is the fall.
+  The steppe's game "bearing half" (hl1222) was kg a km²: the gazelle stand half as thick, not breeding worse.
+- **Against the record** (from memory, not checked): mountain gazelle bear one fawn a year, twins rare, first at about
+  a year and a half, so 0.78 a grown female is about right for them. Goitered gazelle, whom the steppe's counts stand
+  for (`fieldKm2`'s 0.5-5), bear twins in half or more of births. One kind stands for both, at the mountain gazelle's
+  rate. A goitered gazelle's 1.3-1.6 young a female would give the steppe's gazelle some 0.1 a head a year more,
+  about what the branch's beasts take over main's.
+- **What meetings count** (Olli asked): density in herds (heads over group size), the area the hunter sweeps (its
+  travel, senses, the weather's sight), the hours both are about, and the chance the game sees the hunter first. That
+  chance goes by cover, weather and the hunter's stalking, not by the prey: its `senseKm` and a herd's many eyes are
+  not used. A gazelle is seen first as seldom as a boar.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
