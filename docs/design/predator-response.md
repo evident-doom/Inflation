@@ -313,10 +313,47 @@ Deer, boar, wolves, lynx and people are as under c.
 - **The cheetahs gain most.** They are back to main's numbers at 0.9, by having the open gazelle more to themselves.
 - **The gazelle's fall is not the leopards'.** At 0.9, world 2's gazelle still go from 1.46M to 0.77M in 10 years.
   On the steppe the hunters kill 0.53 of what the game bears, against 0.47 on main, from about the same total. Yet the
-  gazelle there bear half what they did. Resident hunters cause 54-56% of the gazelle's deaths. The books do not split
-  those by hunter, so the next trace wants the kills of gazelle by hunter, main against c.
+  gazelle there bear half what they did. Resident hunters cause 54-56% of the gazelle's deaths. (Traced below: in
+  part it is the leopards after all.)
 
 Kept at 0.6: a leopard on bare ground still hunts by night, and 0.9 gains little more.
+
+### Who kills the gazelle (gk1222)
+
+`FaunaCheck`'s yearly kills by hunter and prey, world 2. Gazelle killed in the year, thousands, and at year 10 as a
+share of the gazelle standing (the risk a gazelle runs from each hunter):
+
+| | main y1 | c y1 | c + 0.9 y1 | main y10 | c y10 | c + 0.9 y10 |
+|---|---|---|---|---|---|---|
+| cheetah | 87 | 124 | 124 | 57 (4.0%) | 31 (4.7%) | 46 (5.9%) |
+| wolf | 52 | 66 | 67 | 71 (5.1%) | 41 (6.3%) | 51 (6.6%) |
+| leopard | 46 | 85 | 72 | 25 (1.8%) | 43 (6.6%) | 28 (3.6%) |
+| lynx | 10 | 14 | 13 | 31 (2.2%) | 27 (4.1%) | 26 (3.3%) |
+| striped hyena | 15 | 22 | 22 | 14 (1.0%) | 13 (2.0%) | 16 (2.1%) |
+| all | 216 | 317 | 305 | 199 (14%) | 159 (24%) | 166 (22%) |
+| gazelle standing | 1.56M | 1.44M | 1.46M | 1.41M | 0.65M | 0.77M |
+
+- **In the first year, before any hunter's numbers change, the hunters kill 41-47% more gazelle.** That is the
+  functional response we built: graded eating (B) has the cats eat the best of each kill and kill again, and C has the
+  leopards live on game instead of small prey. Each cheetah kills a quarter more gazelle, each leopard two thirds more.
+- **The gazelle then slide 6-8% a year in w2, steadily, with no sign of settling by year 10.** Main holds level.
+- **Their hunters do not follow them down.** Wolves, leopards, lynx and hyenas live mostly on roe, boar and wild goat,
+  which hold their numbers. To them the gazelle is a side prey, taken as met. So the risk a gazelle runs from them
+  rises as the gazelle thin: from the leopards 1.8% → 6.6%, the lynx 2.2% → 4.1%, the hyenas 1.0% → 2.0%. This is
+  apparent competition. The record has it too (from memory: lynx held by roe hitting chamois), but here it runs on.
+- **What should ease it is the search image, and it never does.** The image is m / (m + `SEARCH_HALF`), with m the
+  meetings of the kind in the last `SEARCH_DAYS`. That is an absolute count. Gazelle live in herds and are met 40-200
+  times a party-day where they stand, so the image stays near 1 at 4 a km² as at 10. Prey switching in the field goes
+  by how common a prey is among what the hunter meets, not by the count (Murdoch 1969, from memory).
+- **The cover-bound stalker rule** took a third off the leopards' share at year 10, but wolves and cheetahs took up
+  most of it.
+
+Proposal, a change to a mechanism: **the search image goes by the kind's share of the hunter's meetings.** The image of
+kind j is s / (s + an image half-share), where s is j's share of the hunter's faded meetings of all game. A hunter
+meeting mostly roe holds a weak image of the gazelle it meets now and then, and takes fewer than it meets; where the
+gazelle are its main meetings, it holds them in full. The cheetah, meeting mostly gazelle, keeps its image. The same
+rule serves the bands, since they share it (`HexGroup.metLately`, the image in `Kills.kt`). `SEARCH_HALF` becomes a
+half-share (an estimate near 0.1-0.2), and `SEARCH_DAYS` stays.
 
 ## Order and checks
 
