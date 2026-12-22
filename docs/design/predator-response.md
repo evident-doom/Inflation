@@ -355,6 +355,29 @@ gazelle are its main meetings, it holds them in full. The cheetah, meeting mostl
 rule serves the bands, since they share it (`HexGroup.metLately`, the image in `Kills.kt`). `SEARCH_HALF` becomes a
 half-share (an estimate near 0.1-0.2), and `SEARCH_DAYS` stays.
 
+### Tried: the search image by share of meetings (si1222), reverted
+
+Built as proposed, for residents and bands: image = s(1 + h) / (s + h), s the kind's share of the meetings, h the
+half-share (`SEARCH_HALF`), tried at 0.15 and 0.4, on c with the stalker rule at 0.6. Ten years, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | boar w2 | cheetahs w2 | people w1 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 2.29M | 2.9k | 22.9k |
+| c + stalker 0.6 (image by count) | 1.61M | 0.73M | 5.46M | 7.11M | 2.33M | 2.8k | 23.2k |
+| + image by share, 0.15 | 1.29M | 0.59M | 4.34M | 5.64M | 2.08M | 2.6k | 23.2k |
+| + image by share, 0.4 | 1.36M | 0.61M | 4.38M | 5.54M | 2.16M | 2.4k | 22.6k |
+
+Worse on every prey. Hunters kill as many gazelle at year 10 as with the count, but from a smaller stock. By share, a
+kind that stands thin but is most of what a hunter meets there is held in full: the roe of the leopards and lynx, the
+gazelle of the cheetahs and wolves. By the count, m / (m + 180) with m the meetings over 180 days, a kind met under once
+a party-day had a weak image. That was the refuge at low density, and the share rule took it away. What it gave, a
+weaker image of side prey, came to less. Reverted.
+
+What it shows: the count rule's refuge works where a prey is thin, and the gazelle's trouble is that they are not
+thin where they stand. They are herds met 40-200 times a party-day, side prey to hunters held up by roe, boar and
+goats. Both effects would come from the image as the product of the two, the count's m / (m + 180) times the share's
+(a change to propose before building).
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
