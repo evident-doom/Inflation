@@ -215,6 +215,14 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * [gameMean]'s; empty for every other kind. Null until the first [reckonShared] (and in a save from before it).
      */
     var yieldMean: Array<FloatArray>? = null
+    /**
+     * For each kind that eats animal food, the shares of it it got lately at each place from game, small prey and carrion
+     * ([AnimalFood], three a place), a memory of about a season ([DIET_MEMORY]); empty for every other kind. What the food
+     * a hunter lives on and its room go by ([ateShare]: [huntersFood], [foodYield]) and what its mothers can bring their
+     * young ([broughtShare]): its main prey is what it has been eating, not what the catalogue says. Null until the
+     * first feeding (and in a save from before it): the catalogue's diet until then.
+     */
+    var dietMean: Array<FloatArray>? = null
     /** The sodium in each place's forage, a share of its dry matter, or [LICK] by a salt lick ([forageSodium], [saltBreeding]). */
     @Transient internal val forageSodiumAt = forageSodium(hw, land)
     /**
@@ -852,6 +860,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val PROTEIN_FRUIT = 0.4f
         const val PROTEIN_NEED = 0.5f
         const val PROTEIN_MEMORY = 0.3f
+        /**
+         * [dietMean]: the share of the way to the week's diet it goes a week, about a season's memory: long enough that a
+         * hunter's room does not follow one lucky week's kills, short enough for a mother's nursing months.
+         */
+        const val DIET_MEMORY = 1f / 13f
         /** Share a week of residents that leave for the best country next door when it is as good again as here (none when it is no better). */
         const val SPILL_BETTER = 0.1f
         /**

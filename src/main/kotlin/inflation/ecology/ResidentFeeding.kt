@@ -218,6 +218,8 @@ internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float 
  */
 internal fun HexFauna.graze(weather: Weather) {
     sleepOrWake(weather)
+    // (Made before the places feed side by side: [HexFauna.dietMean].)
+    dietMean = dietMemory()
     // (Where the food came from, tallied on each core apart and added into [fedFrom] after.)
     val tallies = java.util.concurrent.ConcurrentLinkedQueue<DoubleArray>()
     val tally = ThreadLocal.withInitial { DoubleArray(kinds.size * FED).also { tallies.add(it) } }
@@ -643,6 +645,24 @@ private fun HexFauna.foundShares(p: Place, weather: Weather, z: Grazing): Found 
 }
 
 /**
+ * The share of kind [k]'s animal food at place [p] that has lately been [food] ([HexFauna.dietMean]); before it has fed,
+ * the catalogue's share of its animal diet.
+ */
+internal fun HexFauna.ateShare(k: Int, p: Place, food: AnimalFood): Float {
+    val m = dietMean?.get(k)
+    if (m != null && m.isNotEmpty()) return m[3 * p.i + food.ordinal]
+    val d = kinds[k].diet; val all = d.animal
+    if (all <= 0f) return 0f
+    return when (food) { AnimalFood.MEAT -> d.meat; AnimalFood.SMALL_PREY -> d.smallPrey; AnimalFood.CARRION -> d.carrion } / all
+}
+
+/** [dietMean], made on first use from the catalogue's diets (each place's shares as [ateShare] gives them before). */
+private fun HexFauna.dietMemory(): Array<FloatArray> = dietMean ?: Array(kinds.size) { k ->
+    val d = kinds[k].diet; val all = d.animal
+    if (all <= 0f) FloatArray(0) else FloatArray(3 * n).also { a -> for (i in 0 until n) { a[3 * i] = d.meat / all; a[3 * i + 1] = d.smallPrey / all; a[3 * i + 2] = d.carrion / all } }
+}.also { dietMean = it }
+
+/**
  * [graze]'s animal food for omnivore or hunter kind [k] at place [p], [ps] of its diet plants: the rest is game it
  * kills, small animals it catches and carrion it finds. Each food is sought for its share first; what falls short, of
  * these or of the plants ([z]), is made up from whichever of them is to be had (as a pack does). Returns the share of
@@ -683,16 +703,20 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         // ranks its foods so ([Offers]). Hunting game first whatever it paid, jackals spent five days of seven on it for a
         // twentieth of their need, and starved with voles all about them, bal2_1203.)
         val smallRate = if (d.smallPrey > 0f && d.roots <= 0f) { val party = partyHeads(s); 1f / smallDaysPerKg(s, p, party) } else 0f
-        var gotMeat = if (left > 0f) huntResidents(k, p, KgM2(min(left, needAll * d.meat / all) * avail[k]), weather, huntDays, minRate = smallRate).v else 0f
+        // (Game for as much of its need as it pays for, up to (1 + SWITCH) times its share ([most], below), then small prey for
+        // the rest: so what it lives on is what pays it there, its main prey of the place and the year, not a share set
+        // beforehand. Each asked first for its catalogue share, the lynx lived on small prey for 0.30 of its food among 40
+        // roe a km² as among none, rr1221.)
+        val most = (1f + SWITCH) * needAll / all
+        var gotMeat = if (left > 0f && d.meat > 0f) huntResidents(k, p, KgM2(min(left, most * d.meat) * avail[k]), weather, huntDays, minRate = smallRate).v else 0f
         left -= gotMeat
-        var gotSmall = if (left > 0f) smallFood(k, p, KgM2(min(left, needAll * d.smallPrey / all) * avail[k]), weather, huntDays, dug).v else 0f
+        var gotSmall = if (left > 0f && d.smallPrey > 0f) smallFood(k, p, KgM2(left * avail[k]), weather, huntDays, dug).v else 0f
         var gap = left - gotSmall
         // (The shortfall is made up first from the food it mostly lives on, then from the others, as far as the place
         // has them: a hungry hunter takes what of its foods it finds, but no more game it kills than (1 + SWITCH) times its
         // usual share, as the surplus it lays on as fat: a bear short of plants in spring does not turn wolf (small prey
         // and carrion stay uncapped: capping all, bearcap, left boar at 2%, as they live through spring on them) (preydiet1125:
         // bears killed twice the boar the wolves did, 330,000 hoofed kills by 27,000 bears in a year).)
-        val most = (1f + SWITCH) * needAll / all
         fun share(food: AnimalFood) = when (food) { AnimalFood.MEAT -> d.meat; AnimalFood.SMALL_PREY -> d.smallPrey; AnimalFood.CARRION -> d.carrion }
         val order = AnimalFood.entries.filter { share(it) > 0f }.sortedByDescending { share(it) }
         for (food in order) {
@@ -722,6 +746,10 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
         }
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
         z.gotMeat[k.i] = gotMeat / needAll; z.gotSmall[k.i] = gotSmall / needAll; z.gotCarrion[k.i] = (gotCarrion + gotBones) / needAll
+        // (What it ate, remembered: [HexFauna.dietMean].)
+        val ate = gotMeat + gotSmall + gotCarrion + gotBones
+        if (ate > 0f) { val m = dietMemory()[k.i]; val o = 3 * p.i; val r = overTicks(HexFauna.DIET_MEMORY)
+            m[o] += (gotMeat / ate - m[o]) * r; m[o + 1] += (gotSmall / ate - m[o + 1]) * r; m[o + 2] += ((gotCarrion + gotBones) / ate - m[o + 2]) * r }
         z.carrionKg[k.i] = gotCarrion; z.needKg[k.i] = needAll
         if (s.carnivore) { val m2 = land.areaM2[p].toDouble(); val b = hunterBudget; val o = HexFauna.BUDGET * k.i
             val party = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()

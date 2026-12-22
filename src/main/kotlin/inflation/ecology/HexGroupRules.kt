@@ -87,10 +87,12 @@ fun growingShare(fed: Float, full: Float): Float {
  * The share of her young due this step a mother of [s] bears, [young] of them in full: she builds and nurses them first
  * out of the food she eats beyond the hunger line over their nursing ([nursingSpare]), the rest out of her reserves of
  * [fat] days, and rears only those she can. So a well-fed sow rears her whole litter, and a lean one after a poor mast a few.
+ * Of what she spares of her food, only [brought] reaches her young: all of it for a plant-eater, whose milk is made of
+ * it; for a hunter, as much as it can bring them ([HexFauna.broughtShare]).
  */
-fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM): Float {
+fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM, brought: Float = 1f): Float {
     val cost = young * youngDays(s)
-    return if (cost > 0f) min(1f, (nursingSpare(s, young, fed, days, line) + fat) / cost) else 1f
+    return if (cost > 0f) min(1f, (brought * nursingSpare(s, young, fed, days, line) + fat) / cost) else 1f
 }
 
 /**

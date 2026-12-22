@@ -300,9 +300,12 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
     if (HexFauna.holdsByPrey(s)) return preyBiomass(s, p)
     val d = s.diet
     var food = 0f; var shares = 0f
-    if (d.meat > 0f) { food += d.meat * preyBiomass(s, p); shares += d.meat }
-    if (d.smallPrey > 0f) { food += d.smallPrey * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK); shares += d.smallPrey }
-    if (d.carrion > 0f) { food += d.carrion * small.carrion[p.i] * 1e6f; shares += d.carrion }
+    // (Its animal foods by what it has lately lived on there ([ateShare]), on the catalogue's scale of animal to fruit.)
+    val k = slot(s).i; val animal = d.animal
+    val meat = animal * ateShare(k, p, AnimalFood.MEAT); val smallPrey = animal * ateShare(k, p, AnimalFood.SMALL_PREY); val carrion = animal * ateShare(k, p, AnimalFood.CARRION)
+    if (meat > 0f) { food += meat * preyBiomass(s, p); shares += meat }
+    if (smallPrey > 0f) { food += smallPrey * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK); shares += smallPrey }
+    if (carrion > 0f) { food += carrion * small.carrion[p.i] * 1e6f; shares += carrion }
     // (And the fruit it eats, as the carrion, by its share: a jackal's fruit, a sixth of its food, was left out, and its
     // territories followed the rest alone.)
     if (d.fruit > 0f) { food += d.fruit * this.food.fruit[p] * 1e6f; shares += d.fruit }
@@ -319,13 +322,17 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
  */
 fun HexFauna.foodYield(s: Species, p: Place): Float {
     val d = s.diet
-    val shares = d.meat + d.smallPrey + d.carrion
-    if (shares <= 0f) return 0f
+    if (d.animal <= 0f) return 0f
+    // (By what it has lately lived on there ([ateShare]), not the catalogue's shares: where it lives on roe its room is
+    // the roe's yield, where on voles the voles'. By the catalogue's, the small prey's 300 kg a km² a year held the lynx
+    // as many among no roe as among 40 a km², rr1221.)
+    val k = slot(s).i
+    val meat = ateShare(k, p, AnimalFood.MEAT); val smallPrey = ateShare(k, p, AnimalFood.SMALL_PREY); val carrion = ateShare(k, p, AnimalFood.CARRION)
     var y = 0f
-    if (d.meat > 0f) y += d.meat * gameYield(s, p, true)
-    if (d.smallPrey > 0f) y += d.smallPrey * SMALL_PREY_YIELD * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK)
-    if (d.carrion > 0f) y += d.carrion * gameYield(s, p, false)
-    return y / shares
+    if (meat > 0f) y += meat * gameYield(s, p, true)
+    if (smallPrey > 0f) y += smallPrey * SMALL_PREY_YIELD * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK)
+    if (carrion > 0f) y += carrion * gameYield(s, p, false)
+    return y
 }
 
 /**
