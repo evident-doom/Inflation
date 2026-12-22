@@ -503,6 +503,31 @@ pair at 0.15 and 0.85. Read against main and c:
 - each hunter's kills of gazelle (`FaunaCheck`'s pairs) and its numbers against its field range;
 - the bands' kills by prey, and people's numbers.
 
+### Built: prey that watch (pv1222)
+
+As designed: `preyWatch` in `seenFirst`, and `openTo` in place of (1 − stalking), tried at `EYES` / `STALK_UNSEEN`
+0.25 / 0.7 and 0.15 / 0.85, on c + the stalker rule at 0.6. Ten years from year 30, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | boar w2 | deer w2 | cheetahs w1 | cheetahs w2 | people w1 | people w2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 2.29M | 1.08M | 4.2k | 2.9k | 22.9k | 23.6k |
+| c + stalker 0.6 | 1.61M | 0.73M | 5.46M | 7.11M | 2.33M | 1.22M | 3.5k | 2.8k | 23.2k | 23.6k |
+| + watch 0.25 / 0.7 | 2.44M | 1.03M | 5.68M | 7.15M | 2.28M | 1.24M | 3.6k | 2.4k | 22.9k | 23.8k |
+| + watch 0.15 / 0.85 | 1.76M | 0.81M | 5.40M | 7.14M | 2.24M | 1.22M | 2.9k | 2.4k | 23.0k | 23.5k |
+
+- **At 0.25 / 0.7, world 1's gazelle stand level at main's numbers.** World 2's end 40% above c's but still fall
+  3-4% a year, against 1-2% on main.
+- **The beasts take less of the gazelle.** At year 10 they kill more in all, from a larger stock: 17% of the gazelle
+  in w1 against 19%, and 20% in w2 against 22%. Leopards and lynx now go unseen for only part of their approach, and
+  they lose most there.
+- **Roe, boar, deer and people barely move.** Roe are a few percent up. Bands still kill few gazelle (1.4-1.7k a
+  year) and as many boar and roe as before. Boar and roe watch less than before against beasts, but small groups
+  and the short count of their meetings keep that small.
+- **The cheetahs pay.** In w2 they are 2.4k against main's 2.9k, and hunger is half their deaths as before. The
+  gazelle now see them first more often (senses 4 against 6, herds of 12). Their numbers want watching.
+
+Set on claude/predator-numbers: `EYES` 0.25, `STALK_UNSEEN` 0.7.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
