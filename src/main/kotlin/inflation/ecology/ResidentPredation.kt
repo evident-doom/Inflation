@@ -351,7 +351,7 @@ fun HexFauna.foodYield(s: Species, p: Place): Float {
  */
 fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
@@ -360,7 +360,7 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
         val turn = yearlyYield(ps) * hungryYield(fed[j][p])
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
         v += turn * (a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true)))
     }
     return v
@@ -412,14 +412,14 @@ const val SMALL_PREY_YIELD = 1.5f
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
         v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }
     return v
@@ -428,11 +428,14 @@ fun HexFauna.preyBiomass(s: Species, p: Place): Float {
 /**
  * The share of its chances at prey [ps] weighing [massKg] that hunter [s] keeps here against on open, flat ground, 0..1:
  * what the prey's [shelter], the [cover] and the [trees] take from it ([closingIn]: refuge, hiding, room to run, a clear
- * sprint, a runner of the open seeing it coming) for its way of hunting. So a stalker keeps most of it in the woods, a courser little.
+ * sprint, a runner of the open seeing it coming) for its way of hunting, and for a stalker that hunts from cover what the
+ * open and flat take from it ([stalkFromCover], by [rugged]). So a stalker keeps most of it in the woods, a courser little.
  */
-private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float): Float {
+private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float, rugged: Float): Float {
     val open = closingIn(s, ps, massKg, 0f, 0f, 0f)
-    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover, trees) / open).coerceIn(0f, 1f) else 0f
+    // (And as far as it hunts from cover, what the open takes from its stalk ([stalkFromCover]): against open ground, as
+    // the rest, a stalker that needs cover would keep all of it everywhere and its room would not follow the cover.)
+    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover, trees) / open).coerceIn(0f, 1f) * stalkFromCover(s, cover, rugged) else 0f
 }
 
 /**
@@ -447,7 +450,29 @@ fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter
 
 /** [catchable], given [shelter] and the [cover] at [p] ([inflation.world.HexPlants.cover]): for a caller that weighs many kinds at one place. */
 fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter: Float, cover: Float): Float =
-    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p))).coerceIn(0f, 1f)
+    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p)) *
+        stalkFromCover(s, cover, land.ruggedness[p.i])).coerceIn(0f, 1f)
+
+/**
+ * The share of its stalk hunter [s] keeps at a place of this [cover] and broken ground ([HexLand.ruggedness]), 0..1: a
+ * stalker that hunts from cover (its [Habitat.cover], where above 0) gets close the less, the more open and flat the
+ * place, by [STALK_OPEN]. A leopard ambushes from thickets, gullies and rocks, and on a bare plain is seen long before it
+ * is near: leopards are scarce on open plains, which they cross rather than hold, while cheetahs and lions own them
+ * (from memory, not checked). Without it a leopard caught as well on the open steppe as in a wood, and there it stood at
+ * 2.4 times main's numbers and killed more game than the gazelle bore, lt1222. Cheetahs, lions, wolves and people, whose
+ * habitat cover is 0 or less, are untouched.
+ */
+internal fun stalkFromCover(s: Species, cover: Float, rugged: Float): Float {
+    val fromCover = max(0f, s.habitat.cover) * s.stalking
+    if (fromCover <= 0f) return 1f
+    return 1f - STALK_OPEN * fromCover * (1f - max(cover, rugged)).coerceIn(0f, 1f)
+}
+
+/**
+ * [stalkFromCover]: the share of its stalk a hunter that hunts wholly from cover ([Habitat.cover] and [Species.stalking]
+ * 1) loses on bare, flat ground. An estimate.
+ */
+internal const val STALK_OPEN = 0.6f
 
 /**
  * How much of its kind's defence game of kind [ps] at place [p] still has, 0..1, by how it has fed there ([HexFauna.fed]):
