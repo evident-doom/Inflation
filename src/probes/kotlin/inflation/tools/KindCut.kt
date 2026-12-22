@@ -173,9 +173,10 @@ private fun rateParts(f: HexFauna, weather: inflation.world.Weather, hk: Int, pk
         val unseenF = (1f - seenFirst(open, clear, null, prey)) / prey.groupSize.toFloat().coerceAtLeast(1f)
         val m = Niches.meets(hunter, prey) * unseenF
         val meets = d * swept * m / days
-        // (The search image goes by the kind's share of all the hunter's meetings there ([inflation.ecology.searchImage]),
-        // which this probe of one prey does not reckon: taken in full.)
-        val img = 1f
+        // (The search image by the count alone: its share of all the hunter's meetings there ([inflation.ecology.searchImage]),
+        // this probe of one prey does not reckon.)
+        val known = meets * SEARCH_DAYS.toFloat()
+        val img = known / (known + SEARCH_HALF)
         val r = meets * success * img
         val lost = f.scavengedShare(FaunaKind(hk), p)
         val eats = 1f / (partyHeads * hunter.massKg * EATING_RATE)

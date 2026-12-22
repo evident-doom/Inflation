@@ -551,20 +551,34 @@ internal const val HOME_ADVANTAGE = 1.5f
 internal const val VIGILANCE = 0.86f
 internal const val SURPRISE = 1.03f
 /**
- * Prey switching (a search image): a hungry hunter chases game of a kind with a chance that grows with the kind's share
- * of its meetings with game lately ([searchImage]), the meetings fading over [SEARCH_DAYS] (to 1/e). Hunters keep to the
- * game they mostly meet and pass up what is a small part of it, as predators with other prey do in the field: switching
- * goes by how common a prey is among what the hunter meets (Murdoch 1969, from memory), the sigmoid, type III, response
- * that lets scarce prey recover. [SEARCH_HALF] is the share at which the image is about half. An estimate. (By the count
- * of meetings, m / (m + 180), it never bit on herd game: the steppe's hunters met 40-200 gazelle a party-day, so the
- * hunters that lived on roe, boar and goats held the gazelle in full at 4 a km² as at 10, and took 22-24% of them a year
- * as they thinned, gk1222.)
+ * Prey switching (a search image): a hungry hunter chases game of a kind with a chance that grows both with how often it
+ * has come on that kind lately, m / (m + [SEARCH_HALF]), m counting meetings that fade over [SEARCH_DAYS] (to 1/e), and
+ * with the kind's share of all its meetings with game ([searchImage], [SEARCH_SHARE]). Hunters keep to the game they meet
+ * often and pass up what has grown rare, and keep to the game they mostly meet and pass up what is a small part of it, as
+ * predators with other prey do in the field (switching by how common a prey is among what they meet, Murdoch 1969, from
+ * memory): the sigmoid, type III, response that lets scarce prey recover. A new hunter starts at [SEARCH_HALF] of every kind.
+ * 180: the count's image halves at a meeting a day. (At 3, one meeting in 60 days, it never bit: the steppe's hunters met
+ * 40-200 gazelle a party-day and held them in full, and even roe at 0.04 a km² at 0.73-0.96, ho1222. At 180 deer and
+ * boar rose a fifth and the gazelle fell less, sh1222. People may well hunt longer for it, Olli 2026-12-22.)
  */
-internal const val SEARCH_HALF = 0.15f
+internal const val SEARCH_HALF = 180f
 internal const val SEARCH_DAYS = 180.0
+/**
+ * [searchImage]'s share of a hunter's meetings with game at which the share's part of the image is about half. An
+ * estimate. (The share alone, without the count, held a kind that stood thin but was most of what a hunter met in full,
+ * and roe, gazelle and boar all fell further, si1222; the count alone held herd game met 40-200 times a party-day in full
+ * however small a part of a hunter's meetings, and the hunters that lived on roe, boar and goats took 22-24% of the
+ * gazelle a year as they thinned, gk1222.)
+ */
+internal const val SEARCH_SHARE = 0.15f
 
-/** The search image of a kind that is [share] of a hunter's meetings with game ([SEARCH_HALF]), 0..1: 1 for the only kind it meets. */
-internal fun searchImage(share: Float): Float = if (share > 0f) (share * (1f + SEARCH_HALF) / (share + SEARCH_HALF)).coerceAtMost(1f) else 0f
+/**
+ * The search image of a kind, 0..1: by [meetings], the hunter's meetings with it over [SEARCH_DAYS], m / (m + [SEARCH_HALF]),
+ * times by [share], its share of all the hunter's meetings with game, s (1 + [SEARCH_SHARE]) / (s + [SEARCH_SHARE]), 1 for
+ * the only kind it meets.
+ */
+internal fun searchImage(meetings: Float, share: Float): Float =
+    if (meetings > 0f && share > 0f) meetings / (meetings + SEARCH_HALF) * (share * (1f + SEARCH_SHARE) / (share + SEARCH_SHARE)).coerceAtMost(1f) else 0f
 /** Body mass below which an animal can hide in thick cover, kg, and how much of a hunter's chance cover takes away. */
 internal const val HIDING_KG = 70f
 internal const val HIDING = 0.8f
