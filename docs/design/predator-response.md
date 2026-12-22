@@ -204,6 +204,41 @@ At 180 the image fades as it should, and deer and boar gain from it. It slows th
 because a hunter that is not short of food still hunts until fed. A fainter image moves its kills to other game but
 does not cut them. Gazelle still fall 25-35% a year. The lever is the kills per kg eaten, which B and grading raised.
 
+### Eating tuned, with the search image at 180 (et1222)
+
+These runs use graded + A + C with `SEARCH_HALF` 180, 10 years from year 30. The settings vary `BEST_WORTH` (what
+the best parts are worth against muscle) and `MUSCLE_TAIL` (the last scraps' worth). Olli 2026-12-22: main's kills
+per kg eaten are no target, only what eating every kill whole gave. The test is the prey's numbers and the hunters'
+against the field.
+
+Map totals, years 1 / 4 / 7 / 10:
+
+| | gazelle w1 | gazelle w2 | roe w1 | roe w2 |
+|---|---|---|---|---|
+| main before B | 2.19 / 2.40 / 2.49 / 2.43M | 1.56 / 1.54 / 1.47 / 1.41M | 4.97 → 7.06M | 6.37 → 9.31M |
+| 2.5 / 0.25 (half 180 alone) | 1.92 / 1.37 / 1.05 / 0.79M | 1.32 / 0.75 / 0.52 / 0.35M | 4.57 → 2.74M | 5.89 → 3.39M |
+| a: 2.5 / 0.6 | 1.94 / 1.40 / 1.06 / 0.79M | 1.32 / 0.77 / 0.53 / 0.34M | 4.52 → 2.52M | 5.80 → 2.97M |
+| b: 1.5 / 0.5 | 2.03 / 1.67 / 1.40 / 1.17M | 1.41 / 0.96 / 0.71 / 0.50M | 4.71 → 4.01M | 6.13 → 5.67M |
+| c: 1.25 / 0.75 | 2.08 / 1.83 / 1.66 / 1.43M | 1.44 / 1.06 / 0.84 / 0.65M | 4.82 → 5.52M | 6.25 → 7.03M |
+
+Year 10 under c, a km²:
+
+| | steppe w1 | steppe w2 | temperate forest w1 | temperate forest w2 |
+|---|---|---|---|---|
+| gazelle | 4.5 | 4.3 | | |
+| roe | | | 14.9 | 20.3 |
+| leopard | 0.011 | 0.024 | 0.032 | 0.047 |
+| cheetah | 0.007 | 0.012 | | |
+| lynx | | | 0.025 | 0.030 |
+| wolf | 0.048 | 0.081 | 0.063 | 0.082 |
+
+People are unchanged in every setting.
+- **What matters is the best parts' premium.** At 2.5, raising the muscle's tail changed nothing.
+- **c is the best of the three.** Roe hold in w1 and rise a little in w2.
+- **Gazelle still fall under c:** 5% a year in w1 and 8% in w2 over the last three years.
+- **The nearer to whole eating, the better the gazelle do.** So the eating that kills more where kills come easily
+  is what pulls them down, at any premium for the best parts tested yet.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
