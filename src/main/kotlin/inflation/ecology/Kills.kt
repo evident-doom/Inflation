@@ -104,7 +104,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
     for (k in 0 until nk) {
         val ps = fauna.kinds[k]
         edge[k] = band?.huntEdge(ps, tuning) ?: 1f
-        image[k] = g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
+        image[k] = searchImage(g.metShare(ps.index))
         meets[k] = Niches.meets(s, ps)
     }
     for (j in 0 until w.ground.size) {

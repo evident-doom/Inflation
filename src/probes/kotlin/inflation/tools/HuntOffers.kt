@@ -8,8 +8,7 @@ import inflation.ecology.birthMonthAt
 import inflation.ecology.Niches
 import inflation.ecology.olderYoungKg
 import inflation.ecology.SEARCHING
-import inflation.ecology.SEARCH_DAYS
-import inflation.ecology.SEARCH_HALF
+import inflation.ecology.searchImage
 import inflation.ecology.SIGHT_COVER
 import inflation.ecology.STALK_DAYS
 import inflation.ecology.SURPRISE
@@ -84,6 +83,8 @@ fun main(args: Array<String>) {
         println("   prey            part  heads/km²    kg  catch success  met  meets/pd  image  kills/pd  days/kill  worth  kg/pd")
         data class O(val label: String, val rate: Float, val time: Float, val worth: Float)
         val os = ArrayList<O>()
+        class Row(val kind: Int, val label: String, val name: String, val part: String, val d: Float, val kg: Float, val c: Float, val success: Float, val met: Float, val meets: Float, val time: Float, val worth: Float)
+        val rows = ArrayList<Row>()
         for ((j, s) in f.kinds.withIndex()) {
             if (j == k || Catalogue.beastOfPrey(s)) continue
             val sh = f.preyShelter(s, p)
@@ -95,17 +96,23 @@ fun main(args: Array<String>) {
                 if (!(success > 0f)) return
                 val met = Niches.meets(hunter, s) * (if (alone) 1f else (1f - seenFirst(open, clear, null, s)) / groupHeads.coerceAtLeast(1f))
                 val meets = d * swept * met / days
-                val known = meets * SEARCH_DAYS.toFloat()
-                val r = meets * success * known / (known + SEARCH_HALF)
                 val meat1 = min(kg * (1f - lost), most)
                 val worth = meat1 * bestFirst(meat1 / kg)
                 val time = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + meat1 * eats + dangerDays(hunter, s, kg, partyHeads)
-                if (d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %6.3f %9.4f %9.2f %6.1f %6.2f".format(s.name, part, d, kg, c, success, met, meets, known / (known + SEARCH_HALF), r, time, worth, worth / time))
-                if (r > 0f) os += O("${s.name} $part", r, time, worth)
+                rows += Row(j, "${s.name} $part", s.name, part, d, kg, c, success, met, meets, time, worth)
             }
             offer("grown", f.adults[j][pi], s.massKg, s.groupSize.toFloat(), false)
             offer("new", nb * f.young[j][pi], f.newbornKg(j, p), s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(f.birthMonthAt(s, p), sim.weather.date.month) < inflation.ecology.Species.LIE_OUT_MONTHS)
             offer("older", (1f - nb) * f.young[j][pi], f.olderYoungKg(j, p), s.groupSize.toFloat(), false)
+        }
+        // (The search image by each kind's share of the meetings here, as [inflation.ecology.searchImage] in the hunt.)
+        val metKind = FloatArray(f.kinds.size); var metAll = 0f
+        for (r in rows) { metKind[r.kind] += r.meets; metAll += r.meets }
+        for (r in rows) {
+            val img = if (metAll > 0f) searchImage(metKind[r.kind] / metAll) else 1f
+            val rate = r.meets * r.success * img
+            if (r.d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %6.3f %9.4f %9.2f %6.1f %6.2f".format(r.name, r.part, r.d, r.kg, r.c, r.success, r.met, r.meets, img, rate, r.time, r.worth, r.worth / r.time))
+            if (rate > 0f) os += O(r.label, rate, r.time, r.worth)
         }
         var gain = 0f; var spentRate = 1f; val used = ArrayList<String>()
         for (o in os.sortedByDescending { it.worth / it.time }) {
