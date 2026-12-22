@@ -128,6 +128,38 @@ pn1222, single replicates, against B alone (rb1222, bg1222):
   2,000 → under 900 in world 1; hunger is 56% of their deaths in both B and A+C. B started the gazelle's fall and A+C
   deepens it. That wants a trace before A+C is merged.
 
+## Graded eating, and why the gazelle's kills do not ease (2026-12-22)
+
+Graded eating (a8125abc here, b08504cf alone on main) replaced B's all-or-nothing choice. The hunter now eats the best
+of each kill first, then muscle worth less a kg down to `MUSCLE_TAIL` 0.25. It leaves the carcass where the next kg
+pays less a day than its hunting does (the marginal-value rule). It did not stop the gazelle's fall (ge1222, world 1,
+millions on the map at years 1 / 4 / 7 / 10):
+
+| | y1 | y4 | y7 | y10 |
+|---|---|---|---|---|
+| main before B | 2.37 | 2.25 | 2.33 | 2.31 |
+| B | 2.33 | 1.91 | 1.65 | 1.30 |
+| graded | 2.30 | 1.66 | 1.27 | 0.95 |
+| graded + A + C | 2.22 | 1.25 | 0.84 | 0.58 |
+
+The extra kills spread from lynx and leopards to wolves and cheetahs (gazelle probe, year 3).
+
+The hunt-offers trace (ho1222: year 10, world 1, main against graded, at the four places thickest with gazelle)
+shows why:
+- **The hunters hardly search.** Gazelle stand at 60-230 a km² in their best places. Every hunter meets 40-200 of
+  them a party-day, and spends 1-3% of its hunting days searching; the rest goes on stalking, killing and eating.
+- **The search image never bites.** It halves at 3 meetings in 180 days, one in 60 days. Gazelle were at 1.000
+  everywhere, and even roe at 0.04 a km² were at 0.73-0.96. It bites only near extinction.
+- **So a hunter's kills are set by its need and what it eats of each kill, not by the gazelle's numbers.** A fed
+  hunter that is not searching kills its need over the kg it eats a kill, however many gazelle there are. As they
+  thin, each gazelle's risk rises: a predator pit. Before B, eating every kill whole capped kills at need over whole
+  kills. B and grading let the hunter eat less a kill, so it kills more for the same need.
+- **The hunters are not short of food.** Every hunter at those places was fed 1.00, at densities well above field
+  ranges: wolves 0.2-0.25, leopards 0.13, lynx 0.09 and striped hyenas 0.2-0.33 a km² on the steppe.
+- **Kills start to ease only where gazelle are down to about 1-2 a km² locally.** There the hunters must search, and
+  their game rate falls under small prey's (cheetah at about 1.7 a km², lynx 1.9, leopard 0.8). Hunting days and
+  eating more of each kill keep them fed until then, so their numbers do not answer.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.

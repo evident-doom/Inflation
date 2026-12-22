@@ -81,7 +81,7 @@ fun main(args: Array<String>) {
         val rivals = f.kinds.indices.filter { it != k && f.kinds[it].carnivore && f.adults[it][pi] > 1e-4f }.joinToString { "%s %.3f".format(f.kinds[it].name, f.adults[it][pi]) }
         println("place $pi ${land.country.kind[pi]}: ${"%.3f".format(f.adults[k][pi])} grown/km² (young ${"%.3f".format(f.young[k][pi])}), body days burnt ${"%.1f".format(f.spent[k][pi])}, hunters there: $rivals")
         println("   fed ${"%.2f".format(f.fed[k][pi])}, area ${"%.0f".format(area)} km², swept ${"%.0f".format(swept)} km² a step, cover ${"%.2f".format(cover)}, sight ${"%.2f".format(seen)}, seenFirst-open ${"%.2f".format(open * clear)}, scavenged ${"%.2f".format(lost)}, small ${"%.2f".format(small)} kg a party-day")
-        println("   prey            part  heads/km²    kg  catch success  met  kills/pd  days/kill  worth  kg/pd")
+        println("   prey            part  heads/km²    kg  catch success  met  meets/pd  image  kills/pd  days/kill  worth  kg/pd")
         data class O(val label: String, val rate: Float, val time: Float, val worth: Float)
         val os = ArrayList<O>()
         for ((j, s) in f.kinds.withIndex()) {
@@ -100,7 +100,7 @@ fun main(args: Array<String>) {
                 val meat1 = min(kg * (1f - lost), most)
                 val worth = meat1 * bestFirst(meat1 / kg)
                 val time = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + meat1 * eats + dangerDays(hunter, s, kg, partyHeads)
-                if (d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %9.2f %6.1f %6.2f".format(s.name, part, d, kg, c, success, met, r, time, worth, worth / time))
+                if (d > 1e-4f) println("   %-14s %-5s %9.3f %6.1f %6.2f %6.3f %5.3f %9.4f %6.3f %9.4f %9.2f %6.1f %6.2f".format(s.name, part, d, kg, c, success, met, meets, known / (known + SEARCH_HALF), r, time, worth, worth / time))
                 if (r > 0f) os += O("${s.name} $part", r, time, worth)
             }
             offer("grown", f.adults[j][pi], s.massKg, s.groupSize.toFloat(), false)
