@@ -291,6 +291,33 @@ wholly cover-bound stalker loses on bare open ground. Cheetahs (habitat cover -0
 striped hyenas are untouched; the lynx (0.3) loses a little; the leopard most. `coverLeaves` must then measure against
 the best ground, not the open, or the room would not follow.
 
+### Built: a stalker from cover on open ground (so1222)
+
+`stalkFromCover`: a stalker's catch, and what its room counts of the game (`coverLeaves`), are cut on open, flat ground
+by `STALK_OPEN` × its `habitat` cover (where above 0) × its `stalking` × (1 − max(cover, ruggedness)). Set at 0.6, an
+estimate; 0.9 tried beside it. Ten years from year 30 on c, single replicates. Year-10 map totals:
+
+| | gazelle w1 | gazelle w2 | leopards w1 | leopards w2 | cheetahs w1 | cheetahs w2 | roe w2 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 9.5k | 13.4k | 4.2k | 2.9k | 9.3M |
+| c | 1.43M | 0.65M | 14.0k | 20.6k | 2.8k | 2.4k | 7.0M |
+| c + 0.6 | 1.61M | 0.73M | 12.8k | 19.8k | 3.5k | 2.8k | 7.1M |
+| c + 0.9 | 1.67M | 0.77M | 12.2k | 19.0k | 4.1k | 3.2k | 7.2M |
+
+Deer, boar, wolves, lynx and people are as under c.
+
+- **It bites little, because the steppe is not bare in the model.** By heads, the steppe's leopards stand where
+  1 − max(cover, ruggedness) is 0.34, against 0.50 for the biome's mean and 0.49 for its cheetahs. That is mostly broken
+  ground: the leopards keep to the rough parts of the steppe, as their `habitat` rugged 0.6 asks. There they stand at
+  0.018 a km² at 0.9, inside the field's 0.003-0.05, and at 1.2 times their room.
+- **The cheetahs gain most.** They are back to main's numbers at 0.9, by having the open gazelle more to themselves.
+- **The gazelle's fall is not the leopards'.** At 0.9, world 2's gazelle still go from 1.46M to 0.77M in 10 years.
+  On the steppe the hunters kill 0.53 of what the game bears, against 0.47 on main, from about the same total. Yet the
+  gazelle there bear half what they did. Resident hunters cause 54-56% of the gazelle's deaths. The books do not split
+  those by hunter, so the next trace wants the kills of gazelle by hunter, main against c.
+
+Kept at 0.6: a leopard on bare ground still hunts by night, and 0.9 gains little more.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
