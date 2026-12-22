@@ -378,6 +378,30 @@ thin where they stand. They are herds met 40-200 times a party-day, side prey to
 goats. Both effects would come from the image as the product of the two, the count's m / (m + 180) times the share's
 (a change to propose before building).
 
+### Tried: the search image as count × share (sp1222), reverted
+
+The count's m / (m + 180) times the share's s (1 + h) / (s + h), h (`SEARCH_SHARE`) at 0.15 and 0.05, on c with the
+stalker rule at 0.6. Ten years, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | deer w1 | deer w2 | boar w2 | people w1 | people w2 |
+|---|---|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 0.94M | 1.08M | 2.29M | 22.9k | 23.6k |
+| c + stalker 0.6 (count alone) | 1.61M | 0.73M | 5.46M | 7.11M | 1.14M | 1.22M | 2.33M | 23.2k | 23.6k |
+| × share, 0.15 | 1.66M | 0.72M | 4.99M | 6.55M | 1.39M | 1.53M | 2.52M | 22.6k | 23.1k |
+| × share, 0.05 | 1.58M | 0.73M | 5.27M | 6.78M | 1.29M | 1.39M | 2.31M | 23.2k | 23.4k |
+
+- **It does nothing for the gazelle.** They slide as before in both worlds. Where gazelle stand, they are most of what
+  the hunters there meet, so the share leaves their image near full. The side-prey hunters that kill them, wolves,
+  leopards, lynx and hyenas, take them in the gazelle's own ground, not where roe or boar are their main meetings.
+- **It shifts the hunting among the others.** Deer rise by a fifth to a quarter and boar a little; roe fall 5-9% and
+  the people 2% at 0.15.
+- Reverted: the code is back to the count alone (`SEARCH_HALF` 180).
+
+So the search image is not the gazelle's lever, by count or by share. What sets their fall is the first year's jump
+in kills, 41-47% more with the same hunters (graded eating and C), on a prey whose hunters' numbers are held by other
+game. What remains to weigh is how many kills a hunter makes for its food on game that is easy to kill, and whether
+the gazelle bear what the record has them bear.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
