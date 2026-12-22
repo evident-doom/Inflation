@@ -94,7 +94,7 @@ internal fun HexFauna.noteHunted() {
  * rule, as [Offers.takeUp]) for as many of the week's days as it needs ([spent]: the party-days its hunting took this
  * week so far), and none while its other food pays more a party-day ([minRate]). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
  * Of each kill it eats what a party can (a beast's whole prey, gorging included: [Nourishment.PREY]), the best of it first
- * ([bestFirst]), after the scavengers about have had their share ([scavengedShare]); what it cannot,
+ * ([bestFirst]), or the best alone where kills come so easily that the muscle pays less than the next kill, after the scavengers about have had their share ([scavengedShare]); what it cannot,
  * and the parts it leaves ([MEAT_SHARE]), are left as carrion. Returns what it ate.
  */
 internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather: Weather, spent: FloatArray, minRate: Float = 0f): KgM2 {
@@ -130,6 +130,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val dens = FloatArray(cap); val mass = FloatArray(cap); val rate = FloatArray(cap); val time = FloatArray(cap); val eat = FloatArray(cap)
     // (What the eaten share of each kill is worth, in kg of its meat as the whole carcass is: [bestFirst].)
     val worth = FloatArray(cap)
+    // (The days each kill takes but its eating: its handling, stalks and danger.)
+    val fixed = FloatArray(cap)
     var m = 0
     var game = 0f
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
@@ -150,7 +152,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         if (!(r > 0f)) return
         val meat1 = min(kg * (1f - lost), most)
         kindOf[m] = j; part[m] = pt; campOf[m] = c; dens[m] = d; mass[m] = kg; rate[m] = r; eat[m] = meat1; worth[m] = meat1 * bestFirst(meat1 / kg)
-        time[m] = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + meat1 * eats + dangerDays(hunter, ps, kg, partyHeads)
+        fixed[m] = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + dangerDays(hunter, ps, kg, partyHeads)
+        time[m] = fixed[m] + meat1 * eats
         m++
     }
     for ((j, s) in kinds.withKinds()) {
@@ -179,12 +182,33 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     }
     if (m == 0) return KgM2.ZERO
     // (Best first by kg a day of handling; taken while each raises the party's rate.)
-    val order = (0 until m).sortedByDescending { worth[it] / time[it] }
-    var gain = 0f; var spentRate = 1f; var used = 0
-    for (i in order) {
-        if (worth[i] / time[i] <= gain / spentRate) break
-        gain += rate[i] * worth[i]; spentRate += rate[i] * time[i]; used++
+    fun ranked(): Triple<List<Int>, Float, Float> {
+        val order = (0 until m).sortedByDescending { worth[it] / time[it] }
+        var gain = 0f; var spentRate = 1f; var used = 0
+        for (i in order) {
+            if (worth[i] / time[i] <= gain / spentRate) break
+            gain += rate[i] * worth[i]; spentRate += rate[i] * time[i]; used++
+        }
+        return Triple(order.take(used), gain, spentRate)
     }
+    // How much of each kill it eats: it leaves a carcass once the next kg of it pays less a day of eating than its hunting
+    // does on the whole (the marginal-value rule, Charnov 1976). The best parts ([bestFirst]) pay [BEST_WORTH] times what
+    // the muscle does, eaten as fast, so where kills come easily it eats the best of each and leaves the muscle as carrion,
+    // and kills the more, as lynx kill more roe where roe are many (Nilsen et al. 2009, from memory); where kills are hard
+    // it eats them through. As a kg of muscle pays the same whatever the kill, it eats all its kills one way: the way that
+    // pays it more.
+    var (taken, gain, spentRate) = ranked()
+    run {
+        val wholeEat = eat.copyOf(); val wholeWorth = worth.copyOf(); val wholeTime = time.copyOf()
+        for (i in 0 until m) {
+            val best = min(eat[i], BEST_SHARE * mass[i])
+            eat[i] = best; worth[i] = best * bestFirst(best / mass[i]); time[i] = fixed[i] + best * eats
+        }
+        val (t2, g2, s2) = ranked()
+        if (g2 / s2 > gain / spentRate) { taken = t2; gain = g2; spentRate = s2 }
+        else { wholeEat.copyInto(eat); wholeWorth.copyInto(worth); wholeTime.copyInto(time) }
+    }
+    val used = taken.size; val order = taken
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
     val intake = gain / spentRate
     // (Not while its other food pays better a day spent: [minRate], kg a party-day, as a pack ranks its foods, [Offers].)

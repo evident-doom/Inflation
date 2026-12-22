@@ -1,6 +1,6 @@
 # Predators that answer their prey
 
-Status: design, for Olli's OK before building (2026-12-21). Nothing here is built.
+Status: design (2026-12-21). B built 2026-12-22 on claude/predator-response; A and C wait.
 
 ## The problem
 
@@ -30,11 +30,13 @@ Kills a head count all heads, young among them. World 2 is alike.
 1. **Breeding goes by food, any food.** A resident mother bears what her food and fat can build
    (`breeding`, `nursingSpare`, `dueLaid`; ResidentLives.kt, HexGroupRules.kt). Her young's protein is met in full by any
    animal food (`proteinMet`, ResidentFeeding.kt). A lynx fed on voles breeds as well as one fed on roe.
-2. **Each kill is eaten to the step's need.** In `huntResidents` (ResidentPredation.kt) a kill gives
-   `meat1 = min(kg × (1 − lost), most)`, where `most` is the party's need over the step. The best parts are worth more
-   (`bestFirst`: the organs, gut fat and marrow, `BEST_SHARE` 0.15 of the carcass at `BEST_WORTH` 2.5 times muscle). That
-   only ranks the offers. How much of each kill is eaten doesn't depend on how easy the next kill is. So kills a head
-   stop at need ÷ meat a kill, whatever the prey density.
+2. **Each kill is eaten to the gut's fill, whatever the next kill costs.** In `huntResidents` (ResidentPredation.kt) a
+   kill gives `meat1 = min(kg × (1 − lost), most)`. Here `most` is the larger of the party's need over the step and what
+   its gut takes over the step, so it includes gorging: party kg × `EATING_RATE` 0.15 a day. The best parts are worth
+   more (`bestFirst`: the organs, gut fat and marrow, `BEST_SHARE` 0.15 of the carcass at `BEST_WORTH` 2.5 times muscle).
+   But that only counts when a kill is bigger than the gut, as a red deer is to a wolf. A roe is smaller than a lynx's
+   or a wolf's step of gorging, so it is always eaten whole. How much of a kill is eaten never depends on how easy the
+   next kill is, so kills a head level off at need ÷ meat a kill, whatever the prey density.
 3. **Room goes by fixed diet shares.** A hunter's territories (`holdersAt`) hold `securedShare` × its foods' yield ÷ its
    need. The yield (`foodYield`) and the food it lives on (`huntersFood`) weigh game, small prey and carrion by the
    catalogue's diet shares (`Diet(meat, smallPrey, carrion)`). The first feeding round also asks each food for its
@@ -72,18 +74,22 @@ The record (from memory, not checked): kill rates of lynx on roe rise with roe d
 2009). Wolves and big cats eat less of each carcass when prey is plentiful and leave more to scavengers. This is the
 marginal-value rule: leave a carcass once the next bite of it pays less than going on to a fresh kill.
 
-Rule: in `huntResidents`, each offer's eaten share is chosen, not fixed. A carcass's worth a kg falls as it is eaten:
-first its best parts (`bestFirst`'s organs, fat and marrow), then the muscle, falling to the hide, gristle and bone
-scraps. The hunter eats on while the next kg is worth more a day of eating than its average rate of hunting there,
-`gain / spentRate`, which the function already reckons. Where game is easy the average rate is high, so it eats the best
-and leaves the rest. Then the kills it needs, and makes, rise with the prey's density, which is the functional response.
-Where game is hard it eats the whole carcass, as now.
+Rule: in `huntResidents`, the eaten share is chosen, not fixed, using the curve `bestFirst` already has. A kg of the best
+parts is worth `BEST_WORTH` times a kg of muscle and is eaten as fast (`EATING_RATE`). The hunter eats into the muscle
+only while a day of eating it pays more than its average rate of hunting there, `gain / spentRate`, which the function
+already reckons. A kg of muscle pays the same whatever the kill, so the choice is the same for all of a step's kills.
+The function ranks the offers both ways, eaten whole (to the gut's fill, as before) and the best parts alone, and the
+hunter takes the way that gives the higher rate. Where game is easy it eats the best of each kill, leaves the muscle
+and kills more: the kills it makes rise with the prey's density, which is the functional response. Where game is hard
+it eats each kill through, as before.
 
-- It replaces the fixed `meat1 = min(kg × (1 − lost), most)`. It needs a falling worth for the muscle part of
-  `bestFirst`: one constant, how much a kg of the last muscle is worth against the first.
+- No new constant: it uses `BEST_SHARE`, `BEST_WORTH` and `EATING_RATE`. Roughly, a party leaves the muscle once a kill
+  of `kg` costs it less than about 1.5 × `kg` ÷ party kg days of search, stalk and handling: under about 1.8 days a roe
+  for a lone lynx.
 - What is left lies as carrion, as the uneaten parts do now. Scavengers (hyenas, jackals, wolves, bears) gain from rich
   game, which the record also shows.
-- The same rule serves packs, where they share `bestFirst`.
+- Every beast lives as a resident, so this serves them all. Bands (`offerGame`) are untouched: people's butchery and
+  drying are their own.
 
 ### C. Room and first asks by what the hunter actually lives on
 
