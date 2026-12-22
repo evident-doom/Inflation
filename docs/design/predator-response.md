@@ -431,6 +431,78 @@ eagles and cold.
   chance goes by cover, weather and the hunter's stalking, not by the prey: its `senseKm` and a herd's many eyes are
   not used. A gazelle is seen first as seldom as a boar.
 
+## Design: prey that watch (proposal, 2026-12-22)
+
+### What there is now
+
+`seenFirst` (Kills.kt) gives the odds that game sees a hunter first and keeps out of its way. Both the residents'
+hunt (`huntResidents`) and the bands' (`huntingOdds`) use it:
+
+    seenFirst = min(0.95, VIGILANCE × (1 − cover) × (1 − hunter's stalking) × clear × fear)
+
+`fear` is 0.5 + the game's `fearOfPeople` against bands, 1 against beasts. Nothing in it is the prey's own:
+
+- a gazelle is seen first as seldom as a boar;
+- a herd of 12 watches no better than one animal;
+- a stalker (`stalking` 1: leopard, lynx) is never seen first at all.
+
+The prey's watchfulness enters only in the chase, where the runners of the open (`runsInOpen`) see a courser coming
+from afar.
+
+What is already there to build on:
+- **Senses.** Every kind has `senseKm`. The meeting of two groups (`HexMeetings`) already decides who sees whom first
+  by `senseKm / (senseKm + the other's)`.
+- **Watchful runners.** `runsInOpen` marks the kinds that live by watching.
+
+### The rule
+
+The record (from memory, not checked):
+- **Many eyes.** Herds detect a coming predator sooner than lone animals, while each animal watches less (Pulliam 1973;
+  Elgar 1989 reviews it). Detection rises with the herd's size, but less than in proportion.
+- **Prey are no match for a stalker at first.** Gazelle, impala and deer spot most stalking cats before the rush
+  (FitzGibbon 1989 on cheetahs and Thomson's gazelle: a cheetah seen early gives up). Stalkers succeed mostly where they
+  get close unseen.
+
+`seenFirst` becomes:
+
+    seenFirst = min(0.95, VIGILANCE × (1 − cover) × clear × fear × watch × (1 − STALK_UNSEEN × hunter's stalking))
+
+    watch = 2 × prey's senseKm / (prey's senseKm + hunter's senseKm) × (heads come on together)^EYES
+
+1. **Senses against senses.** The game watches as its senses stand against the hunter's, by the rule two groups'
+   meetings use now. Equal senses give today's value. Against a wolf (8 km), gazelle and onager (4) give 0.67, boar
+   (1.5) 0.32 and roe (1) 0.22.
+2. **Many eyes.** It watches the better, the more come on together: the herd's heads, as `groupHeads` in the hunt, to
+   the power `EYES`. One new constant, an estimate near 0.25, so that 12 together watch 1.9 times as well as one. Young
+   that lie out (`liesOut`) are alone and watch as one.
+3. **Stalkers can be seen.** A stalker now goes unseen for `STALK_UNSEEN` of its approach, not all of it. A second new
+   constant, an estimate near 0.7. This lets the gazelle's watch tell against the leopard and the lynx, which took a
+   third of the gazelle killed by beasts at year 10 (gk1222). `stalkFromCover` stays as it is: it is the catch once
+   seen or not, and this is whether the game slips away first.
+
+`VIGILANCE` stays as the open ground's share. If kills of all game together move far, it is retuned, not removed.
+
+### What it should do, and what to watch
+
+- **Gazelle, onager, oryx and ostrich** (senses 4-5, herds of 10-40) slip away from beasts more often. Their side-prey
+  hunters take fewer, and so do the cheetahs (6 km) a little.
+- **Boar and roe** (1-1.5 km, small groups) are seen first less than now, so more are killed. Boar have stood above
+  their field numbers (pig-problem), so that is welcome. Roe have been falling on the branch, so that needs watching.
+  Roe live by hiding, not watching; their 1 km sense is their range for moving, and may be too short to be their
+  watch. If they fall, the fix is a roe sense nearer 2 km, a tune, not a new rule.
+- **People.** Bands meet game by the same rule, with their sense 10 km. Gazelle would see bands first about as now:
+  watch 2 × 4 / 14 = 0.57, times 12^0.25 = 1.86, comes to 1.06. Boar and roe would be seen first less. Bands' kills of
+  gazelle, boar and roe are read in the check, and people may hunt longer for them (Olli 2026-12-22).
+- **Wolves on boar** gain most. Wolves' numbers follow their room, so their numbers are read in the check.
+
+### Check
+
+On c + the stalker rule, 10 years from year 30, both worlds, with `EYES` 0.25 and `STALK_UNSEEN` 0.7, and a second
+pair at 0.15 and 0.85. Read against main and c:
+- gazelle, roe, boar and deer numbers and their slope by year 10;
+- each hunter's kills of gazelle (`FaunaCheck`'s pairs) and its numbers against its field range;
+- the bands' kills by prey, and people's numbers.
+
 ## Order and checks
 
 Build B first: it is the most contained, and the functional response is measurable on its own. Then A, then C.
