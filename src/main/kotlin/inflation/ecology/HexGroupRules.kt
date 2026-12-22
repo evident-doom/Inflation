@@ -545,11 +545,27 @@ fun GroupWorld.searchKm2(g: HexGroup, p: Place, weather: Weather) = sweptKm2(g.s
 internal const val MEAT_SHARE = 0.6f
 internal const val HOME_ADVANTAGE = 1.5f
 /**
- * How watchful game is for coursing hunters in fully open country (times the other odds, at most 0.95 in all), and how a
+ * How watchful game is for coursing hunters in fully open country (times the other odds and its watch, [preyWatch], at most 0.95 in all), and how a
  * chase goes when they come on it unseen, against [CATCH].
  */
 internal const val VIGILANCE = 0.86f
 internal const val SURPRISE = 1.03f
+/**
+ * [preyWatch]: how much better a herd watches than one of it, as the heads come on together to this power. An estimate:
+ * herds detect a coming predator sooner than lone animals, while each watches less (Pulliam 1973, Elgar 1989, from
+ * memory), so detection rises with the herd, but less than in proportion. At 0.25, twelve watch 1.9 times as well as one.
+ */
+internal const val EYES = 0.25f
+/**
+ * [openTo]: the share of its approach a hunter that stalks wholly ([Species.stalking] 1) makes unseen. An estimate:
+ * gazelle spot most stalking cheetahs before the rush, and a cheetah seen early gives up (FitzGibbon 1989, from memory).
+ * (A stalker was never seen first before: the gazelle's watch told nothing against leopards and lynx, which took a third
+ * of the gazelle the beasts killed, gk1222.)
+ */
+internal const val STALK_UNSEEN = 0.7f
+
+/** How open hunter [s]'s approach is to the game's eyes, 0..1: a courser's wholly, a stalker's as far as it is seen ([STALK_UNSEEN]). */
+internal fun openTo(s: Species) = 1f - STALK_UNSEEN * s.stalking
 /**
  * Prey switching (a search image): a hungry hunter chases game of a kind with a chance that grows with how often
  * it has come on that kind lately, m / (m + [SEARCH_HALF]), m counting meetings that fade over [SEARCH_DAYS] (to 1/e).

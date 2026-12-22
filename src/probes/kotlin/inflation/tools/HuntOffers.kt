@@ -71,7 +71,7 @@ fun main(args: Array<String>) {
         val seen = sightAt(land, p, sim.weather)
         val swept = min(area * f.clock.ticks, hunter.dailyTravelKm * days * 2f * hunter.senseKm * SEARCHING * seen)
         val cover = land.plants.cover(p)
-        val open = VIGILANCE * (1f - cover) * (1f - hunter.stalking)
+        val open = VIGILANCE * (1f - cover) * inflation.ecology.openTo(hunter)
         val clear = 0.5f + 0.5f * seen / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
         val partyKg = partyHeads * hunter.massKg
         val eats = 1f / (partyKg * EATING_RATE)
@@ -93,7 +93,7 @@ fun main(args: Array<String>) {
                 val c = f.catchable(hunter, s, kg, p, sh, cover)
                 val success = CATCH * SURPRISE * c
                 if (!(success > 0f)) return
-                val met = Niches.meets(hunter, s) * (if (alone) 1f else (1f - seenFirst(open, clear, null, s)) / groupHeads.coerceAtLeast(1f))
+                val met = Niches.meets(hunter, s) * (if (alone) 1f else (1f - seenFirst(open, clear, null, s, hunter, groupHeads)) / groupHeads.coerceAtLeast(1f))
                 val meets = d * swept * met / days
                 val known = meets * SEARCH_DAYS.toFloat()
                 val r = meets * success * known / (known + SEARCH_HALF)
