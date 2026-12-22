@@ -93,7 +93,7 @@ internal fun HexFauna.noteHunted() {
  * on and killed at a pack's odds ([killChance], [seenFirst]), takes a pack's days to stalk, kill and eat, and is weighed
  * also by the days its danger costs ([dangerDays]); the party takes the best first while they raise its rate (Charnov's
  * rule, as [Offers.takeUp]) for as many of the week's days as it needs ([spent]: the party-days its hunting took this
- * week so far), and none while its other food pays more a party-day ([minRate]). Its search image of each kind is a pack's, by the kind's share of its meetings here ([searchImage]).
+ * week so far), and none while its other food pays more a party-day ([minRate]). Its search image of each kind is a pack's at as many meetings as it has here ([SEARCH_HALF]).
  * Of each kill it eats what a party can (a beast's whole prey, gorging included: [Nourishment.PREY]), the best of it first
  * ([bestFirst]), or the best alone where kills come so easily that the muscle pays less than the next kill, after the scavengers about have had their share ([scavengedShare]); what it cannot,
  * and the parts it leaves ([MEAT_SHARE]), are left as carrion. Returns what it ate.
@@ -131,8 +131,6 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val dens = FloatArray(cap); val mass = FloatArray(cap); val rate = FloatArray(cap); val time = FloatArray(cap); val eat = FloatArray(cap)
     // (What the eaten share of each kill is worth, in kg of its meat as the whole carcass is: [bestFirst].)
     val worth = FloatArray(cap)
-    // (Each offer's meetings a party-day, for the search image.)
-    val metOf = FloatArray(cap)
     // (The days each kill takes but its eating: its handling, stalks and danger.)
     val fixed = FloatArray(cap)
     var m = 0
@@ -146,11 +144,13 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
         val met = Niches.meets(hunter, ps) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps)) / groupHeads.coerceAtLeast(1f))
-        // (Its search image of the kind comes below, once all its meetings here are known: [searchImage].)
+        // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
+        // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
+        // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)
         val meets = d * swept * met / days
-        val r = meets * success
+        val known = meets * SEARCH_DAYS.toFloat()
+        val r = meets * success * known / (known + SEARCH_HALF)
         if (!(r > 0f)) return
-        metOf[m] = meets
         val meat1 = min(kg * (1f - lost), most)
         kindOf[m] = j; part[m] = pt; campOf[m] = c; dens[m] = d; mass[m] = kg; rate[m] = r; eat[m] = meat1; worth[m] = meat1 * bestFirst(meat1 / kg)
         fixed[m] = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + dangerDays(hunter, ps, kg, partyHeads)
@@ -182,12 +182,6 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         }
     }
     if (m == 0) return KgM2.ZERO
-    // (Its search image of each kind, by the packs' rule: the kind's share of all its meetings with game here. A resident
-    // lives its life on this ground and knows its game: it keeps to the kinds it mostly meets and passes up what is a
-    // small part of them there, the switching that lets scarce game recover.)
-    val metKind = FloatArray(kinds.size); var metAll = 0f
-    for (i in 0 until m) { metKind[kindOf[i]] += metOf[i]; metAll += metOf[i] }
-    if (metAll > 0f) for (i in 0 until m) rate[i] *= searchImage(metKind[kindOf[i]] / metAll)
     // (Best first by kg a day of handling; taken while each raises the party's rate.)
     fun ranked(): Triple<List<Int>, Float, Float> {
         val order = (0 until m).sortedByDescending { worth[it] / time[it] }

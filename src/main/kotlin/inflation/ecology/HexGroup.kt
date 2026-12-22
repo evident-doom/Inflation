@@ -139,16 +139,16 @@ class HexGroup(val id: Int, val species: Species, var place: Place, var adults: 
      * packed as [Yield] has it; null for none.
      */
     var yielded: LongArray? = null
-    /** For hunters: meetings with game of each kind ([Species.index]), as of [herdsMetOn], fading over [SEARCH_DAYS] (null: none yet; see [searchImage]). */
+    /** For hunters: meetings with game of each kind ([Species.index]), as of [herdsMetOn], fading over [SEARCH_DAYS] (null: none yet; see [SEARCH_HALF]). */
     var herdsMet: FloatArray? = null
     var herdsMetOn = 0.0
     /** Its grown ones' odds of dying in a step, as its last week's hazards had them (0 before its first week): what a life risked is set against. */
     var deathOdds = 0f
-    /** The share of its meetings with game lately that were of [k] ([searchImage]); 1 before it has met any. (All fade alike, so the share needs no day.) */
-    fun metShare(k: Int): Float = herdsMet?.let { m -> val all = m.sum(); if (all > 0f) m[k] / all else 1f } ?: 1f
+    /** How often it has come on game of [k] lately, at [day]. */
+    fun metLately(k: Int, day: Double): Float = herdsMet?.let { it[k] * exp(-(day - herdsMetOn) / SEARCH_DAYS).toFloat() } ?: SEARCH_HALF
     /** Counts the meetings in [counts] (by [Species.index]) at [day]. */
     fun metGame(counts: FloatArray, day: Double) {
-        val m = herdsMet ?: FloatArray(Catalogue.all.size).also { herdsMet = it; herdsMetOn = day }
+        val m = herdsMet ?: FloatArray(Catalogue.all.size) { SEARCH_HALF }.also { herdsMet = it; herdsMetOn = day }
         val fade = exp(-(day - herdsMetOn) / SEARCH_DAYS).toFloat()
         for (i in m.indices) m[i] = m[i] * fade + counts[i]
         herdsMetOn = day
