@@ -173,12 +173,13 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
         val party = partyHeads(s)
         parties = adults[k][p] * area / party
         val left = days - spent[0]
-        if (parties <= 0f || left <= 0f) return grubs
+        if (parties <= 0f || left <= 0f) { if (parties > 0f) smallTrace?.invoke(k.i, p.i, take.v, 0f, left, Float.NaN); return grubs }
         perKg = smallDaysPerKg(s, p, party)
         if (!(perKg.isFinite())) return grubs
         take = KgM2(min(take.v, parties * left / perKg / (area * 1e6f)))
     }
     val got = small.catchSmall(p, take.perKm2, weather, most = small.overTicks(0.5f), who = Taker.kind(k.i), style = if (roots) SmallHunt.ROOT else SmallHunt.STALK).perM2
+    if (!roots) smallTrace?.invoke(k.i, p.i, take.v, got.v, days - spent[0], perKg)
     if (parties > 0f) spent[0] += got.v * land.areaM2[p] / parties * perKg
     if (roots) dug[0] += (grubs + got).v
     return grubs + got

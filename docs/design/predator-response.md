@@ -759,3 +759,22 @@ roe 8.0, boar 2.9 (mostly young), onager 0.4; small prey 0.01 of its food. Nothi
 of 0.25-3 times its weight on open flat ground, and cover, trees and crags keep it off the rest. A lead, not checked:
 where gazelle are under 0.5 a km² the small prey "could feed" some 0.7 of a cheetah, yet those cheetahs ate 0.25-0.75
 of their need while hunting game 0.96 of their party-days.
+
+## Why hungry cheetahs do not turn to small prey (sp1223, 2026-12-23)
+
+A trace of every resident hunt and small-prey meal of the cheetahs over a year (SmallPreyTrace, probe hooks
+`huntTrace` / `smallTrace` on HexFauna, null in runs), on the fv1223 world-2 save at year 10 and the f20-1223 saves at
+year 20, by the gazelle heads a km² where the cheetahs were:
+- The game hunt pays what it promises, everywhere: expected 1.66-2.23 times a party's need for each day hunted, got
+  1.60-2.23, even under 0.5 gazelle a km² (the goats, roe and young boar make it up). Hardly any hunt (0-3%) is given
+  up for small prey, which would pay 0.54-0.78 of their need a day.
+- They hunt 0.37-0.65 of the week's party-days; small-prey meals find days left in about half the cases.
+- When there are days left, they ask small prey for 0-2% of the week's need, and catch 96-100% of what they ask, in
+  every month (no summer sleep of the rodents to speak of). (Counted with the no-days asks, got/asked read 0.02-0.19:
+  the probe's first count, wrong.)
+- So the small prey is not failing them, and on the average they are not short of game either. The earlier "could
+  feed 0.7" was right and beside the point: the rule ranks foods correctly.
+- Not traced yet: what keeps them at fed 0.93-0.96 against a game rate that would feed them in 0.6 of the week. Every
+  animal-food ask is scaled by `avail` ([reachOf]: crags, the water tether and biting insects), and the ask cut by it
+  is not asked again; and the hunger deaths fall in the few weeks fed 0.5-0.75 (5% of head-weeks, 55% of the hunger
+  deaths, ct1223).

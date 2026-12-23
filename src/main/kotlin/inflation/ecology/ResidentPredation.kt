@@ -221,7 +221,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
     val intake = gain / spentRate
     // (Not while its other food pays better a day spent: [minRate], kg a party-day, as a pack ranks its foods, [Offers].)
-    if (!(intake > 0f) || intake < minRate) return KgM2.ZERO
+    if (!(intake > 0f) || intake < minRate) { huntTrace?.invoke(k.i, p.i, intake, minRate, 0f, parties, 0f); return KgM2.ZERO }
     val d = min(daysLeft, meat.perKm2.v * area / parties / intake)
     spent[0] += d
     var ate = 0f; var killedKg = 0f
@@ -272,6 +272,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     }
     // (Game takes fright at the kills, by their weight.)
     killed(p, Kg(killedKg))
+    huntTrace?.invoke(k.i, p.i, intake, minRate, d, parties, ate)
     return KgKm2(ate / area).perM2
 }
 
