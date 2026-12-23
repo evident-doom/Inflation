@@ -118,7 +118,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
             val success = killChance(catchable(s, ps, Place(p)), edge[k])
-            w.met[i] = meets[k] * (1f - seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat())) / ps.groupSize
+            w.met[i] = meets[k] * goesOn(seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat()), s) / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
             w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i
@@ -348,6 +348,16 @@ internal fun seenFirst(open: Float, clear: Float, band: Band?, ps: Species, hunt
     val fear = if (band != null) 0.5f + ps.fearOfPeople else 1f
     return min(0.95f, open * fear * clear * preyWatch(ps, hunter, heads))
 }
+
+/**
+ * The share of its meetings with game a [hunter] hunts on, the game seeing it first at odds [seen] ([seenFirst]): all
+ * those it comes on unseen, and of those that see it, the part of its hunt that is a run rather than a stalk, 1 -
+ * [Species.stalking]. Seen, a stalker has lost its approach but not its legs: a cheetah seen walking up still sprints
+ * and often wins (from memory, not checked: cheetahs often sprint at gazelle that have seen them), while a leopard or
+ * a lynx, all stalk, gives up. (Before, a meeting the game saw first was a clean escape whatever the hunter: cheetahs
+ * starved as the gazelle watched more, px1222, and fell four-fifths under twice the steppe leopards, fr1223.)
+ */
+internal fun goesOn(seen: Float, hunter: Species): Float = 1f - seen * hunter.stalking.coerceIn(0f, 1f)
 
 /**
  * How well [heads] of game [ps] come on together watch for [hunter], against one of a kind whose senses match the

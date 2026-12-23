@@ -21,6 +21,7 @@ import inflation.ecology.handlingDays
 import inflation.ecology.preyShelter
 import inflation.ecology.scavengedShare
 import inflation.ecology.seenFirst
+import inflation.ecology.goesOn
 import inflation.ecology.sightAt
 import inflation.ecology.smallDaysPerKg
 import inflation.ecology.Catalogue
@@ -93,7 +94,7 @@ fun main(args: Array<String>) {
                 val c = f.catchable(hunter, s, kg, p, sh, cover)
                 val success = CATCH * SURPRISE * c
                 if (!(success > 0f)) return
-                val met = Niches.meets(hunter, s) * (if (alone) 1f else (1f - seenFirst(open, clear, null, s, hunter, groupHeads)) / groupHeads.coerceAtLeast(1f))
+                val met = Niches.meets(hunter, s) * (if (alone) 1f else goesOn(seenFirst(open, clear, null, s, hunter, groupHeads), hunter) / groupHeads.coerceAtLeast(1f))
                 val meets = d * swept * met / days
                 val known = meets * SEARCH_DAYS.toFloat()
                 val r = meets * success * known / (known + SEARCH_HALF)
