@@ -685,3 +685,48 @@ against pm1222 (main 3357ace3).
 
 **Open:** cheetahs and gazelle, against leopards on the steppe; forest leopards possibly too many for the region's record
 (from memory: Persian leopards stand at 0.5-2 a 100 km², not 8); where the roe settle.
+
+## The cheetahs under rivals by want (ct1223), and seen hunters (fs1223, fv1223, 2026-12-23)
+
+**Why the cheetahs fell** (ct1223, a year from the year-10 saves, w2 steppe, main against rivals by want):
+- They are held by hunger, not by room: 0.0034 a km² against a room of 0.014. Hunger causes 73% of their deaths
+  (main 48%).
+- Their kills don't change: a grown cheetah kills 90-105 game a year in both, is fed 0.93-0.96, and hunts 0.91-0.94 of
+  its party-days.
+- The steppe's other hunters grew round them:
+
+  | w2 steppe | leopards | striped hyenas | cheetahs | lions |
+  |---|---|---|---|---|
+  | main | 0.027 | 0.084 | 0.015 | 0.0047 |
+  | rivals by want | 0.047 | 0.138 | 0.0034 | 0.0029 |
+
+- The gazelle bear less (33.6 → 24.6 kg a km² a year), and the hunters kill 0.61 of what the game bears, against 0.49.
+- A cheetah loses more of each kill to scavengers: 0.27-0.32, against 0.23-0.29.
+- The generalists live on boar, goats, roe, small prey and carrion. The cheetah lives on gazelle alone, and loses the
+  contest for them.
+
+**Seen hunters hunt on** (Olli 2026-12-23: a stalker seen should not fail outright). Before, a meeting the game saw first
+was a clean escape. Two forms were tried, with rivals by want, 10 years from year 30:
+
+| year 10 | gazelle w1 | gazelle w2 | cheetahs w1 | cheetahs w2 | roe w1 | roe w2 | wolves w2 | people w2 |
+|---|---|---|---|---|---|---|---|---|
+| main | 3.13M | 1.29M | 3.4k | 2.6k | 5.81M | 7.23M | 50.4k | 23,947 |
+| rivals by want | 2.33M | 0.99M | 0.7k | 0.6k | 3.45M | 4.20M | 47.6k | 23,588 |
+| + by stalking (fs) | 1.36M | 0.63M | 0.2k | 0.4k | 3.32M | 4.10M | 53.3k | 23,552 |
+| + by speed (fv, kept) | 1.97M | 0.84M | 2.0k | 1.8k | 3.19M | 4.08M | 49.1k | 23,389 |
+
+- **By stalking** (seen, it keeps the run part of its hunt, 1 − `stalking`) was worse for everyone. Wolves (stalking
+  0.3) kept 70% of the gazelle that saw them, stood at 0.096 a km² on the steppe, and halved the gazelle there.
+- **By speed** (`goesOn`, `runEdge`): seen, a hunter runs down as many as its speed edge makes up, 1 − prey's speed ÷
+  its own, none if the prey is as fast.
+  - A cheetah keeps 0.24 of the gazelle and 0.33 of the roe that see it. Wolves, leopards, lynx and people keep none
+    of the gazelle or roe.
+  - Cheetahs are three times rivals by want alone, but are falling from 4.7-5.2k at year 2.
+  - Gazelle fall 6-14% a year at year 10. Steppe gazelle stand at 5.7-6.5 a km² (main 9.55). Steppe cheetahs stand at
+    0.005-0.011.
+  - Houses and camp moves are as main.
+- **Striped hyenas grow most of all:** 0.13-0.20 a km² in forest and 0.08-0.12 on the steppe. They live on carrion and
+  small prey.
+
+**Open:** the gazelle and cheetahs are still falling at year 10, so where they settle needs a longer run. Hyenas may be
+too many (from memory: striped hyenas stand at about 0.01-0.1 a km²).
