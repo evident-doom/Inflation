@@ -143,7 +143,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         game += d * kg * catchKg
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
-        val met = Niches.meets(hunter, ps) * (if (alone) 1f else goesOn(seenFirst(open, clear, null, ps, hunter, groupHeads), hunter) / groupHeads.coerceAtLeast(1f))
+        val met = Niches.meets(hunter, ps) * (if (alone) 1f else goesOn(seenFirst(open, clear, null, ps, hunter, groupHeads), hunter, ps) / groupHeads.coerceAtLeast(1f))
         // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
         // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
         // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)

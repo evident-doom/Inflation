@@ -118,7 +118,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
             val success = killChance(catchable(s, ps, Place(p)), edge[k])
-            w.met[i] = meets[k] * goesOn(seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat()), s) / ps.groupSize
+            w.met[i] = meets[k] * goesOn(seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat()), s, ps) / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
             w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i
@@ -350,14 +350,20 @@ internal fun seenFirst(open: Float, clear: Float, band: Band?, ps: Species, hunt
 }
 
 /**
- * The share of its meetings with game a [hunter] hunts on, the game seeing it first at odds [seen] ([seenFirst]): all
- * those it comes on unseen, and of those that see it, the part of its hunt that is a run rather than a stalk, 1 -
- * [Species.stalking]. Seen, a stalker has lost its approach but not its legs: a cheetah seen walking up still sprints
- * and often wins (from memory, not checked: cheetahs often sprint at gazelle that have seen them), while a leopard or
- * a lynx, all stalk, gives up. (Before, a meeting the game saw first was a clean escape whatever the hunter: cheetahs
- * starved as the gazelle watched more, px1222, and fell four-fifths under twice the steppe leopards, fr1223.)
+ * The share of its meetings with game [ps] a [hunter] hunts on, the game seeing it first at odds [seen] ([seenFirst]):
+ * all those it comes on unseen, and of those that see it and run, as many as it can still run down from their head
+ * start, by how much faster it is ([runEdge]). Seen, a hunter has lost its approach but not its legs: a cheetah seen
+ * walking up still sprints at a gazelle and may win (from memory, not checked: cheetahs often sprint at gazelle that
+ * have seen them), while a leopard, a wolf or a man, slower than a gazelle or a roe, does not. (Before, a meeting the
+ * game saw first was a clean escape whatever the hunter: cheetahs starved as the gazelle watched more, px1222, and fell
+ * four-fifths under twice the steppe leopards, fr1223. By the run part of a hunt, 1 - [Species.stalking], wolves kept
+ * seven-tenths of the gazelle that saw them and halved them on the steppe, fs1223.)
  */
-internal fun goesOn(seen: Float, hunter: Species): Float = 1f - seen * hunter.stalking.coerceIn(0f, 1f)
+internal fun goesOn(seen: Float, hunter: Species, ps: Species): Float = 1f - seen * (1f - runEdge(hunter, ps))
+
+/** How much of a head start [hunter] makes up on [ps] in a sprint, 0..1: 1 - the prey's speed over its own ([Species.speedKmh]), none if the prey is as fast. */
+internal fun runEdge(hunter: Species, ps: Species): Float =
+    if (hunter.speedKmh > 0f) (1f - ps.speedKmh / hunter.speedKmh).coerceIn(0f, 1f) else 0f
 
 /**
  * How well [heads] of game [ps] come on together watch for [hunter], against one of a kind whose senses match the
