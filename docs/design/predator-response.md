@@ -565,3 +565,89 @@ Then a 10-year check of both worlds against wg1221. It should check:
 Wolves kill about one roe a year (rr1221). Their catch of roe in forest is 0.2, against the lynx's 0.86, because cover
 strips a courser's catch (`coverLeaves`, `closingIn`). In Białowieża wolves kill red deer most and roe less, but not
 almost never (from memory). This is a parameter question in the cover rules, apart from A-C, and wants its own trace.
+
+## What holds the forest roe now (rt1223, rl1223, 2026-12-23)
+
+On main 3357ace3 (#886), year-10 saves of pm1222, one replicate a world.
+
+- **Food holds them.** In a press from the save (roe ×0.3 and ×3, 60 weeks), hunger held them: 127% of the holding in
+  w1, 145% in w2. The beasts pushed the other way, −41% and −58%. A roe's yearly odds of being killed by them fell from
+  0.27-0.32 at ×0.3 to about 0.06 at ×3. Their kills barely rose, from about 0.65M a year to 1.2M.
+- **Roe are fed in full.** Their food score is 0.94-0.99 the year round. They eat 44% of the browse the residents take.
+  Plant-eaters in temperate forest weigh 1,370 kg a km², roe alone some 520.
+- **Cut to the record's numbers, roe stay low in w2.** Over 10 years at ×0.15 (about 2.4 a km² of forest), they fell to
+  1.7. Beasts caused 52% of their deaths and hunger 8%. In w1 they climbed back 4-9% a year, and at ×0.05 in w2 2.5% a
+  year.
+- **Worlds start at the record's roe, but the hunters start far lower.** Settled-start gives roe 3 a km² of land, but
+  leopards only 0.0017 and wolves 0.023. In the settle runs (guilds1218), forest roe stood at 14 a km² by year 10, and
+  the hunters have never caught up.
+- **The hunters' numbers don't follow the roe.** At year 10, at full roe and at roe ×0.15:
+
+  | | roe | lynx | leopards | wolves |
+  |---|---|---|---|---|
+  | w1 full | 5.8M | 14.7k | 14.5k | 42.8k |
+  | w1 ×0.15 | 1.2M | 17.4k | 11.2k | 51.3k |
+  | w2 full | 7.2M | 13.4k | 20.3k | 50.4k |
+  | w2 ×0.15 | 0.6M | 10.9k | 9.4k | 42.4k |
+
+- **Rivals hold the hunters, not hunger.** In w2 forest, leopards stand at 0.046 a km² against a room of 0.033, wolves
+  at 0.080 against 0.070, and hyenas at 0.108 against 0.073. Rivals, young killed by rivals and homeless dispersers cause
+  63% of leopard deaths and 33% of wolf deaths. Hunger causes 4% and 7%. Lynx stand at 0.030 against 0.057, but rivals
+  still cause 27% of their deaths where they crowd, and leopards another 10%.
+- **Room hardly follows roe, because boar make most of it.** The forest's game bears 384 kg a km² a year in w2, of which
+  roe give 85.
+- **At the record's lines.** Wolves stand on Fuller's line for the forest's plant-eater weight (about 0.08 a km²), and lynx
+  at Białowieża's 0.02-0.03. But those lines were measured where prey and hunters are in balance. Where prey stand ten
+  times over, hunters must stand over their lines to bring them down (Olli 2026-12-23).
+- **A lynx's kills rise with the roe.** A grown lynx kills 8 roe a year at ×0.15 and 25 at full roe, but 26-31 game in
+  all at any level. It hunts 0.82-0.97 of its party-days whatever the roe, and is fed 0.93-0.99.
+
+## Design: rivals fight when food is short (proposal, 2026-12-23)
+
+**What it is now.** Past the room (`holdersAt` = `securedShare` 0.19 × the yearly yield of what the hunter lives on ÷
+its need), the grown at a place die at `floaterDeaths` 0.6 a year for each floater to a holder (`strife`), their young
+`STRIFE_YOUNG` times as often. Dispersers settle only where there is room, and die homeless on the way. The deaths fall on
+holders and floaters alike, so a fight costs both sides. But the rate goes by the room formula alone: hunters fed in
+full, 1.4 times past their room, still kill each other as if starving.
+
+**The record** (from memory, not checked):
+- Wolves' killing of wolves rises with wolf numbers against their prey, not with wolf numbers alone (Cubaynes et al.
+  2014, Yellowstone).
+- Territories shrink and overlap where prey is rich: wolves (Fuller 1989), lynx (Herfindal et al. 2005).
+- A fight to the death costs the winner too. Animals avoid it when the ground feeds them both.
+
+**The rule.** A hunter's room at a place becomes the greater of two things:
+- the yield room it has now (`holdersAt`), which still decides where there is room on ground no hunter holds yet;
+- what the hunters standing there show it holds: their heads × their year's mean of being fed ÷ `FED_ROOM`.
+
+```
+room = max(holdersAt, heads × fedYear / FED_ROOM)
+```
+
+- `fedYear` is the mean over the months of `fedByMonth`, which is kept already and saved, so no new memory is needed.
+- `FED_ROOM` is about 0.95, a constant. While those there eat 95% of their need or more, the place holds more than stand
+  there. No one fights, and the dispersers settle in.
+- Once they go short, room falls below heads. Strife rises with the hunger, as in Yellowstone. The prey they share sets
+  how many there are.
+- The same room serves strife, settling and moving (`roomAt`), so the deaths don't just move from rivals to homeless.
+
+**What it should do.** Hunters' numbers follow what actually feeds them. Where roe stand at 20 a km², lynx, leopards and
+wolves should rise past their lines until they go short, which brings the roe down. Where the boar and small prey keep
+them up, the roe may be held low, as in w2 at ×0.15. This is apparent competition, which Białowieża has too.
+
+**Risks:**
+- **Overshoot and swings.** Hunters can rise on prey that stands but can't bear the take. A year's mean of being fed slows
+  it, and so does breeding once a year.
+- **Side prey.** Gazelle and wild goat may be eaten harder by hunters fed on roe and boar. Cheetahs, lions and hyenas
+  may rise on small prey (terp1203: by the week's food alone, cats lived on rodents and ate the roe to a tenth).
+- **People.** More forest beasts make the forest more dangerous to people. That may move them out of it, which the
+  Natufian balance wants, but it needs reading.
+
+**Check** (10 years, both worlds, from the pm1222 saves, then the same with roe cut to ×0.15):
+- forest roe heading for 1-5 a km², with the beasts' share of their deaths rising;
+- lynx, leopards and wolves with their room, rivals' and homeless shares, and fed;
+- gazelle, wild goat, deer, boar and cheetahs;
+- people by biome, houses and camp moves.
+
+`FED_ROOM` may be tuned from the check. Holding hunters at their lines with roe still high would mean the rule is too
+weak.
