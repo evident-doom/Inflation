@@ -880,3 +880,62 @@ not the fault. Checking the terms of the interaction:
 
 Order: build A and B together on this branch, then one 10-year check of three saves on katastrofialue (about 2 hours
 for 10 years, in parallel), reading hunters, prey, the cheetah's days a kill (KillDays) and bands' losses to their game.
+
+## Built: meal time apart from the gut, danger per try (pt1223)
+
+Commit 1b55efd2 on this branch:
+- `MEAL_RATE` 2 for a beast at its kills, its carrion and its small prey; `EATING_RATE` stays as the gut's room and the
+  leaving rule's clock. People are unchanged.
+- `foughtBack` is the risk of a try. Danger days and hunters lost are counted over the tries a kill takes, in the
+  residents' hunts, the bands' game offers and `huntGame`.
+- `FOUGHT_BACK` 0.00125 → 0.000085. One year from the fv1223 year-10 saves: bands lost 130-134 a year counted a try at
+  the old constant, against 9 before. Scaled by 9/132.
+
+10 years, both worlds, from the start, against fv1223 (same build without these changes). Single replicates.
+
+| year 10, heads | fv w1 | pt w1 | fv w2 | pt w2 |
+|---|---|---|---|---|
+| roe | 3.47M | 1.62M | 4.52M | 1.79M |
+| gazelle | 1.90M | 0.96M | 0.82M | 0.35M |
+| wild goat | 1.71M | 1.22M | 1.93M | 1.34M |
+| boar | 2.10M | 1.80M | 2.51M | 2.13M |
+| deer | 1.05M | 0.90M | 1.05M | 0.85M |
+| wolves | 33.1k | 48.9k | 48.0k | 47.3k |
+| leopards | 18.6k | 12.6k | 36.4k | 27.5k |
+| lynx | 15.0k | 14.9k | 12.9k | 11.8k |
+| cheetahs | 1,975 | 915 | 1,917 | 1,412 |
+| lions | 1,059 | 1,207 | 2,940 | 3,299 |
+| striped hyenas | 73.7k | 71.6k | 97.8k | 90.7k |
+| people | 23,180 | 23,546 | 23,213 | 23,959 |
+
+A km², year 10:
+- **Temperate forest:**
+  - roe 8.0 / 10.7 → 2.9 / 3.3;
+  - boar 6.2 / 7.5 → 5.1 / 6.1;
+  - deer 2.2 / 2.3 → 1.7 / 1.8;
+  - wolves 0.052 / 0.080 → 0.068 / 0.080;
+  - leopards 0.037 / 0.079 → 0.025 / 0.056;
+  - lynx 0.021 / 0.030 → 0.020 / 0.024;
+  - striped hyenas 0.13 / 0.20 → 0.14 / 0.18.
+- **Steppe:**
+  - gazelle 6.5 / 5.7 → 3.2 / 2.4;
+  - wild goat 3.5 / 7.8 → 2.2 / 4.9;
+  - cheetahs 0.005 / 0.011 → 0.002 / 0.006.
+
+From memory, not checked: roe in predator-rich European forest (Białowieża) about 2-5 a km², goitered gazelle 0.5-5 a
+km², Asiatic cheetahs 0.002-0.01 a km².
+
+- **Prey fall where game was easy to kill.** Roe fall to about 40% of the baseline, gazelle to about half, wild goat to
+  70%, boar and deer about 85%. Roe in forest are now in the predator-held range.
+- **Hunters:** wolves +48% in w1, flat in w2. Leopards -25% to -33%, cheetahs -54% / -26%. Lions +10%, lynx flat.
+- **Hunger still leads deaths:** leopards 0.53-0.54 (was 0.39-0.45), cheetahs 0.66-0.72, lions 0.45-0.66, wolves
+  0.25-0.31 (was 0.35-0.37).
+- **The cheetah's days a kill:** 1.50 / 2.03.
+  - Eating 0.07-0.10 (was 1.0-1.4), but searching 1.05-1.29 (was 0.53-0.74): its game is thinner.
+  - Boar and ostrich are no longer among its main kills.
+  - Hungry head-weeks 30-33% (was 36-45%).
+- **People lost to their game: 24-26 a year (about 1 a thousand), against 8-10 in fv1223.** The calibration from the
+  saves predicted the old level. Over ten years bands meet thinner easy game and try harder game more. 1 a thousand is
+  the level this constant's note aimed at before (about the Hiwi's accidents); 0.4 is where it had drifted.
+- The limit checks are as in fv1223 (lynx growth from year 1, people taken by beasts), plus one hex over 50 t/km² of
+  residents in w1.
