@@ -526,7 +526,24 @@ As designed: `preyWatch` in `seenFirst`, and `openTo` in place of (1 − stalkin
 - **The cheetahs pay.** In w2 they are 2.4k against main's 2.9k, and hunger is half their deaths as before. The
   gazelle now see them first more often (senses 4 against 6, herds of 12). Their numbers want watching.
 
-Set on claude/predator-numbers: `EYES` 0.25, `STALK_UNSEEN` 0.7.
+Pushed further (px1222, pm1222):
+
+| year 10 | gazelle w1 | gazelle w2 | cheetahs w1 | cheetahs w2 | roe w2 | boar w2 | people w2 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 4.2k | 2.9k | 9.31M | 2.29M | 23.6k |
+| watch 0.25 / 0.7 | 2.44M | 1.03M | 3.6k | 2.4k | 7.15M | 2.28M | 23.8k |
+| watch 0.3 / 0.65 | 3.13M | 1.29M | 3.4k | 2.6k | 7.23M | 2.34M | 23.9k |
+| watch 0.35 / 0.6 | 4.16M | 1.93M | 1.3k | 2.5k | 7.48M | 2.29M | 23.7k |
+| watch 0.45 / 0.5 | 6.15M | 3.80M | 0.2k | 0.6k | 8.01M | 2.39M | 23.7k |
+
+- **The response is steep.** From 0.3 / 0.65 on, the gazelle outgrow main and the cheetahs, which live almost wholly on
+  them and half-stalk them, starve. Being seen first counts as a clean escape, though a cheetah that is seen often
+  still wins the sprint.
+- **At 0.3 / 0.65,** world 2's gazelle slide 1.5% a year, as main's do. World 1's rise to 3.1M, 29% past main, and
+  level off at years 9-10. The cheetahs fall to 1.8k in world 1 by year 4 and come back to 3.4k as the gazelle grow:
+  the numerical response we set out to get. Other prey and people are as at 0.25 / 0.7.
+
+Set on claude/predator-numbers: `EYES` 0.3, `STALK_UNSEEN` 0.65.
 
 ## Order and checks
 

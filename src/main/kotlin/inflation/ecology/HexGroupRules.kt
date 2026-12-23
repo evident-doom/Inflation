@@ -553,16 +553,18 @@ internal const val SURPRISE = 1.03f
 /**
  * [preyWatch]: how much better a herd watches than one of it, as the heads come on together to this power. An estimate:
  * herds detect a coming predator sooner than lone animals, while each watches less (Pulliam 1973, Elgar 1989, from
- * memory), so detection rises with the herd, but less than in proportion. At 0.25, twelve watch 1.9 times as well as one.
+ * memory), so detection rises with the herd, but less than in proportion. At 0.3, twelve watch 2.1 times as well as one.
+ * (0.25 with [STALK_UNSEEN] 0.7 left the gazelle of world 2 falling 3-4% a year; 0.35 / 0.6 boomed them past main by
+ * 70% in world 1, where the cheetahs crashed to a third, and 0.45 / 0.5 all but ended the cheetahs, pv1222, px1222, pm1222.)
  */
-internal const val EYES = 0.25f
+internal const val EYES = 0.3f
 /**
  * [openTo]: the share of its approach a hunter that stalks wholly ([Species.stalking] 1) makes unseen. An estimate:
  * gazelle spot most stalking cheetahs before the rush, and a cheetah seen early gives up (FitzGibbon 1989, from memory).
  * (A stalker was never seen first before: the gazelle's watch told nothing against leopards and lynx, which took a third
  * of the gazelle the beasts killed, gk1222.)
  */
-internal const val STALK_UNSEEN = 0.7f
+internal const val STALK_UNSEEN = 0.65f
 
 /** How open hunter [s]'s approach is to the game's eyes, 0..1: a courser's wholly, a stalker's as far as it is seen ([STALK_UNSEEN]). */
 internal fun openTo(s: Species) = 1f - STALK_UNSEEN * s.stalking
