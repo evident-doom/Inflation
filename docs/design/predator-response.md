@@ -730,3 +730,32 @@ was a clean escape. Two forms were tried, with rivals by want, 10 years from yea
 
 **Open:** the gazelle and cheetahs are still falling at year 10, so where they settle needs a longer run. Hyenas may be
 too many (from memory: striped hyenas stand at about 0.01-0.1 a km²).
+
+## Twenty years under rivals by want and the speed edge (f20-1223, 2026-12-23)
+
+The fv1223 build (FED_ROOM 0.95, seen hunters run down by their speed edge) run 20 years from the year-30 start on both
+worlds, one replicate each. Heads on the map, years 10 and 20:
+
+| | roe | gazelle | cheetahs | lynx | leopards | wolves | striped hyenas | people |
+|---|---|---|---|---|---|---|---|---|
+| w1 y10 | 3.19M | 1.97M | 2.0k | 16.9k | 18.2k | 36.9k | 310k | 23,190 |
+| w1 y20 | 1.44M | 1.30M | 0.38k | 17.9k | 11.1k | 42.8k | 369k | 25,984 |
+| w2 y10 | 4.08M | 0.84M | 1.8k | 14.3k | 34.5k | 49.1k | 204k | 23,389 |
+| w2 y20 | 0.76M | 0.46M | 0.59k | 5.8k | 11.2k | 33.5k | 172k | 25,919 |
+
+By year 20 the prey level off: over the last year roe -8% / +2%, gazelle -1% / +3%, cheetahs +3% / +16%. The hunters
+overshot the falling prey and are now held by hunger (leopards 56-64% of deaths, lynx 46-51%, wolves 36-44%, cheetahs
+52-64%, rivals none); w2's lynx crashed from 18.8k at year 14 to 5.8k.
+
+Densities at year 20, per km² of each country (w1 / w2):
+- temperate forest: roe 3.2 / 2.0 (record some 2-10, from memory), wolves 0.057 / 0.049, leopards 0.022 / 0.019,
+  lynx 0.017 / 0.009, striped hyenas 0.14 / 0.12 (still above the record's 0.01-0.1, from memory);
+- steppe: gazelle 4.5 / 3.2 (main 9.55 at year 10), cheetahs 0.001 / 0.005 (field 0.005-0.02), wolves 0.054 / 0.057.
+- Roe die of hunger 32% and hunters 30% in w1; hunters 54% in w2. Gazelle die of hunters 51-53%.
+- People rise to some 26,000 on both (main some 24,000 at year 10).
+
+What a cheetah kills (cp1223, w2 year-10 save, a grown head a year, of 82.7 game): gazelle some 54, wild goat 17.4,
+roe 8.0, boar 2.9 (mostly young), onager 0.4; small prey 0.01 of its food. Nothing ties it to gazelle: it takes game
+of 0.25-3 times its weight on open flat ground, and cover, trees and crags keep it off the rest. A lead, not checked:
+where gazelle are under 0.5 a km² the small prey "could feed" some 0.7 of a cheetah, yet those cheetahs ate 0.25-0.75
+of their need while hunting game 0.96 of their party-days.
