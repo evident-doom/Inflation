@@ -878,5 +878,5 @@ not the fault. Checking the terms of the interaction:
 - **Left for later** (not proposed now): beasts have no wounds, only deaths. For a sprinter a torn leg means starving,
   but beasts have no hurt state to carry it.
 
-Order: build A and B together on this branch, then one 10-year check of three saves on katastrofialue (about 3 hours
-for 10 years in parallel), reading hunters, prey, the cheetah's days a kill (KillDays) and bands' losses to their game.
+Order: build A and B together on this branch, then one 10-year check of three saves on katastrofialue (about 2 hours
+for 10 years, in parallel), reading hunters, prey, the cheetah's days a kill (KillDays) and bands' losses to their game.
