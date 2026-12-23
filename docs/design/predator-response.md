@@ -651,3 +651,37 @@ them up, the roe may be held low, as in w2 at ×0.15. This is apparent competiti
 
 `FED_ROOM` may be tuned from the check. Holding hunters at their lines with roe still high would mean the rule is too
 weak.
+
+## Built: rivals fight when food is short (fr1223, 2026-12-23)
+
+Built on claude/rivals-by-want (b5bbdbd5) as designed, `FED_ROOM` 0.95. The room is the greater of the yield room and the
+grown hunters there × their year's mean of being fed (`fedYear`, from `fedByMonth`) ÷ 0.95. It serves strife, moving,
+settling and the hunters' crowding alike. The check ran 10 years from year 30 on both worlds, one replicate a world,
+against pm1222 (main 3357ace3).
+
+| year 10 | roe | forest roe a km² | lynx | leopards | wolves | cheetahs | gazelle | deer | boar | people |
+|---|---|---|---|---|---|---|---|---|---|---|
+| w1 main | 5.81M | | 14.7k | 14.5k | 42.8k | 3.4k | 3.13M | 1.18M | 1.81M | 22,930 |
+| w1 built | 3.45M | 8.6 | 17.0k | 20.6k | 36.8k | 0.7k | 2.33M | 1.04M | 1.88M | 23,312 |
+| w2 main | 7.23M | 20.7 | 13.4k | 20.3k | 50.4k | 2.6k | 1.29M | 1.27M | 2.34M | 23,947 |
+| w2 built | 4.20M | 10.9 | 14.1k | 35.6k | 47.6k | 0.6k | 0.99M | 1.06M | 2.39M | 23,588 |
+
+- **Roe fall by two-fifths, and are still falling.** In w2 they peaked at 6.8M in year 4, then fell 15-25% a year. The
+  beasts now cause 56% of roe deaths, against 33% on main, and hunger 15%, against 23%.
+- **Hunger now holds the hunters, not rivals.** Deaths in w2:
+  - leopards: hunger 42%, homeless 23%, rivals none (main: rivals and their young 49%, hunger 4%);
+  - wolves: hunger 28%, homeless 14% (main: rivals 22%, hunger 7%).
+
+  No place stands past its room.
+- **Leopards gain most.** Forest leopards stand at 0.078 a km² in w2, and steppe leopards at 0.047, twice main's.
+  Hunters on the steppe kill 0.61 of what the game there bears.
+- **Cheetahs crash, by about four-fifths.** Hunger causes 73% of their deaths. They stand at 0.003 a km² on the steppe
+  against a room of 0.014: the leopards eat their gazelle. Gazelle fall a quarter.
+- **Lynx barely move,** and lose young to leopards (9% of their deaths).
+- **People are unchanged:** temperate forest 0.058-0.063 a km², houses at 32-35% of bands, camp moves 0.7 a year with
+  houses and 3.9-4.0 without.
+- **The low-roe start stays lower.** Roe cut to ×0.15 stood at 0.92M (w1) and 0.42M (w2) by year 10, against 1.17M and
+  0.59M on main. The beasts caused 41% and 59% of their deaths. Lynx in w2 fell to 5.1k, against 10.9k on main.
+
+**Open:** cheetahs and gazelle, against leopards on the steppe; forest leopards possibly too many for the region's record
+(from memory: Persian leopards stand at 0.5-2 a 100 km², not 8); where the roe settle.
