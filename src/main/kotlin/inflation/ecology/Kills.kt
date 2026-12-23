@@ -158,7 +158,7 @@ internal class Haul { var kg = 0f; var busy = 0f; var mass = 0f; var fat = 0f
  * Returns the kills (0: none, and nothing done); [out] gets the meat. A band at home may keep young it catches.
  */
 @Part("foraging: hunt a game")
-internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, kgEach: Float, spareYoung: Boolean, rnd: kotlin.random.Random, out: Haul): Int {
+internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, kgEach: Float, spareYoung: Boolean, rnd: kotlin.random.Random, out: Haul, tries: Float = 1f): Int {
     val s = g.species; val band = g.band
     val ps = fauna.kinds[k]
     val area = land.areaKm2[p]
@@ -210,8 +210,8 @@ internal fun HexGroups.huntGame(g: HexGroup, k: Int, p: Place, expected: Float, 
     if (band != null) fauna.persecutedBy(k, p, (na + ny).toFloat())
     val ym = fauna.youngKg(k); val young = min(ym, kgEach)
     val grown = na
-    // (Each kill may cost a hunter, grown prey the more: those kept alive were taken too.)
-    out.fought = grown * foughtBack(s, ps, ps.massKg) + (kills1 - grown) * foughtBack(s, ps, ym)
+    // (Each try may cost a hunter, [tries] a kill, grown prey the more: those kept alive were taken too.)
+    out.fought = tries * (grown * foughtBack(s, ps, ps.massKg) + (kills1 - grown) * foughtBack(s, ps, ym))
     out.kg = grown * kgEach + ny * young
     out.fat = grown * fatOfKill(k, p, kgEach, band)
     // (Hides, bone and sinew come out of what the hunters leave of the carcasses.)
@@ -256,10 +256,12 @@ internal fun HexGroups.scavenge(g: HexGroup, p: Place, expected: Float, sweep: F
 }
 
 /**
- * The odds that a kill of [ps] weighing [massKg] costs hunter [s] one of its own: cornered or wounded, the prey turns on
- * the hunters closing in (a boar's tusks, an aurochs' horns, an elk's hooves, a bear's or a lion's claws), the more the
+ * The odds that a try at [ps] weighing [massKg] costs hunter [s] one of its own, kill or not: cornered or wounded, the
+ * prey turns on the hunters closing in (a boar's tusks, an aurochs' horns, an elk's hooves, a bear's or a lion's claws), the more the
  * better it defends itself ([Species.defence]) and the heavier it is against the hunter. The same for every hunter, beast
- * or band, settled or roaming. ([FOUGHT_BACK] is an estimate: no field figure per kill was found. The Hiwi lose about 3 a
+ * or band, settled or roaming. A kill's odds are these over its kill odds a try: a hunter that fails 92 tries in 100 at a
+ * grown boar meets its tusks in all of them. (Counted on the kills alone, failing was safe, and a cheetah weighed a grown
+ * boar's danger at 0.6 days a kill, as cheap as a gazelle's stalks: kd1223.) ([FOUGHT_BACK] is an estimate: no field figure per kill was found. The Hiwi lose about 3 a
  * thousand a year to all accidents together, hunting among them (Hill et al. 2007).)
  */
 internal fun foughtBack(s: Species, ps: Species, massKg: Float): Float {
@@ -268,16 +270,17 @@ internal fun foughtBack(s: Species, ps: Species, massKg: Float): Float {
 }
 
 /**
- * The hunters a kill of [ps] can cost, most per kill of a prey of full [Species.defence] far heavier than the hunter (an
- * estimate). At 0.005 bands lost 4 a thousand a year to their game (danger589), more than the Hiwi lose to all accidents
- * together; a quarter of it, to about 1 a thousand.
+ * The hunters a try at [ps] can cost, most per try at a prey of full [Species.defence] far heavier than the hunter (an
+ * estimate). At 0.005 a kill bands lost 4 a thousand a year to their game (danger589), more than the Hiwi lose to all
+ * accidents together; a quarter of it, 0.00125 a kill, to about 1 a thousand (0.4 a thousand by fv1223, 9 a year of 23,300).
+ * Counted a try, 0.00125 lost them 130-134 a year (pt1223): 0.068 of it keeps their losses where they were.
  */
-internal const val FOUGHT_BACK = 0.00125f
+internal const val FOUGHT_BACK = 0.000085f
 
 /**
- * What the risk of [foughtBack] costs a party of [heads] of [s] a kill, in days of the party's work: the life lost, as the
+ * What the risk of [foughtBack] costs a party of [heads] of [s] a try, in days of the party's work: the life lost, as the
  * days the dead had left to work (a generation at most, [GENERATION_YEARS]; a beast, as long as its kind usually lives on),
- * shared over the party. Hunters weigh their game by it, as by the days a kill takes.
+ * shared over the party. Hunters weigh their game by it, as by the days a kill takes, over the tries a kill takes.
  */
 internal fun dangerDays(s: Species, ps: Species, massKg: Float, heads: Float): Float =
     foughtBack(s, ps, massKg) * inflation.world.Date.DAYS_PER_YEAR * min(GENERATION_YEARS, 1f / s.backgroundMortality.coerceAtLeast(1e-3f)) / heads.coerceAtLeast(1f)

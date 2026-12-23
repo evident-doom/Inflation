@@ -119,6 +119,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val grown = adults[k][p]
     val partyKg = (partyHeads + if (grown > 0f) 0.5f * partyHeads * young[k][p] / grown else 0f) * hunter.massKg
     val eats = 1f / (partyKg * EATING_RATE)
+    // (The days a kg of a kill keeps it from hunting: its meal, [MEAL_RATE]. What a kg costs it in the gut's room is [eats].)
+    val meal = 1f / (partyKg * MEAL_RATE)
     // (What the scavengers about take of each kill before the hunter has eaten it: [scavengedShare]. It goes on hunting
     // the sooner, and what they took lies as carrion for them.)
     val lost = scavengedShare(k, p)
@@ -138,6 +140,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // (For [offerTrace] alone: each offer's kill odds, meeting share, search image, catchability and seen-first odds.)
     val tr = offerTrace
     val trv = FloatArray(if (tr != null) 5 * cap else 0)
+    // (Each offer's kill odds a try: the tries a kill takes are where the game fights back, [foughtBack].)
+    val succ = FloatArray(cap)
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
     val month = weather.date.month
     fun offer(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float, alone: Boolean = false) {
@@ -157,8 +161,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         if (!(r > 0f)) return
         val meat1 = min(kg * (1f - lost), most)
         kindOf[m] = j; part[m] = pt; campOf[m] = c; dens[m] = d; mass[m] = kg; rate[m] = r; eat[m] = meat1; worth[m] = meat1 * bestFirst(meat1 / kg)
-        fixed[m] = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + dangerDays(hunter, ps, kg, partyHeads)
-        time[m] = fixed[m] + meat1 * eats
+        succ[m] = success.coerceIn(1e-3f, 1f)
+        fixed[m] = handlingDays(hunter, kg) + (STALK_DAYS + dangerDays(hunter, ps, kg, partyHeads)) / succ[m]
+        time[m] = fixed[m] + meat1 * meal
         if (tr != null) { trv[5 * m] = success; trv[5 * m + 1] = met; trv[5 * m + 2] = known / (known + SEARCH_HALF); trv[5 * m + 3] = catchKg; trv[5 * m + 4] = seenAt }
         m++
     }
@@ -216,7 +221,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
             share = next
             for (i in 0 until m) {
                 val e = min(whole[i], share * mass[i])
-                eat[i] = e; worth[i] = e * bestFirst(e / mass[i]); time[i] = fixed[i] + e * eats
+                eat[i] = e; worth[i] = e * bestFirst(e / mass[i]); time[i] = fixed[i] + e * meal
             }
             val (t2, g2, s2) = ranked()
             taken = t2; gain = g2; spentRate = s2
@@ -231,7 +236,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     spent[0] += d
     if (tr != null) for (r in 0 until used) { val i = order[r]; val h = handlingDays(hunter, mass[i]); val st = STALK_DAYS / trv[5 * i].coerceIn(1e-3f, 1f)
         tr(k.i, p.i, floatArrayOf(kindOf[i].toFloat(), part[i].ordinal.toFloat(), d, parties, rate[i], spentRate, trv[5 * i], trv[5 * i + 1], trv[5 * i + 2],
-            h, st, fixed[i] - h - st, eat[i] * eats, eat[i], mass[i], dens[i], trv[5 * i + 3], trv[5 * i + 4], swept, eats, r.toFloat())) }
+            h, st, fixed[i] - h - st, eat[i] * meal, eat[i], mass[i], dens[i], trv[5 * i + 3], trv[5 * i + 4], swept, eats, r.toFloat())) }
     var ate = 0f; var killedKg = 0f
     // (The hunters its kills cost, heads per km²: [foughtBack].)
     var fought = 0f
@@ -259,7 +264,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
             }
         }
         if (diagnostics.huntSteps && camps != null && (part[i] == GameOffer.GROWN || part[i] == GameOffer.YOUNG)) campTaken[j][if (part[i] == GameOffer.YOUNG) 2 else 3].add(kills.toDouble())
-        fought += perKm2 * foughtBack(hunter, s, kg)
+        fought += perKm2 * foughtBack(hunter, s, kg) / succ[i]
         killedKg += kills * kg
         val eaten = kills * eat[i]
         // (It eats the best of each kill first, so what it ate is worth more a kg the less of the kill it had: [bestFirst].)

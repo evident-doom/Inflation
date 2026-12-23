@@ -282,6 +282,15 @@ internal const val HANDLING_DAYS = 0.3f
 internal fun handlingDays(s: Species, kg: Float) = HANDLING_DAYS * min(1f, kg / s.massKg.coerceAtLeast(1f))
 internal const val STALK_DAYS = 0.04f
 internal const val EATING_RATE = 0.15f
+/**
+ * How fast a beast eats meat at a kill, kg a day per kg of its own: 2, a fifth of its weight in about 2.4 hours, the meal
+ * and a rest by the kill (an estimate: from memory, not checked, a beast of prey gorges a fifth or so of its weight at a
+ * sitting within about an hour, a cheetah family eats a gazelle in under an hour). The days a meal keeps it from hunting
+ * go by this; what its gut takes in a week goes by [EATING_RATE], and the digesting lies in the hours it does not hunt.
+ * (At [EATING_RATE] for both, a cheetah family spent 0.73-0.77 days of hunting on each gazelle and half of each kill's
+ * days eating, and went hungry for want of days: kd1223.) People keep [EATING_RATE]: they butcher, carry, cook and chew.
+ */
+internal const val MEAL_RATE = 2f
 /** Share of the time a hunting party on the move is searching, and sensing prey on either side as far as its kind senses. */
 internal const val SEARCHING = 0.3f
 

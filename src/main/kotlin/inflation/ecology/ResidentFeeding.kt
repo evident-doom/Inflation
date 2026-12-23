@@ -199,8 +199,8 @@ internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foraging
  * themselves at 21.5 kg).
  */
 /**
- * The share of its eating time a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare is eaten
- * on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
+ * The share of its meal time ([MEAL_RATE]) a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare
+ * is eaten on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
  * until the packs were removed (#826).
  */
 internal const val SMALL_EATING = 0.35f
@@ -209,7 +209,7 @@ internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float 
     val sweptPerDay = s.dailyTravelKm * 2f * smallSenseKm(s) * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
     val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
     if (!(caughtPerDay > 0f)) return Float.POSITIVE_INFINITY
-    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + SMALL_EATING / (party * s.massKg * EATING_RATE)
+    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + SMALL_EATING / (party * s.massKg * MEAL_RATE)
 }
 
 /**
