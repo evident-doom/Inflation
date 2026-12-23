@@ -13,6 +13,7 @@ import inflation.Par
 import inflation.KgKm2
 import inflation.KgM2
 import inflation.min
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import java.util.concurrent.atomic.DoubleAdder
@@ -110,7 +111,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // (Over a step of several ticks the place is searched afresh each tick: as much as its area each.)
     val swept = min(area * clock.ticks, hunter.dailyTravelKm * days * 2f * hunter.senseKm * SEARCHING * seen)
     val cover = land.plants.cover(p)
-    val open = VIGILANCE * (1f - cover) * (1f - hunter.stalking)
+    val open = VIGILANCE * (1f - cover) * openTo(hunter)
     val clear = 0.5f + 0.5f * seen / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
     // (Its kills eaten by the party and its young, grown and half the young as a pack's are ([ForageWeek.gutKg]): the more mouths
     // at a carcass, the sooner it is eaten. Counted for the grown alone, a cheetah with her cubs took 1.3 days over each
@@ -142,7 +143,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         game += d * kg * catchKg
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
-        val met = Niches.meets(hunter, ps) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps)) / groupHeads.coerceAtLeast(1f))
+        val met = Niches.meets(hunter, ps) * (if (alone) 1f else (1f - seenFirst(open, clear, null, ps, hunter, groupHeads)) / groupHeads.coerceAtLeast(1f))
         // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
         // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
         // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)
@@ -192,21 +193,29 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         return Triple(order.take(used), gain, spentRate)
     }
     // How much of each kill it eats: it leaves a carcass once the next kg of it pays less a day of eating than its hunting
-    // does on the whole (the marginal-value rule, Charnov 1976). The best parts ([bestFirst]) pay [BEST_WORTH] times what
-    // the muscle does, eaten as fast, so where kills come easily it eats the best of each and leaves the muscle as carrion,
-    // and kills the more, as lynx kill more roe where roe are many (Nilsen et al. 2009, from memory); where kills are hard
-    // it eats them through. As a kg of muscle pays the same whatever the kill, it eats all its kills one way: the way that
-    // pays it more.
+    // does on the whole (the marginal-value rule, Charnov 1976). It eats the best first ([bestFirst]): the organs and fat,
+    // then the muscle, worth less a kg the more of it is gone, down to [MUSCLE_TAIL] for the last scraps off the bone. So
+    // where kills come easily it eats the best of each, leaves the rest as carrion and kills the more, as lynx kill more
+    // roe where roe are many (Nilsen et al. 2009, from memory); where kills are hard it eats them through. A kg at a given
+    // share of a kill pays the same whatever the kill, so it eats the same share of all of them: where the next kg's worth
+    // ([eatenWorth]) meets its rate at that share, found by going to it from the whole a few times. (Leaving the muscle
+    // at once, all or nothing, the cats ate a seventh of each gazelle in the open, and the gazelle fell to half, gz1222.)
     var (taken, gain, spentRate) = ranked()
     run {
-        val wholeEat = eat.copyOf(); val wholeWorth = worth.copyOf(); val wholeTime = time.copyOf()
-        for (i in 0 until m) {
-            val best = min(eat[i], BEST_SHARE * mass[i])
-            eat[i] = best; worth[i] = best * bestFirst(best / mass[i]); time[i] = fixed[i] + best * eats
+        val whole = eat.copyOf()
+        var share = 1f
+        repeat(SHARE_STEPS) {
+            // (The share at which a kg eaten pays as much a day as its hunting, [eatenWorth] at the party's eating rate.)
+            val next = shareAtWorth(gain / spentRate * eats * WHOLE_WORTH)
+            if (abs(next - share) < 0.02f) return@run
+            share = next
+            for (i in 0 until m) {
+                val e = min(whole[i], share * mass[i])
+                eat[i] = e; worth[i] = e * bestFirst(e / mass[i]); time[i] = fixed[i] + e * eats
+            }
+            val (t2, g2, s2) = ranked()
+            taken = t2; gain = g2; spentRate = s2
         }
-        val (t2, g2, s2) = ranked()
-        if (g2 / s2 > gain / spentRate) { taken = t2; gain = g2; spentRate = s2 }
-        else { wholeEat.copyInto(eat); wholeWorth.copyInto(worth); wholeTime.copyInto(time) }
     }
     val used = taken.size; val order = taken
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
@@ -300,9 +309,12 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
     if (HexFauna.holdsByPrey(s)) return preyBiomass(s, p)
     val d = s.diet
     var food = 0f; var shares = 0f
-    if (d.meat > 0f) { food += d.meat * preyBiomass(s, p); shares += d.meat }
-    if (d.smallPrey > 0f) { food += d.smallPrey * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK); shares += d.smallPrey }
-    if (d.carrion > 0f) { food += d.carrion * small.carrion[p.i] * 1e6f; shares += d.carrion }
+    // (Its animal foods by what it has lately lived on there ([ateShare]), on the catalogue's scale of animal to fruit.)
+    val k = slot(s).i; val animal = d.animal
+    val meat = animal * ateShare(k, p, AnimalFood.MEAT); val smallPrey = animal * ateShare(k, p, AnimalFood.SMALL_PREY); val carrion = animal * ateShare(k, p, AnimalFood.CARRION)
+    if (meat > 0f) { food += meat * preyBiomass(s, p); shares += meat }
+    if (smallPrey > 0f) { food += smallPrey * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK); shares += smallPrey }
+    if (carrion > 0f) { food += carrion * small.carrion[p.i] * 1e6f; shares += carrion }
     // (And the fruit it eats, as the carrion, by its share: a jackal's fruit, a sixth of its food, was left out, and its
     // territories followed the rest alone.)
     if (d.fruit > 0f) { food += d.fruit * this.food.fruit[p] * 1e6f; shares += d.fruit }
@@ -319,13 +331,17 @@ fun HexFauna.huntersFood(s: Species, p: Place): Float {
  */
 fun HexFauna.foodYield(s: Species, p: Place): Float {
     val d = s.diet
-    val shares = d.meat + d.smallPrey + d.carrion
-    if (shares <= 0f) return 0f
+    if (d.animal <= 0f) return 0f
+    // (By what it has lately lived on there ([ateShare]), not the catalogue's shares: where it lives on roe its room is
+    // the roe's yield, where on voles the voles'. By the catalogue's, the small prey's 300 kg a km² a year held the lynx
+    // as many among no roe as among 40 a km², rr1221.)
+    val k = slot(s).i
+    val meat = ateShare(k, p, AnimalFood.MEAT); val smallPrey = ateShare(k, p, AnimalFood.SMALL_PREY); val carrion = ateShare(k, p, AnimalFood.CARRION)
     var y = 0f
-    if (d.meat > 0f) y += d.meat * gameYield(s, p, true)
-    if (d.smallPrey > 0f) y += d.smallPrey * SMALL_PREY_YIELD * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK)
-    if (d.carrion > 0f) y += d.carrion * gameYield(s, p, false)
-    return y / shares
+    if (meat > 0f) y += meat * gameYield(s, p, true)
+    if (smallPrey > 0f) y += smallPrey * SMALL_PREY_YIELD * small.smallPreyReached(p, if (d.roots > 0f) SmallHunt.ROOT else SmallHunt.STALK)
+    if (carrion > 0f) y += carrion * gameYield(s, p, false)
+    return y
 }
 
 /**
@@ -335,7 +351,7 @@ fun HexFauna.foodYield(s: Species, p: Place): Float {
  */
 fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
@@ -344,7 +360,7 @@ fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
         val turn = yearlyYield(ps) * hungryYield(fed[j][p])
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
         v += turn * (a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true)))
     }
     return v
@@ -396,14 +412,14 @@ const val SMALL_PREY_YIELD = 1.5f
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p)
+    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         val sh = preyShelter(ps, p)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
         v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }
     return v
@@ -412,11 +428,14 @@ fun HexFauna.preyBiomass(s: Species, p: Place): Float {
 /**
  * The share of its chances at prey [ps] weighing [massKg] that hunter [s] keeps here against on open, flat ground, 0..1:
  * what the prey's [shelter], the [cover] and the [trees] take from it ([closingIn]: refuge, hiding, room to run, a clear
- * sprint, a runner of the open seeing it coming) for its way of hunting. So a stalker keeps most of it in the woods, a courser little.
+ * sprint, a runner of the open seeing it coming) for its way of hunting, and for a stalker that hunts from cover what the
+ * open and flat take from it ([stalkFromCover], by [rugged]). So a stalker keeps most of it in the woods, a courser little.
  */
-private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float): Float {
+private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter: Float, cover: Float, trees: Float, rugged: Float): Float {
     val open = closingIn(s, ps, massKg, 0f, 0f, 0f)
-    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover, trees) / open).coerceIn(0f, 1f) else 0f
+    // (And as far as it hunts from cover, what the open takes from its stalk ([stalkFromCover]): against open ground, as
+    // the rest, a stalker that needs cover would keep all of it everywhere and its room would not follow the cover.)
+    return if (open > 0f) (closingIn(s, ps, massKg, shelter, cover, trees) / open).coerceIn(0f, 1f) * stalkFromCover(s, cover, rugged) else 0f
 }
 
 /**
@@ -431,7 +450,29 @@ fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter
 
 /** [catchable], given [shelter] and the [cover] at [p] ([inflation.world.HexPlants.cover]): for a caller that weighs many kinds at one place. */
 fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter: Float, cover: Float): Float =
-    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p))).coerceIn(0f, 1f)
+    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p)) *
+        stalkFromCover(s, cover, land.ruggedness[p.i])).coerceIn(0f, 1f)
+
+/**
+ * The share of its stalk hunter [s] keeps at a place of this [cover] and broken ground ([HexLand.ruggedness]), 0..1: a
+ * stalker that hunts from cover (its [Habitat.cover], where above 0) gets close the less, the more open and flat the
+ * place, by [STALK_OPEN]. A leopard ambushes from thickets, gullies and rocks, and on a bare plain is seen long before it
+ * is near: leopards are scarce on open plains, which they cross rather than hold, while cheetahs and lions own them
+ * (from memory, not checked). Without it a leopard caught as well on the open steppe as in a wood, and there it stood at
+ * 2.4 times main's numbers and killed more game than the gazelle bore, lt1222. Cheetahs, lions, wolves and people, whose
+ * habitat cover is 0 or less, are untouched.
+ */
+internal fun stalkFromCover(s: Species, cover: Float, rugged: Float): Float {
+    val fromCover = max(0f, s.habitat.cover) * s.stalking
+    if (fromCover <= 0f) return 1f
+    return 1f - STALK_OPEN * fromCover * (1f - max(cover, rugged)).coerceIn(0f, 1f)
+}
+
+/**
+ * [stalkFromCover]: the share of its stalk a hunter that hunts wholly from cover ([Habitat.cover] and [Species.stalking]
+ * 1) loses on bare, flat ground. An estimate.
+ */
+internal const val STALK_OPEN = 0.6f
 
 /**
  * How much of its kind's defence game of kind [ps] at place [p] still has, 0..1, by how it has fed there ([HexFauna.fed]):
@@ -565,14 +606,46 @@ internal const val BIG_SCAVENGED_MOST = 0.5f
  */
 internal fun bestFirst(share: Float): Float {
     val x = share.coerceIn(1e-3f, 1f)
-    val whole = BEST_WORTH * BEST_SHARE + (1f - BEST_SHARE)
-    val got = if (x <= BEST_SHARE) BEST_WORTH * x else BEST_WORTH * BEST_SHARE + (x - BEST_SHARE)
-    return got / x / whole
+    return eatenGot(x) / x / WHOLE_WORTH
 }
 
-/** [bestFirst]: the share of a carcass that is organs, gut fat and marrow, and what a kg of it is worth against a kg of muscle. Estimates. */
+/** What the first [x] (0..1) of a carcass is worth, eaten best first, in kg of the first muscle ([bestFirst]). */
+private fun eatenGot(x: Float): Float {
+    if (x <= BEST_SHARE) return BEST_WORTH * x
+    val m = x - BEST_SHARE
+    return BEST_WORTH * BEST_SHARE + m - (1f - MUSCLE_TAIL) * m * m / (2f * (1f - BEST_SHARE))
+}
+
+/** What the next kg of a carcass is worth when [x] (0..1) of it is eaten, best first, in kg of the first muscle ([bestFirst]). */
+internal fun eatenWorth(x: Float): Float =
+    if (x <= BEST_SHARE) BEST_WORTH else 1f - (1f - MUSCLE_TAIL) * (min(x, 1f) - BEST_SHARE) / (1f - BEST_SHARE)
+
+/** The share of a carcass eaten best first at which the next kg is worth [w] ([eatenWorth]): all of the best at least, and at most the whole. */
+internal fun shareAtWorth(w: Float): Float = when {
+    w >= 1f -> BEST_SHARE
+    w <= MUSCLE_TAIL -> 1f
+    else -> BEST_SHARE + (1f - w) * (1f - BEST_SHARE) / (1f - MUSCLE_TAIL)
+}
+
+/**
+ * [bestFirst]: the share of a carcass that is organs, gut fat and marrow, and what a kg of it is worth against a kg of
+ * muscle. Estimates. (At 2.5 the hunters ate a third to a half of each kill where kills came easily, and the gazelle
+ * fell to a quarter in 10 years; 1.25 with [MUSCLE_TAIL] 0.75 kept the roe, and nearer whole eating gained nothing
+ * more, et1222 and ew1222.)
+ */
 internal const val BEST_SHARE = 0.15f
-internal const val BEST_WORTH = 2.5f
+internal const val BEST_WORTH = 1.25f
+/**
+ * [bestFirst]: what a kg of the last of a carcass is worth, the hide, gristle and scraps off the bone, against a kg of
+ * the first muscle: its worth falls evenly from that to this as it is eaten. An estimate: a cat gnaws a carcass to the
+ * bone where kills are hard and leaves the half where they are easy (from memory of the kill studies). (0.25 before:
+ * with [BEST_WORTH] 2.5 its value changed nothing, et1222.)
+ */
+internal const val MUSCLE_TAIL = 0.75f
+/** A whole carcass's worth, eaten best first, in kg of the first muscle: what [bestFirst] scales by. */
+internal val WHOLE_WORTH = eatenGot(1f)
+/** How many times [huntResidents] goes to the share it eats of its kills before it settles. */
+private const val SHARE_STEPS = 4
 
 /** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, and the herds kept at bands' camps, grown and young. */
 private enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }

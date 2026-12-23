@@ -13,6 +13,7 @@ import inflation.world.Weather
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -117,7 +118,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
             val success = killChance(catchable(s, ps, Place(p)), edge[k])
-            w.met[i] = meets[k] * (1f - seenFirst(view.open, view.clear, band, ps)) / ps.groupSize
+            w.met[i] = meets[k] * (1f - seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat())) / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
             w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i
@@ -338,14 +339,24 @@ internal fun GroupWorld.smallSeen(p: Place) = 1f - SMALL_HIDE * land.plants.grou
 internal fun smallCatch(s: Species) = SMALL_CATCH * (if (s.human) 1f else min(1f, SMALL_HUNTER_KG / s.massKg))
 
 /**
- * The odds that game of kind [ps] sees the hunters first and keeps out of their way: likelier in the [open] (the less
- * cover, and against a courser than a stalker) and in [clear] weather ([openness]), and against [band]s for game bred
- * to fear people over the millennia.
+ * The odds that game of kind [ps], [heads] of it come on together, sees [hunter] first and keeps out of its way: likelier
+ * in the [open] (the less cover, and against a courser than a stalker, [openTo]) and in [clear] weather ([openness]), by
+ * the game's own watch against the hunter ([preyWatch]), and against [band]s for game bred to fear people over the
+ * millennia.
  */
-internal fun seenFirst(open: Float, clear: Float, band: Band?, ps: Species): Float {
+internal fun seenFirst(open: Float, clear: Float, band: Band?, ps: Species, hunter: Species, heads: Float): Float {
     val fear = if (band != null) 0.5f + ps.fearOfPeople else 1f
-    return min(0.95f, open * fear * clear)
+    return min(0.95f, open * fear * clear * preyWatch(ps, hunter, heads))
 }
+
+/**
+ * How well [heads] of game [ps] come on together watch for [hunter], against one of a kind whose senses match the
+ * hunter's: its senses against the hunter's, as two groups' meetings go ([Species.senseKm], [HexMeetings]), 1 for equal
+ * senses, and the more eyes, the better ([EYES]). (Before, a gazelle saw a hunter first as seldom as a boar, and a herd
+ * of twelve no sooner than one: gy1222.)
+ */
+internal fun preyWatch(ps: Species, hunter: Species, heads: Float): Float =
+    2f * ps.senseKm / (ps.senseKm + hunter.senseKm) * heads.coerceAtLeast(1f).pow(EYES)
 
 /** [seenFirst]'s parts: how open the ground is to a hunter of its way ([open]), and how clear the weather and cover leave the view ([clear]). */
 private class View { var open = 0f; var clear = 0f }
@@ -353,7 +364,7 @@ private class View { var open = 0f; var clear = 0f }
 /** [seenFirst]'s parts at place [p] for hunter [s], into [out]. */
 private fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
     val cover = land.plants.cover(p)
-    out.open = VIGILANCE * (1f - cover) * (1f - s.stalking)
+    out.open = VIGILANCE * (1f - cover) * openTo(s)
     out.clear = 0.5f + 0.5f * sight(p, weather) / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
 }
 

@@ -87,10 +87,12 @@ fun growingShare(fed: Float, full: Float): Float {
  * The share of her young due this step a mother of [s] bears, [young] of them in full: she builds and nurses them first
  * out of the food she eats beyond the hunger line over their nursing ([nursingSpare]), the rest out of her reserves of
  * [fat] days, and rears only those she can. So a well-fed sow rears her whole litter, and a lean one after a poor mast a few.
+ * Of what she spares of her food, only [brought] reaches her young: all of it for a plant-eater, whose milk is made of
+ * it; for a hunter, as much as it can bring them ([HexFauna.broughtShare]).
  */
-fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM): Float {
+fun breeding(s: Species, young: Float, fat: Float, fed: Float, days: Int, line: Float = HexFauna.HUNGER_FROM, brought: Float = 1f): Float {
     val cost = young * youngDays(s)
-    return if (cost > 0f) min(1f, (nursingSpare(s, young, fed, days, line) + fat) / cost) else 1f
+    return if (cost > 0f) min(1f, (brought * nursingSpare(s, young, fed, days, line) + fat) / cost) else 1f
 }
 
 /**
@@ -543,18 +545,39 @@ fun GroupWorld.searchKm2(g: HexGroup, p: Place, weather: Weather) = sweptKm2(g.s
 internal const val MEAT_SHARE = 0.6f
 internal const val HOME_ADVANTAGE = 1.5f
 /**
- * How watchful game is for coursing hunters in fully open country (times the other odds, at most 0.95 in all), and how a
+ * How watchful game is for coursing hunters in fully open country (times the other odds and its watch, [preyWatch], at most 0.95 in all), and how a
  * chase goes when they come on it unseen, against [CATCH].
  */
 internal const val VIGILANCE = 0.86f
 internal const val SURPRISE = 1.03f
 /**
+ * [preyWatch]: how much better a herd watches than one of it, as the heads come on together to this power. An estimate:
+ * herds detect a coming predator sooner than lone animals, while each watches less (Pulliam 1973, Elgar 1989, from
+ * memory), so detection rises with the herd, but less than in proportion. At 0.3, twelve watch 2.1 times as well as one.
+ * (0.25 with [STALK_UNSEEN] 0.7 left the gazelle of world 2 falling 3-4% a year; 0.35 / 0.6 boomed them past main by
+ * 70% in world 1, where the cheetahs crashed to a third, and 0.45 / 0.5 all but ended the cheetahs, pv1222, px1222, pm1222.)
+ */
+internal const val EYES = 0.3f
+/**
+ * [openTo]: the share of its approach a hunter that stalks wholly ([Species.stalking] 1) makes unseen. An estimate:
+ * gazelle spot most stalking cheetahs before the rush, and a cheetah seen early gives up (FitzGibbon 1989, from memory).
+ * (A stalker was never seen first before: the gazelle's watch told nothing against leopards and lynx, which took a third
+ * of the gazelle the beasts killed, gk1222.)
+ */
+internal const val STALK_UNSEEN = 0.65f
+
+/** How open hunter [s]'s approach is to the game's eyes, 0..1: a courser's wholly, a stalker's as far as it is seen ([STALK_UNSEEN]). */
+internal fun openTo(s: Species) = 1f - STALK_UNSEEN * s.stalking
+/**
  * Prey switching (a search image): a hungry hunter chases game of a kind with a chance that grows with how often
  * it has come on that kind lately, m / (m + [SEARCH_HALF]), m counting meetings that fade over [SEARCH_DAYS] (to 1/e).
  * Hunters keep to the game they meet often and pass up what has grown rare, as predators with other prey do in the
  * field (the sigmoid, type III, response that lets scarce prey recover); a new hunter starts at [SEARCH_HALF] of every kind.
+ * 180: the image halves at a meeting a day. (At 3, one meeting in 60 days, it never bit: the steppe's hunters met
+ * 40-200 gazelle a party-day and held them in full, and even roe at 0.04 a km² at 0.73-0.96, ho1222. At 180 deer and
+ * boar rose a fifth and the gazelle fell less, sh1222. People may well hunt longer for it, Olli 2026-12-22.)
  */
-internal const val SEARCH_HALF = 3f
+internal const val SEARCH_HALF = 180f
 internal const val SEARCH_DAYS = 180.0
 /** Body mass below which an animal can hide in thick cover, kg, and how much of a hunter's chance cover takes away. */
 internal const val HIDING_KG = 70f

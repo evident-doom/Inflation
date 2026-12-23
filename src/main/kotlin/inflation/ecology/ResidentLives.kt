@@ -72,13 +72,14 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
                 bred[k][p] += share
                 val hatch = hatching(s, p)
                 val laid = dueLaid(k, p, protein[k][p], share); val due = laid * hatch
-                val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line)
+                val brought = broughtShare(k.i, p)
+                val born = 0.5f * a[p] * due * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line, brought)
                 crowdHeads += 0.5f * born
                 y[p] += born
                 bornHere = born
                 // (The eggs the robbers took are left as carrion at the nest, as the hens made them.)
                 // (As many of the eggs as of the hatched the hens' food and reserves build: [breeding]'s share of them.)
-                if (hatch < 1f && laid > 0f) { val robbed = 0.5f * a[p] * laid * (1f - hatch) * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line) * area
+                if (hatch < 1f && laid > 0f) { val robbed = 0.5f * a[p] * laid * (1f - hatch) * breeding(s, due, reserve[k][p], fedByFood[k][p], days, line, brought) * area
                     val eggKg = HexFauna.newbornShare(s, s.birthMonth) * s.massKg
                     carcassKg[p] += robbed * eggKg; bornBook?.add((robbed * eggKg).toDouble()); eggsB[kb] += robbed.toDouble() }
                 bornB[kb] += (born * area).toDouble()
@@ -334,6 +335,27 @@ internal fun HexFauna.stepDamp() {
         val d = damp[p.i]
         damp[p.i] = if (d.isNaN()) now else d + (now - d) * rate
     }
+}
+
+/**
+ * The share of what a hunting mother of kind [k] at place [p] spares of her food that reaches her young ([breeding]): a
+ * kill big enough to share feeds them at the carcass, or carried in the gut by a canid, so game and carrion reach them
+ * whole; small prey caught one at a time takes a trip home a catch, which takes as long again as handling it
+ * ([smallHandlingDaysPerKg]), on top of the days catching it took ([smallDaysPerKg]); and the time she has is her food's.
+ * So of what she lives on as small prey ([ateShare]), the young get a catch's days over the catch's and the trip's. A
+ * mother on voles keeps herself, but raises fewer young than one on roe (Canada lynx: kittens died when the hares
+ * crashed, while the grown lived on squirrels and grouse, O'Donoghue et al. 1997, from memory). 1 for a kind that is
+ * not a hunter, its milk made of its food.
+ */
+internal fun HexFauna.broughtShare(k: Int, p: Place): Float {
+    val s = kinds[k]
+    if (!s.carnivore || s.diet.smallPrey <= 0f) return 1f
+    val small = ateShare(k, p, AnimalFood.SMALL_PREY)
+    if (small <= 0f) return 1f
+    val catching = smallDaysPerKg(s, p, partyHeads(s))
+    if (!catching.isFinite()) return 1f - small
+    val trip = smallHandlingDaysPerKg(s)
+    return 1f - small * trip / (catching + trip)
 }
 
 /** The young a mother of kind [k] at place [p] is due this step, its [share] of her season, fed [protein] of her need for it ([youngDue]), and as far as her sodium there allows ([saltBreeding]). */

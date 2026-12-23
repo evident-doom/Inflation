@@ -164,13 +164,13 @@ private fun rateParts(f: HexFauna, weather: inflation.world.Weather, hk: Int, pk
         val seen = sightAt(land, p, weather)
         val swept = kotlin.math.min(area * f.clock.ticks, hunter.dailyTravelKm * days * 2f * hunter.senseKm * SEARCHING * seen)
         val cover = land.plants.cover(p)
-        val open = VIGILANCE * (1f - cover) * (1f - hunter.stalking)
+        val open = VIGILANCE * (1f - cover) * openTo(hunter)
         val clear = 0.5f + 0.5f * seen / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
         val sh = f.preyShelter(prey, p)
         val d = f.adults[pk][pi]
         val catchKg = f.catchable(hunter, prey, prey.massKg, p, sh, cover)
         val success = killChance(catchKg, 1f)
-        val unseenF = (1f - seenFirst(open, clear, null, prey)) / prey.groupSize.toFloat().coerceAtLeast(1f)
+        val unseenF = (1f - seenFirst(open, clear, null, prey, hunter, prey.groupSize.toFloat())) / prey.groupSize.toFloat().coerceAtLeast(1f)
         val m = Niches.meets(hunter, prey) * unseenF
         val meets = d * swept * m / days
         val known = meets * SEARCH_DAYS.toFloat()

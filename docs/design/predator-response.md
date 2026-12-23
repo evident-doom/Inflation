@@ -1,6 +1,7 @@
 # Predators that answer their prey
 
-Status: design (2026-12-21). B built 2026-12-22 on claude/predator-response; A and C wait.
+Status: B built and merged 2026-12-22 (#885). A and C built 2026-12-22 on claude/predator-numbers, checked once
+(pn1222), not merged. See "As built" below.
 
 ## The problem
 
@@ -103,6 +104,446 @@ realized diet at the place. That is a slow memory of the shares of game, small p
 - Risk: a feedback. A kind that eats out its game turns to small prey, its room follows the small prey, and it never
   comes back to the game. The memory's length (a year or so) and A's lower recruitment on small prey should guard
   against that. The check below watches for it.
+
+## As built: A and C (2026-12-22)
+
+- **C.** `HexFauna.dietMean` holds a season's memory (`DIET_MEMORY` 1/13 a week) of each kind's shares of game, small
+  prey and carrion at each place. `foodYield` and `huntersFood` weigh the foods by it (`ateShare`), not by the catalogue.
+  It is saved; in older saves it starts from the catalogue. The first feeding round differs from the rule above. It
+  hunts game for as much of the need as game pays more than small prey (`minRate`), up to the `SWITCH` guard
+  (`(1 + SWITCH)` × the catalogue share, which keeps bears and jackals from turning wolf), then small prey for the rest.
+  Asking for the remembered shares instead would have kept each kind on whatever it ate first.
+  `holdsByPrey` and `fareFor` still go by the catalogue.
+- **A.** `broughtShare`: of a hunting mother's spare food, small prey reaches the young at a catch's days over the
+  catch's and a trip home's, taken as long again as handling it (`smallHandlingDaysPerKg`). Game and carrion count in
+  full. No new constant.
+
+pn1222, single replicates, against B alone (rb1222, bg1222):
+- Lynx diet now follows the roe. In the roe probe, world 1 at year 5, game was 0.55 / 0.73 / 0.76 of their food at
+  roe ×0.3 / ×1 / ×3, against 0.57 / 0.62 / 0.64 with B. Lynx numbers rise with roe, but only 14% from ×0.3 to ×3.
+- 10-year check: forest roe 5.4 and 7.0 a km², against 9.0 and 12.7 with B. Forest lynx 0.016 / 0.020, against
+  0.028 / 0.030. Wolves 10-20% fewer, jackals about 40% more. People are unchanged.
+- Roe still falling at year 10, by 5-13% a year.
+- Steppe gazelle 2.0 / 1.7 a km², against 3.9 / 4.3 with B and 8.0 / 10.5 on main before B (wg1221). Cheetahs
+  2,000 → under 900 in world 1; hunger is 56% of their deaths in both B and A+C. B started the gazelle's fall and A+C
+  deepens it. That wants a trace before A+C is merged.
+
+## Graded eating, and why the gazelle's kills do not ease (2026-12-22)
+
+Graded eating (a8125abc here, b08504cf alone on main) replaced B's all-or-nothing choice. The hunter now eats the best
+of each kill first, then muscle worth less a kg down to `MUSCLE_TAIL` 0.25. It leaves the carcass where the next kg
+pays less a day than its hunting does (the marginal-value rule). It did not stop the gazelle's fall (ge1222, world 1,
+millions on the map at years 1 / 4 / 7 / 10):
+
+| | y1 | y4 | y7 | y10 |
+|---|---|---|---|---|
+| main before B | 2.37 | 2.25 | 2.33 | 2.31 |
+| B | 2.33 | 1.91 | 1.65 | 1.30 |
+| graded | 2.30 | 1.66 | 1.27 | 0.95 |
+| graded + A + C | 2.22 | 1.25 | 0.84 | 0.58 |
+
+The extra kills spread from lynx and leopards to wolves and cheetahs (gazelle probe, year 3).
+
+The hunt-offers trace (ho1222: year 10, world 1, main against graded, at the four places thickest with gazelle)
+shows why:
+- **The hunters hardly search.** Gazelle stand at 60-230 a km² in their best places. Every hunter meets 40-200 of
+  them a party-day, and spends 1-3% of its hunting days searching; the rest goes on stalking, killing and eating.
+- **The search image never bites.** It halves at 3 meetings in 180 days, one in 60 days. Gazelle were at 1.000
+  everywhere, and even roe at 0.04 a km² were at 0.73-0.96. It bites only near extinction.
+- **So a hunter's kills are set by its need and what it eats of each kill, not by the gazelle's numbers.** A fed
+  hunter that is not searching kills its need over the kg it eats a kill, however many gazelle there are. As they
+  thin, each gazelle's risk rises: a predator pit. Before B, eating every kill whole capped kills at need over whole
+  kills. B and grading let the hunter eat less a kill, so it kills more for the same need.
+- **The hunters are not short of food.** Every hunter at those places was fed 1.00, at densities well above field
+  ranges: wolves 0.2-0.25, leopards 0.13, lynx 0.09 and striped hyenas 0.2-0.33 a km² on the steppe.
+- **Kills start to ease only where gazelle are down to about 1-2 a km² locally.** There the hunters must search, and
+  their game rate falls under small prey's (cheetah at about 1.7 a km², lynx 1.9, leopard 0.8). Hunting days and
+  eating more of each kill keep them fed until then, so their numbers do not answer.
+
+### The hunters' ledger (hl1222)
+
+A new probe, `HunterLedger`, sets each hunter's numbers by biome over a year against three things: its room
+(`holdersAt`), the meat it eats (heads × need × the catalogue's meat share) and the game it kills (kg). It also gives
+what the game bears in a year. World 1, from year 40:
+
+| steppe | main before B | graded | graded + A + C |
+|---|---|---|---|
+| game bears, kg a km² a year | 101 | 71 | 61 |
+| gazelle a km² | 8.0 | 2.7 | 1.7 |
+| beasts' kills, share of what game bears | 0.56 | 0.62 | 0.60 |
+| leopard: killed per kg eaten | 1.62 | 2.24 | 3.06 |
+| lynx: killed per kg eaten | 1.53 | 2.17 | 2.03 |
+| cheetah: killed per kg eaten | 1.83 | 2.06 | 2.33 |
+| wolf: killed per kg eaten | 1.94 | 1.79 | 1.82 |
+
+This corrects the hotspot reading above:
+- **On average the steppe's hunters are not far over the field.** Wolves stand at 0.03-0.06 a km², leopards at
+  0.006 and cheetahs at 0.002-0.01. The hotspots of the hunt-offers trace are not the mean.
+- **Leopards, lynx and cheetahs stand under their room.** Only wolves, striped hyenas and jackals fill theirs. Rivals,
+  their young killed and age hold the cats, not their food: hunger was a tenth of the lynx's deaths.
+- **So their numbers cannot answer their prey either way.** What rose is their kills per kg eaten, by 40-100% for the
+  cats. The beasts take a steady 0.6 of what the steppe's game bears while it falls, and with people's kills and the
+  other deaths that is more than the gazelle can bear.
+- In the temperate forest the same holds: leopards and lynx kill 2.8-3.6 kg a kg eaten, against 1.6-1.7 on main.
+
+### The search image's half-point (sh1222)
+
+`SEARCH_HALF` 3 halves the image at one meeting in 60 days, so it never bites. It was tested at 60 (one meeting in
+3 days) and 180 (one a day), on graded + A + C, 10 years from year 30. Its value is shared with the bands' hunting;
+Olli 2026-12-22: people may well spend more time hunting, so no value of its own for residents. Map totals at year
+10:
+
+| | gazelle w1 | gazelle w2 | roe w1 | roe w2 | deer w1 | boar w1 | people w1 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 0.94M | 1.61M | 22,928 |
+| graded + A + C, half 3 | 0.58M | 0.28M | 2.32M | 2.92M | 0.76M | 1.37M | 22,722 |
+| half 60 | 0.66M | 0.26M | 2.49M | 3.19M | 0.93M | 1.64M | 22,765 |
+| half 180 | 0.79M | 0.35M | 2.74M | 3.39M | 1.10M | 1.79M | 22,780 |
+
+At 180 the image fades as it should, and deer and boar gain from it. It slows the gazelle's fall only a little,
+because a hunter that is not short of food still hunts until fed. A fainter image moves its kills to other game but
+does not cut them. Gazelle still fall 25-35% a year. The lever is the kills per kg eaten, which B and grading raised.
+
+### Eating tuned, with the search image at 180 (et1222)
+
+These runs use graded + A + C with `SEARCH_HALF` 180, 10 years from year 30. The settings vary `BEST_WORTH` (what
+the best parts are worth against muscle) and `MUSCLE_TAIL` (the last scraps' worth). Olli 2026-12-22: main's kills
+per kg eaten are no target, only what eating every kill whole gave. The test is the prey's numbers and the hunters'
+against the field.
+
+Map totals, years 1 / 4 / 7 / 10:
+
+| | gazelle w1 | gazelle w2 | roe w1 | roe w2 |
+|---|---|---|---|---|
+| main before B | 2.19 / 2.40 / 2.49 / 2.43M | 1.56 / 1.54 / 1.47 / 1.41M | 4.97 → 7.06M | 6.37 → 9.31M |
+| 2.5 / 0.25 (half 180 alone) | 1.92 / 1.37 / 1.05 / 0.79M | 1.32 / 0.75 / 0.52 / 0.35M | 4.57 → 2.74M | 5.89 → 3.39M |
+| a: 2.5 / 0.6 | 1.94 / 1.40 / 1.06 / 0.79M | 1.32 / 0.77 / 0.53 / 0.34M | 4.52 → 2.52M | 5.80 → 2.97M |
+| b: 1.5 / 0.5 | 2.03 / 1.67 / 1.40 / 1.17M | 1.41 / 0.96 / 0.71 / 0.50M | 4.71 → 4.01M | 6.13 → 5.67M |
+| c: 1.25 / 0.75 | 2.08 / 1.83 / 1.66 / 1.43M | 1.44 / 1.06 / 0.84 / 0.65M | 4.82 → 5.52M | 6.25 → 7.03M |
+
+Year 10 under c, a km²:
+
+| | steppe w1 | steppe w2 | temperate forest w1 | temperate forest w2 |
+|---|---|---|---|---|
+| gazelle | 4.5 | 4.3 | | |
+| roe | | | 14.9 | 20.3 |
+| leopard | 0.011 | 0.024 | 0.032 | 0.047 |
+| cheetah | 0.007 | 0.012 | | |
+| lynx | | | 0.025 | 0.030 |
+| wolf | 0.048 | 0.081 | 0.063 | 0.082 |
+
+People are unchanged in every setting.
+- **What matters is the best parts' premium.** At 2.5, raising the muscle's tail changed nothing.
+- **c is the best of the three.** Roe hold in w1 and rise a little in w2.
+- **Gazelle still fall under c:** 5% a year in w1 and 8% in w2 over the last three years.
+- **The nearer to whole eating, the better the gazelle do.** So the eating that kills more where kills come easily
+  is what pulls them down, at any premium for the best parts tested yet.
+
+### Nearer whole eating (ew1222), and what is set
+
+The same runs at three more settings: d 1.0 / 0.75, e 1.0 / 0.9 and f 1.25 / 0.9. All three land within a few
+percent of c. At year 10, gazelle are at 1.50-1.53M in w1 and 0.66-0.68M in w2, and roe and the hunters are as
+under c. Leopards and cheetahs still kill 2.5-2.7 kg a kg eaten on the steppe even at 1.0 / 0.9. That is the floor:
+the parts left (`MEAT_SHARE`) and the scavengers' take (`scavengedShare`), not the choice of what to eat. The eating
+is no longer the lever past c.
+
+Set on claude/predator-numbers: `BEST_WORTH` 1.25, `MUSCLE_TAIL` 0.75 and `SEARCH_HALF` 180.
+
+What is left: gazelle still fall 5% a year in w1 and 8% in w2. Main itself loses 10% in w2 over the 10 years. Against
+main, w2's leopards stand at 20.6k against 13.4k, and on the steppe at 0.024 a km², past their room. Cheetahs stand at
+2.2-2.7k against 2.9-4.2k. The leopards' rise came with A + C. That wants a trace of the steppe's leopards next.
+
+### The steppe's leopards (lt1222)
+
+World 2 at year 10, main before B (wg1221) against c (et1222). The ledger now also gives, by heads, the shares of game,
+small prey and carrion each hunter has lately lived on (`ateShare`) and the share of its room's yield that is game.
+
+| steppe, w2 | main before B | c |
+|---|---|---|
+| gazelle a km² | 10.5 | 4.3 |
+| leopards a km² | 0.0098 | 0.0236 |
+| leopards' room a km² | 0.028 | 0.017 |
+| game the leopards kill, kg a km² a year | 6.6 | 25.6 |
+| leopards' deaths from hunger (whole map) | 34% | 2% |
+| leopards' deaths from rivals and their young killed (whole map) | 19% | 51% |
+
+- **A correction.** The ledger's "meat eaten" took the catalogue's meat share, 0.6 of a leopard's animal food. Under C
+  they live on game for 0.92-0.96 of it, the cheetahs for 0.96-0.99 and the lynx for 0.5-0.86. Counted on what they
+  really eat, a steppe leopard kills about 1.7 kg a kg of game eaten (2.65 × 0.6 / 0.96), as on main. So the "floor"
+  of 2.5-2.7 in ew1222 was the probe's error, not the hunt. The same holds for gn's and c's figures in hl1222.
+- **What changed is how they are held.** On main the leopards stood at a third of their room and died of hunger: asked
+  first for the catalogue's 0.35 of small prey, they went short. With C they hunt the game as far as it pays, live on it
+  almost wholly, and stop going hungry. Hunger fell from 32-48% of their deaths with graded eating alone, to 11-19%
+  with A + C, 4-14% at search half 180 and 2-8% under c. They now stand at strife's level, 1.4 times their room, as the
+  wolves do. Their numbers follow their room, which is the response we wanted. But on the steppe that is 2.4 times
+  main's leopards, and they kill 4 times the game, more by themselves than the gazelle bears there in a year (15 kg a
+  km²; they take other game too). The cheetahs, on the same gazelle, are fewer.
+- **Why the steppe feeds a leopard so well.** It hunts by stalking (`stalking` 1), and in `closingIn` a stalker "gets
+  close unseen and needs no speed" whatever the ground. So a bare plain gives it the catch a wood gives. Its liking
+  for cover and broken ground (`habitat` cover 0.7, rugged 0.6) steers only where it settles, not what it catches or
+  its room. The record (from memory, not checked) has leopards scarce on open plains, which they cross rather than
+  hold, while cheetahs and lions own them.
+
+Proposal, a new mechanism: **a stalker that hunts from cover closes in less on open ground.** In `closingIn`, a
+hunter's stalk is cut on open ground by how much it hunts from cover (its `habitat` cover, where above 0) and how open
+the place is (its cover, or broken ground as `preyShelter` counts it). One new constant: the share of its stalk a
+wholly cover-bound stalker loses on bare open ground. Cheetahs (habitat cover -0.8), lions (-0.2), people (0) and
+striped hyenas are untouched; the lynx (0.3) loses a little; the leopard most. `coverLeaves` must then measure against
+the best ground, not the open, or the room would not follow.
+
+### Built: a stalker from cover on open ground (so1222)
+
+`stalkFromCover`: a stalker's catch, and what its room counts of the game (`coverLeaves`), are cut on open, flat ground
+by `STALK_OPEN` × its `habitat` cover (where above 0) × its `stalking` × (1 − max(cover, ruggedness)). Set at 0.6, an
+estimate; 0.9 tried beside it. Ten years from year 30 on c, single replicates. Year-10 map totals:
+
+| | gazelle w1 | gazelle w2 | leopards w1 | leopards w2 | cheetahs w1 | cheetahs w2 | roe w2 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 9.5k | 13.4k | 4.2k | 2.9k | 9.3M |
+| c | 1.43M | 0.65M | 14.0k | 20.6k | 2.8k | 2.4k | 7.0M |
+| c + 0.6 | 1.61M | 0.73M | 12.8k | 19.8k | 3.5k | 2.8k | 7.1M |
+| c + 0.9 | 1.67M | 0.77M | 12.2k | 19.0k | 4.1k | 3.2k | 7.2M |
+
+Deer, boar, wolves, lynx and people are as under c.
+
+- **It bites little, because the steppe is not bare in the model.** By heads, the steppe's leopards stand where
+  1 − max(cover, ruggedness) is 0.34, against 0.50 for the biome's mean and 0.49 for its cheetahs. That is mostly broken
+  ground: the leopards keep to the rough parts of the steppe, as their `habitat` rugged 0.6 asks. There they stand at
+  0.018 a km² at 0.9, inside the field's 0.003-0.05, and at 1.2 times their room.
+- **The cheetahs gain most.** They are back to main's numbers at 0.9, by having the open gazelle more to themselves.
+- **The gazelle's fall is not the leopards'.** At 0.9, world 2's gazelle still go from 1.46M to 0.77M in 10 years.
+  On the steppe the hunters kill 0.53 of what the game bears, against 0.47 on main, from about the same total. Yet the
+  gazelle there bear half what they did. Resident hunters cause 54-56% of the gazelle's deaths. (Traced below: in
+  part it is the leopards after all.)
+
+Kept at 0.6: a leopard on bare ground still hunts by night, and 0.9 gains little more.
+
+### Who kills the gazelle (gk1222)
+
+`FaunaCheck`'s yearly kills by hunter and prey, world 2. Gazelle killed in the year, thousands, and at year 10 as a
+share of the gazelle standing (the risk a gazelle runs from each hunter):
+
+| | main y1 | c y1 | c + 0.9 y1 | main y10 | c y10 | c + 0.9 y10 |
+|---|---|---|---|---|---|---|
+| cheetah | 87 | 124 | 124 | 57 (4.0%) | 31 (4.7%) | 46 (5.9%) |
+| wolf | 52 | 66 | 67 | 71 (5.1%) | 41 (6.3%) | 51 (6.6%) |
+| leopard | 46 | 85 | 72 | 25 (1.8%) | 43 (6.6%) | 28 (3.6%) |
+| lynx | 10 | 14 | 13 | 31 (2.2%) | 27 (4.1%) | 26 (3.3%) |
+| striped hyena | 15 | 22 | 22 | 14 (1.0%) | 13 (2.0%) | 16 (2.1%) |
+| all | 216 | 317 | 305 | 199 (14%) | 159 (24%) | 166 (22%) |
+| gazelle standing | 1.56M | 1.44M | 1.46M | 1.41M | 0.65M | 0.77M |
+
+- **In the first year, before any hunter's numbers change, the hunters kill 41-47% more gazelle.** That is the
+  functional response we built: graded eating (B) has the cats eat the best of each kill and kill again, and C has the
+  leopards live on game instead of small prey. Each cheetah kills a quarter more gazelle, each leopard two thirds more.
+- **The gazelle then slide 6-8% a year in w2, steadily, with no sign of settling by year 10.** Main holds level.
+- **Their hunters do not follow them down.** Wolves, leopards, lynx and hyenas live mostly on roe, boar and wild goat,
+  which hold their numbers. To them the gazelle is a side prey, taken as met. So the risk a gazelle runs from them
+  rises as the gazelle thin: from the leopards 1.8% → 6.6%, the lynx 2.2% → 4.1%, the hyenas 1.0% → 2.0%. This is
+  apparent competition. The record has it too (from memory: lynx held by roe hitting chamois), but here it runs on.
+- **What should ease it is the search image, and it never does.** The image is m / (m + `SEARCH_HALF`), with m the
+  meetings of the kind in the last `SEARCH_DAYS`. That is an absolute count. Gazelle live in herds and are met 40-200
+  times a party-day where they stand, so the image stays near 1 at 4 a km² as at 10. Prey switching in the field goes
+  by how common a prey is among what the hunter meets, not by the count (Murdoch 1969, from memory).
+- **The cover-bound stalker rule** took a third off the leopards' share at year 10, but wolves and cheetahs took up
+  most of it.
+
+Proposal, a change to a mechanism: **the search image goes by the kind's share of the hunter's meetings.** The image of
+kind j is s / (s + an image half-share), where s is j's share of the hunter's faded meetings of all game. A hunter
+meeting mostly roe holds a weak image of the gazelle it meets now and then, and takes fewer than it meets; where the
+gazelle are its main meetings, it holds them in full. The cheetah, meeting mostly gazelle, keeps its image. The same
+rule serves the bands, since they share it (`HexGroup.metLately`, the image in `Kills.kt`). `SEARCH_HALF` becomes a
+half-share (an estimate near 0.1-0.2), and `SEARCH_DAYS` stays.
+
+### Tried: the search image by share of meetings (si1222), reverted
+
+Built as proposed, for residents and bands: image = s(1 + h) / (s + h), s the kind's share of the meetings, h the
+half-share (`SEARCH_HALF`), tried at 0.15 and 0.4, on c with the stalker rule at 0.6. Ten years, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | boar w2 | cheetahs w2 | people w1 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 2.29M | 2.9k | 22.9k |
+| c + stalker 0.6 (image by count) | 1.61M | 0.73M | 5.46M | 7.11M | 2.33M | 2.8k | 23.2k |
+| + image by share, 0.15 | 1.29M | 0.59M | 4.34M | 5.64M | 2.08M | 2.6k | 23.2k |
+| + image by share, 0.4 | 1.36M | 0.61M | 4.38M | 5.54M | 2.16M | 2.4k | 22.6k |
+
+Worse on every prey. Hunters kill as many gazelle at year 10 as with the count, but from a smaller stock. By share, a
+kind that stands thin but is most of what a hunter meets there is held in full: the roe of the leopards and lynx, the
+gazelle of the cheetahs and wolves. By the count, m / (m + 180) with m the meetings over 180 days, a kind met under once
+a party-day had a weak image. That was the refuge at low density, and the share rule took it away. What it gave, a
+weaker image of side prey, came to less. Reverted.
+
+What it shows: the count rule's refuge works where a prey is thin, and the gazelle's trouble is that they are not
+thin where they stand. They are herds met 40-200 times a party-day, side prey to hunters held up by roe, boar and
+goats. Both effects would come from the image as the product of the two, the count's m / (m + 180) times the share's
+(a change to propose before building).
+
+### Tried: the search image as count × share (sp1222), reverted
+
+The count's m / (m + 180) times the share's s (1 + h) / (s + h), h (`SEARCH_SHARE`) at 0.15 and 0.05, on c with the
+stalker rule at 0.6. Ten years, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | deer w1 | deer w2 | boar w2 | people w1 | people w2 |
+|---|---|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 0.94M | 1.08M | 2.29M | 22.9k | 23.6k |
+| c + stalker 0.6 (count alone) | 1.61M | 0.73M | 5.46M | 7.11M | 1.14M | 1.22M | 2.33M | 23.2k | 23.6k |
+| × share, 0.15 | 1.66M | 0.72M | 4.99M | 6.55M | 1.39M | 1.53M | 2.52M | 22.6k | 23.1k |
+| × share, 0.05 | 1.58M | 0.73M | 5.27M | 6.78M | 1.29M | 1.39M | 2.31M | 23.2k | 23.4k |
+
+- **It does nothing for the gazelle.** They slide as before in both worlds. Where gazelle stand, they are most of what
+  the hunters there meet, so the share leaves their image near full. The side-prey hunters that kill them, wolves,
+  leopards, lynx and hyenas, take them in the gazelle's own ground, not where roe or boar are their main meetings.
+- **It shifts the hunting among the others.** Deer rise by a fifth to a quarter and boar a little; roe fall 5-9% and
+  the people 2% at 0.15.
+- Reverted: the code is back to the count alone (`SEARCH_HALF` 180).
+
+So the search image is not the gazelle's lever, by count or by share. What sets their fall is the first year's jump
+in kills, 41-47% more with the same hunters (graded eating and C), on a prey whose hunters' numbers are held by other
+game. What remains to weigh is how many kills a hunter makes for its food on game that is easy to kill, and whether
+the gazelle bear what the record has them bear.
+
+### What the gazelle bear (gy1222)
+
+`KindBooks` over 60 weeks from year 10, per head standing, a year:
+
+| | births | killed by beasts | other deaths | change |
+|---|---|---|---|---|
+| main w1 | 0.29 | 0.13 | 0.16 | -0.01 |
+| main w2 | 0.29 | 0.12 | 0.16 | +0.00 |
+| c w1 | 0.28 | 0.17 | 0.16 | -0.04 |
+| c w2 | 0.28 | 0.19 | 0.15 | -0.06 |
+| c + stalker 0.6 w2 | 0.28 | 0.18 | 0.15 | -0.05 |
+
+The other deaths are age (14-17% of all deaths), causes not modelled (12-15%), foxes taking fawns (11-15%), then hunger,
+eagles and cold.
+
+- **The gazelle's own yield is unchanged.** They bear 0.28-0.29 young a head a year on main and on the branch alike,
+  some 0.78 a grown female. They lose 0.15-0.16 a head a year to all but the beasts. So they have about 0.13 a head a
+  year to spare for the beasts, and main's beasts take just that. The branch's take 0.04-0.06 more, which is the fall.
+  The steppe's game "bearing half" (hl1222) was kg a km²: the gazelle stand half as thick, not breeding worse.
+- **Against the record** (from memory, not checked): mountain gazelle bear one fawn a year, twins rare, first at about
+  a year and a half, so 0.78 a grown female is about right for them. Goitered gazelle, whom the steppe's counts stand
+  for (`fieldKm2`'s 0.5-5), bear twins in half or more of births. One kind stands for both, at the mountain gazelle's
+  rate. A goitered gazelle's 1.3-1.6 young a female would give the steppe's gazelle some 0.1 a head a year more,
+  about what the branch's beasts take over main's.
+- **What meetings count** (Olli asked): density in herds (heads over group size), the area the hunter sweeps (its
+  travel, senses, the weather's sight), the hours both are about, and the chance the game sees the hunter first. That
+  chance goes by cover, weather and the hunter's stalking, not by the prey: its `senseKm` and a herd's many eyes are
+  not used. A gazelle is seen first as seldom as a boar.
+
+## Design: prey that watch (proposal, 2026-12-22)
+
+### What there is now
+
+`seenFirst` (Kills.kt) gives the odds that game sees a hunter first and keeps out of its way. Both the residents'
+hunt (`huntResidents`) and the bands' (`huntingOdds`) use it:
+
+    seenFirst = min(0.95, VIGILANCE × (1 − cover) × (1 − hunter's stalking) × clear × fear)
+
+`fear` is 0.5 + the game's `fearOfPeople` against bands, 1 against beasts. Nothing in it is the prey's own:
+
+- a gazelle is seen first as seldom as a boar;
+- a herd of 12 watches no better than one animal;
+- a stalker (`stalking` 1: leopard, lynx) is never seen first at all.
+
+The prey's watchfulness enters only in the chase, where the runners of the open (`runsInOpen`) see a courser coming
+from afar.
+
+What is already there to build on:
+- **Senses.** Every kind has `senseKm`. The meeting of two groups (`HexMeetings`) already decides who sees whom first
+  by `senseKm / (senseKm + the other's)`.
+- **Watchful runners.** `runsInOpen` marks the kinds that live by watching.
+
+### The rule
+
+The record (from memory, not checked):
+- **Many eyes.** Herds detect a coming predator sooner than lone animals, while each animal watches less (Pulliam 1973;
+  Elgar 1989 reviews it). Detection rises with the herd's size, but less than in proportion.
+- **Prey are no match for a stalker at first.** Gazelle, impala and deer spot most stalking cats before the rush
+  (FitzGibbon 1989 on cheetahs and Thomson's gazelle: a cheetah seen early gives up). Stalkers succeed mostly where they
+  get close unseen.
+
+`seenFirst` becomes:
+
+    seenFirst = min(0.95, VIGILANCE × (1 − cover) × clear × fear × watch × (1 − STALK_UNSEEN × hunter's stalking))
+
+    watch = 2 × prey's senseKm / (prey's senseKm + hunter's senseKm) × (heads come on together)^EYES
+
+1. **Senses against senses.** The game watches as its senses stand against the hunter's, by the rule two groups'
+   meetings use now. Equal senses give today's value. Against a wolf (8 km), gazelle and onager (4) give 0.67, boar
+   (1.5) 0.32 and roe (1) 0.22.
+2. **Many eyes.** It watches the better, the more come on together: the herd's heads, as `groupHeads` in the hunt, to
+   the power `EYES`. One new constant, an estimate near 0.25, so that 12 together watch 1.9 times as well as one. Young
+   that lie out (`liesOut`) are alone and watch as one.
+3. **Stalkers can be seen.** A stalker now goes unseen for `STALK_UNSEEN` of its approach, not all of it. A second new
+   constant, an estimate near 0.7. This lets the gazelle's watch tell against the leopard and the lynx, which took a
+   third of the gazelle killed by beasts at year 10 (gk1222). `stalkFromCover` stays as it is: it is the catch once
+   seen or not, and this is whether the game slips away first.
+
+`VIGILANCE` stays as the open ground's share. If kills of all game together move far, it is retuned, not removed.
+
+### What it should do, and what to watch
+
+- **Gazelle, onager, oryx and ostrich** (senses 4-5, herds of 10-40) slip away from beasts more often. Their side-prey
+  hunters take fewer, and so do the cheetahs (6 km) a little.
+- **Boar and roe** (1-1.5 km, small groups) are seen first less than now, so more are killed. Boar have stood above
+  their field numbers (pig-problem), so that is welcome. Roe have been falling on the branch, so that needs watching.
+  Roe live by hiding, not watching; their 1 km sense is their range for moving, and may be too short to be their
+  watch. If they fall, the fix is a roe sense nearer 2 km, a tune, not a new rule.
+- **People.** Bands meet game by the same rule, with their sense 10 km. Gazelle would see bands first about as now:
+  watch 2 × 4 / 14 = 0.57, times 12^0.25 = 1.86, comes to 1.06. Boar and roe would be seen first less. Bands' kills of
+  gazelle, boar and roe are read in the check, and people may hunt longer for them (Olli 2026-12-22).
+- **Wolves on boar** gain most. Wolves' numbers follow their room, so their numbers are read in the check.
+
+### Check
+
+On c + the stalker rule, 10 years from year 30, both worlds, with `EYES` 0.25 and `STALK_UNSEEN` 0.7, and a second
+pair at 0.15 and 0.85. Read against main and c:
+- gazelle, roe, boar and deer numbers and their slope by year 10;
+- each hunter's kills of gazelle (`FaunaCheck`'s pairs) and its numbers against its field range;
+- the bands' kills by prey, and people's numbers.
+
+### Built: prey that watch (pv1222)
+
+As designed: `preyWatch` in `seenFirst`, and `openTo` in place of (1 − stalking), tried at `EYES` / `STALK_UNSEEN`
+0.25 / 0.7 and 0.15 / 0.85, on c + the stalker rule at 0.6. Ten years from year 30, single replicates:
+
+| year 10 | gazelle w1 | gazelle w2 | roe w1 | roe w2 | boar w2 | deer w2 | cheetahs w1 | cheetahs w2 | people w1 | people w2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 7.06M | 9.31M | 2.29M | 1.08M | 4.2k | 2.9k | 22.9k | 23.6k |
+| c + stalker 0.6 | 1.61M | 0.73M | 5.46M | 7.11M | 2.33M | 1.22M | 3.5k | 2.8k | 23.2k | 23.6k |
+| + watch 0.25 / 0.7 | 2.44M | 1.03M | 5.68M | 7.15M | 2.28M | 1.24M | 3.6k | 2.4k | 22.9k | 23.8k |
+| + watch 0.15 / 0.85 | 1.76M | 0.81M | 5.40M | 7.14M | 2.24M | 1.22M | 2.9k | 2.4k | 23.0k | 23.5k |
+
+- **At 0.25 / 0.7, world 1's gazelle stand level at main's numbers.** World 2's end 40% above c's but still fall
+  3-4% a year, against 1-2% on main.
+- **The beasts take less of the gazelle.** At year 10 they kill more in all, from a larger stock: 17% of the gazelle
+  in w1 against 19%, and 20% in w2 against 22%. Leopards and lynx now go unseen for only part of their approach, and
+  they lose most there.
+- **Roe, boar, deer and people barely move.** Roe are a few percent up. Bands still kill few gazelle (1.4-1.7k a
+  year) and as many boar and roe as before. Boar and roe watch less than before against beasts, but small groups
+  and the short count of their meetings keep that small.
+- **The cheetahs pay.** In w2 they are 2.4k against main's 2.9k, and hunger is half their deaths as before. The
+  gazelle now see them first more often (senses 4 against 6, herds of 12). Their numbers want watching.
+
+Pushed further (px1222, pm1222):
+
+| year 10 | gazelle w1 | gazelle w2 | cheetahs w1 | cheetahs w2 | roe w2 | boar w2 | people w2 |
+|---|---|---|---|---|---|---|---|
+| main before B | 2.43M | 1.41M | 4.2k | 2.9k | 9.31M | 2.29M | 23.6k |
+| watch 0.25 / 0.7 | 2.44M | 1.03M | 3.6k | 2.4k | 7.15M | 2.28M | 23.8k |
+| watch 0.3 / 0.65 | 3.13M | 1.29M | 3.4k | 2.6k | 7.23M | 2.34M | 23.9k |
+| watch 0.35 / 0.6 | 4.16M | 1.93M | 1.3k | 2.5k | 7.48M | 2.29M | 23.7k |
+| watch 0.45 / 0.5 | 6.15M | 3.80M | 0.2k | 0.6k | 8.01M | 2.39M | 23.7k |
+
+- **The response is steep.** From 0.3 / 0.65 on, the gazelle outgrow main and the cheetahs, which live almost wholly on
+  them and half-stalk them, starve. Being seen first counts as a clean escape, though a cheetah that is seen often
+  still wins the sprint.
+- **At 0.3 / 0.65,** world 2's gazelle slide 1.5% a year, as main's do. World 1's rise to 3.1M, 29% past main, and
+  level off at years 9-10. The cheetahs fall to 1.8k in world 1 by year 4 and come back to 3.4k as the gazelle grow:
+  the numerical response we set out to get. Other prey and people are as at 0.25 / 0.7.
+
+Set on claude/predator-numbers: `EYES` 0.3, `STALK_UNSEEN` 0.65.
 
 ## Order and checks
 
