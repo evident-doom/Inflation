@@ -35,6 +35,8 @@ internal class Offers(n: Int) {
     val seek = FloatArray(n); val walk = FloatArray(n)
     // (Of big game in the wild, the bands of it come on a day of searching unseen, whether or not stalked: for the hunt trace.)
     val met = FloatArray(n)
+    // (Of big game in the wild, the tries a kill takes: each may cost a hunter, [foughtBack].)
+    val tries = FloatArray(n)
     // (Which of the band's parties takes each food ([Party]); an animal's are all its hunters.)
     val who = Array(n) { Party.HUNTERS }
     var m = 0
@@ -49,7 +51,7 @@ internal class Offers(n: Int) {
 
     fun add(t: Food, k: Int, src: FoodSource, p: Place, r: Float, e: Float, v: Float, wt: Float, h: Float, w: Party, sk: Float = 0f, wk: Float = 0f) {
         type[m] = t; kind[m] = k; from[m] = src; place[m] = p.i; rate[m] = r; kg[m] = e; value[m] = v; weight[m] = wt; time[m] = h; who[m] = w
-        seek[m] = sk; walk[m] = wk; met[m] = 0f; m++
+        seek[m] = sk; walk[m] = wk; met[m] = 0f; tries[m] = 1f; m++
     }
 
     /**
@@ -197,16 +199,16 @@ private fun HexGroups.offerGame(w: ForageWeek, o: Offers) {
                 val fat1 = fatOfKill(k, Place(p), meat1, band) * grown / dens
                 1f + fat1 / meat1 * (w.fatFeeds / w.feeds(Food.BIG_GAME).coerceAtLeast(1e-6f) - 1f)
             } else 1f
-            // (And the hunters it may cost, the grown and the young as many as there are: [dangerDays].)
+            // (And the hunters it may cost, the grown and the young as many as there are, at each try a kill takes: [dangerDays].)
             val ps = fauna.kinds[k]
-            val danger = (grown * dangerDays(g.species, ps, ps.massKg, w.huntHeads) +
+            val danger = w.stalks[i] * (grown * dangerDays(g.species, ps, ps.massKg, w.huntHeads) +
                 young[k][p] * dangerDays(g.species, ps, fauna.youngKg(k), w.huntHeads)) / dens
             // (Each kill also costs the stalks and chases that failed before it.)
             val before = o.m
             // (A band carries its kill home; a beast eats it where it lies: [ForageWeek.meatDaysPerKg].)
             offer(w, o, Food.BIG_GAME, k, Place(p), dens * huntSwept * w.odds[i] / days, meat1, handlingDays(g.species, (grown * ps.massKg + young[k][p] * fauna.youngKg(k)) / dens) + STALK_DAYS * w.stalks[i] + meat1 * w.meatDaysPerKg,
                 spared[k], rich = rich, danger = danger)
-            if (o.m > before) o.met[before] = dens * huntSwept * w.met[i] / days
+            if (o.m > before) { o.met[before] = dens * huntSwept * w.met[i] / days; o.tries[before] = w.stalks[i] }
         }
     }
 }
@@ -382,7 +384,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
         val fedBefore = w.fed
         when (o.type[i]) {
             Food.BIG_GAME -> {
-                val kills1 = huntGame(g, o.kind[i], Place(p), expected, o.kg[i], w.spareYoung, w.rnd, haul).also { if (it > 0) w.foughtBack += haul.fought }
+                val kills1 = huntGame(g, o.kind[i], Place(p), expected, o.kg[i], w.spareYoung, w.rnd, haul, o.tries[i]).also { if (it > 0) w.foughtBack += haul.fought }
                 val luck = (kills1 - expected) * o.time[i] * w.party[Party.HUNTERS]
                 if (luck > 0f) w.killOver += luck else w.killUnder -= luck
                 if (kills1 <= 0) continue

@@ -170,7 +170,7 @@ private fun rateParts(f: HexFauna, weather: inflation.world.Weather, hk: Int, pk
         val d = f.adults[pk][pi]
         val catchKg = f.catchable(hunter, prey, prey.massKg, p, sh, cover)
         val success = killChance(catchKg, 1f)
-        val unseenF = (1f - seenFirst(open, clear, null, prey, hunter, prey.groupSize.toFloat())) / prey.groupSize.toFloat().coerceAtLeast(1f)
+        val unseenF = goesOn(seenFirst(open, clear, null, prey, hunter, prey.groupSize.toFloat()), hunter, prey) / prey.groupSize.toFloat().coerceAtLeast(1f)
         val m = Niches.meets(hunter, prey) * unseenF
         val meets = d * swept * m / days
         val known = meets * SEARCH_DAYS.toFloat()

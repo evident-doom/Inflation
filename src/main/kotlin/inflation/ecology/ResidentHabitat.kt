@@ -292,8 +292,27 @@ internal fun HexFauna.holdersAt(k: Int, p: Place): Float {
     if (!kinds[k].carnivore) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
     val y = yieldMean?.get(k)?.get(p.i) ?: Float.NaN
     if (y.isNaN()) return PLANT_HOLDERS_TIMES_USUAL * usualAt(k, p)
-    return max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
+    val fromYield = max(TERRITORY_LEAST, tuning.securedShare * y / (kinds[k].dailyIntakeKg * DAYS_A_YEAR))
+    // And as many as the grown standing here show it feeds: while they eat [FED_ROOM] of their need or more over the
+    // year, there is room for all and more, and no one fights for it (Cubaynes et al. 2014: wolves kill wolves as their
+    // numbers rise against their prey). By the yield alone, leopards fed in full at 1.4 times it died of rivals, and the
+    // hunters stood at their field lines over roe ten times the record's, rt1223 (Olli 2026-12-23).
+    val grown = adults[k][p]
+    return if (grown > 0f) max(fromYield, grown * fedYear(k, p) / FED_ROOM) else fromYield
 }
+
+/** Kind [k]'s mean over the months of how well fed it has been at place [p] ([HexFauna.fedByMonth]). */
+internal fun HexFauna.fedYear(k: Int, p: Place): Float {
+    val fm = fedByMonth[k]; val i = p.i * 12
+    var sum = 0f; for (m in 0 until 12) sum += fm[i + m]
+    return sum / 12f
+}
+
+/**
+ * How well fed over the year the grown hunters at a place must be for there to be room for them all ([holdersAt]): at it
+ * the place holds just them, above it more. A round figure: a hunter short a twentieth of its need is near enough fed.
+ */
+internal const val FED_ROOM = 0.95f
 
 /**
  * The heads a km² kind [k] makes room for at place [p] as it moves, settles and leaves ([appeal], [disperse],

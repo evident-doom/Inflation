@@ -470,6 +470,8 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // (Walking costs food, see [walkCost]; a band's days at rest take less, see [restedDays].)
     var wantAll = g.dailyNeedKg * gs.days * (1f + gs.walkCost(g))
     val eats = 1f / (packKg * EATING_RATE) // days to eat a kilo
+    /** A beast's days to eat a kilo of meat where it lies ([MEAL_RATE]); a band's meals take [eats]. */
+    val meal = if (band == null) 1f / (packKg * MEAL_RATE) else eats
     /**
      * The most a beast's party can eat in the week, kg: each of it eating at [EATING_RATE] of its weight every day of it,
      * its young at half a grown one as they need half ([HexGroup.dailyNeedKg]); gorging at a kill, see [eatTheWeek].
@@ -479,7 +481,7 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // lines and nets search it while no one is there.
     val smallSweep = s.dailyTravelKm * gs.days * 2f * smallSenseKm(s) * sqrt(gatherHands / s.groupSize) / g.path.size.coerceAtLeast(1) * (band?.snares() ?: 1f)
     val smallCatch = smallCatch(s)
-    val smallDays = smallHandlingDaysPerKg(s) / gatherHands * (band?.slowness(Skill.SMALL_GAME) ?: 1f) + eats
+    val smallDays = smallHandlingDaysPerKg(s) / gatherHands * (band?.slowness(Skill.SMALL_GAME) ?: 1f) + (if (band != null) eats else SMALL_EATING * meal)
     // Plant food: picked, dug or reaped by all hands, and carried home (baskets carry more at a time).
     val eatsPlants = d.stocks > 0f
     val carry = 1f + BASKET_GAIN * (band?.has(Tool.BASKET) ?: 0f)
@@ -542,14 +544,14 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     /**
      * A band's hunters' party-days to carry a kg of a kill home: people do not lie up at a kill eating it as a beast does,
      * they cut it up and carry it to camp, there and back from about half a day's going out ([MEAT_LOAD_KG]). A beast eats
-     * where it kills ([eats]).
+     * where it kills ([meal]).
      */
-    val meatDaysPerKg = if (band != null) carryDaysPerKg(KILL_CARRY_KM, MEAT_LOAD_KG, huntHeads.coerceAtLeast(1f)) else eats
+    val meatDaysPerKg = if (band != null) carryDaysPerKg(KILL_CARRY_KM, MEAT_LOAD_KG, huntHeads.coerceAtLeast(1f)) else meal
     /**
      * The gatherers' party-days to bring a kg of carrion home: a band cuts it from the carcass it comes on and carries it to camp as it
-     * does a kill (a load each, there and back from about half a day's going out), and then eats it; a beast eats it where it lies ([eats]).
+     * does a kill (a load each, there and back from about half a day's going out), and then eats it; a beast eats it where it lies ([meal]).
      */
-    val carrionDays = if (band != null) carryDaysPerKg(KILL_CARRY_KM, MEAT_LOAD_KG, gatherHands.coerceAtLeast(1f)) + eats else eats
+    val carrionDays = if (band != null) carryDaysPerKg(KILL_CARRY_KM, MEAT_LOAD_KG, gatherHands.coerceAtLeast(1f)) + eats else meal
     /** The hunters its kills this week are expected to cost ([foughtBack]): they die once the week's foraging is done ([preyFoughtBack]). */
     var foughtBack = 0f
     // What a kg of each food holds for it, in kg of its need: its energy ([Food.energy]) by the kind's [Species.needScale]

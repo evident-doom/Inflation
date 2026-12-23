@@ -173,12 +173,13 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
         val party = partyHeads(s)
         parties = adults[k][p] * area / party
         val left = days - spent[0]
-        if (parties <= 0f || left <= 0f) return grubs
+        if (parties <= 0f || left <= 0f) { if (parties > 0f) smallTrace?.invoke(k.i, p.i, take.v, 0f, left, Float.NaN); return grubs }
         perKg = smallDaysPerKg(s, p, party)
         if (!(perKg.isFinite())) return grubs
         take = KgM2(min(take.v, parties * left / perKg / (area * 1e6f)))
     }
     val got = small.catchSmall(p, take.perKm2, weather, most = small.overTicks(0.5f), who = Taker.kind(k.i), style = if (roots) SmallHunt.ROOT else SmallHunt.STALK).perM2
+    if (!roots) smallTrace?.invoke(k.i, p.i, take.v, got.v, days - spent[0], perKg)
     if (parties > 0f) spent[0] += got.v * land.areaM2[p] / parties * perKg
     if (roots) dug[0] += (grubs + got).v
     return grubs + got
@@ -198,8 +199,8 @@ internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foraging
  * themselves at 21.5 kg).
  */
 /**
- * The share of its eating time a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare is eaten
- * on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
+ * The share of its meal time ([MEAL_RATE]) a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare
+ * is eaten on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
  * until the packs were removed (#826).
  */
 internal const val SMALL_EATING = 0.35f
@@ -208,7 +209,7 @@ internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float 
     val sweptPerDay = s.dailyTravelKm * 2f * smallSenseKm(s) * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
     val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
     if (!(caughtPerDay > 0f)) return Float.POSITIVE_INFINITY
-    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + SMALL_EATING / (party * s.massKg * EATING_RATE)
+    return 1f / caughtPerDay + smallHandlingDaysPerKg(s) / party + SMALL_EATING / (party * s.massKg * MEAL_RATE)
 }
 
 /**
@@ -745,6 +746,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
                 ateBook?.add(-x * land.areaM2[p].toDouble()) }
         }
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
+        feedTrace?.invoke(k.i, p.i, animalNeed, gotMeat, gotSmall, gotCarrion + gotBones, huntDays[0], avail[k])
         z.gotMeat[k.i] = gotMeat / needAll; z.gotSmall[k.i] = gotSmall / needAll; z.gotCarrion[k.i] = (gotCarrion + gotBones) / needAll
         // (What it ate, remembered: [HexFauna.dietMean].)
         val ate = gotMeat + gotSmall + gotCarrion + gotBones
