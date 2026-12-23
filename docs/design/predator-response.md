@@ -778,3 +778,19 @@ year 20, by the gazelle heads a km² where the cheetahs were:
   animal-food ask is scaled by `avail` ([reachOf]: crags, the water tether and biting insects), and the ask cut by it
   is not asked again; and the hunger deaths fall in the few weeks fed 0.5-0.75 (5% of head-weeks, 55% of the hunger
   deaths, ct1223).
+
+## The cheetahs' hungry weeks (hw1223, 2026-12-23)
+
+HungryWeeks (probe hook `feedTrace` on HexFauna, null in runs): each week of a cheetah's animal food at each place over a
+year, binned by how fed it left them, weighted by feeding heads (grown and half the young); fv1223 w2 at year 10 and the
+f20-1223 saves at year 20 alike:
+- 36-45% of their head-weeks end under 0.99 fed: 13-16% at 0.75-0.9, 3-7% at 0.5-0.75, 1% or less under 0.5.
+- In every one of those weeks they hunted the whole week (1.00 of the party-days), on game paying 0.64, 0.85 and 0.96
+  of the family's need a party-day in those bins; in the fed weeks it pays 1.12-1.16 and they hunt 0.91-0.93.
+- Their reach is no part of it: reach 0.98-1.00, the water tether, biting insects and crags 1.00.
+- Nor the season or thin game: winter 0.16-0.35 of the hungry weeks against 0.37-0.39 of the fed; gazelle 2.7-6.3 a km²
+  there against 3.3-11.3. They have a few more young a grown head (1.38-1.55 against 1.27-1.36).
+- Small prey would pay some 0.7 of a grown party's need a day, less than the game, and the week is spent: so none.
+- So the cheetahs are held by time: what a party's kills a day bring against a family's need (the 1.7 times a party's
+  need, sp1223, is without the young, who make the family's need some 1.7 times the party's). The days a kill takes
+  (meeting, the odds of a kill, stalks, handling, eating) are what to read next against the field.

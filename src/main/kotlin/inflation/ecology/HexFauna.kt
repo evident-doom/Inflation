@@ -396,6 +396,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     /** Probe hook: each resident hunt (kind, place, the rate it expected kg a party-day, the small-prey rate it ranks against, party-days hunted, parties, kg eaten); null in runs. */
     @Transient internal var huntTrace: ((Int, Int, Float, Float, Float, Float, Float) -> Unit)? = null
     /** Probe hook: each resident small-prey meal (kind, place, kg asked a m², kg got a m², party-days left, party-days a kg); null in runs. */
+    /** Probe hook: each resident's week of animal food (kind, place, need kg/m², game, small prey, carrion and bones got kg/m², party-days hunted, reach); null in runs. */
+    @Transient internal var feedTrace: ((Int, Int, Float, Float, Float, Float, Float, Float) -> Unit)? = null
     @Transient internal var smallTrace: ((Int, Int, Float, Float, Float, Float) -> Unit)? = null
     @Transient internal var droppedBook: DoubleAdder? = null
 

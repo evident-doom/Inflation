@@ -746,6 +746,7 @@ private fun HexFauna.animalFood(k: FaunaKind, p: Place, weather: Weather, z: Gra
                 ateBook?.add(-x * land.areaM2[p].toDouble()) }
         }
         animal = (gotMeat + gotSmall + gotCarrion + gotBones) / animalNeed
+        feedTrace?.invoke(k.i, p.i, animalNeed, gotMeat, gotSmall, gotCarrion + gotBones, huntDays[0], avail[k])
         z.gotMeat[k.i] = gotMeat / needAll; z.gotSmall[k.i] = gotSmall / needAll; z.gotCarrion[k.i] = (gotCarrion + gotBones) / needAll
         // (What it ate, remembered: [HexFauna.dietMean].)
         val ate = gotMeat + gotSmall + gotCarrion + gotBones
