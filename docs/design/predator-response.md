@@ -823,3 +823,60 @@ What this means: `EATING_RATE` is both the meal's clock and the gut's weekly cei
 every hunter. A day of eating here is a day not hunting. For a real hunter the meal is short and the digesting lies in
 the hours it does not hunt anyway (night for a cheetah). So the clock charges the cheetah's hunting time twice: once by the
 ceiling, once by the days. It binds most on a family with cubs, because the cubs add mouths but not hunters.
+
+## Design: the meal's time apart from the gut's room, and the cost of a try (proposed 2026-12-23)
+
+### A. Meal time apart from the gut
+
+**Now.** `EATING_RATE` (0.15 kg a kg of the eater a day) does two jobs at every site:
+- the gut's weekly room (`most` in `huntResidents`, the packs' and bands' `gutKg`);
+- the days a kg of a meal takes, charged against the week's days. This is `eats` in `huntResidents`, `ForageWeek.eats`
+  (added to every food's days a kg: small game, picking, fruit, seed), and `smallDaysPerKg`'s `SMALL_EATING`.
+
+So the meal takes days the hunter could have hunted: a cheetah family spends 0.73-0.77 days on each grown gazelle
+(kd1223). From memory, not checked:
+- a beast of prey gorges a fifth or so of its weight at a sitting, within about an hour;
+- a cheetah family eats a gazelle in under an hour, hurried by the hyenas and lions about;
+- the digesting lies in hours it does not hunt anyway.
+
+**Proposal.**
+1. A beast of prey ([Catalogue.beastOfPrey]) eats meat at a kill at `MEAL_RATE` kg a kg of it a day: **2**, an estimate
+   (a fifth of its weight in about 2.4 hours, the meal and a rest by the kill). That is 13 times `EATING_RATE`. It applies
+   to its kills (`time[m]`) and its small prey (`SMALL_EATING`'s site).
+2. `EATING_RATE` stays as the gut's room, untouched at every site. The leaving rule (`shareAtWorth`, the marginal value of
+   the next kg) stays on the gut's clock too. What a kg of muscle costs a hunter that kills easily is the room it takes
+   in the gut, which a kg of the next kill's best could fill; it is not the minutes of eating. So the lynx among many roe
+   still eat the best and leave the rest: the killing past need just tuned is kept.
+3. People keep `EATING_RATE` for their meals at every site: they butcher, carry, cook and chew. Their days are not touched,
+   so this does not tune people.
+
+**Expected.** A cheetah kill takes 2.0-2.6 days now and would take about 1.0-1.4, so kills a day hunting about double.
+The same goes for wolves, lynx, leopards and hyenas wherever time binds them. Hunger holds 36-64% of their deaths now
+(f20-1223). So they should rise until their game thins: the numerical response asked for. That needs a 10-year check
+on the year-10 and year-20 saves, against roe, gazelle, boar and deer at field densities.
+
+### B. Boar and ostrich against the cheetah: would a hungry cheetah take one given the chance?
+
+Yes. A hungry cheetah takes an ostrich chick readily, and a half-grown boar or a sow, or a grown ostrich, now and then.
+The model lets it: they are offered, ranked by what they pay a day, and taken when they raise the rate. Taking them is
+not the fault. Checking the terms of the interaction:
+- **Kill odds** 0.07-0.08 a try for a grown boar or ostrich (size two to two and a half times the cat's, `catchable`
+  0.21-0.23). Plausible: a 45 kg cat cannot easily throttle a thick-necked sow or bring down a kicking ostrich.
+- **Danger is charged per kill, but a try is where the tusks and kicks are met.** A cheetah that fails 92 of 100 tries
+  at grown boar meets the tusks in all 100. It pays the risk on the 8 kills only, as if failing were safe. This is the
+  fault, and it is at every site of `foughtBack` (`dangerDays`, the residents' `fought`, the packs' and bands'
+  `preyFoughtBack`): odds for hard game are counted as low as for easy game.
+- **Fix.** `foughtBack` becomes the risk of a try (closing in on the game). The kill's risk is that over the kill odds,
+  both in its danger days and in the hunters actually lost. `FOUGHT_BACK` is rescaled so bands lose to their game as
+  many a year as now (about 1 a thousand), measured in the same run. Bands are not tuned: their losses stay where the
+  record puts them.
+- **Expected for the cheetah.** At the same per-year losses the per-try risk is lower for easy game and higher for
+  hard game. A grown boar's danger rises from 0.6 days a kill to a few days, and a grown ostrich's likewise; gazelle
+  and fawns barely move. The cheetah then takes boar and ostrich only where its other game pays less than they do even
+  with the risk: when it is hungry and they are near. That matches the question. The same goes for wolves on boar and
+  lions on buffalo, which become dearer to try and are taken more selectively.
+- **Left for later** (not proposed now): beasts have no wounds, only deaths. For a sprinter a torn leg means starving,
+  but beasts have no hurt state to carry it.
+
+Order: build A and B together on this branch, then one 10-year check of three saves on katastrofialue (about 3 hours
+for 10 years in parallel), reading hunters, prey, the cheetah's days a kill (KillDays) and bands' losses to their game.
