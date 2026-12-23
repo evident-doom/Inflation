@@ -794,3 +794,32 @@ f20-1223 saves at year 20 alike:
 - So the cheetahs are held by time: what a party's kills a day bring against a family's need (the 1.7 times a party's
   need, sp1223, is without the young, who make the family's need some 1.7 times the party's). The days a kill takes
   (meeting, the odds of a kill, stalks, handling, eating) are what to read next against the field.
+
+## A cheetah's days a kill (kd1223)
+
+KillDays probe (src/probes/.../KillDays.kt, hook `offerTrace` in `huntResidents`, idle unless set), one year each on the
+fv build's w2 year-10 save and the f20 year-20 saves of w1 and w2. Weighted by kills.
+
+| save | kills a party-day hunting | days a kill | searching | stalks | handling | danger | eating |
+|---|---|---|---|---|---|---|---|
+| w2 y10 | 0.49 | 2.02 | 0.53 | 0.22 | 0.17 | 0.07 | 1.03 |
+| w1 y20 | 0.38 | 2.63 | 0.68 | 0.22 | 0.20 | 0.18 | 1.36 |
+| w2 y20 | 0.38 | 2.64 | 0.74 | 0.20 | 0.19 | 0.16 | 1.35 |
+
+- **Eating is half of every kill: 1.0-1.4 of 2.0-2.6 days.** A grown gazelle eaten (16.8 kg) takes the family 0.73-0.77
+  days at `EATING_RATE` 0.15 kg a kg of hunter a day, counted on the party and half its young. Searching is a quarter,
+  stalks, handling and danger the rest.
+- **Gazelle: kill odds 0.32 a try** (from memory, not checked: field gazelle hunts succeed about half the time for fawns,
+  a third for grown). **Grown gazelle are seen first 0.64-0.69** of meetings and the cheetah goes on with 0.04 of each
+  herd's meetings (one head of the herd). Fawns: seen first 0.08-0.18, 0.67-0.82 gone on.
+- **Image 0.70-0.86** for gazelle, catchable 0.90-0.92.
+- **Boar are 3-21% of the kills** (w2 y10, w1 y20): grown boar of 90 kg at kill odds 0.07-0.08, with 0.6 days of danger
+  and 3 days of eating each. Ostrich are 4-20%. From memory, not checked: cheetahs seldom take boar or grown ostrich.
+- **From memory, not checked:** a Serengeti female with large cubs kills about once a day. A family eats a gazelle in
+  under an hour, and lies up to digest afterwards. Here it kills every 2.0-2.6 days of hunting, and the eating takes
+  about a day of hunting time each time.
+
+What this means: `EATING_RATE` is both the meal's clock and the gut's weekly ceiling (`most`, the packs' `gutKg`), for
+every hunter. A day of eating here is a day not hunting. For a real hunter the meal is short and the digesting lies in
+the hours it does not hunt anyway (night for a cheetah). So the clock charges the cheetah's hunting time twice: once by the
+ceiling, once by the days. It binds most on a family with cubs, because the cubs add mouths but not hunters.

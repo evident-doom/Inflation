@@ -135,6 +135,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     val fixed = FloatArray(cap)
     var m = 0
     var game = 0f
+    // (For [offerTrace] alone: each offer's kill odds, meeting share, search image, catchability and seen-first odds.)
+    val tr = offerTrace
+    val trv = FloatArray(if (tr != null) 5 * cap else 0)
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
     val month = weather.date.month
     fun offer(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float, alone: Boolean = false) {
@@ -143,7 +146,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         game += d * kg * catchKg
         val success = killChance(catchKg, 1f) * guard
         if (!(success > 0f)) return
-        val met = Niches.meets(hunter, ps) * (if (alone) 1f else goesOn(seenFirst(open, clear, null, ps, hunter, groupHeads), hunter, ps) / groupHeads.coerceAtLeast(1f))
+        val seenAt = if (alone) 0f else seenFirst(open, clear, null, ps, hunter, groupHeads)
+        val met = Niches.meets(hunter, ps) * (if (alone) 1f else goesOn(seenAt, hunter, ps) / groupHeads.coerceAtLeast(1f))
         // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
         // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
         // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)
@@ -155,6 +159,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         kindOf[m] = j; part[m] = pt; campOf[m] = c; dens[m] = d; mass[m] = kg; rate[m] = r; eat[m] = meat1; worth[m] = meat1 * bestFirst(meat1 / kg)
         fixed[m] = handlingDays(hunter, kg) + STALK_DAYS / success.coerceIn(1e-3f, 1f) + dangerDays(hunter, ps, kg, partyHeads)
         time[m] = fixed[m] + meat1 * eats
+        if (tr != null) { trv[5 * m] = success; trv[5 * m + 1] = met; trv[5 * m + 2] = known / (known + SEARCH_HALF); trv[5 * m + 3] = catchKg; trv[5 * m + 4] = seenAt }
         m++
     }
     for ((j, s) in kinds.withKinds()) {
@@ -224,6 +229,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     if (!(intake > 0f) || intake < minRate) { huntTrace?.invoke(k.i, p.i, intake, minRate, 0f, parties, 0f); return KgM2.ZERO }
     val d = min(daysLeft, meat.perKm2.v * area / parties / intake)
     spent[0] += d
+    if (tr != null) for (r in 0 until used) { val i = order[r]; val h = handlingDays(hunter, mass[i]); val st = STALK_DAYS / trv[5 * i].coerceIn(1e-3f, 1f)
+        tr(k.i, p.i, floatArrayOf(kindOf[i].toFloat(), part[i].ordinal.toFloat(), d, parties, rate[i], spentRate, trv[5 * i], trv[5 * i + 1], trv[5 * i + 2],
+            h, st, fixed[i] - h - st, eat[i] * eats, eat[i], mass[i], dens[i], trv[5 * i + 3], trv[5 * i + 4], swept, eats, r.toFloat())) }
     var ate = 0f; var killedKg = 0f
     // (The hunters its kills cost, heads per km²: [foughtBack].)
     var fought = 0f
