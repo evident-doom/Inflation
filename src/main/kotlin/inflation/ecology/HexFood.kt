@@ -69,7 +69,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      */
     val finds = FloatArray(n)
     val roots = perPlace(n) { p -> rootsCap(p) * 0.7f }
-    /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); rots or sprouts as old roots rot. */
+    /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); sprouts or rots within weeks ([MAST_DAYS]). */
     val mast = FloatArray(n)
     /**
      * What each place grows a year of the shrubs' fruit ([fruitMade]), the trees' mast ([mastMade]) and the roots and bulbs
@@ -362,7 +362,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             val rootsIn = land.plants.consume(p, LifeForm.HERB, KgM2(days * r)).v
             val rotted = lostOver(roots[p], rootsIn, lossShare(ROOTS_DAYS))
             roots[p] = max(0f, roots[p] + rootsIn - rotted)
-            val mastRotted = lostOver(mast[p], treeIn, lossShare(ROOTS_DAYS))
+            val mastRotted = lostOver(mast[p], treeIn, lossShare(MAST_DAYS))
             mastLedger[MastFate.FELL.ordinal].add(treeIn.toDouble() * land.areaM2[p]); mastLedger[MastFate.ROTTED.ordinal].add(mastRotted.toDouble() * land.areaM2[p])
             mast[p] = max(0f, mast[p] + treeIn - mastRotted)
             fruitMade[p] += (shrubIn / years - fruitMade[p]) * madeWeight
@@ -720,8 +720,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             }
         }
         /*
-         * ([inflation.Tuning.rootsShare], 0.03.) Bulbs, corms, tubers and rhizomes to be dug, per kg/m² of herbs; days to replace them, and for fallen mast to
-         * rot or sprout. Edible underground storage organs in the southern Cape's shrublands, sampled at random, came to
+         * ([inflation.Tuning.rootsShare], 0.03.) Bulbs, corms, tubers and rhizomes to be dug, per kg/m² of herbs; days to replace them.
+         * Edible underground storage organs in the southern Cape's shrublands, sampled at random, came to
          * 52-160 kg/ha fresh by kind of country (Singels 2013, thesis, Stellenbosch University), at 41-228 kcal/100 g fresh,
          * most of them corms at 170-230 (Singels et al. 2015, PeerJ PrePrints 3:e1573), some 1.9 kcal/g: 10-30 kcal/m². Counted
          * by their energy in kg of roots ([Nourishment.ROOTS], 2.5 kcal/g), 4-12 g/m² under 0.15-0.3 kg/m² of herbs, as
@@ -731,6 +731,16 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         /** [softness]: the share of what it can hold the soil holds of water at which the ground is soft to dig, an estimate. */
         const val SOFT_SOIL = 0.3f
         const val ROOTS_DAYS = 180f
+        /**
+         * Days fallen mast lies on the ground before it sprouts or rots, as a mean life ([mast]). The oaks of the Near East and the
+         * Mediterranean (holm, kermes, Tabor and cork oak), like the white oaks, have no dormancy: their acorns sprout with the
+         * first rains after they fall, and a sprouted acorn's starch goes into its root. What the mice and jays do not take is so
+         * mostly gone by midwinter: of holm oak acorns rodents handled, 1.3% were alive the next spring (Gómez, Puerta-Piñero and
+         * Schupp 2008, Oecologia 155:529). Hazel and beech nuts keep longer on the ground. 50 is an estimate for that mix, no
+         * measured mean life found; it was [ROOTS_DAYS] (180), which left mast lying through the spring. What a band gathers
+         * in autumn and stores keeps as seed does ([Store.SEED]).
+         */
+        const val MAST_DAYS = 50f
         /** Small finds a day in season: honey per kg/m² of shrubs (and trees) at full pollination, truffles and snails per kg/m² of herbs,
          * eggs per kg of birds; days they keep. */
         const val HONEY = 7e-8f
