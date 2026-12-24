@@ -83,6 +83,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
                     val eggKg = HexFauna.newbornShare(s, s.birthMonth) * s.massKg
                     carcassKg[p] += robbed * eggKg; bornBook?.add((robbed * eggKg).toDouble()); eggsB[kb] += robbed.toDouble() }
                 bornB[kb] += (born * area).toDouble()
+                bornTrace?.invoke(k.i, p.i, born * area)
                 bornBook?.add((born * area * youngShare[k.i] * s.massKg).toDouble())
                 // The young are made of what their mothers ate: what the week's food did not build comes off the mothers' reserves (as in groups).
                 if (born > 0f && a[p] > 0f) reserve[k][p] = max(0f, reserve[k][p] - fromReserves(s, born / (0.5f * a[p]), f[p], days, line))

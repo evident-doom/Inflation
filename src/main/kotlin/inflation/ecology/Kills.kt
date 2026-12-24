@@ -1,6 +1,7 @@
 package inflation.ecology
 
 import inflation.ecology.trace.*
+import inflation.enumFloats
 import inflation.Part
 import inflation.Books
 import inflation.ecology.HexSmallLife.DeadPool
@@ -19,8 +20,6 @@ import kotlin.random.Random
 
 // Kills: the odds a hunting party has of each kind on its ground, the hunt, herds raided, carcasses scavenged, and the shares of a kill.
 
-/** How catchable prey [ps] is for hunter [s] in place [p], 0..1, this week ([HexFauna.catchable], as resident hunters reckon it too). */
-internal fun GroupWorld.catchable(s: Species, ps: Species, p: Place): Float = fauna.catchable(s, ps, ps.massKg, p)
 
 /**
  * The ground hunting party [g] searches for game this week with [km2] of search (see [searchKm2]): the places on its
@@ -108,17 +107,40 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
         image[k] = g.metLately(ps.index, w.today).let { it / (it + SEARCH_HALF) }
         meets[k] = Niches.meets(s, ps)
     }
+    // (By patch, as the resident hunters hunt, docs/design/woodland-predation.md: each kind met where it fed, as the party
+    // searches the glades, the wood and the wet floor by their ground and its liking for them, at each
+    // patch's odds; [huntResidents].)
+    var pv = PatchView(); val catchQ = FloatArray(nk * HUNT_PATCHES); val shareQ = FloatArray(nk * HUNT_PATCHES)
     for (j in 0 until w.ground.size) {
         w.gameFrom[j] = w.games
-        val p = w.ground.place[j]
-        openness(s, Place(p), w.weather, view)
+        val p = w.ground.place[j]; val pl = Place(p)
+        openness(s, pl, w.weather, view)
+        pv = fauna.patchView(pl, pv)
+        for (k in 0 until nk) {
+            if (adults[k][p] + young[k][p] <= 0f) continue
+            val ps = fauna.kinds[k]
+            if (ps === s) continue
+            fauna.preyShares(k, pl, pv); pv.shares.a.copyInto(shareQ, k * HUNT_PATCHES)
+            val gr = fauna.groundShelterOf(ps, pl)
+            for (q in HuntPatch.entries) { val sh = pv.shares[q]; if (sh <= 0f) continue
+                val c = fauna.catchableIn(s, ps, ps.massKg, pl, gr, pv, q); catchQ[k * HUNT_PATCHES + q.ordinal] = c }
+        }
+        fauna.splitSearch(s, pv)
         for (k in 0 until nk) {
             if (adults[k][p] + young[k][p] <= 0f) continue
             val ps = fauna.kinds[k]; val i = j * nk + k
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
-            val success = killChance(catchable(s, ps, Place(p)), edge[k])
-            w.met[i] = meets[k] * goesOn(seenFirst(view.open, view.clear, band, ps, s, ps.groupSize.toFloat()), s, ps) / ps.groupSize
+            var met = 0f; var hit = 0f
+            for (q in HuntPatch.entries) {
+                val sh = shareQ[k * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !pv.has(q)) continue
+                val mq = pv.search[q] * sh / pv.area[q]
+                val open = VIGILANCE * (1f - pv.cover[q]) * openTo(s)
+                val m = mq * goesOn(seenFirst(open, view.clear, band, ps, s, ps.groupSize.toFloat()), s, ps)
+                met += m; hit += m * killChance(catchQ[k * HUNT_PATCHES + q.ordinal], edge[k])
+            }
+            val success = if (met > 0f) hit / met else 0f
+            w.met[i] = meets[k] * met / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
             w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i

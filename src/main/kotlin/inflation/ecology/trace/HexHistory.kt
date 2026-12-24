@@ -253,6 +253,8 @@ class HexHistory {
             "pollinators" to sl.pollinators, "pollinators waiting as eggs and larvae" to sl.dormantPollinators, "hares" to sl.hares, "hyrax" to sl.hyrax,
             "tortoises" to sl.tortoises, "foxes and wildcats" to sl.foxes, "wild birds" to sl.birds))
             put(Key.smallLife(name), perKm2(f) * 1000f)
+        // (Each bird kind too: the ground birds eat the fallen seed, the songbirds the fruit.)
+        for (k in HexSmallLife.BIRDS.indices) put(Key.smallLife(HexSmallLife.BIRDS[k].name), perKm2(sl.bird[k]) * 1000f)
         put(Key.smallLife("eagle pairs"), sl.eagles.indices.sumOf { (sl.eagles[it] * area[it]).toDouble() }.toFloat() / HexSmallLife.EAGLE_KM2.toFloat())
         put(Key.smallLife("vultures"), sl.vultures.sum())
         // Water life.
