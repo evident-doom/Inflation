@@ -1,6 +1,7 @@
 package inflation.ecology
 
 import inflation.ecology.trace.*
+import inflation.enumFloats
 import inflation.ecology.HexFauna.Companion.FEAR_HALF
 import inflation.ecology.HexFauna.Companion.YOUNG_WEIGHT
 import inflation.world.Place
@@ -62,9 +63,18 @@ fun HexFauna.huntedOdds(k: FaunaKind, p: Place, young: Boolean): Float {
  */
 fun HexFauna.ownKillOdds(ps: Species, kg: Float, p: Place): Float {
     val rates = killRate
-    val sh = preyShelter(ps, p); val cover = land.plants.cover(p)
+    // (By patch: where this kind feeds, where each hunter searched, at the odds of each patch: as the hunters' kill rate is
+    // reckoned on the game they met, [huntResidents].)
+    val view = patchView(p, PatchView()); val j = slots[ps.index]
+    if (j >= 0) preyShares(j, p, view) else view.area.a.copyInto(view.shares.a)
+    val gr = groundShelterOf(ps, p)
     var v = 0f
-    for (h in kindIds) { val r = rates[h] ?: continue; if (r[p] > 0f && kinds[h] !== ps) v += r[p] * Niches.meets(kinds[h], ps) * catchable(kinds[h], ps, kg, p, sh, cover) }
+    for (h in kindIds) { val r = rates[h] ?: continue
+        if (!(r[p] > 0f) || kinds[h] === ps) continue
+        lastSplit(h.i, p, view)
+        var c = 0f
+        for (q in HuntPatch.entries) { val m = view.metIn(q); if (m > 0f) c += m * catchableIn(kinds[h], ps, kg, p, gr, view, q) }
+        v += r[p] * Niches.meets(kinds[h], ps) * c }
     return v
 }
 
@@ -139,19 +149,13 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     var game = 0f
     // (For [offerTrace] alone: each offer's kill odds, meeting share, search image, catchability and seen-first odds.)
     val tr = offerTrace
-    val trv = FloatArray(if (tr != null) 5 * cap else 0)
+    val trv = FloatArray(if (tr != null) 7 * cap else 0)
     // (Each offer's kill odds a try: the tries a kill takes are where the game fights back, [foughtBack].)
     val succ = FloatArray(cap)
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
     val month = weather.date.month
-    fun offer(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float, alone: Boolean = false) {
-        if (d <= 0f) return
-        val catchKg = catchable(hunter, ps, kg, p, shelter, cover)
-        game += d * kg * catchKg
-        val success = killChance(catchKg, 1f) * guard
-        if (!(success > 0f)) return
-        val seenAt = if (alone) 0f else seenFirst(open, clear, null, ps, hunter, groupHeads)
-        val met = Niches.meets(hunter, ps) * (if (alone) 1f else goesOn(seenAt, hunter, ps) / groupHeads.coerceAtLeast(1f))
+    // (An offer's kill odds a try [success], its meeting share [met], and for the trace its catchability and seen-first odds.)
+    fun add(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, success: Float, met: Float, catchKg: Float, seenAt: Float, gladeKills: Float = -1f, gladeCatch: Float = -1f) {
         // (Its search image of the kind, by the packs' rule, m / (m + SEARCH_HALF): m the meetings with it over SEARCH_DAYS, as
         // often as it comes on them here. A resident lives its life on this ground and knows its game: it keeps to the kinds it
         // meets often and passes up what has grown rare there, the switching that lets scarce game recover.)
@@ -164,20 +168,72 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         succ[m] = success.coerceIn(1e-3f, 1f)
         fixed[m] = handlingDays(hunter, kg) + (STALK_DAYS + dangerDays(hunter, ps, kg, partyHeads)) / succ[m]
         time[m] = fixed[m] + meat1 * meal
-        if (tr != null) { trv[5 * m] = success; trv[5 * m + 1] = met; trv[5 * m + 2] = known / (known + SEARCH_HALF); trv[5 * m + 3] = catchKg; trv[5 * m + 4] = seenAt }
+        if (tr != null) { trv[7 * m] = success; trv[7 * m + 1] = met; trv[7 * m + 2] = known / (known + SEARCH_HALF); trv[7 * m + 3] = catchKg; trv[7 * m + 4] = seenAt
+            trv[7 * m + 5] = gladeKills; trv[7 * m + 6] = gladeCatch }
         m++
     }
+    // The herds kept at camps, met on the place as a whole at its mean cover.
+    fun offer(j: Int, pt: GameOffer, c: Int, d: Float, kg: Float, ps: Species, guard: Float, groupHeads: Float, shelter: Float) {
+        if (d <= 0f) return
+        val catchKg = catchable(hunter, ps, kg, p, shelter, cover)
+        game += d * kg * catchKg
+        val success = killChance(catchKg, 1f) * guard
+        if (!(success > 0f)) return
+        val seenAt = seenFirst(open, clear, null, ps, hunter, groupHeads)
+        add(j, pt, c, d, kg, ps, success, Niches.meets(hunter, ps) * goesOn(seenAt, hunter, ps) / groupHeads.coerceAtLeast(1f), catchKg, seenAt)
+    }
+    // The game in the wild, hunted by patch (docs/design/woodland-predation.md): each kind met where it fed ([preyShares]),
+    // as the party searches each patch ([splitSearch]: by the ground and its liking for it), at
+    // each patch's odds. First the catchability of each offer in each patch.
+    val view = patchView(p, PatchView())
+    val wild = ArrayList<Int>()
+    val woff = 3 * kinds.size
+    val catchQ = FloatArray(woff * HUNT_PATCHES); val shareQ = FloatArray(kinds.size * HUNT_PATCHES)
     for ((j, s) in kinds.withKinds()) {
         // (Not other beasts of prey: hunters kill their rivals and their young, [Danger.STRIFE] and the lions' killing, but
         // do not live on them as game. As game, wolves and hyenas ate each other: a quarter of each's deaths.)
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
-        // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf]. Only the newborn lie out.)
-        val nb = newbornOf(j.i, p)
-        // (Its shelter there once for its grown and young: the ground does not change while one hunts.)
-        val sh = preyShelter(s, p)
-        offer(j.i, GameOffer.GROWN, -1, adults[j][p], s.massKg, s, 1f, s.groupSize.toFloat(), sh)
-        offer(j.i, GameOffer.YOUNG, -1, nb * young[j][p], newbornKg(j.i, p), s, 1f, s.groupSize.toFloat(), sh, alone = s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
-        offer(j.i, GameOffer.YOUNG, -1, (1f - nb) * young[j][p], olderYoungKg(j.i, p), s, 1f, s.groupSize.toFloat(), sh)
+        if (adults[j][p] + young[j][p] <= 0f) continue
+        wild.add(j.i)
+        preyShares(j.i, p, view); view.shares.a.copyInto(shareQ, j.i * HUNT_PATCHES)
+        // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf].)
+        val nb = newbornOf(j.i, p); val gr = groundShelterOf(s, p)
+        val ds = floatArrayOf(adults[j][p], nb * young[j][p], (1f - nb) * young[j][p]); val kgs = floatArrayOf(s.massKg, newbornKg(j.i, p), olderYoungKg(j.i, p))
+        for (o in 0 until 3) { if (ds[o] <= 0f) continue
+            for (q in HuntPatch.entries) { val sh = view.shares[q]; if (sh <= 0f) continue
+                val c = catchableIn(hunter, s, kgs[o], p, gr, view, q)
+                catchQ[(3 * j.i + o) * HUNT_PATCHES + q.ordinal] = c } }
+    }
+    splitSearch(hunter, view)
+    huntSplit[k].let { if (it.isNotEmpty()) { it[2 * p.i] = view.search[HuntPatch.OPEN]; it[2 * p.i + 1] = view.search[HuntPatch.WET] } }
+    // (Each offer by patch: its meetings there, the search there times the game's share there over the patch's ground; the
+    // kill odds and the seen-first odds at the patch's cover, weighed by those meetings. Summed, one offer of the kind's.)
+    fun offerWild(j: Int, o: Int, pt: GameOffer, d: Float, kg: Float, ps: Species, groupHeads: Float, alone: Boolean) {
+        if (d <= 0f) return
+        var met = 0f; var hit = 0f; var seen = 0f; var meetAll = 0f; var where = 0f; var caught = 0f; var gladeHit = 0f; var gladeCatch = 0f
+        for (q in HuntPatch.entries) {
+            val sh = shareQ[j * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !view.has(q)) continue
+            val c = catchQ[(3 * j + o) * HUNT_PATCHES + q.ordinal]
+            val mq = view.search[q] * sh / view.area[q]
+            where += sh * c; caught += mq * c
+            val success = killChance(c, 1f)
+            val seenQ = if (alone) 0f else seenFirst(VIGILANCE * (1f - view.cover[q]) * openTo(hunter), clear, null, ps, hunter, groupHeads)
+            val w = mq * (if (alone) 1f else goesOn(seenQ, hunter, ps))
+            met += w; hit += w * success; seen += mq * seenQ; meetAll += mq
+            if (q == HuntPatch.OPEN) { gladeHit = w * success; gladeCatch = c }
+        }
+        // (The game it could catch, as it meets it: what its kills are reckoned on for the odds of being hunted, [ownKillOdds].)
+        game += d * kg * caught
+        if (!(met > 0f) || !(hit > 0f)) return
+        add(j, pt, -1, d, kg, ps, hit / met, Niches.meets(hunter, ps) * met / (if (alone) 1f else groupHeads.coerceAtLeast(1f)), where, if (meetAll > 0f) seen / meetAll else 0f,
+            gladeHit / hit, gladeCatch)
+    }
+    for (j in wild) {
+        val s = kinds[j]; val nb = newbornOf(j, p)
+        // (Only the newborn lie out.)
+        offerWild(j, 0, GameOffer.GROWN, adults[j][p], s.massKg, s, s.groupSize.toFloat(), false)
+        offerWild(j, 1, GameOffer.YOUNG, nb * young[j][p], newbornKg(j, p), s, s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
+        offerWild(j, 2, GameOffer.YOUNG, (1f - nb) * young[j][p], olderYoungKg(j, p), s, s.groupSize.toFloat(), false)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
     // each band's guard against beasts: [stalkGuard], by night its fire, dogs, watch and palisade, by day its dogs.)
@@ -234,9 +290,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     if (!(intake > 0f) || intake < minRate) { huntTrace?.invoke(k.i, p.i, intake, minRate, 0f, parties, 0f); return KgM2.ZERO }
     val d = min(daysLeft, meat.perKm2.v * area / parties / intake)
     spent[0] += d
-    if (tr != null) for (r in 0 until used) { val i = order[r]; val h = handlingDays(hunter, mass[i]); val st = STALK_DAYS / trv[5 * i].coerceIn(1e-3f, 1f)
-        tr(k.i, p.i, floatArrayOf(kindOf[i].toFloat(), part[i].ordinal.toFloat(), d, parties, rate[i], spentRate, trv[5 * i], trv[5 * i + 1], trv[5 * i + 2],
-            h, st, fixed[i] - h - st, eat[i] * meal, eat[i], mass[i], dens[i], trv[5 * i + 3], trv[5 * i + 4], swept, eats, r.toFloat())) }
+    if (tr != null) for (r in 0 until used) { val i = order[r]; val h = handlingDays(hunter, mass[i]); val st = STALK_DAYS / trv[7 * i].coerceIn(1e-3f, 1f)
+        tr(k.i, p.i, floatArrayOf(kindOf[i].toFloat(), part[i].ordinal.toFloat(), d, parties, rate[i], spentRate, trv[7 * i], trv[7 * i + 1], trv[7 * i + 2],
+            h, st, fixed[i] - h - st, eat[i] * meal, eat[i], mass[i], dens[i], trv[7 * i + 3], trv[7 * i + 4], swept, eats, r.toFloat(), trv[7 * i + 5], trv[7 * i + 6])) }
     var ate = 0f; var killedKg = 0f
     // (The hunters its kills cost, heads per km²: [foughtBack].)
     var fought = 0f
@@ -298,15 +354,17 @@ fun HexFauna.afraid(p: Place) = fear[p] / (fear[p] + FEAR_HALF)
  */
 fun HexFauna.game(s: Species, p: Place): Float {
     var v = 0f
-    val cover = land.plants.cover(p)
+    // (Each kind where it fed, at the odds of that ground: [catchOver].)
+    val view = patchView(p, PatchView())
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
         // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf].)
-        val sh = preyShelter(ps, p); val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        v += a * ps.massKg * catchable(s, ps, ps.massKg, p, sh, cover) +
-            y * (nb * nKg * catchable(s, ps, nKg, p, sh, cover) + (1f - nb) * oKg * catchable(s, ps, oKg, p, sh, cover))
+        val gr = groundShelterOf(ps, p); val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
+        preyShares(j.i, p, view)
+        v += a * ps.massKg * catchOver(s, ps, ps.massKg, p, gr, view) +
+            y * (nb * nKg * catchOver(s, ps, nKg, p, gr, view) + (1f - nb) * oKg * catchOver(s, ps, oKg, p, gr, view))
     }
     return v
 }
@@ -365,16 +423,17 @@ fun HexFauna.foodYield(s: Species, p: Place): Float {
  */
 fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
+    val rugged = land.ruggedness[p.i]
+    val view = if (byHunter) patchView(p, PatchView()) else null
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
-        if (!byHunter) { v += yearlyYield(ps) * (a * ps.massKg + y * youngKg(j.i)); continue }
+        if (view == null) { v += yearlyYield(ps) * (a * ps.massKg + y * youngKg(j.i)); continue }
         val turn = yearlyYield(ps) * hungryYield(fed[j][p])
-        val sh = preyShelter(ps, p)
+        val gr = groundShelterOf(ps, p); preyShares(j.i, p, view)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * leavesOver(s, ps, m, gr, view, rugged) else 0f }
         v += turn * (a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true)))
     }
     return v
@@ -426,14 +485,15 @@ const val SMALL_PREY_YIELD = 1.5f
  */
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
-    val cover = land.plants.cover(p); val trees = land.plants.canopy(p); val rugged = land.ruggedness[p.i]
+    val rugged = land.ruggedness[p.i]
+    val view = patchView(p, PatchView())
     for ((j, ps) in kinds.withKinds()) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
-        val sh = preyShelter(ps, p)
+        val gr = groundShelterOf(ps, p); preyShares(j.i, p, view)
         val nb = newbornOf(j.i, p); val nKg = newbornKg(j.i, p); val oKg = olderYoungKg(j.i, p)
-        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * coverLeaves(s, ps, m, sh, cover, trees, rugged) else 0f }
+        fun kg(m: Float, young: Boolean) = m * s.preySize(m, young).let { if (it > 0f) it * leavesOver(s, ps, m, gr, view, rugged) else 0f }
         v += a * kg(ps.massKg, false) + y * (nb * kg(nKg, true) + (1f - nb) * kg(oKg, true))
     }
     return v
@@ -453,6 +513,17 @@ private fun HexFauna.coverLeaves(s: Species, ps: Species, massKg: Float, shelter
 }
 
 /**
+ * [coverLeaves] over the patches kind [ps] fed in at [p] ([preyShares] in [v]): each patch's, by its share there. A
+ * hunter's room follows the game wherever it feeds, at the odds of the ground it feeds on (hunting by patch,
+ * docs/design/woodland-predation.md).
+ */
+private fun HexFauna.leavesOver(s: Species, ps: Species, massKg: Float, ground: Float, v: PatchView, rugged: Float): Float {
+    var c = 0f
+    for (q in HuntPatch.entries) if (v.shares[q] > 0f) c += v.shares[q] * coverLeaves(s, ps, massKg, shelterIn(ps, ground, v, q), v.cover[q], v.trees[q], rugged)
+    return c
+}
+
+/**
  * How catchable an animal of kind [ps] weighing [massKg] (grown, or young) is for hunter [s] at place [p] this week,
  * 0..1: its size against what the hunter takes ([Species.preySize]), defence, refuge in broken ground, small prey
  * hiding in thick cover, and for stalkers, dark nights.
@@ -464,7 +535,11 @@ fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter
 
 /** [catchable], given [shelter] and the [cover] at [p] ([inflation.world.HexPlants.cover]): for a caller that weighs many kinds at one place. */
 fun HexFauna.catchable(s: Species, ps: Species, massKg: Float, p: Place, shelter: Float, cover: Float): Float =
-    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, land.plants.canopy(p)) *
+    catchableAt(s, ps, massKg, p, shelter, cover, land.plants.canopy(p))
+
+/** [catchable] on ground of this [cover] and [trees] at [p] (a patch of it, [catchableIn]). */
+internal fun HexFauna.catchableAt(s: Species, ps: Species, massKg: Float, p: Place, shelter: Float, cover: Float, trees: Float): Float =
+    (s.preySize(massKg, young = massKg < ps.massKg) * (1f - youngDefence(ps, massKg) * condition(ps, p)) * closingIn(s, ps, massKg, shelter, cover, trees) *
         stalkFromCover(s, cover, land.ruggedness[p.i])).coerceIn(0f, 1f)
 
 /**

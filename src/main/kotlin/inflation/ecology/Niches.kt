@@ -68,6 +68,13 @@ object Niches {
         return best
     }
 
+    /** [shelter], given [ground] and the [cover] and [trees] where it is (a patch of the place: [inflation.ecology.shelterIn]). */
+    fun shelterAt(s: Species, ground: Float, cover: Float, trees: Float): Float {
+        var best = ground
+        for (u in s.shelterArray) best = maxOf(best, when (u) { Shelter.THICKET -> cover; Shelter.TREE -> trees; else -> 0f })
+        return best
+    }
+
     /** The part of [shelter] from the ground and the water, which stays as it is for the whole run: crags, dens and caves, reeds and water. */
     fun groundShelter(s: Species, p: Place, land: HexLand): Float {
         var best = 0f

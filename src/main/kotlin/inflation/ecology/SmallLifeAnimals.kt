@@ -56,7 +56,7 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val fruitEaten = f?.take(f.fruit, p, need - nuts) ?: KgM2(0f)
     val stalk = f?.take(f.seeds, p, need - nuts - fruitEaten) ?: KgM2(0f)
     // (Then the seed lying on the ground, shed from the stalk and the ears: [HexFood.fallenSeed].)
-    val seed = stalk + (f?.takeFallen(HexFood.SeedFate.SMALL_LIFE, p, need - nuts - fruitEaten - stalk) ?: KgM2(0f))
+    val seed = stalk + (f?.takeFallen(HexFood.SeedFate.RODENTS, p, need - nuts - fruitEaten - stalk) ?: KgM2(0f))
     val short = need - nuts - fruitEaten - seed
     val dug = f?.take(f.roots, p, KgM2(min(RODENT_ROOTS * short.v, f.diggable(p)))) ?: KgM2(0f)
     val eaten = nuts + fruitEaten + seed + dug + land.plants.consume(p, LifeForm.HERB, short - dug)
@@ -202,7 +202,7 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
             // (Seed-eaters take their seed share off the ground as far as it lies there ([HexFood.fallenSeed]); the rest of
             // their plant food, greens and buds, is not counted, as before.)
             if (b.seedShare > 0f && hf != null) {
-                val gotSeed = hf.takeFallen(HexFood.SeedFate.SMALL_LIFE, p, KgKm2(whole * b.seedShare).perM2).v
+                val gotSeed = hf.takeFallen(HexFood.SeedFate.BIRDS, p, KgKm2(whole * b.seedShare).perM2).v
                 if (gotSeed > 0f) { ateM2(p, gotSeed); litter[p] += FRASS * gotSeed; dropped(p, FRASS * gotSeed) }
             }
             val insectNeed = whole * b.insectShare + (whole * b.fruitShare - ateFruit)

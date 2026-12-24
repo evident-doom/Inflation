@@ -421,8 +421,8 @@ private inline fun HexFauna.shareRound(p: Place, z: Grazing, snow: Float, bp: Fl
         if (pneed[k] <= 0f) continue
         forageIn(k, p, pneed[k], w(k), z, snow)
         z.got[k] += b.got / want
-        // (Fallen seed is counted with the fruit for the check: what the kind picks up where it lies above ground.)
-        z.gotFruit[k] += ((b.fruit + b.fruit2) * Nourishment.FRUIT + (b.seed + b.seed2) * Nourishment.GRAIN) * s.needScale / want
+        z.gotFruit[k] += (b.fruit + b.fruit2) * Nourishment.FRUIT * s.needScale / want
+        z.gotSeed[k] += (b.seed + b.seed2) * Nourishment.GRAIN * s.needScale / want; z.seedKg[k] += b.seed + b.seed2
         z.gotUnder[k] += ((b.roots + b.roots2) * Nourishment.ROOTS + (b.mast + b.mast2) * Nourishment.MAST) * s.needScale / want
         z.gotGrass[k] += (b.grass + b.grass2 * s.fibreDigestion) * b.q * s.needScale / want
         z.gotBrowse[k] += (b.browse + b.browse2 * s.fibreDigestion) * b.q * s.needScale / want
@@ -494,10 +494,14 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
             val eats = d.grass * z.patchG[q] + d.browse * z.patchB[q] + d.fruit * z.patchF[q] + d.mast * z.patchM[q] + d.roots * z.patchR[q] + d.seed * z.patchS[q]
             w[q] = like[q] * eats; sum += w[q]
         }
-        if (sum > 0f) { for (q in Patch.entries) w[q] /= sum; continue }
-        // (Nothing of its food anywhere: by how it likes the ground alone.)
-        sum = 0f; for (q in Patch.entries) { w[q] = like[q] * area[q]; sum += w[q] }
-        for (q in Patch.entries) w[q] = if (sum > 0f) w[q] / sum else if (q == Patch.OPEN) 1f else 0f
+        if (sum > 0f) for (q in Patch.entries) w[q] /= sum
+        else {
+            // (Nothing of its food anywhere: by how it likes the ground alone.)
+            sum = 0f; for (q in Patch.entries) { w[q] = like[q] * area[q]; sum += w[q] }
+            for (q in Patch.entries) w[q] = if (sum > 0f) w[q] / sum else if (q == Patch.OPEN) 1f else 0f
+        }
+        // (Where it fed, for the hunters to meet it there: [feedShare], the high crowns with the wood.)
+        val fs = feedShare[k]; if (fs.isNotEmpty()) { fs[2 * p.i] = w[Patch.OPEN]; fs[2 * p.i + 1] = w[Patch.WET] }
     }
     return Patch.entries
 }
@@ -555,6 +559,7 @@ private fun HexFauna.feedKinds(p: Place, weather: Weather, z: Grazing, ff: Doubl
                 // (Fruit and roots as shares of what the plants met, so the parts add up to it.)
                 val part = if (z.got[k] > 0f) min(1f, z.got[k]) * ps * heads / z.got[k] else 0f
                 ff[i + Fed.FRUIT.ordinal] += (z.gotFruit[k] * part).toDouble(); ff[i + Fed.UNDERGROUND.ordinal] += (z.gotUnder[k] * part).toDouble()
+                ff[i + Fed.SEED.ordinal] += (z.gotSeed[k] * part).toDouble(); ff[i + Fed.SEED_KG.ordinal] += (z.seedKg[k] * land.areaM2[p]).toDouble()
                 ff[i + Fed.GRASS.ordinal] += (z.gotGrass[k] * part).toDouble(); ff[i + Fed.BROWSE.ordinal] += (z.gotBrowse[k] * part).toDouble()
                 ff[i + Fed.BROWSE_KG.ordinal] += (z.browseKg[k] * land.areaM2[p]).toDouble()
                 ff[i + Fed.ANIMAL.ordinal] += (min(1f, animal) * (1f - ps) * heads).toDouble(); ff[i + Fed.HEADS.ordinal] += heads.toDouble()

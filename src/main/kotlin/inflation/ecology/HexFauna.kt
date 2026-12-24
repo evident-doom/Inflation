@@ -127,7 +127,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * grass, browse, fruit and roots; small prey and carrion; its reserves), and the
      * animals counted, so that each over the last is the share of a full need met that way: indexed by
      * [Fed.PLANTS], [Fed.ANIMAL], [Fed.RESERVES] and [Fed.HEADS]; and of the plants, the fruit ([Fed.FRUIT]) and the roots
-     * and fallen mast dug or picked up ([Fed.UNDERGROUND]).
+     * and fallen mast dug or picked up ([Fed.UNDERGROUND]), the fallen seed picked up ([Fed.SEED], and in kg [Fed.SEED_KG]).
      */
     @Transient val fedFrom = Array(kinds.size) { Array(Fed.entries.size) { DoubleAdder() } }
     /**
@@ -303,6 +303,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal val spareMast = FloatArray(n)
     @Transient internal val spareRoots = FloatArray(n)
     @Transient internal val spareSeed = FloatArray(n)
+    /**
+     * Where each plant-eating kind fed at each place this step, its shares of its feeding in the glades and on the wet floor
+     * (the rest in the wood), [2 p] and [2 p + 1], from [splitPatches]: where the hunters meet it ([preyShares]). -1 before it fed.
+     */
+    @Transient internal val feedShare = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(0) else FloatArray(2 * n) { -1f } }
+    /** Each resident hunter's search split at each place as it last hunted there, glades and wet floor as [feedShare] ([lastSplit]). */
+    @Transient internal val huntSplit = Array(kinds.size) { k -> if (kinds[k].diet.meat > 0f) FloatArray(2 * n) { -1f } else FloatArray(0) }
 
     /**
      * Each resident hunter kind's share of those coming to each place of a split hex that would die there in a week
@@ -394,6 +401,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * dung, the young born and grown, and the carcasses handed to the soil.
      */
     @Transient internal var ateBook: DoubleAdder? = null
+    /** Probe hook: each place's births of a resident kind this step (kind, place, heads born); null in runs. Called from several cores at once. */
+    @Transient internal var bornTrace: ((Int, Int, Float) -> Unit)? = null
     /** Probe hook: each resident hunt (kind, place, the rate it expected kg a party-day, the small-prey rate it ranks against, party-days hunted, parties, kg eaten); null in runs. */
     @Transient internal var huntTrace: ((Int, Int, Float, Float, Float, Float, Float) -> Unit)? = null
     /** Probe hook: each resident small-prey meal (kind, place, kg asked a m², kg got a m², party-days left, party-days a kg); null in runs. */
@@ -403,7 +412,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * Trace: each offer a resident hunter took up in [huntResidents], as kind, place and its values: game kind, offer part
      * (ordinal), days hunted, parties, kills a party-day searching, the party's time per day searching (1 + kills x days),
      * kill odds, meeting share, search image, handling, stalk and danger days a kill, eating days and kg a kill, the kill's
-     * kg, game a km², catchability, seen-first odds, km² swept, eating days a kg, its rank in the call (0 for the first).
+     * kg, game a km², catchability, seen-first odds, km² swept, eating days a kg, its rank in the call (0 for the first); for game in the wild, the share of its kills made in the glades and its catchability there (-1 for kept herds).
      */
     @Transient internal var offerTrace: ((Int, Int, FloatArray) -> Unit)? = null
     @Transient internal var smallTrace: ((Int, Int, Float, Float, Float, Float) -> Unit)? = null
@@ -657,7 +666,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** Of each kind's need: what its own limits let it eat this week where no food ran short ([Plenty]); and [forage]'s bites for it. */
         val capacity = FloatArray(nk); val bPlenty = Bites()
         // (For the check: of what it got of plants, the shares of its need from fruit and from roots and mast.)
-        val gotFruit = FloatArray(nk); val gotUnder = FloatArray(nk)
+        val gotFruit = FloatArray(nk); val gotUnder = FloatArray(nk); val gotSeed = FloatArray(nk); val seedKg = FloatArray(nk)
         // (For the check: the shares of its need from grass and from browse, and the browse it ate, kg/m².)
         val gotGrass = FloatArray(nk); val gotBrowse = FloatArray(nk); val browseKg = FloatArray(nk)
         /** The grass each kind ate this week, kg/m², switched included: with [browseKg], what its gut already holds of the week ([forage]). */
@@ -678,7 +687,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         val b = Bites()
         /** Zeroes what a place's week fills in, for the next place (the spare food, [access] and the eaten totals are set before they are read, [b] by each [forage]). */
         fun clear() {
-            grassKg.fill(0f); need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); capacity.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
+            grassKg.fill(0f); need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); capacity.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotSeed.fill(0f); seedKg.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
             eatG = 0f; eatB = 0f; eatF = 0f; eatM = 0f; eatR = 0f; eatS = 0f; eatMRooting = 0f
             askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); askS.fill(0f); mode = FREE
         }
@@ -1099,7 +1108,7 @@ enum class ResidentDeath(val cause: DeathCause) {
 enum class Stuck { HEADS, STUCK, AT_EDGE, PEAK }
 
 /** Where residents' food came from ([HexFauna.fedFrom]): fresh plants, prey and carrion, reserves; and the animals counted. */
-enum class Fed { PLANTS, ANIMAL, RESERVES, HEADS, FRUIT, UNDERGROUND, MEAT, SMALL_PREY, CARRION, CARRION_KG, NEED_KG, GRASS, BROWSE, BROWSE_KG }
+enum class Fed { PLANTS, ANIMAL, RESERVES, HEADS, FRUIT, UNDERGROUND, MEAT, SMALL_PREY, CARRION, CARRION_KG, NEED_KG, GRASS, BROWSE, BROWSE_KG, SEED, SEED_KG }
 internal val FED = Fed.entries.size
 @Suppress("NOTHING_TO_INLINE") inline operator fun Array<DoubleAdder>.get(f: Fed) = this[f.ordinal]
 

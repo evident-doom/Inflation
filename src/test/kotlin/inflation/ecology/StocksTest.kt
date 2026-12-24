@@ -77,7 +77,7 @@ class StocksTest {
             // The nest robbers as the step began, a reading of the animals' stocks.
             "HexFauna.nestRobbers",
             // The week's food left uneaten, a reading of the plants' stocks, not one of its own.
-            "HexFauna.spareGrass", "HexFauna.spareBrowse", "HexFauna.spareFruit", "HexFauna.spareMast", "HexFauna.spareRoots", "HexFauna.spareSeed",
+            "HexFauna.spareGrass", "HexFauna.spareBrowse", "HexFauna.spareFruit", "HexFauna.spareMast", "HexFauna.spareRoots", "HexFauna.spareSeed", "HexFauna.feedShare", "HexFauna.huntSplit",
             // How hard the residents took each food lately, 0..1: a memory, not matter.
             "HexFauna.patchWorn",
             // Shares, states and memories, 0..1 or days or degrees.

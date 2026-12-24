@@ -282,11 +282,12 @@ class Census(internal val sim: HexSim) {
             val ff = fauna.fedFrom[k]; val h = ff[Fed.HEADS].sum().coerceAtLeast(1e-9)
             "%s %.2f/%.2f/%.2f".format(fauna.kinds[k].name, ff[Fed.PLANTS].sum() / h, ff[Fed.ANIMAL].sum() / h, ff[Fed.RESERVES].sum() / h)
         })
-        println("     residents' plants by food (forage / fruit and fallen seed / roots and fallen mast, shares of need per animal this year): " +
-            fauna.kinds.indices.joinToString(", ") { k ->
+        // (Plant-eaters only: a hunter's few berries are told in the line before.)
+        println("     residents' plants by food (forage / fruit / fallen seed / roots and fallen mast, shares of need per animal this year): " +
+            fauna.kinds.indices.filter { !fauna.kinds[it].carnivore }.joinToString(", ") { k ->
             val ff = fauna.fedFrom[k]; val h = ff[Fed.HEADS].sum().coerceAtLeast(1e-9)
-            val fruit = ff[Fed.FRUIT].sum() / h; val under = ff[Fed.UNDERGROUND].sum() / h
-            "%s %.2f/%.2f/%.2f".format(fauna.kinds[k].name, ff[Fed.PLANTS].sum() / h - fruit - under, fruit, under)
+            val fruit = ff[Fed.FRUIT].sum() / h; val under = ff[Fed.UNDERGROUND].sum() / h; val seed = ff[Fed.SEED].sum() / h
+            "%s %.2f/%.2f/%.2f/%.2f".format(fauna.kinds[k].name, max(0.0, ff[Fed.PLANTS].sum() / h - fruit - seed - under), fruit, seed, under)
         })
         println("     residents' animal food (game killed / small prey / carrion and bones, shares of need per animal this year, before any surplus laid on): " +
             fauna.kinds.indices.filter { fauna.kinds[it].diet.let { d -> d.meat + d.smallPrey + d.carrion > 0f } }.joinToString(", ") { k ->
@@ -296,6 +297,8 @@ class Census(internal val sim: HexSim) {
         println("     residents' carrion eaten / need (thousand t this year): " +
             fauna.kinds.indices.filter { fauna.kinds[it].diet.carrion > 0f }.joinToString(", ") { k ->
             val ff = fauna.fedFrom[k]; "%s %.1f / %.1f".format(fauna.kinds[k].name, ff[Fed.CARRION_KG].sum(), ff[Fed.NEED_KG].sum()) })
+        // (The fallen seed each kind ate, kept for [printFallenSeed], which comes after the tallies are cleared.)
+        seedKgByKind = fauna.kinds.indices.associateWith { fauna.fedFrom[it][Fed.SEED_KG].sum() }.filterValues { it > 0.0 }
         for (ff in fauna.fedFrom) for (a in ff) a.reset()
         // (Trace: where the carrion came from and went this year, thousand t: [inflation.ecology.CarrionFlow].)
         val cf = fauna.small.carrionFlow
@@ -359,16 +362,29 @@ class Census(internal val sim: HexSim) {
      * it, shares eaten by the resident animals and by the small life (rodents, ground birds), sprouted and rotted, and what
      * lies now ([HexFood.seedLedger], [HexFood.fallenSeed]).
      */
+    /** The fallen seed each resident kind ate since the census last read the residents' food, kg ([Fed.SEED_KG]). */
+    private var seedKgByKind: Map<Int, Double> = emptyMap()
+
     fun printFallenSeed() {
         val food = groups.fauna.food
-        val l = food.seedLedger.map { it.sumThenReset() }
-        val fell = l[inflation.ecology.HexFood.SeedFate.FELL.ordinal]
+        val biomes = inflation.world.Biome.entries; val nb = biomes.size
+        val fates = inflation.ecology.HexFood.SeedFate.entries
+        val l = Array(fates.size) { f -> DoubleArray(nb) { b -> food.seedLedger[f * nb + b].sumThenReset() } }
+        val byKind = seedKgByKind.also { seedKgByKind = emptyMap() }
+        val fellAt = l[inflation.ecology.HexFood.SeedFate.FELL.ordinal]; val fell = fellAt.sum()
         if (fell <= 0.0) return
-        fun pc(f: inflation.ecology.HexFood.SeedFate) = 100.0 * l[f.ordinal] / fell
-        val lying = (0 until land.n).sumOf { food.fallenSeed[it].toDouble() * land.areaM2[it] } / 1000
-        println("     fallen seed since the last census: fell %.0f t; eaten by animals %.1f%%, small life %.1f%%; sprouted %.1f%%, rotted %.1f%%; lying now %.0f t".format(
-            fell / 1000, pc(inflation.ecology.HexFood.SeedFate.ANIMALS), pc(inflation.ecology.HexFood.SeedFate.SMALL_LIFE),
-            pc(inflation.ecology.HexFood.SeedFate.SPROUTED), pc(inflation.ecology.HexFood.SeedFate.ROTTED), lying))
+        val area = DoubleArray(nb); val lyingAt = DoubleArray(nb)
+        for (p in 0 until land.n) { val b = land.country.kind[p]; area[b] += land.areaKm2[p]; lyingAt[b] += food.fallenSeed[p].toDouble() * land.areaM2[p] }
+        fun pc(f: inflation.ecology.HexFood.SeedFate, b: Int? = null) =
+            if (b == null) 100.0 * l[f.ordinal].sum() / fell else 100.0 * l[f.ordinal][b] / fellAt[b].coerceAtLeast(1e-9)
+        println("     fallen seed since the last census: fell %.0f t; eaten by residents %.1f%% (%s), rodents %.1f%%, ground birds %.1f%%; sprouted %.1f%%, rotted %.1f%%; lying now %.0f t".format(
+            fell / 1000, pc(inflation.ecology.HexFood.SeedFate.ANIMALS), byKind.entries.joinToString(", ") { (k, kg) -> "%s %.1f%%".format(fauna.kinds[k].name, 100.0 * kg / fell) },
+            pc(inflation.ecology.HexFood.SeedFate.RODENTS), pc(inflation.ecology.HexFood.SeedFate.BIRDS), pc(inflation.ecology.HexFood.SeedFate.SPROUTED), pc(inflation.ecology.HexFood.SeedFate.ROTTED), lyingAt.sum() / 1000))
+        // (By kind of country, those of a twentieth of the seed or more: kg/km² fallen, then the shares as above.)
+        println("     fallen seed by country (fell kg/km²; eaten by residents, rodents, ground birds; sprouted, rotted %; lying now kg/km²): " +
+            (0 until nb).filter { fellAt[it] >= 0.05 * fell }.sortedByDescending { fellAt[it] }.joinToString("; ") { b ->
+                "%s %.0f; %.1f, %.1f, %.1f; %.0f, %.0f; %.0f".format(biomes[b].label, fellAt[b] / area[b], pc(inflation.ecology.HexFood.SeedFate.ANIMALS, b), pc(inflation.ecology.HexFood.SeedFate.RODENTS, b), pc(inflation.ecology.HexFood.SeedFate.BIRDS, b),
+                    pc(inflation.ecology.HexFood.SeedFate.SPROUTED, b), pc(inflation.ecology.HexFood.SeedFate.ROTTED, b), lyingAt[b] / area[b]) })
     }
 
     /**

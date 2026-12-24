@@ -1,5 +1,6 @@
 package inflation.ecology
 
+import inflation.world.Biome
 import inflation.world.StepClock
 import inflation.Par
 import inflation.world.Place
@@ -70,12 +71,17 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * was shed, and no large animal could eat seed: docs/design/seed-eating.md.)
      */
     val fallenSeed = FloatArray(n)
-    /** What becomes of the fallen seed, for the census: kg over all the land since the census last read it ([seedLedger]). */
-    enum class SeedFate { FELL, ANIMALS, SMALL_LIFE, SPROUTED, ROTTED }
-    @Transient val seedLedger = Array(SeedFate.entries.size) { java.util.concurrent.atomic.DoubleAdder() }
+    /**
+     * What becomes of the fallen seed, for the census: kg since the census last read it, by fate and kind of country
+     * ([seedLedger], at [seedAt]); the residents' by kind in [HexFauna.fedFrom] ([inflation.ecology.Fed.SEED_KG]).
+     */
+    enum class SeedFate { FELL, ANIMALS, RODENTS, BIRDS, SPROUTED, ROTTED }
+    @Transient val seedLedger = Array(SeedFate.entries.size * Biome.entries.size) { java.util.concurrent.atomic.DoubleAdder() }
+    /** The [seedLedger] entry of [fate] in [p]'s kind of country. */
+    fun seedAt(fate: SeedFate, p: Place) = seedLedger[fate.ordinal * Biome.entries.size + land.country.kind[p.i]]
     /** Takes fallen seed at [p] as [take] does, booked to [by] in [seedLedger]. */
     fun takeFallen(by: SeedFate, p: Place, want: KgM2): KgM2 =
-        take(fallenSeed, p, want).also { seedLedger[by.ordinal].add(it.v.toDouble() * land.areaM2[p.i]) }
+        take(fallenSeed, p, want).also { seedAt(by, p).add(it.v.toDouble() * land.areaM2[p.i]) }
     /**
      * Small finds people gather in season, kg/m²: honey where bees work the flowers (late spring), desert
      * truffles after winter rain (spring), birds' eggs (spring), snails on damp ground (winter and spring).
@@ -434,8 +440,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 fallenSeed[p] = max(0f, fallenSeed[p] + fell - gone)
                 small.deposit(DeadPool.LITTER, p, KgM2(gone))
                 val m2 = land.areaM2[p].toDouble(); val sproutShare = sproutRate / (sproutRate + rotRate)
-                seedLedger[SeedFate.FELL.ordinal].add(fell * m2); seedLedger[SeedFate.SPROUTED.ordinal].add(gone * sproutShare * m2)
-                seedLedger[SeedFate.ROTTED.ordinal].add(gone * (1f - sproutShare) * m2)
+                seedAt(SeedFate.FELL, p).add(fell * m2); seedAt(SeedFate.SPROUTED, p).add(gone * sproutShare * m2)
+                seedAt(SeedFate.ROTTED, p).add(gone * (1f - sproutShare) * m2)
                 seedMade[p] += (fell / years - seedMade[p]) * madeWeight
             }
             // Small finds in season.
