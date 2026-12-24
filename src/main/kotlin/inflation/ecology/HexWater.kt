@@ -93,6 +93,20 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
     val fish = FloatArray(size)
     val riverFish = FloatArray(size)
     val shellfish = FloatArray(size)
+    /**
+     * Shellfish on the shore strip people reach on foot ([stripKm2]), kg/km² of the strip: the ground low water uncovers and
+     * what can be waded or picked off the rocks at its edge. They live as the beds behind them do, and settle again from them
+     * when gathered off ([SHORE_SPAT]). People gather only these; the beds under deeper water feed the sea's own eaters.
+     */
+    val shore = FloatArray(size)
+    /** The shore strip of each sea hex, km²: its coast's length on the fine grid times [SHORE_STRIP_M], within its shallows. */
+    @Transient private val stripKm2 = FloatArray(size)
+    /**
+     * Hours of low spring water over this step ([LOW_WATER_HOURS] on each day the tides run at [TIDE_SPRING] of their mean
+     * range or more, about ten days a month), set as the water life steps, before the bands forage.
+     */
+    @Transient var lowWaterHours = 0f
+        private set
     val run = FloatArray(size)
     /** Of the run, kg: held below the weirs across the river in each hex this week, in reach of their traps ([weirFor]). */
     val penned = FloatArray(size)
@@ -135,6 +149,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         val depthSum = DoubleArray(size)
         val seaCells = IntArray(size)
         val shallowCells = IntArray(size)
+        val shoreCells = IntArray(size)
         val closedCells = IntArray(size)
         val lakeCells = IntArray(size)
         val tSum = Array(12) { DoubleArray(size) }; val wCells = IntArray(size)
@@ -147,6 +162,10 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
             for (m in 0 until 12) tSum[m][h] += world.climate.monthlyTemp[m][i].toDouble()
             if (isLake) { lakeCells[h]++; if (world.water.lakeClosed[i]) closedCells[h]++; continue }
             seaCells[h]++; depthSum[h] += -world.elevation[i].toDouble()
+            // (A sea cell with land beside it, across one of its four sides, is a cell's length of coast.)
+            run { val x0 = grid.x(i); val y0 = grid.y(i)
+                for ((dx, dy) in SIDES) { val x = x0 + dx; val y = y0 + dy
+                    if (grid.inBounds(x, y)) { val j = grid.index(x, y); if (!world.isSea[j] && !world.water.isLake(j)) { shoreCells[h]++; break } } } }
             if (world.elevation[i] > -10f) {
                 val x0 = grid.x(i); val y0 = grid.y(i)
                 var near = false
@@ -161,6 +180,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
             if (seaCells[h] > 0) {
                 depthM[h] = (depthSum[h] / seaCells[h]).toFloat()
                 shallow[h] = shallowCells[h].toFloat() / seaCells[h]
+                stripKm2[h] = min((shoreCells[h] * grid.cellKm * SHORE_STRIP_M / 1000.0).toFloat(), seaKm2[h] * shallow[h])
             }
             if (lakeCells[h] > 0) closedLake[h] = closedCells[h].toFloat() / lakeCells[h]
             for (m in 0 until 12) waterTemp[m][h] = if (wCells[h] > 0) (tSum[m][h] / wCells[h]).toFloat() else hw.temp[m][h]
@@ -220,6 +240,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
             }
             fish[h] = FISH_START * fishCapacity(h)
             if (shallow[h] > 0f) shellfish[h] = 0.7f * shellCapacity(h)
+            if (stripKm2[h] > 0f) shore[h] = 0.7f * shellCapacity(h)
             for ((k, a) in SEA.withIndex()) if (seaKm2[h] > 0f && shoreKm[h] <= a.maxShoreKm) sea[k][h] = a.massKg / a.startKm2
         }
     }
@@ -308,6 +329,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
     fun step(weather: Weather) {
         fishFlows.clear()
         val date = weather.date
+        lowWaterHours = (0 until days).sumOf { d -> if (date.plusDays(d).tideRange >= TIDE_SPRING) LOW_WATER_HOURS.toDouble() else 0.0 }.toFloat()
         val month = date.month
         val light = (Date(date.absoluteDay).dayLengthHours(38.0) / 12.0).toFloat()
         Par.forEachHex("water life: step", size) { h ->
@@ -374,6 +396,18 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
                     val died = if (s > kS) min(s, SHELL_GROWTH * years * s * (s / kS - 1f)) else 0f
                     shellfish[h] = max(0f, s + grew - died)
                     dead[h] += ate * 1000f * (1f - FISH_EFFICIENCY) + died * perWater
+                    // (The shore strip the same way, its spat settling from the beds behind it: a strip gathered bare fills again.)
+                    if (stripKm2[h] > 0f) {
+                        val s2 = shore[h]; val p2 = phyto[h]
+                        val perStrip = stripKm2[h] / waterKm2[h]
+                        val want2 = SHELL_GROWTH / FISH_EFFICIENCY * years * (s2 + SHORE_SPAT * kS) * (1f - s2 / kS).coerceAtLeast(0f) * perStrip / 1000f
+                        val ate2 = min(want2, 0.5f * p2)
+                        phyto[h] = p2 - ate2
+                        val grew2 = FISH_EFFICIENCY * ate2 * 1000f / perStrip
+                        val died2 = if (s2 > kS) min(s2, SHELL_GROWTH * years * s2 * (s2 / kS - 1f)) else 0f
+                        shore[h] = max(0f, s2 + grew2 - died2)
+                        dead[h] += ate2 * 1000f * (1f - FISH_EFFICIENCY) + died2 * perStrip
+                    }
                 }
                 stepSea(h, month, date)
             }
@@ -663,6 +697,8 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
     fun fishTonnes() = fish.indices.sumOf { (fish[it] * waterKm2[it]).toDouble() }.toFloat() / 1000f
     fun riverFishTonnes() = riverFish.indices.sumOf { (riverFish[it] * landKm2[it]).toDouble() }.toFloat() / 1000f
     fun shellfishTonnes() = shellfish.indices.sumOf { (shellfish[it] * seaKm2[it]).toDouble() }.toFloat() / 1000f
+    /** Shellfish on the shore strips people reach ([shore]), tonnes. */
+    fun shoreShellfishTonnes() = shore.indices.sumOf { (shore[it] * stripKm2[it]).toDouble() }.toFloat() / 1000f
     /** Head count of sea kind [k]. */
     fun seaHeads(k: Int) = sea[k].indices.sumOf { (sea[k][it] * seaKm2[it]).toDouble() }.toFloat() / SEA[k].massKg
     /** Mean zooplankton at sea, g/m². */
@@ -730,7 +766,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         }
         for (q in listOf(h) + (0 until 6).map { hex.neighbour(h, it) }.filter { !it.none }) {
             if (fish0) take(fish, q, waterKm2[q], FISH_SEARCH, PEOPLE_FLOWS[2])
-            if (shell) take(shellfish, q, seaKm2[q] * shallow[q], SHELLFISH_SEARCH, PEOPLE_FLOWS[3])
+            if (shell) take(shore, q, stripKm2[q], SHELLFISH_SEARCH, PEOPLE_FLOWS[3])
         }
         return kg - left
     }
@@ -754,7 +790,7 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         // (The hex and the six round it, in that order, without making a list each time: it is asked often.)
         for (d in -1 until 6) { val q = if (d < 0) h else hex.neighbour(h, d); if (q.none) continue
             if (fish0) kg += most(fish, q, waterKm2[q], FISH_SEARCH)
-            if (shell) kg += most(shellfish, q, seaKm2[q] * shallow[q], SHELLFISH_SEARCH) }
+            if (shell) kg += most(shore, q, stripKm2[q], SHELLFISH_SEARCH) }
         return kg
     }
 
@@ -762,7 +798,15 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
      * What a band with fishing [skill] could take from hex [h] in a week at most, kg: the fish as its skill allows, the
      * shellfish off the shore whatever its skill.
      */
-    fun bandCatchWithin(h: Hex, skill: Float) = fishWithin(h, skill, Catch.FISH) + fishWithin(h, skill, Catch.RUN) + fishWithin(h, 1f, Catch.SHELLFISH)
+    fun bandCatchWithin(h: Hex, skill: Float, hands: Float) = fishWithin(h, skill, Catch.FISH) + fishWithin(h, skill, Catch.RUN) + shellfishWithin(h, hands)
+
+    /**
+     * The shellfish [hands] gatherers could pick from hex [h]'s shore this step at most, kg: what the strip holds within their
+     * reach ([fishWithin]), and no more than the low water of the step's spring tides lets them pick ([lowWaterHours]) at the
+     * rate of [SHELLFISH_DAYS_PER_KG] over a working day ([Activity.WORK_HOURS]).
+     */
+    fun shellfishWithin(h: Hex, hands: Float) =
+        min(fishWithin(h, 1f, Catch.SHELLFISH), hands * lowWaterHours / (SHELLFISH_DAYS_PER_KG * Activity.WORK_HOURS))
 
     /** Width of the river through hex [h] at its mean flow, m; 0 where no stream runs. */
     fun riverWidthM(h: Hex) = if (hw.riverKm[h] > 0f) Channel.widthM(max(land.hydro.meanFlow[h], 0.01f)) else 0f
@@ -871,6 +915,23 @@ class HexWater(private val hw: HexWorld, private val land: HexLand, @Transient p
         const val MAX_FISH = 6000f
         const val RIVER_FISH_PER_KM2_WATER = 15_000f
         const val MAX_SHELLFISH = 20_000f
+        /**
+         * The shore strip people reach on foot along a coast, m wide: the ground a mean low tide uncovers and the wading depth
+         * at its edge. An estimate for an open coast of some 1.5 m range (rocky shores narrower, flats far wider); every coast
+         * has it for now, as the world has no tidal range of its own (docs/design/shellfish-reach.md, B).
+         */
+        const val SHORE_STRIP_M = 100f
+        /** Spat from the beds behind a shore strip that settles on it, as a share of its capacity breeding there: a strip gathered bare fills again. An estimate. */
+        const val SHORE_SPAT = 0.05f
+        /**
+         * Low water good for gathering: the tides at [TIDE_SPRING] of their mean range or more ([inflation.world.Date.tideRange]),
+         * about ten days a month, for [LOW_WATER_HOURS] hours on each. On the south coast of South Africa high-return shellfish
+         * gathering was possible only some 10 days a month and for 2-3 h on those days (De Vynck et al. 2016, J Hum Evol 92:101).
+         */
+        const val TIDE_SPRING = 1.145
+        const val LOW_WATER_HOURS = 2.5f
+        /** The four sides of a fine-grid cell. */
+        private val SIDES = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         const val FISH_GROWTH = 0.6f
         /** Shellfish's yearly growth at low numbers (paid for in plankton). */
         const val SHELL_GROWTH = 0.8f

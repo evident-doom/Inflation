@@ -354,6 +354,8 @@ object Tally {
     enum class Bands(val label: String) {
         /** Food wanted, and got of meat (with small game and carrion), plants and fish, kg. */
         ASKED("asked"), MEAT("meat"), PLANTS("plants"), FISH("fish"),
+        /** Of [FISH], the shellfish picked off the shore. */
+        SHELLFISH("of fish, shellfish"),
         BAND_WEEKS("band-weeks"), PEOPLE_WEEKS("people-weeks"), BORN("born"),
         /** Band-weeks it moved camp. */
         MOVES("camp moves"),

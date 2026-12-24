@@ -123,7 +123,7 @@ internal fun GroupPlanner.fishWorth(g: HexGroup, b: Band, h: Hex): Float =
 
 /** The fish and shellfish band [b] (group [g]) could take from hex [h] in a week ([HexWater.bandCatchWithin]), and from a weir standing there that it may use ([HexWater.weirWithin]). */
 internal fun GroupPlanner.catchWithin(g: HexGroup, b: Band, h: Hex): Float =
-    gs.fauna.water.bandCatchWithin(h, b.fishing()) + gs.fauna.water.weirWithin(h, gs.weirAt(g, h))
+    gs.fauna.water.bandCatchWithin(h, b.fishing(), forageHands(g).toFloat()) + gs.fauna.water.weirWithin(h, gs.weirAt(g, h))
 
 /**
  * What draws band [b] (group [g]) to place [p] in hex [h] or puts it off, beyond what any group weighs: its

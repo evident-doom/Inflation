@@ -604,7 +604,7 @@ private fun HexGroups.ecosystemInputs(g: HexGroup, b: Band, into: FloatArray) {
     into[x.TREES] = min(1f, land.plants.tree[p] / 10f); into[x.SHRUBS] = min(1f, land.plants.shrub[p] / 2f); into[x.GRASS] = min(1f, land.plants.herb[p] / 0.5f)
     val need = (g.dailyNeedKg * days).coerceAtLeast(1f)
     fun weeks(kg: Float) = (kg / need).let { it / (1f + it) }
-    into[x.FISH] = weeks(fauna.water.bandCatchWithin(h, b.fishing()) + fauna.water.weirWithin(h, weirAt(g, h)))
+    into[x.FISH] = weeks(fauna.water.bandCatchWithin(h, b.fishing(), forageHands(g).toFloat()) + fauna.water.weirWithin(h, weirAt(g, h)))
     // Plants: what its gatherers would strip from the camp's own ground in a week (as in [forage]).
     plantFood(g, b, p, into, x.FRUIT)
     // Game: what it could catch in a week of searching its swept ground, as its move scores it.

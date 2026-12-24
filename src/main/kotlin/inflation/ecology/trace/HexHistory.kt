@@ -258,7 +258,7 @@ class HexHistory {
         // Water life.
         for ((k, a) in HexWater.SEA.withIndex()) put(Key.waterLife(a.name), wl.seaHeads(k))
         put(Key.waterLife("fish, tonnes"), wl.fishTonnes()); put(Key.waterLife("river fish, tonnes"), wl.riverFishTonnes())
-        put(Key.waterLife("shellfish, tonnes"), wl.shellfishTonnes()); put(Key.waterLife("sea birds"), wl.colonyBirds.sum())
+        put(Key.waterLife("shellfish, tonnes"), wl.shellfishTonnes()); put(Key.waterLife("shore shellfish, tonnes"), wl.shoreShellfishTonnes()); put(Key.waterLife("sea birds"), wl.colonyBirds.sum())
         put(Key.waterLife("zooplankton, g per m²"), wl.zooMean())
         for ((key, v) in wl.fishFlows.toSortedMap()) put(Key.fishFlow(key), v.toFloat())
         // Deaths, births and kills this week. (These maps are sorted, so that a series is added to the record, and so is

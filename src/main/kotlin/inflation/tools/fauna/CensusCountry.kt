@@ -88,11 +88,11 @@ private fun Census.printCountryFoodAndDeaths(lastYear: Map<TallyKey, Int>, steps
     })
     fun weeks(c: Biome) = lastYear[Tally.bandsIn(c, Tally.Bands.BAND_WEEKS)] ?: 0
     val allWeeks = cs.sumOf { weeks(it).toDouble() }.coerceAtLeast(1.0)
-    println("bands by kind of country, last year (share of band-weeks; food got of food wanted; meat / plants / fish): " + cs.joinToString(", ") { c ->
+    println("bands by kind of country, last year (share of band-weeks; food got of food wanted; meat / plants / fish, of it shellfish): " + cs.joinToString(", ") { c ->
         fun v(k: Tally.Bands) = (lastYear[Tally.bandsIn(c, k)] ?: 0).toDouble()
         val got = v(Tally.Bands.MEAT) + v(Tally.Bands.PLANTS) + v(Tally.Bands.FISH)
-        "%s %.0f%%: %.0f%%, %.0f/%.0f/%.0f%%".format(c.label, 100 * v(Tally.Bands.BAND_WEEKS) / allWeeks, 100 * got / v(Tally.Bands.ASKED).coerceAtLeast(1.0),
-            100 * v(Tally.Bands.MEAT) / got.coerceAtLeast(1.0), 100 * v(Tally.Bands.PLANTS) / got.coerceAtLeast(1.0), 100 * v(Tally.Bands.FISH) / got.coerceAtLeast(1.0)) })
+        "%s %.0f%%: %.0f%%, %.0f/%.0f/%.0f%% (%.0f%%)".format(c.label, 100 * v(Tally.Bands.BAND_WEEKS) / allWeeks, 100 * got / v(Tally.Bands.ASKED).coerceAtLeast(1.0),
+            100 * v(Tally.Bands.MEAT) / got.coerceAtLeast(1.0), 100 * v(Tally.Bands.PLANTS) / got.coerceAtLeast(1.0), 100 * v(Tally.Bands.FISH) / got.coerceAtLeast(1.0), 100 * v(Tally.Bands.SHELLFISH) / got.coerceAtLeast(1.0)) })
     println("bands by kind of country, last year (births / deaths per person a year, foreseen deaths a year ahead as the weeks went (of them of hunger / of exposure), mean perseverance; main causes): " + cs.joinToString(", ") { c ->
         val years = (lastYear[Tally.bandsIn(c, Tally.Bands.PEOPLE_WEEKS)] ?: 0).toDouble() / stepsPerYear
         val died = lastYear.filterKeys { it.startsWith(Tally.bandsDied(c)) }.mapKeys { Tally.diedOf(it.key) }

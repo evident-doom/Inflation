@@ -337,7 +337,7 @@ private fun HexGroups.offerWater(w: ForageWeek, o: Offers, band: Band) {
     val g = w.g; val days = this.days
     val h = hw.placeHex[g.place]
     offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, band.fishing(), HexWater.Catch.FISH) / days, 1f, FISH_HANDLING_DAYS_PER_KG / w.gatherHands * band.slowness(Skill.FISH) + w.eats)
-    offer(w, o, Food.FISH, 0, g.place, fauna.water.fishWithin(h, 1f, HexWater.Catch.SHELLFISH) / days, 1f, SHELLFISH_DAYS_PER_KG / w.gatherHands + w.eats, src = FoodSource.SHELLFISH)
+    offer(w, o, Food.FISH, 0, g.place, fauna.water.shellfishWithin(h, w.gatherHands) / days, 1f, SHELLFISH_DAYS_PER_KG / w.gatherHands + w.eats, src = FoodSource.SHELLFISH)
     // And the spring run's fish going up the river by the camp, speared or dip-netted from the bank ([FoodSource.RUN]): a
     // kilo takes the wait for fish to come within reach ([HexWater.runWithinReach]), slower for unskilled hands, and its
     // landing and gutting ([WEIR_HANDLING_DAYS_PER_KG]). The more fish go by, the less the wait: where the run crowds a
@@ -433,7 +433,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 w.plantFrom[from] += fed
                 if (from == PlantFrom.MAST && haul.kg > 0f && band != null && band.knowsSkill[Skill.LEACHING]) band.practise(Skill.LEACHING)
             }
-            Food.FISH -> if (o.from[i] == FoodSource.SHELLFISH) fauna.water.fishFor(hw.placeHex[p], expected, 1f, HexWater.Catch.SHELLFISH).let { w.fish += it; w.fed += it * w.feeds(Food.FISH) }
+            Food.FISH -> if (o.from[i] == FoodSource.SHELLFISH) fauna.water.fishFor(hw.placeHex[p], expected, 1f, HexWater.Catch.SHELLFISH).let { w.fish += it; w.shellfish += it; w.fed += it * w.feeds(Food.FISH) }
                 else if (o.from[i] == FoodSource.RUN) fauna.water.fishFor(hw.placeHex[p], expected, band?.fishing() ?: 1f, HexWater.Catch.RUN).let { w.fish += it; w.fished += it; w.fed += it * w.feeds(Food.FISH) }
                 else if (o.from[i] == FoodSource.WEIR) fauna.water.weirFor(hw.placeHex[p], expected, weirAt(g, hw.placeHex[p])).let { w.fish += it; w.fished += it; w.fed += it * w.feeds(Food.FISH) }
                 else fauna.water.fishFor(hw.placeHex[p], expected, band?.fishing() ?: 1f, HexWater.Catch.FISH).let { w.fish += it; w.fished += it; w.fed += it * w.feeds(Food.FISH) }
