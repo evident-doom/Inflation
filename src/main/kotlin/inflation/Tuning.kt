@@ -555,4 +555,4 @@ class Tuning(
 }
 
 /** The plant foods the residents eat from the places' stocks ([Tuning.foodAccess]). */
-enum class PlantFood { GRASS, BROWSE, FRUIT, MAST, ROOTS }
+enum class PlantFood { GRASS, BROWSE, FRUIT, MAST, ROOTS, SEED }

@@ -80,6 +80,9 @@ class SavedStateTest {
         // (Fruit ripens in late summer and falls within 30 days; the residents, rodents and songbirds eat what lies: a year from April
         // to April may begin and end with none lying, as the mast does.)
         "fauna.food.fruit",
+        // (Seed shed onto the ground in summer sprouts with the autumn rains and is eaten: a year from April to April may begin
+        // and end with none lying, as the seed on the stalk.)
+        "fauna.food.fallenSeed",
     )
 
     @Test

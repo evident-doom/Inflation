@@ -292,9 +292,9 @@ internal fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse
     // has the share of its week it did not spend ([timeLeft]); so the two rounds together give no more than its
     // [Grazing.capacity]. (Given its whole shortfall again, every kind cropped and dug a second week's worth: boar rooted on
     // past their search's bound, and the open-country grazers rose a fifth.)
-    var highG = 0f; var highB = 0f; var highF = 0f; var highM = 0f; var highR = 0f
+    var highG = 0f; var highB = 0f; var highF = 0f; var highM = 0f; var highR = 0f; var highS = 0f
     if (patches.size > 1) {
-        highG = z.leftG[Patch.CANOPY]; highB = z.leftB[Patch.CANOPY]; highF = z.leftF[Patch.CANOPY]; highM = z.leftM[Patch.CANOPY]; highR = z.leftR[Patch.CANOPY]
+        highG = z.leftG[Patch.CANOPY]; highB = z.leftB[Patch.CANOPY]; highF = z.leftF[Patch.CANOPY]; highM = z.leftM[Patch.CANOPY]; highR = z.leftR[Patch.CANOPY]; highS = z.leftS[Patch.CANOPY]
         z.spareFromLeftBut(patches, Patch.CANOPY); z.digArea = 0f
         for (k in byMass) pneed[k] = if (need[k] > 0f) need[k] * timeLeft(k, z) else 0f
         shareRound(p, z, snow, bp) { if (need[it] > 0f) pneed[it] / need[it] else 0f }
@@ -303,7 +303,7 @@ internal fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse
     fatten(p, z, snow)
     // What is left, for [roomFor] (how well a band coming here would be fed on it) to reckon on when they move.
     spareGrass[p] = highG + max(0f, z.spareG); spareBrowse[p] = highB + max(0f, z.spareB); spareFruit[p] = highF + max(0f, z.spareF)
-    spareMast[p] = highM + max(0f, z.spareM); spareRoots[p] = highR + max(0f, z.spareR)
+    spareMast[p] = highM + max(0f, z.spareM); spareRoots[p] = highR + max(0f, z.spareR); spareSeed[p] = highS + max(0f, z.spareS)
 }
 
 /**
@@ -311,7 +311,7 @@ internal fun HexFauna.eatPlants(p: Place, weather: Weather, grass: Float, browse
  * asked of [Plenty], cropping and gut as they are, and rooting as its search finds the roots of all of [patches] ([rootingMost]).
  */
 private fun HexFauna.capacities(p: Place, z: Grazing, snow: Float, patches: List<Patch>) {
-    var roots = 0f; var fruit = 0f; var mast = 0f; for (q in patches) { roots += z.patchR[q]; fruit += z.patchF[q]; mast += z.patchM[q] }
+    var roots = 0f; var fruit = 0f; var mast = 0f; var seed = 0f; for (q in patches) { roots += z.patchR[q]; fruit += z.patchF[q]; mast += z.patchM[q]; seed += z.patchS[q] }
     for (k in byMass) {
         val want = z.need[k]
         if (!(want > 0f)) continue
@@ -320,7 +320,8 @@ private fun HexFauna.capacities(p: Place, z: Grazing, snow: Float, patches: List
         val dig = if (s.diet.roots > 0f) rootingMost(s, heads, z.avail[k] * roots, days, tuning.rootingM2PerDay, patchSpread(PlantFood.ROOTS, p)) else Float.POSITIVE_INFINITY
         val pickF = if (s.diet.fruit > 0f) pickMost(s, heads, z.avail[k] * fruit, days, tuning.pickM2PerDay, patchSpread(PlantFood.FRUIT, p)) else Float.POSITIVE_INFINITY
         val pickM = if (s.diet.mast > 0f) pickMost(s, heads, z.avail[k] * mast, days, tuning.pickM2PerDay, patchSpread(PlantFood.MAST, p)) else Float.POSITIVE_INFINITY
-        z.capacity[k] = forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), Plenty, z.bPlenty, cropGrass(s, p), cropBrowse(s, p), dig, pickFruit = pickF, pickMast = pickM).got / want
+        val pickS = if (s.diet.seed > 0f) pickMost(s, heads, z.avail[k] * seed, days, tuning.pickM2PerDay, patchSpread(PlantFood.SEED, p)) else Float.POSITIVE_INFINITY
+        z.capacity[k] = forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), Plenty, z.bPlenty, cropGrass(s, p), cropBrowse(s, p), dig, pickFruit = pickF, pickMast = pickM, pickSeed = pickS).got / want
     }
 }
 
@@ -364,11 +365,13 @@ private fun HexFauna.forageIn(k: Int, p: Place, want: Float, w: Float, z: Grazin
         else pickMost(s, w * (adults[k][p] + young[k][p]), z.avail[k] * z.fruit0 / z.digArea, days, tuning.pickM2PerDay, patchSpread(PlantFood.FRUIT, p))
     val pickM = if (s.diet.mast <= 0f) Float.POSITIVE_INFINITY else if (z.digArea <= 0f) 0f
         else pickMost(s, w * (adults[k][p] + young[k][p]), z.avail[k] * z.mast0 / z.digArea, days, tuning.pickM2PerDay, patchSpread(PlantFood.MAST, p))
+    val pickS = if (s.diet.seed <= 0f) Float.POSITIVE_INFINITY else if (z.digArea <= 0f) 0f
+        else pickMost(s, w * (adults[k][p] + young[k][p]), z.avail[k] * z.seed0 / z.digArea, days, tuning.pickM2PerDay, patchSpread(PlantFood.SEED, p))
     // (In a patch, its share of the week there, the bounds on its gut and switching in that share; in the round after, the
     // week's bounds less what it ate in the patches, [forage].)
-    if (z.digArea > 0f) forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig, pickFruit = pickF, pickMast = pickM)
+    if (z.digArea > 0f) forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig, pickFruit = pickF, pickMast = pickM, pickSeed = pickS)
     else forage(s, leanDiet(s, p), z.quality[k], want, grassUnderSnow(s, snow), z, z.b, cropGrass(s, p), cropBrowse(s, p), dig,
-        weekNeed = z.need[k], priorGrass = z.grassKg[k], priorBrowse = z.browseKg[k], pickFruit = pickF, pickMast = pickM)
+        weekNeed = z.need[k], priorGrass = z.grassKg[k], priorBrowse = z.browseKg[k], pickFruit = pickF, pickMast = pickM, pickSeed = pickS)
 }
 
 /** [eatPlants]: a food of which the kinds [asked] so much, [spare] of it there, shared by what each asked, into [cap]. */
@@ -404,13 +407,13 @@ private fun HexFauna.shareByEdge(asked: FloatArray, cap: FloatArray, spare: Floa
  */
 private inline fun HexFauna.shareRound(p: Place, z: Grazing, snow: Float, bp: Float, w: (Int) -> Float) {
     val need = z.need; val pneed = z.pneed; val b = z.b
-    z.roots0 = z.spareR; z.fruit0 = z.spareF; z.mast0 = z.spareM
+    z.roots0 = z.spareR; z.fruit0 = z.spareF; z.mast0 = z.spareM; z.seed0 = z.spareS
     z.clearAsks()
     // What each asks of each food.
     z.mode = Grazing.ASKING
     for (k in byMass) if (pneed[k] > 0f) forageIn(k, p, pneed[k], w(k), z, snow)
     shareByEdge(z.askG, z.capG, z.spareG, z); shareByEdge(z.askB, z.capB, z.spareB, z)
-    shareFood(z.askF, z.capF, z.spareF); shareFood(z.askM, z.capM, z.spareM); shareFood(z.askR, z.capR, z.spareR)
+    shareFood(z.askF, z.capF, z.spareF); shareFood(z.askM, z.capM, z.spareM); shareFood(z.askR, z.capR, z.spareR); shareFood(z.askS, z.capS, z.spareS)
     z.mode = Grazing.SHARES
     for (k in byMass) {
         val s = kinds[k]
@@ -418,13 +421,14 @@ private inline fun HexFauna.shareRound(p: Place, z: Grazing, snow: Float, bp: Fl
         if (pneed[k] <= 0f) continue
         forageIn(k, p, pneed[k], w(k), z, snow)
         z.got[k] += b.got / want
-        z.gotFruit[k] += (b.fruit + b.fruit2) * Nourishment.FRUIT * s.needScale / want
+        // (Fallen seed is counted with the fruit for the check: what the kind picks up where it lies above ground.)
+        z.gotFruit[k] += ((b.fruit + b.fruit2) * Nourishment.FRUIT + (b.seed + b.seed2) * Nourishment.GRAIN) * s.needScale / want
         z.gotUnder[k] += ((b.roots + b.roots2) * Nourishment.ROOTS + (b.mast + b.mast2) * Nourishment.MAST) * s.needScale / want
         z.gotGrass[k] += (b.grass + b.grass2 * s.fibreDigestion) * b.q * s.needScale / want
         z.gotBrowse[k] += (b.browse + b.browse2 * s.fibreDigestion) * b.q * s.needScale / want
         z.browseKg[k] += b.browse + b.browse2; z.grassKg[k] += b.grass + b.grass2
         z.eatG += b.grass + b.grass2; z.eatB += b.browse + b.browse2
-        z.eatF += b.fruit + b.fruit2; z.eatM += b.mast + b.mast2; z.eatR += b.roots + b.roots2
+        z.eatF += b.fruit + b.fruit2; z.eatM += b.mast + b.mast2; z.eatR += b.roots + b.roots2; z.eatS += b.seed + b.seed2
         if (s.diet.roots > 0f) z.eatMRooting += b.mast + b.mast2
         z.ateKg[k] += b.eaten; z.proteinKg[k] += protein(b, s.selected(z.grassP[k]), s.selected(bp))
     }
@@ -474,6 +478,9 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
     z.patchG[Patch.OPEN] = dry * m * grass; z.patchG[Patch.WOOD] = dry * (1f - m) * grass; z.patchG[Patch.WET] = wet * grass; z.patchG[Patch.CANOPY] = 0f
     z.patchB[Patch.OPEN] = dry * g * sb; z.patchB[Patch.WOOD] = dry * ((1f - g) * sb + low); z.patchB[Patch.WET] = wet * (sb + low); z.patchB[Patch.CANOPY] = high
     for (q in Patch.entries) { z.patchF[q] = area[q] * fruit; z.patchM[q] = area[q] * mast; z.patchR[q] = area[q] * roots }
+    // (Fallen seed lies where the grass that shed it stands: shared over the patches as the grass is.)
+    val seed = food.fallenSeed[p]
+    for (q in Patch.entries) z.patchS[q] = if (grass > 0f) seed * z.patchG[q] / grass else area[q] * seed
     val like = z.patchLike; val sharp = tuning.patches
     for (k in kinds.indices) {
         val s = kinds[k]; val h = s.habitat; val d = s.diet
@@ -484,7 +491,7 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
         val w = z.patchW[k]
         var sum = 0f
         for (q in Patch.entries) {
-            val eats = d.grass * z.patchG[q] + d.browse * z.patchB[q] + d.fruit * z.patchF[q] + d.mast * z.patchM[q] + d.roots * z.patchR[q]
+            val eats = d.grass * z.patchG[q] + d.browse * z.patchB[q] + d.fruit * z.patchF[q] + d.mast * z.patchM[q] + d.roots * z.patchR[q] + d.seed * z.patchS[q]
             w[q] = like[q] * eats; sum += w[q]
         }
         if (sum > 0f) { for (q in Patch.entries) w[q] /= sum; continue }
@@ -776,11 +783,12 @@ private fun HexFauna.placeEffects(p: Place, grass: Float, browse: Float, z: Graz
     val dug = food.take(food.roots, p, KgM2(z.eatR)).v
     val gleaned = food.takeMast(HexFood.MastFate.ANIMALS, p, KgM2(z.eatM)).v
     val ate = food.take(food.fruit, p, KgM2(z.eatF)).v
+    val seedEaten = food.takeFallen(HexFood.SeedFate.ANIMALS, p, KgM2(z.eatS)).v
     val grazed = land.plants.consume(p, LifeForm.HERB, KgM2(eatG)).v
     land.plants.grazeLeaf(p, grazed)
     val eaten = grazed +
         land.plants.eatBrowse(p, KgM2(eatB)).v +
-        ate + gleaned + dug
+        ate + gleaned + dug + seedEaten
     // Fruit-eaters drop the seed where they go: shrubs and trees come up away from any parent.
     // (Over a step of several ticks the seed is dropped tick by tick and fades as it would each tick: S k^n + I (1 - k^n) / (1 - k), I a tick's.)
     land.plants.animalSeed[p] = min(1f, if (clock.ticks == 1) land.plants.animalSeed[p] * SEED_KEEP + ate * 1e6f / SEED_KG

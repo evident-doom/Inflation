@@ -282,7 +282,7 @@ class Census(internal val sim: HexSim) {
             val ff = fauna.fedFrom[k]; val h = ff[Fed.HEADS].sum().coerceAtLeast(1e-9)
             "%s %.2f/%.2f/%.2f".format(fauna.kinds[k].name, ff[Fed.PLANTS].sum() / h, ff[Fed.ANIMAL].sum() / h, ff[Fed.RESERVES].sum() / h)
         })
-        println("     residents' plants by food (forage / fruit / roots and fallen mast, shares of need per animal this year): " +
+        println("     residents' plants by food (forage / fruit and fallen seed / roots and fallen mast, shares of need per animal this year): " +
             fauna.kinds.indices.joinToString(", ") { k ->
             val ff = fauna.fedFrom[k]; val h = ff[Fed.HEADS].sum().coerceAtLeast(1e-9)
             val fruit = ff[Fed.FRUIT].sum() / h; val under = ff[Fed.UNDERGROUND].sum() / h
@@ -352,6 +352,23 @@ class Census(internal val sim: HexSim) {
             fell / 1000, pc(inflation.ecology.HexFood.MastFate.PEOPLE), pc(inflation.ecology.HexFood.MastFate.ANIMALS),
             pc(inflation.ecology.HexFood.MastFate.SMALL_LIFE), pc(inflation.ecology.HexFood.MastFate.ROTTED),
             l[inflation.ecology.HexFood.MastFate.PEOPLE.ordinal] / people / inflation.DAYS_PER_YEAR))
+    }
+
+    /**
+     * What became of the fallen seed since the last census, over all the land: what fell from the stalk and the ears, and of
+     * it, shares eaten by the resident animals and by the small life (rodents, ground birds), sprouted and rotted, and what
+     * lies now ([HexFood.seedLedger], [HexFood.fallenSeed]).
+     */
+    fun printFallenSeed() {
+        val food = groups.fauna.food
+        val l = food.seedLedger.map { it.sumThenReset() }
+        val fell = l[inflation.ecology.HexFood.SeedFate.FELL.ordinal]
+        if (fell <= 0.0) return
+        fun pc(f: inflation.ecology.HexFood.SeedFate) = 100.0 * l[f.ordinal] / fell
+        val lying = (0 until land.n).sumOf { food.fallenSeed[it].toDouble() * land.areaM2[it] } / 1000
+        println("     fallen seed since the last census: fell %.0f t; eaten by animals %.1f%%, small life %.1f%%; sprouted %.1f%%, rotted %.1f%%; lying now %.0f t".format(
+            fell / 1000, pc(inflation.ecology.HexFood.SeedFate.ANIMALS), pc(inflation.ecology.HexFood.SeedFate.SMALL_LIFE),
+            pc(inflation.ecology.HexFood.SeedFate.SPROUTED), pc(inflation.ecology.HexFood.SeedFate.ROTTED), lying))
     }
 
     /**

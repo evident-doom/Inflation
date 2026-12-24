@@ -174,7 +174,8 @@ enum class StockName(val label: String) {
     BANDS_FOOD("bands' food"),
     BANDS_CACHES("bands' caches"),
     BANDS_KEPT_ANIMALS("bands' kept animals"),
-    BANDS_GOODS("bands' goods of living things");
+    BANDS_GOODS("bands' goods of living things"),
+    FALLEN_SEED("fallen seed");
 
     override fun toString() = label
 

@@ -20,23 +20,29 @@ data class Diet(
      * gather it, shell it and leach it ([ForageOffers]).
      */
     val mast: Float = 0f,
+    /**
+     * Seed lying on the ground: grass seed and wild grain shed from the stalk, through the dry season until the autumn rains
+     * sprout it ([HexFood.fallenSeed]), picked where it lies as fruit and mast are: gazelle, ostrich (docs/design/seed-eating.md).
+     * Last in the list, so a diet without it reads as before.
+     */
+    val seed: Float = 0f,
     val meat: Float = 0f,
     val smallPrey: Float = 0f,
     val carrion: Float = 0f,
 ) {
     /** Share of animal food: meat, small prey and carrion. */
     val animal: Float get() = meat + smallPrey + carrion
-    /** Share of plant food: grass, browse, fruit, mast and roots. */
-    val plants: Float get() = grass + browse + fruit + mast + roots
-    /** The food stocks of it, fruit, mast and roots: what the networks see as one ([inflation.learning.HexPpo]). */
-    val stocks: Float get() = fruit + mast + roots
+    /** Share of plant food: grass, browse, fruit, mast, seed and roots. */
+    val plants: Float get() = grass + browse + fruit + mast + seed + roots
+    /** The food stocks of it, fruit, mast, seed and roots: what the networks see as one ([inflation.learning.HexPpo]). */
+    val stocks: Float get() = fruit + mast + seed + roots
     /** All the shares (1 for a full diet). */
-    val total: Float get() = grass + browse + fruit + mast + roots + meat + smallPrey + carrion
+    val total: Float get() = grass + browse + fruit + mast + seed + roots + meat + smallPrey + carrion
     /** How much of this diet [o] eats too, 0..1: the shares the two have in common (each of its whole). */
     fun overlap(o: Diet): Float {
         val a = total.coerceAtLeast(1e-6f); val b = o.total.coerceAtLeast(1e-6f)
         return min(grass / a, o.grass / b) + min(browse / a, o.browse / b) + min(roots / a, o.roots / b) + min(fruit / a, o.fruit / b) +
-            min(mast / a, o.mast / b) + min(meat / a, o.meat / b) + min(smallPrey / a, o.smallPrey / b) + min(carrion / a, o.carrion / b)
+            min(mast / a, o.mast / b) + min(seed / a, o.seed / b) + min(meat / a, o.meat / b) + min(smallPrey / a, o.smallPrey / b) + min(carrion / a, o.carrion / b)
     }
 }
 

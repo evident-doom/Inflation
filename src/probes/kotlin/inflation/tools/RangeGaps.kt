@@ -8,6 +8,8 @@ import inflation.ecology.disease
 import inflation.ecology.growthParts
 import inflation.ecology.stayOdds
 import inflation.ecology.FaunaKind
+import inflation.ecology.foodScale
+import inflation.ecology.suits
 import inflation.ecology.adultShare
 import inflation.ecology.arriveOdds
 import inflation.ecology.climateSuits
@@ -33,17 +35,22 @@ import kotlin.math.min
  * the share of them by hunger, strife, being hunted, crowding and plague, and the rest. Says whether the empty land is
  * empty because none reach it, because those that reach it die, or because it is worth less to them.
  *
- * Usage: range-gaps (--world NAME | --load FILE | --seed N ...) [--years N] [--kinds a,b,...] (the last year is reported)
+ * A plant-eater named in --kinds is read the same way, its food the place's food against its country's
+ * ([foodScale], 1 the mean) times 1000, with its liking for the ground ([suits]) in place of the outranked column.
+ * With --country NAME (as "mediterranean woodland"), only the places of that kind of country are counted.
+ *
+ * Usage: range-gaps (--world NAME | --load FILE | --seed N ...) [--years N] [--kinds a,b,...] [--country NAME] (the last year is reported)
  */
 fun main(args: Array<String>) {
     fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args[it + 1] }
     val years = opt("--years")?.toInt() ?: 1
-    val rest = args.toMutableList().also { i -> for (o in listOf("--years", "--kinds")) { val j = i.indexOf(o); if (j >= 0) { i.removeAt(j); i.removeAt(j) } } }
+    val rest = args.toMutableList().also { i -> for (o in listOf("--years", "--kinds", "--country")) { val j = i.indexOf(o); if (j >= 0) { i.removeAt(j); i.removeAt(j) } } }
     val sim = FaunaCheckOptions.parse((rest + listOf("--years", "1")).toTypedArray()).start()
     val land = sim.land; val fauna = sim.fauna; val n = land.n
     val kinds = fauna.kinds
     val names = opt("--kinds")?.split(",")?.map { it.trim() }
-    val hunters = kinds.indices.filter { kinds[it].carnivore && !kinds[it].human && (names == null || kinds[it].name in names) }
+    val hunters = kinds.indices.filter { !kinds[it].human && (if (names == null) kinds[it].carnivore else kinds[it].name in names) }
+    val country = opt("--country")?.let { c -> inflation.world.Biome.entries.first { it.label == c }.ordinal }
     val classes = listOf("held", "next door", "2-3 steps", "4+ steps")
     // [kind][0 land, 1 drinks, 2 and climate, 3 and game] km², what each filter keeps
     val kept = Array(kinds.size) { DoubleArray(4) }
@@ -83,17 +90,18 @@ fun main(args: Array<String>) {
             val ref = if (heldKm2 > 0.0 && heldWorth > 0.0) heldWorth / heldKm2 else 1.0
             for (p in 0 until n) {
                 val pl = Place(p)
+                if (country != null && land.country.kind[p] != country) continue
                 val km = land.areaKm2[p].toDouble(); val kk = kept[k]; kk[0] += km
                 if (!fauna.drinks(s, pl)) continue; kk[1] += km
                 if (fauna.climateSuits(s, pl) < 0.5f) continue; kk[2] += km
-                if (fauna.preyBiomass(s, pl) <= 0f) continue; kk[3] += km
+                if (s.carnivore && fauna.preyBiomass(s, pl) <= 0f) continue; kk[3] += km
                 val c = when (dist[p]) { 0 -> 0; 1 -> 1; 2, 3 -> 2; else -> 3 }
                 val km2 = land.areaKm2[p].toDouble()
                 val v = acc[k][c]
-                v[0] += km2; v[1] += km2 * (a[p] + y[p]); v[2] += km2 * fauna.usualAt(k, pl); v[3] += km2 * fauna.huntersFood(s, pl)
+                v[0] += km2; v[1] += km2 * (a[p] + y[p]); v[2] += km2 * fauna.usualAt(k, pl); v[3] += km2 * (if (s.carnivore) fauna.huntersFood(s, pl) else 1000f * fauna.foodScale(k, pl))
                 v[4] += km2 * fauna.worth[k][p] / ref
                 val f = fauna.fedAt(fk, pl, weather)
-                v[5] += km2 * f; v[6] += km2 * fauna.outranked(s, pl); v[7] += km2 * fauna.pressure(fk, pl)
+                v[5] += km2 * f; v[6] += km2 * (if (s.carnivore) fauna.outranked(s, pl) else fauna.suits(s, pl)); v[7] += km2 * fauna.pressure(fk, pl)
                 out.fill(0f)
                 val die = min(1f, fauna.arriveOdds(fk, pl, weather, out, f))
                 if (!die.isFinite()) continue

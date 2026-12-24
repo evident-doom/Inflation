@@ -217,6 +217,7 @@ private fun Census.printCampGround() {
 
 fun Census.printChoices() {
     printMast()
+    printFallenSeed()
     printCampGround()
     printGameByBands()
     println("     choices a week per group (stayed without weighing / weighed and stayed / moved): " + groups.kinds.joinToString(", ") { s ->
