@@ -43,7 +43,11 @@ object Catalogue {
         // (Fear of people 0.8 saw people first in some 82% of open-ground meetings against the boar's 10% in woods, and bands
         // killed 658 gazelle a year to 29,811 boar, sr1224; at 0.4, 57%: watchful still, but come on as often as a deer.)
         fearOfPeople = 0.4f, boldShare = 0.03f,
-        diet = Diet(grass = 0.6f, browse = 0.4f),
+        // (A picky feeder: through the dry summer and autumn on seeds, pods, flowers and fallen fruit (counted with the fruit)
+        // and acorns under the oaks, from memory. On grass and browse alone it was fed 0.68-0.72 in autumn however few stood
+        // there, leaving 97-99% of the forage, and stood at a fifth of its room, gv1224b.)
+        // (And seed off the ground, shed grass seed and wild grain, through the dry season, [Diet.seed]: docs/design/seed-eating.md.)
+        diet = Diet(grass = 0.5f, browse = 0.3f, seed = 0.12f, fruit = 0.05f, mast = 0.03f),
         groupSize = 12, maxGroupSize = 40,
         dailyTravelKm = 6f, maxDailyTravelKm = 30f, senseKm = 4f,
         daysWithoutWater = 5, waterFromFood = 0.8f,
@@ -756,9 +760,9 @@ object Catalogue {
         id = 12, name = "ostrich", massKg = 110f,
         // (Field counts: Maasai ostrich 0.03-0.08 around Amboseli and Natron (African Wildlife Foundation surveys, 2016).)
         fieldKm2 = 0.02f..0.5f,
-        // A picky feeder on green shoots, flowers, seeds and fruit, not a bulk grazer; it does not dig (the seeds and flowers
-        // are counted with the fruit).
-        diet = Diet(grass = 0.2f, browse = 0.4f, fruit = 0.4f),
+        // A picky feeder on green shoots, flowers, seeds and fruit, not a bulk grazer; it does not dig (the flowers are counted
+        // with the fruit, the seed picked off the ground as [Diet.seed]).
+        diet = Diet(grass = 0.2f, browse = 0.4f, seed = 0.2f, fruit = 0.2f),
         groupSize = 5, maxGroupSize = 30,
         dailyTravelKm = 15f, maxDailyTravelKm = 50f, senseKm = 5f,
         daysWithoutWater = 7, waterFromFood = 0.8f,

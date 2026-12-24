@@ -235,7 +235,7 @@ fun HexFauna.foodFor(s: Species, p: Place): Float {
     val total = d.plants
     if (total <= 0f) return 0f
     val plants = land.palatable[p] * d.grass * land.plants.herb[p] +
-        (d.browse * land.plants.browse(p) + d.fruit * food.fruit[p] + d.mast * food.mast[p] + d.roots * food.diggable(p)) / REACH
+        (d.browse * land.plants.browse(p) + d.fruit * food.fruit[p] + d.mast * food.mast[p] + d.seed * food.fallenSeed[p] + d.roots * food.diggable(p)) / REACH
     return plants / total * HexFood.access(s, land.crag[p])
 }
 
@@ -250,7 +250,7 @@ fun HexFauna.madeFor(s: Species, p: Place): Float {
     val total = d.plants
     if (total <= 0f) return 0f
     val pl = land.plants
-    val made = d.grass * pl.grassMade[p] + d.browse * pl.browseMade[p] + d.fruit * food.fruitMade[p] + d.mast * food.mastMade[p] + d.roots * food.rootsMade[p]
+    val made = d.grass * pl.grassMade[p] + d.browse * pl.browseMade[p] + d.fruit * food.fruitMade[p] + d.mast * food.mastMade[p] + d.seed * food.seedMade[p] + d.roots * food.rootsMade[p]
     return made / total * HexFood.access(s, land.crag[p])
 }
 

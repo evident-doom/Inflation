@@ -83,6 +83,7 @@ internal fun HexFauna.wearPatches(p: Place, z: Grazing) {
     }
     wear(PlantFood.GRASS, z.eatG, spareGrass[p]); wear(PlantFood.BROWSE, z.eatB, spareBrowse[p]); wear(PlantFood.FRUIT, z.eatF, spareFruit[p])
     wear(PlantFood.MAST, z.eatM, spareMast[p]); wear(PlantFood.ROOTS, z.eatR, spareRoots[p])
+    wear(PlantFood.SEED, z.eatS, spareSeed[p])
 }
 
 private fun max0(x: Float) = if (x > 0f) x else 0f

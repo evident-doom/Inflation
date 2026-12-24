@@ -302,6 +302,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal val spareFruit = FloatArray(n)
     @Transient internal val spareMast = FloatArray(n)
     @Transient internal val spareRoots = FloatArray(n)
+    @Transient internal val spareSeed = FloatArray(n)
 
     /**
      * Each resident hunter kind's share of those coming to each place of a split hex that would die there in a week
@@ -668,30 +669,30 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         // (What each kind ate this week, kg per m2, and the protein in it: fresh growth full, cured grass
         // little; see [proteinMet]. What it ate to fatten is left out.)
         val ateKg = FloatArray(nk); val proteinKg = FloatArray(nk)
-        var spareG = 0f; var spareB = 0f; var spareF = 0f; var spareM = 0f; var spareR = 0f
+        var spareG = 0f; var spareB = 0f; var spareF = 0f; var spareM = 0f; var spareR = 0f; var spareS = 0f
         // (The share of the food the kind eating now can get at.)
         var access = 0f
-        var eatG = 0f; var eatB = 0f; var eatF = 0f; var eatM = 0f; var eatR = 0f
+        var eatG = 0f; var eatB = 0f; var eatF = 0f; var eatM = 0f; var eatR = 0f; var eatS = 0f
         /** Of [eatM], what the kinds that root ate: they turn the ground over for it ([HexPlants.rooting]). */
         var eatMRooting = 0f
         val b = Bites()
         /** Zeroes what a place's week fills in, for the next place (the spare food, [access] and the eaten totals are set before they are read, [b] by each [forage]). */
         fun clear() {
             grassKg.fill(0f); need.fill(0f); each.fill(0f); avail.fill(0f); got.fill(0f); capacity.fill(0f); surplus.fill(0f); gotFruit.fill(0f); gotUnder.fill(0f); gotGrass.fill(0f); gotBrowse.fill(0f); browseKg.fill(0f); gotMeat.fill(0f); gotSmall.fill(0f); gotCarrion.fill(0f); carrionKg.fill(0f); needKg.fill(0f); ateKg.fill(0f); proteinKg.fill(0f)
-            eatG = 0f; eatB = 0f; eatF = 0f; eatM = 0f; eatR = 0f; eatMRooting = 0f
-            askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); mode = FREE
+            eatG = 0f; eatB = 0f; eatF = 0f; eatM = 0f; eatR = 0f; eatS = 0f; eatMRooting = 0f
+            askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); askS.fill(0f); mode = FREE
         }
         // (The feeding is shared out in turns, [eatPlants]: first each kind asks what it would eat of the food there
         // ([ASKING]: noted in [askG] and the rest, nothing eaten), then each eats its share of what was asked of each food
         // ([SHARES]: at most [capG] and the rest), then the fed lay on fat from what is left ([FREE]).)
         var mode = FREE; var kind = 0
-        val askG = FloatArray(nk); val askB = FloatArray(nk); val askF = FloatArray(nk); val askM = FloatArray(nk); val askR = FloatArray(nk)
-        val capG = FloatArray(nk); val capB = FloatArray(nk); val capF = FloatArray(nk); val capM = FloatArray(nk); val capR = FloatArray(nk)
+        val askG = FloatArray(nk); val askB = FloatArray(nk); val askF = FloatArray(nk); val askM = FloatArray(nk); val askR = FloatArray(nk); val askS = FloatArray(nk)
+        val capG = FloatArray(nk); val capB = FloatArray(nk); val capF = FloatArray(nk); val capM = FloatArray(nk); val capR = FloatArray(nk); val capS = FloatArray(nk)
         /** Each kind's edge on thin pickings in sharing short grass and browse ([Tuning.swardEdge]); scratch. */
         val edge = FloatArray(nk)
         /** The place's patches ([splitPatches]): each one's food, kg/m² of the place; what is left of it after the shares; its area; scratch. */
-        val patchG = enumFloats<Patch>(); val patchB = enumFloats<Patch>(); val patchF = enumFloats<Patch>(); val patchM = enumFloats<Patch>(); val patchR = enumFloats<Patch>()
-        val leftG = enumFloats<Patch>(); val leftB = enumFloats<Patch>(); val leftF = enumFloats<Patch>(); val leftM = enumFloats<Patch>(); val leftR = enumFloats<Patch>()
+        val patchG = enumFloats<Patch>(); val patchB = enumFloats<Patch>(); val patchF = enumFloats<Patch>(); val patchM = enumFloats<Patch>(); val patchR = enumFloats<Patch>(); val patchS = enumFloats<Patch>()
+        val leftG = enumFloats<Patch>(); val leftB = enumFloats<Patch>(); val leftF = enumFloats<Patch>(); val leftM = enumFloats<Patch>(); val leftR = enumFloats<Patch>(); val leftS = enumFloats<Patch>()
         val patchArea = enumFloats<Patch>(); val patchLike = enumFloats<Patch>()
         /** Each kind's share of its feeding in each patch, kind by kind ([weight]); and its want in the patch being shared out. */
         val patchW = Array(nk) { enumFloats<Patch>() }; val pneed = FloatArray(nk)
@@ -699,26 +700,26 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** The roots in the patch being shared out as they lay before anyone dug this round: what each kind finds by its search ([rootingMost]). */
         var roots0 = 0f
         /** The fruit and the mast in the patch being shared out as they lay before anyone took any this round, as [roots0] is for the roots. */
-        var fruit0 = 0f; var mast0 = 0f
+        var fruit0 = 0f; var mast0 = 0f; var seed0 = 0f
         /**
          * The share of the place's ground the roots being shared out lie in ([patchArea]): a kind searches the patch's own ground
          * for them, at their density there; 0 where none can be dug this round (the time to dig was spent in the first).
          */
         var digArea = 1f
         /** The spare food is patch [patch]'s. */
-        fun spareFromPatch(patch: Patch) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch] }
+        fun spareFromPatch(patch: Patch) { spareG = patchG[patch]; spareB = patchB[patch]; spareF = patchF[patch]; spareM = patchM[patch]; spareR = patchR[patch]; spareS = patchS[patch] }
         /** What is left of the spare food stays in patch [patch]. */
-        fun leaveInPatch(patch: Patch) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR }
+        fun leaveInPatch(patch: Patch) { leftG[patch] = spareG; leftB[patch] = spareB; leftF[patch] = spareF; leftM[patch] = spareM; leftR[patch] = spareR; leftS[patch] = spareS }
         /** The spare food is what was left in patch [patch]. */
-        fun spareFromLeft(patch: Patch) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch] }
+        fun spareFromLeft(patch: Patch) { spareG = leftG[patch]; spareB = leftB[patch]; spareF = leftF[patch]; spareM = leftM[patch]; spareR = leftR[patch]; spareS = leftS[patch] }
         /** The spare food is what was left in all [patches] but [skip], as one. */
         fun spareFromLeftBut(patches: List<Patch>, skip: Patch) {
-            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f
+            spareG = 0f; spareB = 0f; spareF = 0f; spareM = 0f; spareR = 0f; spareS = 0f
             for (q in patches) { if (q == skip) continue
-                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]) }
+                spareG += max(0f, leftG[q]); spareB += max(0f, leftB[q]); spareF += max(0f, leftF[q]); spareM += max(0f, leftM[q]); spareR += max(0f, leftR[q]); spareS += max(0f, leftS[q]) }
         }
         /** No kind has asked for anything yet. */
-        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f) }
+        fun clearAsks() { askG.fill(0f); askB.fill(0f); askF.fill(0f); askM.fill(0f); askR.fill(0f); askS.fill(0f) }
         /** The share of the grass and browse fine enough for the kind's mouth ([Species.fineShare]). */
         var fine = 1f
         private inline fun take(kg: Float, spare: Float, ask: FloatArray, cap: FloatArray, eat: (Float) -> Unit): Float {
@@ -733,11 +734,13 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         private val access0 = inflation.Tuning.config.foodAccess
         private val aG = access0[inflation.PlantFood.GRASS] ?: 1f; private val aB = access0[inflation.PlantFood.BROWSE] ?: 1f; private val aF = access0[inflation.PlantFood.FRUIT] ?: 1f
         private val aM = access0[inflation.PlantFood.MAST] ?: 1f; private val aR = access0[inflation.PlantFood.ROOTS] ?: 1f
+        private val aS = access0[inflation.PlantFood.SEED] ?: 1f
         override fun grass(kg: Float): Float = take(kg, fine * aG * spareG, askG, capG) { spareG -= it }
         override fun browse(kg: Float): Float = take(kg, fine * aB * spareB, askB, capB) { spareB -= it }
         override fun fruit(kg: Float): Float = take(kg, aF * spareF, askF, capF) { spareF -= it }
         override fun mast(kg: Float): Float = take(kg, aM * spareM, askM, capM) { spareM -= it }
         override fun roots(kg: Float): Float = take(kg, aR * spareR, askR, capR) { spareR -= it }
+        override fun seed(kg: Float): Float = take(kg, aS * spareS, askS, capS) { spareS -= it }
         companion object { const val ASKING = 0; const val SHARES = 1; const val FREE = 2 }
     }
 
@@ -1034,7 +1037,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         /** The share of two diets that is of the same sorts of food, 0..1 (Schoener's overlap). */
         fun dietOverlap(a: Diet, b: Diet): Float {
             val ta = a.plants.coerceAtLeast(1e-6f); val tb = b.plants.coerceAtLeast(1e-6f)
-            return min(a.grass / ta, b.grass / tb) + min(a.browse / ta, b.browse / tb) + min(a.fruit / ta, b.fruit / tb) + min(a.mast / ta, b.mast / tb) + min(a.roots / ta, b.roots / tb)
+            return min(a.grass / ta, b.grass / tb) + min(a.browse / ta, b.browse / tb) + min(a.fruit / ta, b.fruit / tb) + min(a.mast / ta, b.mast / tb) + min(a.seed / ta, b.seed / tb) + min(a.roots / ta, b.roots / tb)
         }
         /** Seed carried by fruit-eaters: kg of fruit eaten per km² that seeds a place fully; share kept from week to week. */
         const val SEED_KG = 200f

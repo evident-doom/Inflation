@@ -77,7 +77,7 @@ class StocksTest {
             // The nest robbers as the step began, a reading of the animals' stocks.
             "HexFauna.nestRobbers",
             // The week's food left uneaten, a reading of the plants' stocks, not one of its own.
-            "HexFauna.spareGrass", "HexFauna.spareBrowse", "HexFauna.spareFruit", "HexFauna.spareMast", "HexFauna.spareRoots",
+            "HexFauna.spareGrass", "HexFauna.spareBrowse", "HexFauna.spareFruit", "HexFauna.spareMast", "HexFauna.spareRoots", "HexFauna.spareSeed",
             // How hard the residents took each food lately, 0..1: a memory, not matter.
             "HexFauna.patchWorn",
             // Shares, states and memories, 0..1 or days or degrees.
@@ -85,7 +85,7 @@ class StocksTest {
             "HexPlants.shrubShoots", "HexPlants.treeShoots", "HexPlants.animalSeed", "HexPlants.green", "HexPlants.hayFresh", "HexPlants.grassAge",
             "HexPlants.growFrom", "HexPlants.growSpan", "HexPlants.greenOpen", "HexPlants.greenSeep", "HexPlants.greenWet",
             "HexPlants.greenShade", "HexPlants.glade", "HexPlants.usualDryWeeks", "HexPlants.gladeFell", "HexPlants.gladeBurnt", "HexPlants.gladeClosed", "HexPlants.trails", "HexPlants.treeSeed", "HexPlants.shrubSeed", "HexFires.burnt", "HexFires.burning", "HexFires.stepBurning", "HexFires.wholeBurning",
-            "HexFauna.waterC", "HexFauna.fed", "HexFauna.fedByFood", "HexPlants.grassMade", "HexPlants.browseMade", "HexFood.fruitMade", "HexFood.mastMade", "HexFood.rootsMade", "HexFauna.protein", "HexFauna.fear", "HexFauna.peopleNear", "HexFauna.persecuted", "HexFauna.usual", "HexFauna.forageSodiumAt", "HexFauna.outbreak", "HexFauna.damp", "HexFauna.wetGrazed", "HexFauna.youngShare", "HexFauna.sharers", "HexFauna.shared", "HexFauna.gameMean", "HexFauna.foodMean", "HexFauna.foodRef", "HexFauna.foodRefWeights",
+            "HexFauna.waterC", "HexFauna.fed", "HexFauna.fedByFood", "HexPlants.grassMade", "HexPlants.browseMade", "HexFood.fruitMade", "HexFood.mastMade", "HexFood.rootsMade", "HexFood.seedMade", "HexFauna.protein", "HexFauna.fear", "HexFauna.peopleNear", "HexFauna.persecuted", "HexFauna.usual", "HexFauna.forageSodiumAt", "HexFauna.outbreak", "HexFauna.damp", "HexFauna.wetGrazed", "HexFauna.youngShare", "HexFauna.sharers", "HexFauna.shared", "HexFauna.gameMean", "HexFauna.foodMean", "HexFauna.foodRef", "HexFauna.foodRefWeights",
             "HexFauna.fedByMonth", "HexFauna.reserve", "HexFauna.autumnFed", "HexFauna.dry", "HexFauna.arrive", "HexFauna.worth", "HexFauna.moverYoung", "HexFauna.bred", "HexFauna.moverFat", "HexFauna.moverSpent", "HexFauna.spent", "HexFauna.bold", "HexFauna.leaving", "HexFood.domestic", "HexFood.fieldDomestic", "HexFood.fieldPulse", "HexFood.ripePulse", "HexFood.fieldDays", "HexFood.fieldStress", "HexFood.fieldSoil", "HexFood.fieldWorn", "HexFood.fieldCover", "HexFood.cleared", "HexFood.croppedNow", "HexFood.wildCover", "HexSmallLife.pollination",
             "HexSmallLife.insectFrom", "HexSmallLife.harass", "HexSmallLife.spreadWeight", "HexSmallLife.returning",
             // For the check and the viewer: heads held hungry with no better place next door, and one kind's spill last week.

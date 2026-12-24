@@ -63,6 +63,20 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     /** Ripe grass seed (wild cereals and other grasses), kg/m²: early summer, shed and gone by autumn. People gather it. */
     val seeds = FloatArray(n)
     /**
+     * Seed lying on the ground, kg/m²: grass seed shed from the stalk ([seeds]) and grain shed by shattering ears ([grain],
+     * [fieldGrain]). It lies through the dry season, eaten by the seed-eaters ([Diet.seed], rodents, ground birds), lost
+     * slowly to ants and rot ([SEED_LIE_DAYS]), and sprouts as the soil turns wet ([SEED_SPROUT_DAYS]): the first autumn
+     * rains empty the bank within weeks. What sprouts or rots goes to the litter. (Before, the seed went to the litter as it
+     * was shed, and no large animal could eat seed: docs/design/seed-eating.md.)
+     */
+    val fallenSeed = FloatArray(n)
+    /** What becomes of the fallen seed, for the census: kg over all the land since the census last read it ([seedLedger]). */
+    enum class SeedFate { FELL, ANIMALS, SMALL_LIFE, SPROUTED, ROTTED }
+    @Transient val seedLedger = Array(SeedFate.entries.size) { java.util.concurrent.atomic.DoubleAdder() }
+    /** Takes fallen seed at [p] as [take] does, booked to [by] in [seedLedger]. */
+    fun takeFallen(by: SeedFate, p: Place, want: KgM2): KgM2 =
+        take(fallenSeed, p, want).also { seedLedger[by.ordinal].add(it.v.toDouble() * land.areaM2[p.i]) }
+    /**
      * Small finds people gather in season, kg/m²: honey where bees work the flowers (late spring), desert
      * truffles after winter rain (spring), birds' eggs (spring), snails on damp ground (winter and spring).
      * They come off the plants (and the birds' brood) they grow from, and spoil if not taken.
@@ -77,6 +91,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * [inflation.world.HexPlants.grassMade] (a plain mean over the first year, [madeYears], then a year's memory).
      */
     val fruitMade = FloatArray(n); val mastMade = FloatArray(n); val rootsMade = FloatArray(n)
+    /** What falls of seed each place a year ([fallenSeed]), as [fruitMade]. */
+    val seedMade = FloatArray(n)
     /** The years [fruitMade], [mastMade] and [rootsMade] have gathered, up to 2. */
     var madeYears = 0f; private set
     /**
@@ -356,7 +372,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             val seedIn = land.plants.consume(p, LifeForm.HERB, KgM2(days * ripeSeed)).v
             val shed = lostOver(seeds[p], seedIn, lossShare(SEED_DAYS))
             seeds[p] = max(0f, seeds[p] + seedIn - shed)
-            small.deposit(DeadPool.LITTER, p, KgM2(shed))
+            // (What is shed falls to the ground: [fallenSeed], below, with the grain the ears shed.)
+            var fell = shed
             // (Roots and bulbs fill from the plants above them; old ones rot into the litter, as the mast does.)
             val r = rootsCap(p) * (if (season >= ROOTS_FROM) 3f else 0.5f) / ROOTS_DAYS
             val rootsIn = land.plants.consume(p, LifeForm.HERB, KgM2(days * r)).v
@@ -391,9 +408,9 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                     fieldFateNow[FieldFate.RIPENED.ordinal][p] += sownRipe
                 }
                 val lost = grain[p] * shedShare(domestic[p])
-                grain[p] = max(0f, grain[p] - lost); small.deposit(DeadPool.LITTER, p, KgM2(lost))
+                grain[p] = max(0f, grain[p] - lost); fell += lost
                 val fieldLost = if (fieldRipening(p)) 0f else fieldGrain[p] * shedShare(fieldDomestic[p])
-                fieldGrain[p] = max(0f, fieldGrain[p] - fieldLost); small.deposit(DeadPool.LITTER, p, KgM2(fieldLost))
+                fieldGrain[p] = max(0f, fieldGrain[p] - fieldLost); fell += fieldLost
                 fieldFateNow[FieldFate.SHED.ordinal][p] += fieldLost
                 // After the year's ripening, the sown crop is spent, and a stand that seeded itself
                 // drifts back toward the wild (ears that hold their grain cannot sow themselves). A crop that has begun
@@ -408,6 +425,18 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                     field[p] = 0f; fieldDays[p] = 0f; fieldStress[p] = 0f; fieldPulse[p] = 0f
                     domestic[p] = MUTANT + (domestic[p] - MUTANT) * (1f - WILD_DRIFT)
                 }
+            }
+            // The fallen seed: lost slowly to ants and rot while the ground is dry, sprouting as the soil turns wet (not while frozen).
+            run {
+                val wet = if (frozen[p]) 0f else softness(p)
+                val sproutRate = wet / SEED_SPROUT_DAYS; val rotRate = 1f / SEED_LIE_DAYS
+                val gone = lostOver(fallenSeed[p], fell, min(1f, clock.tickDays * (sproutRate + rotRate)))
+                fallenSeed[p] = max(0f, fallenSeed[p] + fell - gone)
+                small.deposit(DeadPool.LITTER, p, KgM2(gone))
+                val m2 = land.areaM2[p].toDouble(); val sproutShare = sproutRate / (sproutRate + rotRate)
+                seedLedger[SeedFate.FELL.ordinal].add(fell * m2); seedLedger[SeedFate.SPROUTED.ordinal].add(gone * sproutShare * m2)
+                seedLedger[SeedFate.ROTTED.ordinal].add(gone * (1f - sproutShare) * m2)
+                seedMade[p] += (fell / years - seedMade[p]) * madeWeight
             }
             // Small finds in season.
             // (By the place's own seasons: [inflation.world.HexLand.localMonth].)
@@ -526,7 +555,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     /** Names the food stocks: fruit, grass seed, small finds, roots, mast, grain, sown seed and the grain of sown fields. */
     internal fun listStocks(stocks: Stocks) {
         for ((name, a) in listOf(StockName.FRUIT to fruit, StockName.GRASS_SEED to seeds, StockName.SMALL_FINDS to finds, StockName.ROOTS to roots, StockName.MAST to mast, StockName.GRAIN to grain, StockName.SOWN_SEED to field,
-            StockName.FIELD_GRAIN to fieldGrain))
+            StockName.FIELD_GRAIN to fieldGrain, StockName.FALLEN_SEED to fallenSeed))
             stocks.perM2(name, a, land.areaM2)
     }
 
@@ -678,6 +707,13 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         /** Share of a wild stand whose ears hold their grain (rare mutants, kept down by their failing to sow themselves). */
         const val MUTANT = 0.003f
         const val SEED_DAYS = 40f
+        /**
+         * Fallen seed ([fallenSeed]): days a day's sprouting takes, on soil wet enough to dig ([softness] 1), so half of it sprouts
+         * in two weeks of the first rains; and days it lies on dry ground, lost to harvester ants, rodents not counted and rot.
+         * Estimates: annual grassland seed banks are emptied mostly by the autumn rains (from memory, not checked).
+         */
+        const val SEED_SPROUT_DAYS = 20f
+        const val SEED_LIE_DAYS = 180f
         /**
          * Fruit-bearing weight of the trees per share of the ground under their crowns ([inflation.world.HexPlants.treeLight]),
          * kg/m²: the crop comes off the crowns, which close at a few kg/m² of trees, so it levels off where the wood does not.

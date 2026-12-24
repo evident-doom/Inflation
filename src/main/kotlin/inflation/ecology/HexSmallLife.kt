@@ -54,6 +54,11 @@ class BirdKind(
     val insectShare: Float = 0f,
     /** Share of the food that is soft fruit where there is any (made up with insects where there is none): thrushes, finches, tits. */
     val fruitShare: Float = 0f,
+    /**
+     * Share of the food that is seed picked off the ground where there is any ([HexFood.fallenSeed]): partridges, quail,
+     * sandgrouse and doves. What they lack of it they make up with greens, not counted, so it does not change how fed they are.
+     */
+    val seedShare: Float = 0f,
 ) {
     val followsInsects get() = present != null && insectShare >= 0.3f
 }
@@ -626,8 +631,9 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         // Ground birds as one guild, resident: chukar, quail, sandgrouse and rock dove (the pigeon's wild kind). Some 4 young a year
         // for each, about 0.9 of them dying a year (chukar 4 and 0.9, quail 6 and 1.2, sandgrouse 1.5 and 0.7, rock dove 5 and 0.8,
         // from the kinds this replaces); a fifth of the food insects.
+        // (Seed the most of the rest: sandgrouse live on it, doves and partridges on it and greens; from memory.)
         val GROUND_BIRDS = BirdKind("ground birds", 4..7, 4f, 0.9f, null,
-            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.2f)
+            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.2f, seedShare = 0.5f)
         // Waterbirds as one guild: the geese, cranes, ducks and storks that winter or pass through, breeding far away, as many as
         // the wet ground and the grass draw (the mallard that breed here are no longer told apart: some 85 t of the 180 t they were).
         val WATERBIRDS = BirdKind("waterbirds", 5..6, 2.3f, 0.5f, setOf(10, 11, 0, 1, 2, 3),
