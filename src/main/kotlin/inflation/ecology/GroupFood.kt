@@ -575,6 +575,8 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     /** Of [smallGot], what the children's party caught ([Party.CHILDREN]), kg: for the census. */
     var kidsSmall = 0f
     var meat = g.meatMet; var smallGot = 0f; var scraps = 0f; var plants = 0f; var fish = 0f
+    /** Of [fish], the shellfish picked off the shore, kg (for the census by country). */
+    var shellfish = 0f
     // (The fat of its kills, kg, apart from the lean [meat]; and what a kg of it feeds, as grease: see [fatOfKill].)
     var killFat = 0f
     /** Whether its search's rate at the carrion is noted for this step ([HexSmallLife.groupCarrionRate]): once, at the first pass. */

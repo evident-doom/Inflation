@@ -260,6 +260,7 @@ private fun HexGroups.tallyBandForage(w: ForageWeek, band: Band, smallFed: Float
     qs(Tally.QuarterFood.ROOTS, w.plantFrom[PlantFrom.BULBS]); qs(Tally.QuarterFood.SEED, w.plantFrom[PlantFrom.SEED] + w.plantFrom[PlantFrom.GRAIN])
     qs(Tally.QuarterFood.FINDS, w.plantFrom[PlantFrom.FINDS])
     stats.tally(Tally.bandsIn(c, Tally.Bands.FISH), (fish * w.worth(Food.FISH)).toInt())
+    stats.tally(Tally.bandsIn(c, Tally.Bands.SHELLFISH), (w.shellfish * w.worth(Food.FISH)).toInt())
     // (And for the bad-year census: what it got against what it wanted, and of it the crop, by country and by way of life.)
     stats.tally(Tally.bandsIn(c, Tally.Bands.CROP), w.plantFrom[PlantFrom.GRAIN].toInt())
     if (stats.bandSplits) {
