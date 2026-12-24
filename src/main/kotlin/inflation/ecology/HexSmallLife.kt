@@ -1,6 +1,7 @@
 package inflation.ecology
 
 import inflation.compound
+import inflation.world.Biome
 import inflation.world.StepClock
 import inflation.drawUnit
 import inflation.Par
@@ -76,7 +77,7 @@ class BirdKind(
  * - Small game, as in the 1 km model's small game: hares on open grass, rock hyrax in broken
  *   country, six wild birds each on its own ground (quail and greylag geese come and go with the
  *   seasons), tortoises in warm scrub, and foxes and wildcats living on the rest.
- * - Griffon vulture colonies on the most broken ground, one to a block of [VULTURE_SPACING_KM],
+ * - Vulture colonies on the most broken ground, or in the trees where there are no cliffs, one to a block of [VULTURE_SPACING_KM],
  *   soaring up to [VULTURE_RANGE_KM] for carcasses, nearest first.
  * - Golden eagles nesting on crags, as a share of each place's ground they hunt over (0..1): they
  *   fly over any ground, take hyrax, hares and rock birds, and the young of the smaller hoofed
@@ -277,24 +278,48 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
             tortoises[p] = 0.5f * tortoiseCapacity(p); foxes[p] = 0.3f
             dormantBiting[p] = 50f * waterfowl(p)
         }
-        // Vultures: the most broken ground with plants in each block, if broken enough for cliffs.
+        placeColonies()
+    }
+
+    /**
+     * Places the vulture colonies: the most broken ground with plants in each block, if broken enough for cliffs; else the
+     * most wooded place, if it has trees enough to nest in ([nestSite]). A colony at a place that had one keeps its birds,
+     * a new one starts with [VULTURE_START]: so a world saved before a change to where they nest takes it up when loaded
+     * ([HexSnapshot.load]).
+     */
+    internal fun placeColonies() {
+        val had = HashMap<Int, Float>()
+        for (k in vulturePlace.indices) had[vulturePlace[k]] = vultures[k]
+        vulturePlace.clear(); vultures.clear(); vultureReach.clear()
         val hex = hw.hex
         val blocks = HashMap<Long, Int>()
         for (p in land.places) {
-            if (land.plants.biomass(p) <= 0f || land.ruggedness[p] <= 0.5f) continue
+            if (land.plants.biomass(p) <= 0f || nestSite(p) <= 0f) continue
             val (x, y) = hex.centreKm(hw.placeHex[p])
             val key = (x / VULTURE_SPACING_KM).toLong() * 100000 + (y / VULTURE_SPACING_KM).toLong()
             val best = blocks[key]
-            if (best == null || land.ruggedness[p] > land.ruggedness[best]) blocks[key] = p.i
+            if (best == null || nestSite(p) > nestSite(Place(best))) blocks[key] = p.i
         }
         for (c in blocks.values.sorted()) {
             val (cx, cy) = hex.centreKm(hw.placeHex[c])
             fun dist(q: Place): Double { val (x, y) = hex.centreKm(hw.placeHex[q]); return hypot(x - cx, y - cy) }
             val near = (0 until n).filter { dist(Place(it)) <= VULTURE_RANGE_KM }.sortedBy { dist(Place(it)) }
-            vulturePlace += c; vultures += VULTURE_START; vultureReach += near.toIntArray()
+            vulturePlace += c; vultures += had[c] ?: VULTURE_START; vultureReach += near.toIntArray()
         }
     }
-
+    /**
+     * How well place [p] suits a vulture colony, 0 for not at all: cliffs first (broken ground over 0.5, griffons and the
+     * lammergeier), above any trees; else trees to nest in (a share of wooded country from [VULTURE_TREES], the black,
+     * lappet-faced and white-backed vultures, which build in the crowns of single trees and open woods; from memory). By
+     * the land's kinds of country, not the trees standing now, so a loaded world places them as the one that ran on.
+     * (Cliffs alone left
+     * the plains and woods without vultures, and rot took 53% of the carrion, sr1224.)
+     */
+    private fun nestSite(p: Place): Float {
+        if (land.ruggedness[p] > 0.5f) return 1f + land.ruggedness[p]
+        val treed = WOODED.sumOf { hw.biome[it.ordinal][hw.placeHex[p]].toDouble() }.toFloat()
+        return if (treed >= VULTURE_TREES) treed else 0f
+    }
     internal fun open(p: Place) = 1f - min(1f, land.plants.canopy(p) + 0.5f * min(1f, land.plants.shrub[p] / 1.5f))
     /**
      * The hares a place holds, kg/km²: up to [HARE_MOST] on open ground with herbs, half that at [HARE_HERB_HALF] of them.
@@ -627,6 +652,11 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         const val VULTURE_RANGE_KM = 80.0
         const val VULTURE_SPACING_KM = 40.0
         const val VULTURE_START = 1000f
+        /** The share of wooded country ([WOODED]) at which a place has trees enough for vultures to nest in, where there are no cliffs ([nestSite]); an estimate. */
+        const val VULTURE_TREES = 0.1f
+        /** The kinds of country with trees for vultures to nest in. */
+        val WOODED = listOf(Biome.CONIFER_FOREST, Biome.TEMPERATE_FOREST, Biome.OPEN_WOODLAND, Biome.MEDITERRANEAN_WOODLAND,
+            Biome.SWAMP_FOREST, Biome.FLOODPLAIN_FOREST, Biome.MANGROVE)
         const val VULTURE_MOST = 50000f
         /**
          * The most of the carrion lying in open ground the vultures find and strip in a week: soaring, they see a carcass on

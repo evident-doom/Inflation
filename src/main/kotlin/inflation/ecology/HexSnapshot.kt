@@ -121,6 +121,8 @@ object HexSnapshot {
                 byName[name]?.let { restore.into(it, node) }
             }
             if (restore.dropped.isNotEmpty()) System.err.println("$file: the code no longer has, and so dropped: ${restore.dropped.joinToString(", ")}")
+            // (Where the vultures nest follows from the land by today's rule, the birds of a colony that was there kept.)
+            sim.fauna.small.placeColonies()
             return day
         }
     }

@@ -40,7 +40,9 @@ object Catalogue {
         // (Field counts: mountain gazelle 10-31 in one small Israeli park (Ramat Hanadiv surveys), goitered gazelle 0.5-5 on the steppe, from memory.
         // The top is the park's: the probes check the densest place, and the best open land without hunters held 30, 2026-12-03.)
         fieldKm2 = 0.3f..30f,
-        fearOfPeople = 0.8f, boldShare = 0.03f,
+        // (Fear of people 0.8 saw people first in some 82% of open-ground meetings against the boar's 10% in woods, and bands
+        // killed 658 gazelle a year to 29,811 boar, sr1224; at 0.4, 57%: watchful still, but come on as often as a deer.)
+        fearOfPeople = 0.4f, boldShare = 0.03f,
         diet = Diet(grass = 0.6f, browse = 0.4f),
         groupSize = 12, maxGroupSize = 40,
         dailyTravelKm = 6f, maxDailyTravelKm = 30f, senseKm = 4f,
@@ -53,7 +55,9 @@ object Catalogue {
         speedKmh = 80f,
         foresight = 0.6f,
         domestication = floatArrayOf(0.6f, 0.6f, 0.2f, 0.5f, 0.05f, 0.2f), // panics and leaps fences
-        habitat = Habitat(cover = -1f, wet = -0.5f),
+        // (Mountain gazelle keep to open woodland, hills and their edges, not only bare plain: at cover -1 the Mediterranean
+        // woodland held a tenth of the steppe's gazelle on a third of its land, sr1224; from memory of the range, not checked.)
+        habitat = Habitat(cover = -0.5f, wet = -0.5f),
         activity = Niches.hours(dawn = 0.25f, day = 0.4f, dusk = 0.25f, night = 0.1f),
         swimKm = 1f,
         kin = Kin.RUMINANTS, dampTolerance = 0.2f,
