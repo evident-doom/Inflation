@@ -46,7 +46,7 @@ import inflation.ecology.RiteWalk
 import inflation.ecology.livelihood
 import inflation.ecology.Band
 import inflation.ecology.withKinds
-import inflation.ecology.woodCover
+import inflation.ecology.fuelCover
 import inflation.ecology.Livelihood
 import inflation.ecology.homesApart
 import inflation.ecology.Regard

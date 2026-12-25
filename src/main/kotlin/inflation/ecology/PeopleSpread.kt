@@ -81,15 +81,29 @@ internal const val ROOTS_TAKEN = 0.1f
 internal const val FISH_TAKEN = 0.03f
 
 /**
- * What place [p] gives people a year, kg of food: game off its forage ([GAME_OF_FORAGE]) and roots dug from its ground
- * ([ROOTS_TAKEN]). The foods of the lean months: fruit, seed and grain come in their season and keep only as stores, so
- * they are left out. (Forager density follows the land's productivity and, where it is cold, its waters: Binford 2001,
- * Kelly 2013, from memory.) A measure for where people start and spread to, against how many hold it; not food anyone eats.
+ * Share of the year's mast ([HexFood.mastMade]) and fallen grass seed ([HexFood.seedMade]) a band gathers and lays up, as
+ * [placeFood] counts them: the storable staples that carry a band through the lean months, as acorns, nuts and wild cereals
+ * carried the Natufians (docs/design/natufian-country.md). Fitted (ho1224, the held hexes of temperate forest at year 30
+ * of w1218) so that mast stands to the game of forage in the measure as it does to meat in what bands eat there, 17.7% to
+ * 42% of their food: an estimate, to tune.
+ */
+internal const val STORED_TAKEN = 0.09f
+
+/**
+ * What place [p] gives people a year, kg of food: game off its forage ([GAME_OF_FORAGE]), roots dug from its ground
+ * ([ROOTS_TAKEN]), and the mast and grass seed a band lays up ([STORED_TAKEN]). Fresh fruit, which keeps only dried and
+ * comes in its season, is left out. (Left out too, the mast and seed, the measure ranked the forest's hexes over the
+ * Mediterranean woodland's, 1.3-2 times, though the woodland makes 1.7 times the forest's mast a km² and several times its
+ * seed, and so bands started and budded into the forest: ho1224.) (Forager density follows the land's productivity and,
+ * where it is cold, its waters: Binford 2001, Kelly 2013, from memory.) A measure for where people start and spread to,
+ * against how many hold it; not food anyone eats. A new world has made no mast or seed yet ([HexFood.madeYears] 0), and
+ * starts on the rest.
  */
 internal fun HexGroups.placeFood(p: Place): Float {
     val m2 = land.areaKm2[p.i] * 1e6f
     val forage = land.palatable[p.i] * (land.plants.herb[p.i] + land.plants.shrub[p.i]) * m2
-    return forage * GAME_OF_FORAGE + fauna.food.roots[p.i] * m2 * ROOTS_TAKEN
+    val food = fauna.food
+    return forage * GAME_OF_FORAGE + food.roots[p.i] * m2 * ROOTS_TAKEN + (food.mastMade[p.i] + food.seedMade[p.i]) * m2 * STORED_TAKEN
 }
 
 /** What hex [h] gives people a year, kg of food: its places' ([placeFood]) and the fish of its waters ([FISH_TAKEN]). */

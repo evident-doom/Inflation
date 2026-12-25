@@ -15,7 +15,7 @@ class SpreadTest {
 
     @Test
     fun `a band's time is shared over its ground in full and never at sea`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(8) { sim.step() }
         val gs = sim.groups
         var checked = 0; var spread = 0

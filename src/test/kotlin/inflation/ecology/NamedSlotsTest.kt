@@ -15,7 +15,7 @@ class NamedSlotsTest {
 
     @Test
     fun `every named slot of a band's view is written`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(2) { sim.step() }
         val live = sim.groups.groups.filter { it.alive }
         val band = live.first { it.band != null }
@@ -26,7 +26,7 @@ class NamedSlotsTest {
 
     @Test
     fun `a band reads its last week's plan, and a place's plant food as it reads its camp's`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(3) { sim.step() }
         val g = sim.groups.groups.first { it.alive && it.band != null }
         val b = g.band!!
@@ -42,7 +42,7 @@ class NamedSlotsTest {
 
     @Test
     fun `a band's ways at zero are the scaffold's`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val g = sim.groups.groups.first { it.alive && it.band != null }
         val fresh = Band(1)
@@ -57,7 +57,7 @@ class NamedSlotsTest {
 
     @Test
     fun `the ecosystem slots are in range and a net trained without them ignores them`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(6) { sim.step() }
         val band = sim.groups.groups.first { it.alive && it.band != null }
         val x = BandInputs

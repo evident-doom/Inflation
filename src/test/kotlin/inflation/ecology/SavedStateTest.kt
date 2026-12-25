@@ -87,7 +87,7 @@ class SavedStateTest {
 
     @Test
     fun `what is saved changes as the model runs`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         val before = hashes(HexSnapshot.roots(sim))
         repeat(52) { sim.step() }
         val after = hashes(HexSnapshot.roots(sim))

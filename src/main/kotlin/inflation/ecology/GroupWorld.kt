@@ -91,7 +91,7 @@ abstract class GroupWorld(
      */
     internal fun campFactor(p: Place): Float {
         val water = waterShare(p, Catalogue.HUMAN.dailyTravelKm, waterLitres(WATER_MILD_C), 1f)
-        val fuel = fuelShare(woodCover(p), 1f)
+        val fuel = fuelShare(fuelCover(p), 1f)
         return (1f + CAMP_SAFETY * land.bestDefence[p] + CAVE_CAMP * land.caves[p]) * (1f - fuel - water).coerceAtLeast(0f)
     }
 

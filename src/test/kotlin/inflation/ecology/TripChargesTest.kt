@@ -41,7 +41,7 @@ class TripChargesTest {
 
     @Test
     fun `a trip wears its way and charges its walk as it is paid`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups
         val g = gs.groups.first { it.alive && it.band != null }
@@ -64,7 +64,7 @@ class TripChargesTest {
 
     @Test
     fun `a band going whole wears its way and owes its walk`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups
         val g = gs.groups.first { it.alive && it.band != null && it.adults > 0 }

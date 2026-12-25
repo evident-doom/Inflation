@@ -85,40 +85,56 @@ internal fun GroupWorld.houseAfterWeeks(b: Band) = HOUSE_AFTER_YEARS * ticksPerY
  */
 internal fun GroupWorld.fetchFuel(g: HexGroup, b: Band, hands: Int, given: Float): Float {
     val p = g.place
-    val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]
-    val cover = woodCover(g.place)
+    val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]; val ground = GROUND_FUEL * dryLitter(p)
+    val cover = fuelCover(g.place)
     if (g.size <= 0 || hands <= 0 || cover <= 0f) { b.hearthWood = if (g.size <= 0) 1f else 0f; return 0f }
     val spent = min(given, fuelMost(g, hands))
     b.hearthWood = fireOf(g, spent)
+    // (Wood's worth got, taken from each fuel by its share of the cover: the litter at [GROUND_FUEL] of wood's worth a kg.)
     val got = spent * FUEL_A_DAY * cover
-    val m2 = land.m2(p)
-    val burnt = land.plants.consume(p, LifeForm.TREE, Kg(got * tree / (tree + shrub)).perM2(m2)).v +
-        land.plants.consume(p, LifeForm.SHRUB, Kg(got * shrub / (tree + shrub)).perM2(m2)).v
+    val m2 = land.m2(p); val all = tree + shrub + ground
+    val litter = fauna.small.litter
+    val fromGround = min(litter[p], Kg(got * ground / all / GROUND_FUEL).perM2(m2).v)
+    litter[p] -= fromGround
+    val burnt = land.plants.consume(p, LifeForm.TREE, Kg(got * tree / all).perM2(m2)).v +
+        land.plants.consume(p, LifeForm.SHRUB, Kg(got * shrub / all).perM2(m2)).v + fromGround
     land.books?.flow(Books.Stuff.MATTER, "burnt", -burnt * m2.toDouble())
     return spent / hands
 }
 
 /** The most person-days [g]'s [hands] give the hearth's firewood in a week: [FUEL_MOST] of their days, where there is wood. */
-internal fun GroupWorld.fuelMost(g: HexGroup, hands: Int) = if (g.size <= 0 || woodCover(g.place) <= 0f) 0f else FUEL_MOST * days * hands
+internal fun GroupWorld.fuelMost(g: HexGroup, hands: Int) = if (g.size <= 0 || fuelCover(g.place) <= 0f) 0f else FUEL_MOST * days * hands
 
 /**
  * The fire [personDays] of firewood keep for [g]'s people this week ([Band.fire]): the wood a person a day, in whole cooking
  * fires ([HEARTH_WOOD]); a bigger fire warms them more ([BodyHeat.fireC], [Band.houseWarmC]).
  */
 internal fun GroupWorld.fireOf(g: HexGroup, personDays: Float) =
-    if (g.size <= 0) 0f else personDays * FUEL_A_DAY * woodCover(g.place) / (HEARTH_WOOD * days * g.size)
+    if (g.size <= 0) 0f else personDays * FUEL_A_DAY * fuelCover(g.place) / (HEARTH_WOOD * days * g.size)
 
 /** The person-days [g]'s [hands] would give the hearth's firewood for a whole cooking fire this week ([HEARTH_WOOD], [fetchFuel]). */
 internal fun GroupWorld.fuelAsk(g: HexGroup, hands: Int): Float {
-    val cover = woodCover(g.place)
+    val cover = fuelCover(g.place)
     return if (HEARTH_WOOD * g.size <= 0f || cover <= 0f) 0f else fuelShare(cover, g.size.toFloat() / hands) * days * hands
 }
 
-/** How thickly dead wood lies about place [p], 0 (none) to 1 (trees or scrub thick enough to fetch [FUEL_A_DAY] a person-day). */
-internal fun GroupWorld.woodCover(p: Place) = min(1f, (land.plants.tree[p] + land.plants.shrub[p]) / 3f)
+/**
+ * How thickly what burns lies about place [p], 0 (none) to 1 (enough to fetch [FUEL_A_DAY] of wood's worth a person-day):
+ * the dead wood of the trees and scrub, and the dry litter on the ground ([dryLitter]: dead grass and leaves and the
+ * animals' dung) at [GROUND_FUEL] of wood's worth a kg. (Wood alone, before 25 Dec 2026, left the bands of thin-wooded
+ * country 29% of their days on firewood against 7% in forest, and hungry: fu1225, docs/design/steppe-fuels.md.)
+ */
+internal fun GroupWorld.fuelCover(p: Place) = min(1f, (land.plants.tree[p] + land.plants.shrub[p] + GROUND_FUEL * dryLitter(p)) / 3f)
 
 /**
- * The share of its hands' days a band gives to the hearth's firewood at wood cover [cover] ([woodCover]), [perHand]
+ * The litter at place [p] dry enough to burn this step, kg/m²: as far as the step's rain left it dry, none under snow
+ * ([HexSmallLife.litterDry]). (By the soil's water, wet whenever the soil was half full, the steppe's litter lay wet all
+ * its rainy winter, when fires are wanted most: fl1225.)
+ */
+internal fun GroupWorld.dryLitter(p: Place) = fauna.small.litter[p.i] * fauna.small.litterDry[p.i]
+
+/**
+ * The share of its hands' days a band gives to the hearth's firewood at wood cover [cover] ([fuelCover]), [perHand]
  * mouths to each hand that fetches it: what the hearth wants, but never more than [FUEL_MOST] ([fetchFuel], and the
  * camp's worth in [HexGroups.campFactor]).
  */
@@ -386,5 +402,11 @@ internal const val NIGHT_WOOD = 3f
  */
 internal const val HEARTH_WOOD = 1f
 internal const val FUEL_A_DAY = 25f
+/**
+ * What a kg of the litter on the ground ([dryLitter]) is worth as fuel against a kg of dead wood: dung pats and dry grass
+ * are slower to gather, burn faster and give somewhat less heat (dung about 15 MJ/kg against wood's 18, from memory). An
+ * estimate. (Dung eked out wood in an Epipalaeolithic firepit at Abu Hureyra: Smith et al. 2022, PLoS ONE.)
+ */
+internal const val GROUND_FUEL = 0.5f
 /** Most of its days a band gives to firewood before it goes without (an estimate). */
 internal const val FUEL_MOST = 0.5f

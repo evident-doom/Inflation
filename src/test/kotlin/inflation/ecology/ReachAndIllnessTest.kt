@@ -16,7 +16,7 @@ class ReachAndIllnessTest {
 
     @Test
     fun `a search of the ground answers the same within a reach however far it went`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups
         val g = gs.groups.first { it.alive && it.band != null }
@@ -34,7 +34,7 @@ class ReachAndIllnessTest {
 
     @Test
     fun `foreseen sickness deaths go with the step's days, not their square`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups
         val g = gs.groups.first { it.alive && it.band != null }

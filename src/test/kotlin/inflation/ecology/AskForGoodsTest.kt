@@ -16,7 +16,7 @@ class AskForGoodsTest {
 
     @Test
     fun `a band short of goods is given some, walks for them, and no goods are made or lost`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups; val w = sim.weather
         val (g, o) = gs.nearBands(w, ASK_REACH_KM)

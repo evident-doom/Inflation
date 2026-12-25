@@ -15,7 +15,7 @@ class BandStateTest {
 
     @Test
     fun `a year leaves every band's state within its bounds`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(52) { sim.step() }
         val bands = sim.groups.groups.filter { it.alive && it.band != null }
         assertTrue(bands.isNotEmpty(), "no bands lived through the year, so nothing was checked")

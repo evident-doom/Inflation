@@ -16,7 +16,7 @@ class CeremonyTest {
 
     @Test
     fun `a band on holy ground builds a monument of its spare stone, by the days`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups
         val g = gs.groups.liveBands().first { it.adults > 0 }
