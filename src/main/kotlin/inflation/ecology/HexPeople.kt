@@ -507,7 +507,7 @@ internal fun HexGroups.bandInputs(g: HexGroup, b: Band, weather: Weather, into: 
     into[x.SPARE_DAYS] = b.spareDays / max(1f, g.adults * days.toFloat())
     // Its camp's ground: how long it has gone short of water, the wood for its fire, the cover about it, the snow.
     into[x.DAYS_DRY] = min(1f, g.dry / g.species.daysWithoutWater)
-    into[x.FIREWOOD] = fuelCover(g.place)
+    into[x.FIREWOOD] = campFuel(g)
     into[x.COVER] = land.plants.cover(g.place)
     into[x.SNOW] = min(1f, weather.snowpack[g.place] / g.species.snowLimitMm)
     // Its health: the sick with each illness, the wounded and lamed, its old; and those beasts took lately.
@@ -550,7 +550,7 @@ internal fun HexGroups.bandInputs(g: HexGroup, b: Band, weather: Weather, into: 
     for (k in 0 until Temperament.AXES) into[x.TEMPER + k] = g.temper.getOrElse(k) { 0f }
     ecosystemInputs(g, b, into)
     // Its people's cold where it stands: what the week's cold would cost in food and lives, and what keeps it off.
-    val air = airAt(g.place, weather); val cold = b.warmth(air, b.fire, b.homeShelter(), days)
+    val air = airAt(g.place, weather); val cold = campWarmth(g, b, weather)
     into[x.COLD_FOOD] = min(1f, cold.extra); into[x.COLD_ODDS] = min(1f, 10f * cold.odds)
     into[x.WIND] = min(1f, air.windMs / 10f); into[x.WET] = air.wet
     into[x.FIRE_SHARE] = min(1f, b.fire); into[x.HOME_SHELTER] = b.homeShelter()

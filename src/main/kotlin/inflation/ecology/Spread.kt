@@ -3,6 +3,8 @@ package inflation.ecology
 import inflation.DAYS_PER_WEEK
 import inflation.Par
 import inflation.Part
+import inflation.world.Place
+import inflation.world.Weather
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
@@ -53,7 +55,7 @@ internal const val SPREAD_SOFTNESS = 0.1f
  * Each step, the spread of each band that holds its home hex ([staysHome]) closes on where food a head now draws it, by
  * the share 1 - e^(-days / [inflation.Tuning.bandFlowWeeks] weeks): the same over a year whatever the step's length.
  * - Where it draws it: each hex beside by its food a head now ([hexFoodNow], over the people of the bands living there and
- *   the band's own) against its home's, less what a stay there costs ([spreadCost]): a share of the time e^((ln ratio -
+ *   the band's own) against its home's, less what a stay there costs ([spreadCost]) and takes over a camp at home ([stayDrain]): a share of the time e^((ln ratio -
  *   ln(1 + cost)) / [SPREAD_SOFTNESS]) of the home's. Not hexes it keeps from ([shuns]), at sea or with no ground.
  * - Its houses at home draw it home by what they save it there ([spreadCost]): a pull, not a lock, so hunger can still
  *   take it out about its ground. Standing houses free for it in a hex beside draw it there by as much ([housesAt]). A band tied to a spot by fresh sowing or a palisade ([pinnedHome]) is drawn wholly home.
@@ -84,6 +86,10 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
                 val here = foodAt(g, h) / max(1f, people[h.i])
                 val away = spreadCost(g, b)
                 val houseYear = houseSaves(b) / (g.species.dailyIntakeKg * inflation.world.Date.DAYS_PER_YEAR)
+                // (And what a camp there would take of it against one at home ([stayDrain]): keeping warm in its air, and the
+                // days its hearth's wood would take of its hands. Its houses are left to [spreadCost].)
+                val perHand = g.size.toFloat() / forageHands(g)
+                val drainHome = stayDrain(g, b, g.place, weather, perHand)
                 for (d in 0 until 6) {
                     val q = hex.neighbour(h, d)
                     if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
@@ -91,7 +97,7 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
                     // it, as its houses at home hold it: so a band whose home drifted off its houses is drawn back by them over
                     // the seasons, not moved back in a month. Not where it fears raiders, [Band.keptFrom].)
                     val roofed = if (b.keptFrom(q)) 0f else housesAt(g, q)
-                    val cost = ln(max(0.1f, 1f + away - roofed * houseYear))
+                    val cost = ln(max(0.1f, 1f + away - roofed * houseYear)) + stayDrain(g, b, hw.firstPlaceIn(q), weather, perHand) - drainHome
                     val there = foodAt(g, q) / (people[q.i] + g.size)
                     // (No food at home: any hex beside with food draws it as strongly as the spread allows, not just as much as home.)
                     target[d] = if (there <= 0f) 0f else if (here <= 0f) exp(30f)
@@ -104,6 +110,15 @@ internal fun HexGroups.flowSpreads(weather: inflation.world.Weather) {
         }
     }
 }
+
+/**
+ * What a camp of [g]'s band [b] at place [p] takes of its food, as a log share ([flowSpreads] weighs a hex beside by it
+ * against home): the food keeping warm takes in its air under brush shelters, with the fire it keeps ([warmthNeed]); and
+ * the share of its hands' days its hearth's wood would take there ([fuelShare], [perHand] mouths a hand), days not spent
+ * foraging. (docs/design/camp-spread.md: what the band meets away is reckoned where it is, so the pull sees it too.)
+ */
+internal fun GroupWorld.stayDrain(g: HexGroup, b: Band, p: Place, weather: Weather, perHand: Float): Float =
+    ln(warmthNeed(b.warmth(airAt(p, weather), b.fire, 0f, days), b.fire)) - ln(max(0.05f, 1f - fuelShare(fuelCover(p), perHand)))
 
 /**
  * What a stay in a hex beside costs [g]'s band [b], as a share of what its food there must beat its home's by: the days it
@@ -239,4 +254,65 @@ internal fun GroupWorld.overlap(a: HexGroup, ab: Band, c: HexGroup, cb: Band): F
     var o = min(lastingIn(a, ab, home), lastingIn(c, cb, home))
     for (d in 0 until 6) { val q = hex.neighbour(home, d); if (!q.none) o += min(lastingIn(a, ab, q), lastingIn(c, cb, q)) }
     return o
+}
+
+/**
+ * The least share of a band's time in a hex beside for its camp there to be reckoned apart ([camps]): under it the camp is
+ * left out and the rest weigh the more. A cost limit (2-4 camps a band), not a model term.
+ */
+internal const val CAMP_LEAST = 0.05f
+
+/** Where a band's camps lie this step ([camps]): place indices, the home camp's first, and the share of its time at each, summing to 1. */
+internal class Camps(val places: IntArray, val shares: FloatArray) {
+    val size get() = places.size
+    fun place(k: Int) = Place(places[k])
+    companion object { fun only(p: Place) = Camps(intArrayOf(p.i), floatArrayOf(1f)) }
+}
+
+/**
+ * Where [g]'s camps lie this step, as its spread has its time ([Band.spread]): its home camp's place at the home's share, and
+ * each hex beside at its first place (its low ground) at its share, leaving out those under [CAMP_LEAST]. A group not
+ * spread over its ground (an animal, a band out on a party or new to its hex) camps only where it is. What the camp meets
+ * (the hearth's fuel, the air, water and the week's hazards) is reckoned over these by share (docs/design/camp-spread.md):
+ * a band away half its time meets half its weeks at the camps it keeps away.
+ */
+internal fun GroupWorld.camps(g: HexGroup): Camps {
+    val b = g.band ?: return Camps.only(g.place)
+    val h = hw.placeHex[g.place]
+    if (!staysHome(g) || b.spreadHex != h.i) return Camps.only(g.place)
+    val ps = arrayListOf(g.place.i); val ss = arrayListOf(max(0f, b.spread.home))
+    for (d in 0 until 6) {
+        val s = b.spread[d]; if (s < CAMP_LEAST) continue
+        val q = hex.neighbour(h, d); if (q.none || hw.placesOf(q).isEmpty()) continue
+        ps += hw.firstPlaceIn(q).i; ss += s
+    }
+    val sum = ss.sum()
+    if (ps.size == 1 || sum <= 0f) return Camps.only(g.place)
+    return Camps(ps.toIntArray(), FloatArray(ss.size) { ss[it] / sum })
+}
+
+/** The hearth's fuel cover about [g]'s camps ([fuelCover] at each, by its share of the time: [camps]). */
+internal fun GroupWorld.campFuel(g: HexGroup, c: Camps = camps(g)): Float {
+    var f = 0f; for (k in 0 until c.size) f += c.shares[k] * fuelCover(c.place(k)); return f
+}
+
+/**
+ * The week's cold for [g]'s band [b] over its camps ([camps]), each at its own air, by its share: at its home camp its houses
+ * as far as they shelter it ([house]: whole where it lives in them), away from them its brush shelters only; the fire it
+ * keeps ([fire]) at each. Mixed camp by camp, not at a mean air, since the cold kills unevenly.
+ */
+internal fun GroupWorld.campWarmth(g: HexGroup, b: Band, weather: Weather, fire: Float = b.fire,
+    house: Float = if (b.atHome) b.house else 0f, c: Camps = camps(g)): Warmth {
+    if (c.size == 1) return b.warmth(airAt(c.place(0), weather), fire, house, days)
+    var extra = 0f; var odds = 0f; var debt = 0f; var pace = 0f; var campPace = 0f
+    for (k in 0 until c.size) {
+        val s = c.shares[k]; val w = b.warmth(airAt(c.place(k), weather), fire, if (k == 0) house else 0f, days)
+        extra += s * w.extra; odds += s * w.odds; debt += s * w.debt; pace += s * w.pace; campPace += s * w.campPace
+    }
+    return Warmth(extra, odds, debt, pace, campPace)
+}
+
+/** The water [g]'s people sweat away this week over its camps ([camps]), litres a person a day. */
+internal fun GroupWorld.campSweat(g: HexGroup, weather: Weather, c: Camps = camps(g)): Float {
+    var l = 0f; for (k in 0 until c.size) l += c.shares[k] * BodyHeat.sweatLitres(airAt(c.place(k), weather)); return l
 }

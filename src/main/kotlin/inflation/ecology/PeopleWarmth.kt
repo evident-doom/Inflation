@@ -79,42 +79,49 @@ internal fun GroupWorld.houseAfterWeeks(b: Band) = HOUSE_AFTER_YEARS * ticksPerY
 
 /**
  * The hearth's firewood for the week, fetched by [hands] before they forage: dead wood from the trees and scrub
- * round the camp, quick to gather where they are thick and slow where they are few, for everyone in the band.
+ * round its camps ([camps], each by the band's time there), quick to gather where they are thick and slow where they are few, for everyone in the band.
  * It fetches in the [given] person-days its week's plan gives it ([planWeek]), but never more than [FUEL_MOST] of
  * its days ([fuelMost]), and its fire burns all it fetches ([Band.hearthWood], [fireOf]). Returns the days each hand took.
  */
 internal fun GroupWorld.fetchFuel(g: HexGroup, b: Band, hands: Int, given: Float): Float {
-    val p = g.place
-    val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]; val ground = GROUND_FUEL * dryLitter(p)
-    val cover = fuelCover(g.place)
+    val c = camps(g)
+    val cover = campFuel(g, c)
     if (g.size <= 0 || hands <= 0 || cover <= 0f) { b.hearthWood = if (g.size <= 0) 1f else 0f; return 0f }
     val spent = min(given, fuelMost(g, hands))
     b.hearthWood = fireOf(g, spent)
-    // (Wood's worth got, taken from each fuel by its share of the cover: the litter at [GROUND_FUEL] of wood's worth a kg.)
-    val got = spent * FUEL_A_DAY * cover
-    val m2 = land.m2(p); val all = tree + shrub + ground
+    // (Wood's worth got at each camp, by its share of the band's time there ([camps]); at each, taken from each fuel by its
+    // share of the cover: the litter at [GROUND_FUEL] of wood's worth a kg.)
     val litter = fauna.small.litter
-    val fromGround = min(litter[p], Kg(got * ground / all / GROUND_FUEL).perM2(m2).v)
-    litter[p] -= fromGround
-    val burnt = land.plants.consume(p, LifeForm.TREE, Kg(got * tree / all).perM2(m2)).v +
-        land.plants.consume(p, LifeForm.SHRUB, Kg(got * shrub / all).perM2(m2)).v + fromGround
-    land.books?.flow(Books.Stuff.MATTER, "burnt", -burnt * m2.toDouble())
+    var burnt = 0.0
+    for (k in 0 until c.size) {
+        val p = c.place(k)
+        val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]; val ground = GROUND_FUEL * dryLitter(p)
+        val all = tree + shrub + ground
+        if (all <= 0f) continue
+        val got = spent * c.shares[k] * FUEL_A_DAY * fuelCover(p)
+        val m2 = land.m2(p)
+        val fromGround = min(litter[p], Kg(got * ground / all / GROUND_FUEL).perM2(m2).v)
+        litter[p] -= fromGround
+        burnt += (land.plants.consume(p, LifeForm.TREE, Kg(got * tree / all).perM2(m2)).v +
+            land.plants.consume(p, LifeForm.SHRUB, Kg(got * shrub / all).perM2(m2)).v + fromGround) * m2.toDouble()
+    }
+    land.books?.flow(Books.Stuff.MATTER, "burnt", -burnt)
     return spent / hands
 }
 
 /** The most person-days [g]'s [hands] give the hearth's firewood in a week: [FUEL_MOST] of their days, where there is wood. */
-internal fun GroupWorld.fuelMost(g: HexGroup, hands: Int) = if (g.size <= 0 || fuelCover(g.place) <= 0f) 0f else FUEL_MOST * days * hands
+internal fun GroupWorld.fuelMost(g: HexGroup, hands: Int) = if (g.size <= 0 || campFuel(g) <= 0f) 0f else FUEL_MOST * days * hands
 
 /**
  * The fire [personDays] of firewood keep for [g]'s people this week ([Band.fire]): the wood a person a day, in whole cooking
  * fires ([HEARTH_WOOD]); a bigger fire warms them more ([BodyHeat.fireC], [Band.houseWarmC]).
  */
 internal fun GroupWorld.fireOf(g: HexGroup, personDays: Float) =
-    if (g.size <= 0) 0f else personDays * FUEL_A_DAY * fuelCover(g.place) / (HEARTH_WOOD * days * g.size)
+    if (g.size <= 0) 0f else personDays * FUEL_A_DAY * campFuel(g) / (HEARTH_WOOD * days * g.size)
 
 /** The person-days [g]'s [hands] would give the hearth's firewood for a whole cooking fire this week ([HEARTH_WOOD], [fetchFuel]). */
 internal fun GroupWorld.fuelAsk(g: HexGroup, hands: Int): Float {
-    val cover = fuelCover(g.place)
+    val cover = campFuel(g)
     return if (HEARTH_WOOD * g.size <= 0f || cover <= 0f) 0f else fuelShare(cover, g.size.toFloat() / hands) * days * hands
 }
 

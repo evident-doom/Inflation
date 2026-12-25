@@ -405,9 +405,10 @@ class HexGroups(
         for (g in groups) if (g.alive) {
             val b = g.band
             if (b == null) { g.warmth = warmthNeed(g.species, null, g.place, weather, 0f, 0f); continue }
-            val air = airAt(g.place, weather)
-            val w = b.warmth(air, b.fire, b.homeShelter(), days)
-            b.sweatLitres = BodyHeat.sweatLitres(air)
+            // (Over its camps, each at its own air: its houses at home, brush shelters away ([campWarmth]).)
+            val c = camps(g)
+            val w = campWarmth(g, b, weather, c = c)
+            b.sweatLitres = campSweat(g, weather, c)
             g.warmth = warmthNeed(w, b.fire)
             b.coldPace = w.pace; b.campPace = w.campPace
             b.hungerPace = Sisu.hungerPace(g.species, g.spent, b.sisu)
@@ -830,7 +831,7 @@ class HexGroups(
     internal fun fireAt(g: HexGroup, b: Band, p: Place): Float {
         if (p == g.place) return b.fire
         val lit = if (b.hearthWood > 0f) min(1f, b.fire / b.hearthWood) else 1f
-        val here = fuelCover(g.place); val there = fuelCover(p)
+        val here = campFuel(g); val there = fuelCover(p)
         val same = if (here > 0f) b.hearthWood * there / here else 0f
         return lit * max(same, hearthShare(there, g.size.toFloat() / forageHands(g)))
     }

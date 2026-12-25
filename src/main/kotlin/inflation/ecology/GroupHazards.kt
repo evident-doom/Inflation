@@ -44,8 +44,13 @@ internal fun GroupWorld.canDrink(s: Species, p: Place) = Hazards.canDrink(land.d
 /** [g] drinks where there is water; otherwise days without water mount, eased by the water in green food. Returns the deaths from thirst, a year's rate. */
 internal fun GroupWorld.thirstWeek(g: HexGroup): Float {
     val before = g.dry
-    g.dry = dryAfter(g, g.place, g.fed)
-    return thirstOdds(g, g.place, before, g.dry)
+    val c = camps(g)
+    if (c.size == 1) { g.dry = dryAfter(g, g.place, g.fed); return thirstOdds(g, g.place, before, g.dry) }
+    // (Over its camps, by its time at each ([camps]): days dry where there is no water to hand, none where there is.)
+    var dry = 0f; var odds = 0f
+    for (k in 0 until c.size) { val p = c.place(k); val d = dryAfter(g, p, g.fed); dry += c.shares[k] * d; odds += c.shares[k] * thirstOdds(g, p, before, d) }
+    g.dry = dry
+    return odds
 }
 
 /** Days [g] would have gone without water by the end of the week at place [p], fed [fed]: none where it can drink. */
@@ -233,7 +238,8 @@ internal fun GroupWorld.shareDeaths(hazards: List<Hazard>, adults: Int, young: I
  * worth of a house ([Band.houseLives], [Band.houseFood]) a person a year, over about a year. Changes nothing else.
  */
 internal fun HexGroups.houseWorthWeek(g: HexGroup, b: Band, weather: Weather, stalked: Float) {
-    val s = g.species; val fire = b.fire; val now = b.homeShelter(); val air = airAt(g.place, weather)
+    // (At its home camp, where houses stand: what they do for it while there; its time there weighs it in [housePays].)
+    val s = g.species; val fire = b.fire; val now = if (b.atHome) b.house else 0f; val air = airAt(g.place, weather)
     val had = b.warmth(air, fire, now, days); val whole = b.warmth(air, fire, 1f, days)
     fun lives(d: Float) = g.adults * d + g.young * min(1f, Hazards.YOUNG_HARDER * d)
     val exposure = lives(max(0f, had.odds - whole.odds))

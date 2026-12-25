@@ -13,6 +13,7 @@ import inflation.ecology.Catalogue
 import inflation.ecology.trace.Met
 import inflation.ecology.Band
 import inflation.ecology.withKinds
+import inflation.ecology.campFuel
 import inflation.ecology.fuelCover
 import inflation.ecology.Livelihood
 import inflation.ecology.pressure
@@ -206,7 +207,7 @@ private fun Census.printCampGround() {
         count[k]++
         plant[k] += ratio(plants(p), plantSum[c], places[c])
         game[k] += ratio(groups.preyHere(people, g.place).toDouble(), gameSum[c], places[c])
-        wood[k] += ratio(groups.fuelCover(g.place).toDouble(), woodSum[c], places[c])
+        wood[k] += ratio(groups.campFuel(g).toDouble(), woodSum[c], places[c])
     }
     println("     camps' ground by weeks at the camp (bands; plant food / game / wood cover at the camp's place against its country's mean this week): " +
         labels.indices.joinToString(", ") { k ->
