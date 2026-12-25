@@ -19,7 +19,7 @@ import inflation.world.Weather
  */
 internal fun GroupWorld.restless(g: HexGroup, weather: Weather, thirsty: Boolean, astray: Boolean, dueSoon: Boolean): Boolean =
     g.fed < Thresholds.HUNGRY || thirsty || astray || dueSoon ||
-        (g.band?.let { coldRestless(it.warmth(airAt(g.place, weather), it.fire, it.homeShelter(), days)) } ?: false) ||
+        (g.band?.let { coldRestless(campWarmth(g, it, weather)) } ?: false) ||
         g.species.hotC(weather.temperature[g.place]) / 10f > 0.5f
 
 /**

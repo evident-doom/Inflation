@@ -407,7 +407,7 @@ private fun HexGroups.bookOutcome(g: HexGroup, o: Outcome, weather: Weather) {
         val b = g.band
         if (b != null) {
             val air = airAt(g.place, weather)
-            val w = b.warmth(air, b.fire, b.homeShelter(), days)
+            val w = campWarmth(g, b, weather)
             if (w.debt > 0f) {
                 val herding = bandHerding(b, g.adults)
                 fun add(k: Tally.Cold, v: Float) {
@@ -630,7 +630,18 @@ private fun HexGroups.weekHazards(g: HexGroup, weather: Weather, r: kotlin.rando
     val hazards = arrayListOf(
         Hazard(DeathCause.OTHER, backgroundOdds(s, band) * years,
             healed * cared * s.youngMortality * tuning.humanYoung * years))
-    placeHazards(g, g.place, weather, g.fed, thirst, 0f, band?.fire ?: 0f, band?.homeShelter() ?: 0f) { c, a, y -> hazards += Hazard(c, a, y) }
+    // (At each of its camps by its time there ([camps]): its houses at home, brush shelters away; each cause once.)
+    val camps = camps(g)
+    if (camps.size == 1) placeHazards(g, g.place, weather, g.fed, thirst, 0f, band?.fire ?: 0f, band?.let { if (it.atHome) it.house else 0f } ?: 0f) { c, a, y -> hazards += Hazard(c, a, y) }
+    else {
+        val at = IntArray(DeathCause.entries.size) { -1 }
+        for (k in 0 until camps.size) { val sh = camps.shares[k]
+            placeHazards(g, camps.place(k), weather, g.fed, thirst, 0f, band?.fire ?: 0f, if (k == 0 && band != null && band.atHome) band.house else 0f) { c, a, y ->
+                val i = at[c.ordinal]
+                if (i < 0) { at[c.ordinal] = hazards.size; hazards += Hazard(c, sh * a, sh * y) }
+                else { val o = hazards[i]; hazards[i] = Hazard(c, o.adult + sh * a, o.young + sh * y) }
+            } }
+    }
     band?.let { houseWorthWeek(g, it, weather, stalked) }
     // (Illness is the deadlier the more its people have burnt of their bodies: [famineIllness], before the step's burning is booked.)
     val famine = famineIllness(g, g.fed)

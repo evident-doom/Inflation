@@ -79,7 +79,7 @@ internal fun HexGroups.bookSqueeze(g: HexGroup, b: Band, causes: List<Died>, wea
     put(Tally.Bands.PLAN_FIRE, 100f * b.planFire); put(Tally.Bands.FIRE_GOT, 100f * b.fire)
     put(Tally.Bands.LIT, 100f * if (b.hearthWood > 0f) min(1f, b.fire / b.hearthWood) else 1f)
     put(Tally.Bands.PLAN_ODDS, 1e4f * b.planOdds)
-    put(Tally.Bands.ODDS, 1e4f * b.warmth(airAt(g.place, weather), b.fire, b.homeShelter(), days).odds)
+    put(Tally.Bands.ODDS, 1e4f * campWarmth(g, b, weather).odds)
     put(Tally.Bands.LEFT, 100f * b.planLeft)
     if (b.planShelterFirst >= 0f) { put(Tally.Bands.SHELTER_ASKED, 1f); put(Tally.Bands.SHELTER_FIRST, 100f * b.planShelterFirst) }
     if (WARM_DIAG.on && causes.any { it.cause == DeathCause.EXPOSURE && it.n > 0 } && WARM_DIAG.wants(g.id.toLong(), weather.date.absoluteDay)) {
@@ -99,7 +99,7 @@ internal fun HexGroups.bookSqueeze(g: HexGroup, b: Band, causes: List<Died>, wea
     stats.bookWeek(hutSplit, g.size)
     stats.book(hutSplit, Tally.Bands.CAMP_AIR, (10f * airAt(g.place, weather).meanC).roundToInt())
     stats.book(hutSplit, Tally.Bands.FED, (1000f * min(1f, g.fed) * g.size).roundToInt())
-    stats.book(hutSplit, Tally.Bands.WARM_EXTRA, (1000f * b.warmth(airAt(g.place, weather), b.fire, b.homeShelter(), days).extra).roundToInt())
+    stats.book(hutSplit, Tally.Bands.WARM_EXTRA, (1000f * campWarmth(g, b, weather).extra).roundToInt())
     stats.book(hutSplit, Tally.Bands.AIM, (100f * b.shelterAim).roundToInt())
     if (b.campWeeks == 0) stats.book(hutSplit, Tally.Bands.MOVED, 1)
     stats.bookDeaths(hutSplit, causes)
