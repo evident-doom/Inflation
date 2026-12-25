@@ -13,7 +13,7 @@ import inflation.ecology.Catalogue
 import inflation.ecology.trace.Met
 import inflation.ecology.Band
 import inflation.ecology.withKinds
-import inflation.ecology.woodCover
+import inflation.ecology.fuelCover
 import inflation.ecology.Livelihood
 import inflation.ecology.pressure
 import inflation.ecology.hexSuit
@@ -148,7 +148,7 @@ fun Census.printHurricaneTest(metYear: Map<TallyKey, Int>) {
 
 /**
  * Whether bands wear down the ground about their camps: for each band, its camp place's plant food ([campPlants]'s kinds),
- * game ([preyHere]) and wood cover ([woodCover]) against the mean of the land places of its kind of country this
+ * game ([preyHere]) and wood cover ([fuelCover]) against the mean of the land places of its kind of country this
  * week, by how long it has kept that camp. Report only: whether the ground a band lives on tells it to move.
  */
 /**
@@ -193,7 +193,7 @@ private fun Census.printCampGround() {
     fun plants(p: Int) = (groups.fauna.food.fruit[p] + groups.rootsFound(Place(p)) + groups.fauna.food.seeds[p] + groups.fauna.food.grain[p]).toDouble()
     for (p in 0 until n) if (hw.land[hw.placeHex[p]] >= 0.5f) {
         val c = groups.biomeOfPlace[p]
-        plantSum[c] += plants(p); gameSum[c] += groups.preyHere(people, Place(p)).toDouble(); woodSum[c] += groups.woodCover(Place(p)).toDouble(); places[c]++
+        plantSum[c] += plants(p); gameSum[c] += groups.preyHere(people, Place(p)).toDouble(); woodSum[c] += groups.fuelCover(Place(p)).toDouble(); places[c]++
     }
     val bins = intArrayOf(13, 52, 156, Int.MAX_VALUE); val labels = listOf("under 13 weeks", "13-52", "52-156", "156 or more")
     val count = IntArray(bins.size); val plant = DoubleArray(bins.size); val game = DoubleArray(bins.size); val wood = DoubleArray(bins.size)
@@ -206,7 +206,7 @@ private fun Census.printCampGround() {
         count[k]++
         plant[k] += ratio(plants(p), plantSum[c], places[c])
         game[k] += ratio(groups.preyHere(people, g.place).toDouble(), gameSum[c], places[c])
-        wood[k] += ratio(groups.woodCover(g.place).toDouble(), woodSum[c], places[c])
+        wood[k] += ratio(groups.fuelCover(g.place).toDouble(), woodSum[c], places[c])
     }
     println("     camps' ground by weeks at the camp (bands; plant food / game / wood cover at the camp's place against its country's mean this week): " +
         labels.indices.joinToString(", ") { k ->

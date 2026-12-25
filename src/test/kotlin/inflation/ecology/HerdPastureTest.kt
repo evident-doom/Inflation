@@ -16,7 +16,7 @@ class HerdPastureTest {
 
     @Test
     fun `a herd is kept at camp or up in the hills, grazes the best near it, and its herders walk for a drive`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups; val w = sim.weather
         val g = gs.groups.liveBands().first { it.adults > 0 }

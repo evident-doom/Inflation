@@ -1,5 +1,6 @@
 package inflation.learning
 
+import inflation.ecology.withPeople
 import inflation.ecology.Catalogue
 import inflation.ecology.HexFeatures
 import inflation.ecology.HexSim
@@ -41,7 +42,7 @@ class PeopleMoverTest {
 
     @Test
     fun `bands take stock of themselves each week`() {
-        val sim = HexSim(World.generate(WorldConfig(seed = 3, widthKm = 300, heightKm = 300, erosionSteps = 10, plates = 6, oceanMarginKm = 40.0)))
+        val sim = HexSim(World.generate(WorldConfig(seed = 3, widthKm = 300, heightKm = 300, erosionSteps = 10, plates = 6, oceanMarginKm = 40.0))).withPeople()
         repeat(3) { sim.step() }
         val bands = sim.groups.groups.filter { it.alive && it.band != null }
         assertTrue(bands.isNotEmpty(), "no bands on the test world")

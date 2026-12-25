@@ -19,7 +19,7 @@ class LabourForFavoursTest {
 
     @Test
     fun `a debtor sends people to build and is fed and quit of debt for what was built with`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups; val w = sim.weather
         val (c, d) = gs.nearBands(w, CONTACT_KM)
@@ -50,7 +50,7 @@ class LabourForFavoursTest {
 
     @Test
     fun `a leader of standing calls a debtor from beyond two days' walk, one without does not`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         sim.step()
         val gs = sim.groups; val w = sim.weather
         val bs = gs.groups.liveBands().filter { it.adults > 0 }.sortedBy { it.id }

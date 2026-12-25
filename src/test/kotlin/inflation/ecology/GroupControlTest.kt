@@ -32,7 +32,7 @@ class GroupControlTest {
         val steps = 30
         fun run(control: GroupControl?): ByteArray {
             // (A band: it holds its hex, so the control is asked its ways only.)
-            val sim = HexSim(world)
+            val sim = HexSim(world).withPeople()
             val band = sim.groups.groups.first { it.band != null }
             sim.groups.watched = band.id; sim.groups.control = control
             repeat(steps) { sim.step() }
@@ -47,7 +47,7 @@ class GroupControlTest {
 
     @Test
     fun `the player's pinned ways are what the band does`() {
-        val sim = HexSim(world)
+        val sim = HexSim(world).withPeople()
         val band = sim.groups.groups.first { it.band != null }
         sim.groups.watched = band.id
         var asked = 0

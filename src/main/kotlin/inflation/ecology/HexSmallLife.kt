@@ -145,6 +145,12 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     @Transient val carrionRotRate = FloatArray(n)
     /** Where dead matter went, for the viewer (see [PlaceRecord]); set with [HexFauna.record]. */
     @Transient var record: PlaceRecord? = null
+    /**
+     * How dry the litter lies this step, 0..1: the share of its hours it is dry enough to burn, as the step's rain wets it
+     * ([Air.wet], the rule for clothes out in the weather: surface litter dries in hours to days); 0 under lying snow.
+     * Read by people's fuel ([dryLitter]).
+     */
+    val litterDry = FloatArray(n) { 1f }
     /** Bones left when the meat is gone, kg/m²: slow to weather, food for bone-crackers. */
     val bones = FloatArray(n)
     /**
@@ -413,6 +419,7 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
             // (The year's rain so far, [yearGood]: from the usual at the first step.)
             rainSeen[p] = if (rainSeen[p] > 0f) rainSeen[p] + (weather.precipitation[p] / days - rainSeen[p]) * rainStep else annualRain[p] / 360f
             val soilWater = land.hydro.soil[p]
+            litterDry[p] = if (weather.snowpack[p] > BodyHeat.SNOW_LIES_MM) 0f else 1f - Air.wet(weather.rain(p.i), days)
             stepSoil(p, t, soilWater, carcassKg)
             val food = land.plants.herb[p] + 0.3f * land.plants.shrub[p]
             val snow = weather.snowpack[p]

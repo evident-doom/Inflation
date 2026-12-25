@@ -11,7 +11,7 @@ class WeekSurvivalTest {
 
     @Test
     fun `survival days hold warmth within its asks and the week, and no food`() {
-        val sim = HexSim(World.generate(cfg))
+        val sim = HexSim(World.generate(cfg)).withPeople()
         repeat(8) { sim.step() }
         val bands = sim.groups.groups.filter { it.alive && it.band != null && it.adults > 0 }
         assertTrue(bands.isNotEmpty(), "no bands lived, so nothing was checked")

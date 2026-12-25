@@ -63,7 +63,7 @@ class HexGroups(
     /** The kinds that live as groups here (default: people, unless [inflation.Tuning.people] is off); only people do. */
     kindsHere: List<Species>? = null,
     /** Start every kind spread evenly over the land, wherever it suits it or not (to see them find their country). */
-    uniformStart: Boolean = false,
+    private val uniformStart: Boolean = false,
 ) : GroupWorld(hw, land, fauna, seed) {
     val groups = ArrayList<HexGroup>()
     /**
@@ -83,6 +83,8 @@ class HexGroups(
     @Transient internal val recruitedAt = HashMap<Int, Int>()
     /** The step now, for the recruiters' pull. */
     @Transient internal var stepNow = 0
+    /** Trace: each band's camp moved whole to another hex ([moveCamp]): the band, the hex it left and the hex it went to. */
+    @Transient internal var homeTrace: ((HexGroup, Hex, Hex) -> Unit)? = null
     /** Bands driven from their homes this step ([driveOff]), with the raiders' home hex: they scatter after the step's raids ([scatterBeaten]). */
     @Transient internal val beaten = ArrayList<Pair<HexGroup, Hex>>()
     internal var nextId = 0
@@ -162,9 +164,27 @@ class HexGroups(
     /** The food ([hexFood]) cutting the land hexes into quarters, for the census ([foodQuarterOf]); reckoned once a year. Not saved. */
     @Transient internal var foodCuts: FloatArray? = null
 
+    /**
+     * People are yet to come to this world: a fresh world runs without them until what its land makes a year is known
+     * ([HexFauna.madeKnown]: the mast, seed, fruit and grass made over a year), and then they come ([startPeople]), placed by
+     * the food the land gives them a year ([startFood], which counts the mast and seed laid up, [STORED_TAKEN]). Placed at
+     * once, before the land had made anything, they were placed by game and roots alone, and the Mediterranean woodland, the
+     * richest in mast, drew half the forest's people a hex (ho1224). Saved; a save that carries bands has its people come
+     * already ([HexSnapshot.load]).
+     */
+    internal var peopleDue = true
+
+    /** Starts this world's people once the land's year is known ([peopleDue]); at every step's start ([HexSim.step]). */
+    internal fun peopleCome() { if (peopleDue && fauna.madeKnown()) startPeople() }
+
     init {
         // The residents swim the same straits.
         fauna.seaLinks = lazy { seaLinks }; fauna.seaGaps = lazy { seaGaps }
+    }
+
+    /** Places this world's people ([peopleDue]): at their usual density, in bands of their usual size, where the food is. */
+    internal fun startPeople() {
+        peopleDue = false
         // Start people at their usual density, in bands of their usual size.
         val area = land.areaKm2.sum()
         for (s in kinds) {
@@ -810,7 +830,7 @@ class HexGroups(
     internal fun fireAt(g: HexGroup, b: Band, p: Place): Float {
         if (p == g.place) return b.fire
         val lit = if (b.hearthWood > 0f) min(1f, b.fire / b.hearthWood) else 1f
-        val here = woodCover(g.place); val there = woodCover(p)
+        val here = fuelCover(g.place); val there = fuelCover(p)
         val same = if (here > 0f) b.hearthWood * there / here else 0f
         return lit * max(same, hearthShare(there, g.size.toFloat() / forageHands(g)))
     }
