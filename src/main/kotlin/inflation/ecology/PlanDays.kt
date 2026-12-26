@@ -21,7 +21,10 @@ import kotlin.math.roundToInt
  * - what its customs owe ([PlanTier.OBLIGED]: rites and burials, keeping clean and nursing where it holds to them, its ornaments), not
  *   scored in lives: belief and custom decide them, and what cannot be paid strains them as now;
  * - what it holds by lives saved this year ([PlanTier.SCORED], survival now; doc: Needs tiers for band choices): the stores
- *   ([planRates]), as far as they ask, while they save any; stores that save none by its forecast go by days, below;
+ *   ([planRates]) and the tools that pay, by the food their whole kit adds ([ToolReckon.foodKg]), the most lives a day
+ *   first, each as far as it asks, while it saves any; those that save none by its forecast go by days, below. (Held after
+ *   the stores and by days alone, the tools got 13% of what they asked, and a full store aim took every day from them:
+ *   kits fell by half, kills by half and hunger deaths doubled; share1226, 2026-12-26.)
  * - then what it holds by the days a work saves it and its heirs over the years it serves them ([PlanTier.GENERATIONS],
  *   security over generations): the houses, weirs, tools ([toolRates]), sowing and the stores ([storeRate]), the one that
  *   saves the most days for its days first, each as far as it asks, while it saves more days than it takes;
@@ -63,26 +66,33 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     // What it holds by lives saved, tier by tier: survival now (the stores), then over generations (the houses and weirs,
     // the one that saves the most days for its days first), each as far as it asks this week ([planRates]); a tier has
     // what the one below it left.
-    val rate = planRates(g, b, weather, perDay, asks[Activity.HOUSES] > 0f, asks[Activity.WEIRS] > 0f, look)
-    val acts = SCORED_ACTS
-    val ask = FloatArray(SCORED_ITEMS) { asks[acts[it]] }
     // (Its tools: each it reckons worth making ([toolRates]) asks its days, the rest none, beside the clothes the survival pass gave.)
     // (Its grinding stones first by the births their gruel adds, in lives ([gruelRate]); if they add none, by their days
     // with its other tools.)
-    gruelRate(g, b, look).let { (r, a) -> rate[GRUEL] = r; ask[GRUEL] = a }
-    toolRates(g, b, perDay, skip = if (rate[GRUEL] > 0f) Tool.GRINDER else null, look = look).let { (r, a) -> rate[TOOLS] = r; ask[TOOLS] = a }
+    val (gruel, gruelAsk) = gruelRate(g, b, look)
+    val tools = toolRates(g, b, perDay, skip = if (gruel > 0f) Tool.GRINDER else null, look = look)
+    // (The stores, and the tools that pay by the food they add, in lives by the same forecast: [planRates].)
+    val rate = planRates(g, b, weather, perDay, asks[Activity.HOUSES] > 0f, asks[Activity.WEIRS] > 0f, look, tools)
+    val acts = SCORED_ACTS
+    val ask = FloatArray(SCORED_ITEMS) { asks[acts[it]] }
+    rate[GRUEL] = gruel; ask[GRUEL] = gruelAsk
+    ask[TOOLS] = tools.asked
     // (Its sowing by the days its crop saves, less what living against its way of life would cost it: [sowRate].)
     rate[SOW] = sowRate(g, b, perDay, ask[SOW], weather)
     // (Its stores by the days they save, if by its forecast they save no lives: [storeRate].)
     val none = SAVES_NONE * g.size
     val storesByDays = rate[STORES] <= none
     if (storesByDays) storeRate(b, perDay).let { rate[STORES] = it; look?.note(STORES, "days saved a day of laying by", "%.2f".format(it)) }
-    fun byLives(i: Int) = i < LIVES_ITEMS && !(i == STORES && storesByDays)
+    // (Its tools in lives where the food they add saves any by its forecast, beside the stores; else by their days, as houses.)
+    val toolsByDays = rate[TOOLS] <= none
+    if (toolsByDays) rate[TOOLS] = tools.rate
+    fun byLives(i: Int) = (i < LIVES_ITEMS && !(i == STORES && storesByDays)) || (i == TOOLS && !toolsByDays)
     fun bar(i: Int) = if (byLives(i)) none else 1f
     val d = FloatArray(SCORED_ITEMS)
     // (What is held by lives while it saves any; the rest, when they save more days than they take.)
     val (lives, saving) = (0 until SCORED_ITEMS).partition { byLives(it) }
-    val order = lives + saving.sortedByDescending { rate[it] }
+    // (Those held by lives the most lives a day first, so the stores and the tools compete by what they save.)
+    val order = lives.sortedByDescending { rate[it] } + saving.sortedByDescending { rate[it] }
     // (A pick of the player's: held whatever its rate, or dropped; held items first of their tier.)
     val picked = Array(SCORED_ITEMS) { if (ctl != null) pick(SCORED_PICKS[it]) else PlanPick.MODEL }
     val weighed = if (ctl == null) order else order.sortedBy { if (picked[it] == PlanPick.HOLD) (if (byLives(it)) 0 else 1) else (if (byLives(it)) 0 else 2) }
@@ -161,7 +171,8 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
  * Not foreseen, as in [yearAhead]: the larder spoiling or raided, and the year beyond the next. ([houses]: whether it asks
  * for days for houses; the houses are reckoned only then.)
  */
-private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: Float, houses: Boolean, weirs: Boolean, look: DaysLook? = null): FloatArray {
+private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: Float, houses: Boolean, weirs: Boolean, look: DaysLook? = null,
+    tools: ToolReckon? = null): FloatArray {
     val year = yearAhead(g, b, weather)
     val need = g.dailyNeedKg.coerceAtLeast(1e-3f)
     val people = g.size.toFloat()
@@ -181,6 +192,19 @@ private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: 
             l.note(s, "people alive through the year, as it stands", "%.3f".format(if (was != null) people * was else now))
             l.note(s, "... with the stores filled", "%.3f".format(if (was != null && filled != null) people * filled else alive(gap)))
             l.note(s, "days of work to fill them", "%.1f".format(gap / perDay))
+        }
+    }
+    // (Its tools that pay: the food a whole kit adds a year ([ToolReckon.foodKg]), as though in its larder now, by the same
+    // reckoning as the stores, over the days a year of the kit takes ([ToolReckon.yearDays]). Only hunger, as for the
+    // stores: the food is what tools add to living.)
+    if (tools != null && tools.foodKg > 0f && tools.yearDays > 0f) {
+        val was = storesAlive(g, b, weather, g.larder)
+        val more = if (was != null) storesAlive(g, b, weather, g.larder + tools.foodKg) else null
+        rate[TOOLS] = (if (was != null && more != null) people * (more - was) else alive(tools.foodKg) - now) / tools.yearDays
+        look?.let { l ->
+            l.note(TOOLS, "food a whole kit adds a year", "%.1f days of need".format(tools.foodKg / need))
+            l.note(TOOLS, "days a year of the kit", "%.1f".format(tools.yearDays))
+            l.note(TOOLS, "lives a day of making", "%.3g".format(rate[TOOLS]))
         }
     }
     look?.let { l ->
@@ -297,7 +321,7 @@ private val UNRECKONED_ACTS = arrayOf(Activity.TRAINING, Activity.MATERIALS, Act
 /**
  * The chores [planDays] holds by what they save ([planRates], [gruelRate], [toolRates], [sowRate]): the stores and the
  * grinding stones for gruel in lives (the first [LIVES_ITEMS]; the stores in days where they save none), then houses,
- * weirs, tools and sowing in days.
+ * weirs, tools and sowing in days (the tools in lives where the food they add saves any, [planRates]).
  */
 private val SCORED_ACTS = arrayOf(Activity.FOOD, Activity.TOOLS, Activity.HOUSES, Activity.WEIRS, Activity.TOOLS, Activity.SOWING)
 private val SCORED_ITEMS = SCORED_ACTS.size
@@ -419,14 +443,14 @@ enum class ToolWork { PLANT_DAYS, SEED_DAYS, SEED_FOOD }
  * Marks the tools that save more days than they take in [Band.toolPays] (it makes and mends those alone), and returns
  * their days saved over their days ([planDays]' rate) and the days they ask.
  */
-private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool? = null, look: DaysLook? = null): Pair<Float, Float> {
+private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool? = null, look: DaysLook? = null): ToolReckon {
     val people = g.adults.toFloat()
     val wk = b.toolWork
     // (Its kills' meat and fat, and its small game and fish, kg a year, as it lived ([Band.foodFrom], kept in a save).)
     val perYear = g.size * Date.DAYS_PER_YEAR.toFloat()
     val meatKg = b.foodFrom[FoodFrom.BIG_GAME] * perYear
     val netKg = (b.foodFrom[FoodFrom.SMALL_GAME] + b.foodFrom[FoodFrom.FISH]) * perYear
-    var saved = 0f; var cost = 0f; var asked = 0f
+    var saved = 0f; var cost = 0f; var asked = 0f; var foodKg = 0f; var yearDays = 0f
     for (t in Tool.entries) {
         if (t == skip) continue
         b.toolPays[t] = false
@@ -460,6 +484,7 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
         if (over < 1f) continue
         b.toolPays[t] = true
         saved += aYear * lasts; cost += (1f - k) * whole
+        foodKg += aYear * perDay; yearDays += (1f - k) * whole / lasts
         asked += makeTools(b, people, null, only = t)
     }
     look?.let { l ->
@@ -468,8 +493,15 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
         l.note(s, "meat; small game and fish, kg a year", "%.0f; %.0f".format(meatKg, netKg))
         l.note(s, "the tools that pay, together", "%.0f days saved over their life for %.0f days of making".format(saved, cost))
     }
-    return (if (cost > 0f) saved / cost else 0f) to asked
+    return ToolReckon(if (cost > 0f) saved / cost else 0f, asked, foodKg, yearDays)
 }
+
+/**
+ * [toolRates]' reckoning of a band's tools that pay: their days saved over their days of making ([rate]), the days they ask
+ * this week ([asked]), the food their whole kit adds a year against the kit it has, kg of its need ([foodKg]: the days they
+ * save at this week's foraging), and the days a year that kit takes, its making over the years it lasts ([yearDays]).
+ */
+internal class ToolReckon(val rate: Float, val asked: Float, val foodKg: Float, val yearDays: Float)
 
 /**
  * Band [b]'s (group [g]'s) grinding stones by the births their gruel adds (tier 1, in lives, beside the stores: [planDays]):

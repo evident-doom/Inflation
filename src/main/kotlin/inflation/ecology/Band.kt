@@ -444,8 +444,10 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
      */
     var storeShare = 1f
     /**
-     * Days of its food it went short of over a year, month by month as it got food in each month over the last years
-     * ([monthSupply]) against what keeping warm takes then ([warmthNeed]); [foreseenSurvival] reckons it.
+     * Days of its food it must hold now to come through a bad year ahead, month by month as it got food in each month over
+     * the last years ([monthSupply]), less as far as its years have differed ([supplySpread]), against what keeping warm
+     * takes then ([warmthNeed]): the most its shortfalls add up to by any month, less what the months of plenty before it lay
+     * by ([YearAhead.leanDays]); [foreseenSurvival] reckons it.
      */
     var leanDays = 0f
     /** The lowest its people's reserves fell since the year's spreading, a share of full ([wantsFood]; [spreadYear] starts it afresh). */
