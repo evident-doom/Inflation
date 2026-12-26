@@ -358,3 +358,25 @@ internal const val DRY_DAYS_PER_KG = 0.1f
 internal const val DRY_RAIN_MM = 30f
 internal const val SMOKE_KEEP = 0.5f
 internal const val SEAL_KEEP = 0.7f
+
+/**
+ * What a kg of [t] (from [src]) that band [b] lays by is still worth when its lean month comes, a share ([ForageWeek.storing]):
+ * what spoils of the store it goes to ([Store.lostWeekly]) and what pests take ([Store.pestWeekly]), week by week from now to
+ * its leanest month ahead by the food it got in each month ([Band.monthSupply]). Meat and fish keep only as far as the band
+ * dries them, by its will to dry and its skill at it (sun or smoke); fresh they are eaten within days. Grain, grass seed and
+ * mast (dried, as seed) keep nearly whole through a winter, roots for some months, fruit hardly at all.
+ */
+internal fun keepWorth(b: Band, t: Food, src: FoodSource, weather: Weather): Float {
+    val now = weather.date.month
+    var lean = now; for (m in 0 until 12) if (b.monthSupply[m] < b.monthSupply[lean]) lean = m
+    val weeks = ((lean - now + 12) % 12) * (52f / 12f)
+    fun kept(st: Store) = (1f - st.lostWeekly - st.pestWeekly).coerceAtLeast(0f).pow(weeks)
+    return when (t) {
+        Food.BIG_GAME, Food.SMALL_GAME, Food.CARRION, Food.FISH ->
+            min(1f, b.dryWill) * max(b.skill(Skill.STORE), if (b.knowsSkill[Skill.SMOKING]) b.skill(Skill.SMOKING) else 0f).coerceIn(0f, 1f) * kept(Store.DRIED)
+        Food.BONES -> kept(Store.GREASE)
+        Food.FRUIT, Food.FINDS -> kept(Store.FRUIT)
+        Food.ROOTS -> if (src == FoodSource.MAST) kept(Store.SEED) else kept(Store.ROOTS)
+        Food.SEED, Food.GRAIN -> kept(Store.SEED)
+    }
+}

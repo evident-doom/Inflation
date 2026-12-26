@@ -206,24 +206,30 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
     huntingOdds(w)
     val o = Offers(mostOffers(w))
     // The party plans its week on what it finds, eats, and if others got there first and it is still
-    // hungry, looks again at what is left.
+    // hungry, looks again at what is left. A band picks its week's food first, then works on for its stores, picking again
+    // by what keeps ([ForageWeek.storing]).
+    val picks = if (w.band != null && w.aim > w.forageWant) 2 else 1
+    for (pick in 0 until picks) {
+    w.storing = pick == 1
+    val target = if (pick == 0 && picks == 2) w.forageWant else w.aim
     for (pass in 0 until foragePasses) {
-        val left = w.aim - w.fed
+        val left = target - w.fed
         if (left <= 0.01f * w.wantAll) break
+        val first = pick == 0 && pass == 0
         offerFoods(w, o); w.carrionNoted = true
         o.takeUp()
         if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} used ${o.used}; " +
             (0 until o.m).joinToString("; ") { i -> "${o.type[i].label} k${o.kind[i]} ${o.from[i]} p${o.place[i]} r=${o.rate[i]} e=${o.kg[i]} v=${o.value[i]} w=${o.weight[i]} h=${o.time[i]}" })
-        if (pass == 0 && w.band != null) noteUnused(w, o)
-        if (pass == 0 && w.band != null) { w.fishPull = max(o.pull(Food.FISH), o.pull(Food.FISH, FoodSource.RUN)); w.weirPull = o.pullAt(w.weirProbe) }
+        if (first && w.band != null) noteUnused(w, o)
+        if (first && w.band != null) { w.fishPull = max(o.pull(Food.FISH), o.pull(Food.FISH, FoodSource.RUN)); w.weirPull = o.pullAt(w.weirProbe) }
         note(g) {
-            "pass %d: took up %d of %d foods, best first: ".format(pass + 1, o.used, o.m) + (0 until min(o.used, 6)).joinToString(", ") { r -> val i = o.order[r]
+            "%spass %d: took up %d of %d foods, best first: ".format(if (w.storing) "stores, " else "", pass + 1, o.used, o.m) + (0 until min(o.used, 6)).joinToString(", ") { r -> val i = o.order[r]
                 (if (o.type[i] == Food.BIG_GAME) fauna.kinds[o.kind[i]].name else o.type[i].label) + " %.1f kg/day of work".format(o.profit[i]) }
         }
         // What the week brings at those rates, the parties working side by side, as far as the band wants: it stops when fed.
         val intake = o.fed[Party.HUNTERS] / o.spent[Party.HUNTERS] + o.fed[Party.GATHERERS] / o.spent[Party.GATHERERS] + o.fed[Party.CHILDREN] / o.spent[Party.CHILDREN]
         // (planTrace: what a band's day of foraging brings, party by party, and the foods it took up.)
-        if (pass == 0 && w.band != null && FORAGE_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
+        if (first && w.band != null && FORAGE_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
             val hunters = w.hands - w.gatherHands
             System.err.println(("forage trace: band %d, %s, %d people, %d hands (hunters %.1f, gatherers %.1f); kg of need a person-day: hunters %.2f, gatherers %.2f, " +
                 "the band %.2f; want %.0f kg of need this step; foods taken up, best first (kg of need a person-day of handling once found, of the party): %s").format(
@@ -244,7 +250,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         }
         // (planTrace: the hunters' day as the disc equation has it, against hunt follows in the field: the share of their days
         // searching, the bands of game come on and the kills a hunter-day, and each kind they took up.)
-        if (pass == 0 && w.band != null && HUNT_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
+        if (first && w.band != null && HUNT_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
             val hunters = w.hands - w.gatherHands
             var met = 0f; var kills = 0f; var kg = 0f
             val game = (0 until o.used).map { o.order[it] }.filter { o.type[it] == Food.BIG_GAME && o.who[it] == Party.HUNTERS }
@@ -262,13 +268,13 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
             // (What its herds will feed it this week it need not forage for: their increase and milk, see [herdFoodWeek].)
             val need = max(0f, w.forageWant - w.fed - herdFoodWeek(g, w.band, weather.date))
             fun daysFor(kg: Float) = if (intake > 0f) min(days.toFloat(), kg / intake) else 0f
-            planWeek(w, daysFor(need), daysFor(left) - daysFor(need), if (intake > 0f) intake / w.hands.coerceAtLeast(1) else 0f)
+            planWeek(w, daysFor(need), daysFor(w.aim - w.fed) - daysFor(need), if (intake > 0f) intake / w.hands.coerceAtLeast(1) else 0f)
         }
         val time = w.time
         var f = if (intake > 0f) min(1f, left / (w.workDays * intake)) else 0f
         if (time != null) f = min(f, time.leftFor(Activity.FOOD) / (w.hands * w.workDays).coerceAtLeast(1e-6f))
         val busy0 = w.busy
-        if (pass == 0) w.searched = f
+        if (first) w.searched = f
         if (FORAGE_PASS_TRACE.wants(g.id.toLong(), weather.date.absoluteDay, w.s.name)) System.err.println(
             "forage ${w.s.name} id ${g.id} adults ${g.adults} want ${w.wantAll} left $left offers ${o.m} used ${o.used} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} f $f: " +
             o.order.take(min(6, o.m)).joinToString("; ") { "t${o.type[it].ordinal} k${o.kind[it]} ${o.from[it]} r=${o.rate[it]} e=${o.kg[it]} h=${o.time[it]}" })
@@ -282,6 +288,8 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         }
         time?.spend(Activity.FOOD, (w.busy - busy0) * w.hands)
     }
+    }
+    w.storing = false
     // (Diagnostic, with stateHashes: what this party got, bit for bit, for [digestWave].)
     forageDigest?.add(longArrayOf(g.id.toLong(), (w.fed.toRawBits().toLong() shl 32) xor w.busy.toRawBits().toLong(),
         (w.meat.toRawBits().toLong() shl 32) xor w.fish.toRawBits().toLong(), (w.smallGot.toRawBits().toLong() shl 32) xor w.scraps.toRawBits().toLong(),
@@ -604,18 +612,23 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     // A band also works to fill its stores towards what it aims to keep (its choice); party-days spent this week.
     // (A band holding to demand sharing stores less: what it lays by is asked of it.)
     val aim = forageWant + (band?.let { b -> gs.storeWork(g, b).also { v -> gs.dialUse?.let { u -> countStoreWork(u, g, b, v) } } } ?: 0f)
-    // What it weighs a kg of each food at in its choice: what it feeds, the part of the week's work that is for the stores
-    // weighed by its will to lay that food by (its choice, [Band.storeWill]: what keeps, how long, and against what
-    // lean season is for it to learn).
-    private val weights = enumFloats<Food> { t ->
-        val toStore = if (band != null && aim > forageWant) (aim - forageWant) / aim else 0f
-        feedsBy[t] * (1f - toStore + toStore * (band?.storeWill(t) ?: 1f)) }
-    /** What it weighs a kg of [t] at in choosing its foods ([Offers.takeUp]). */
-    fun weigh(t: Food) = weights[t]
+    /**
+     * Whether its parties are now working for the stores ([forage]'s second pick): the week's food is chosen first, by what
+     * each food feeds ([feeds]); the work beyond it, towards the stores it aims at, by what each food will still be worth in
+     * the lean months ([keepWorth]), times its will to lay that food by ([Band.storeWill]). (Both weighed at once, the stores'
+     * weights acted on the whole week's gathering, and a band passed up quick fruit for the week's food too: storing-food.md,
+     * part C, 16 Dec 2026. Weighed alike, its work for the stores brought fruit, eaten within weeks: store-year, 2026-12-26.)
+     */
+    var storing = false
+    // (What a kg of each food laid by is worth in the lean months, kg of its need: plain, and mast, which keeps as seed.)
+    private val storeWeights = enumFloats<Food> { t -> if (band == null) feedsBy[t] else feedsBy[t] * keepWorth(band, t, FoodSource.PLAIN, weather) * band.storeWill(t) }
+    private val mastStoreWeight = if (band == null) feedsBy[Food.ROOTS] else feedsBy[Food.ROOTS] * keepWorth(band, Food.ROOTS, FoodSource.MAST, weather) * band.storeWill(Food.ROOTS)
+    /** What it weighs a kg of [t] (from [src]) at in choosing its foods ([Offers.takeUp]): see [storing]. */
+    fun weigh(t: Food, src: FoodSource = FoodSource.PLAIN) = if (!storing) feedsBy[t] else if (t == Food.ROOTS && src == FoodSource.MAST) mastStoreWeight else storeWeights[t]
     init {
         val u = gs.dialUse
         if (u != null && band != null && aim > forageWant) for (t in Food.entries)
-            u.amount(DialSite.STORING, band.storeWill(t), weights[t], worths[t], dial = storeWay(t).slot)
+            u.amount(DialSite.STORING, band.storeWill(t), storeWeights[t], feedsBy[t] * keepWorth(band, t, FoodSource.PLAIN, weather), dial = storeWay(t).slot)
     }
     val plantKind = enumFloats<Store>()
     // (The same by the plant food it came from, for the census.)
