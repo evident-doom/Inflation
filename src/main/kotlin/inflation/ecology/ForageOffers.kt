@@ -123,7 +123,7 @@ private fun HexGroups.offer(w: ForageWeek, o: Offers, t: Food, k: Int, p: Place,
     val hh = if (band != null) harassedDays(p, h) else h
     // (What it weighs a food at is over the days it takes and the days its [danger] costs: game that may kill a hunter is
     // weighed down as if it took that much longer, though it yields as it does.)
-    o.add(t, k, src, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) Party.CHILDREN else if (band != null && t != Food.BIG_GAME) Party.GATHERERS else Party.HUNTERS,
+    o.add(t, k, src, p, r, e, e * w.feeds(t) * rich, (e * rich + spared) * w.weigh(t, src) * keen * (if (danger > 0f) hh / (hh + danger) else 1f), hh, if (child) Party.CHILDREN else if (band != null && t != Food.BIG_GAME) Party.GATHERERS else Party.HUNTERS,
         seek * hh / h.coerceAtLeast(1e-9f), walk * hh / h.coerceAtLeast(1e-9f))
 }
 
