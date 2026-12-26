@@ -55,10 +55,12 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     // days and keeping that much better ([driedKeep]).)
     val dryShare = band.dryWill.coerceIn(0f, 1f)
     val depth = max(1f, band.dryWill)
-    val daysPerKg = DRY_DAYS_PER_KG * depth
+    // (Knives cut it thin the faster: [KNIFE_GAIN].)
+    val knife = 1f + KNIFE_GAIN * band.has(Tool.KNIFE)
+    val daysPerKg = DRY_DAYS_PER_KG * depth / knife
     val dried = min(g.stores[Store.FRESH] * dryShare, dryDays * dryRate / daysPerKg / freshKgPer)
     band.driedLast = dried
-    dialUse?.amount(DialSite.DRYING, band.dryWill, dried, min(g.stores[Store.FRESH], dryDays * dryRate / DRY_DAYS_PER_KG / freshKgPer))
+    dialUse?.amount(DialSite.DRYING, band.dryWill, dried, min(g.stores[Store.FRESH], dryDays * dryRate * knife / DRY_DAYS_PER_KG / freshKgPer))
     band.dryAsk = if (dryRate > 0f) g.stores[Store.FRESH] * dryShare * freshKgPer * daysPerKg / dryRate else 0f
     // (Report only: what held its drying back, the way or the days ([Tally.Drying]).)
     if (g.stores[Store.FRESH] > 0f) {
@@ -74,10 +76,19 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
         val saltedNow = min(dried, salt / SALT_PER_KG); band.goods[Material.SALT] -= saltedNow * SALT_PER_KG; band.noteSalt(SaltFlow.CURED, saltedNow * SALT_PER_KG)
         val before = g.stores[Store.DRIED]; band.salted = (before * band.salted + saltedNow) / (before + dried)
         band.dryDepth = (before * band.dryDepth + dried * depth) / (before + dried)
-        g.stores[Store.FRESH] -= dried; addFood(g.stores, g.storeKgPer, Store.DRIED, dried, dried * g.storeKgPer[Store.FRESH]); band.practise(if (salting >= max(sun, smoke)) Skill.SALTING else if (smoke > sun) Skill.SMOKING else Skill.STORE)
+        g.stores[Store.FRESH] -= dried; addFood(g.stores, g.storeKgPer, Store.DRIED, dried, dried * g.storeKgPer[Store.FRESH])
+        // (The way that sets the rate is practised in full; each other way it knows and can use now, a fire for smoking and salt
+        // for salting, a share ([DRY_TRY]): so a way it knows but has not mastered can catch up, not stay where it started
+        // while racks in the sun always set the rate.)
+        val best = if (salting >= max(sun, smoke)) Skill.SALTING else if (smoke > sun) Skill.SMOKING else Skill.STORE
+        band.practise(best)
+        if (best != Skill.STORE) band.practise(Skill.STORE, Skill.STORE.practice * DRY_TRY)
+        if (best != Skill.SMOKING && band.knowsSkill[Skill.SMOKING] && band.fire > 0f) band.practise(Skill.SMOKING, Skill.SMOKING.practice * DRY_TRY)
+        if (best != Skill.SALTING && salt > 0f) band.practise(Skill.SALTING, Skill.SALTING.practice * DRY_TRY)
         band.storeMoved(g, StoreFlow.DRIED, undried)
     }
-    time.spendBeforeLater(Activity.DRYING, if (dried > 0f) dried * freshKgPer * daysPerKg / dryRate else 0f)
+    val dryingDays = if (dried > 0f) dried * freshKgPer * daysPerKg / dryRate else 0f
+    time.spendBeforeLater(Activity.DRYING, dryingDays)
     time.release(Activity.DRYING)
     band.skinAsk = SKIN_DAYS * pelts
     val unskinned = skinSmallGame(band, time, pelts)
@@ -97,12 +108,16 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
         max(0f, g.stores[Store.FRESH] - killKeeps(band, g.dailyNeedKg * days, weather.temperature[g.place]) + band.driedLast) else 0f
     g.stores[Store.FRESH] -= band.feastMeat
     // (Pits sealed with clay and plaster keep the mice out.)
+    // (Plant stores kept in baskets and bags as far as its kit holds them, and parched and dried by its skill: [plantKeep].)
+    val plantHeld = plantKgHeld(g)
+    val baskets = basketKeep(band, plantHeld, g.size)
+    val plantBefore = plantWorth(g)
     val unspoilt = g.larder; val unspoiltStores = storesNow(g)
-    var rotten = spoil(g.stores, weather.temperature[g.place], 1f - PIT_KEEP * home, driedKeep(band), g.storeKgPer)
+    var rotten = spoil(g.stores, weather.temperature[g.place], 1f - PIT_KEEP * home, driedKeep(band), g.storeKgPer, baskets * skillKeep(band))
     val sealed = band.sealedLetsThrough()
     if (home > 0f) {
         for (st in listOf(Store.FRUIT, Store.ROOTS)) {
-            val x = g.stores[st] * overWeeks(MICE * sealed * home, weeksIn(days))
+            val x = g.stores[st] * overWeeks(MICE * sealed * home * baskets, weeksIn(days))
             g.stores[st] -= x
             rotten += x * g.storeKgPer[st]
         }
@@ -110,11 +125,15 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     }
     // (Mice and rats get into the grain and nuts wherever they are kept: storage pits at home keep them out the better, sealed
     // the better still, [seedRodents].)
-    val gnawed = g.stores[Store.SEED] * overWeeks(SEED_RODENTS * seedRodents(home, sealed), weeksIn(days))
+    val gnawed = g.stores[Store.SEED] * overWeeks(SEED_RODENTS * seedRodents(home, sealed) * baskets, weeksIn(days))
     g.stores[Store.SEED] -= gnawed; rotten += gnawed * g.storeKgPer[Store.SEED]
-    rotten += infest(g, band, weather.temperature[g.place], 1f - home * (1f - sealed))
+    rotten += infest(g, band, weather.temperature[g.place], (1f - home * (1f - sealed)) * baskets)
     band.larderMoved(g, LarderMove.SPOILT, g.larder - unspoilt)
     band.storeMoved(g, StoreFlow.SPOILT, unspoiltStores)
+    // (What its knives and baskets served, a year as it lived its weeks: its days drying, its plant stores lost: [Band.toolWork].)
+    val k = 1f / stepsPerYear
+    band.toolWork[ToolWork.DRY_DAYS] += k * (dryingDays * stepsPerYear - band.toolWork[ToolWork.DRY_DAYS])
+    band.toolWork[ToolWork.PLANT_LOST] += k * (max(0f, plantBefore - plantWorth(g)) * stepsPerYear - band.toolWork[ToolWork.PLANT_LOST])
     g.stores[Store.FRESH] += band.feastMeat
     small.deposit(DeadPool.CARRION, g.place, Kg(rotten + unskinned))
 }
@@ -247,14 +266,16 @@ internal fun GroupWorld.keepWorth(g: HexGroup, b: Band, home: Float): Float {
     if (more <= 0f) return 0f
     var kept = 0f
     val weeks = weeksIn(days)
+    // (Its plant stores as its baskets and skill keep them: [keepAndSpoil].)
+    val baskets = basketKeep(b, plantKgHeld(g), g.size); val plant = baskets * skillKeep(b)
     for (st in Store.entries) if (st != Store.FRESH) {
-        val rate = st.lostWeekly * (if (st == Store.DRIED) driedKeep(b) else 1f)
+        val rate = st.lostWeekly * (if (st == Store.DRIED) driedKeep(b) else if (st in PLANT_STORES) plant else 1f)
         kept += g.stores[st] * (overWeeks(rate * (1f - PIT_KEEP * home), weeks) - overWeeks(rate * (1f - PIT_KEEP), weeks))
     }
     val sealed = b.sealedLetsThrough()
-    for (st in listOf(Store.FRUIT, Store.ROOTS)) kept -= g.stores[st] * (overWeeks(MICE * sealed, weeks) - overWeeks(MICE * sealed * home, weeks))
+    for (st in listOf(Store.FRUIT, Store.ROOTS)) kept -= g.stores[st] * (overWeeks(MICE * sealed * baskets, weeks) - overWeeks(MICE * sealed * home * baskets, weeks))
     // (And the grain and nuts the mice would not get at in its pits: [seedRodents] at a whole house against the houses it has.)
-    kept += g.stores[Store.SEED] * (overWeeks(SEED_RODENTS * seedRodents(home, sealed), weeks) - overWeeks(SEED_RODENTS * seedRodents(1f, sealed), weeks))
+    kept += g.stores[Store.SEED] * (overWeeks(SEED_RODENTS * seedRodents(home, sealed) * baskets, weeks) - overWeeks(SEED_RODENTS * seedRodents(1f, sealed) * baskets, weeks))
     return kept
 }
 
@@ -289,13 +310,17 @@ internal fun seedRodents(home: Float, sealed: Float) = (1f - home) + home * (1f 
  */
 internal const val SEED_RODENTS = 0.002f
 
-/** Spoils a week of [stores] at [t] °C, each kind at its own rate; returns kg lost (weighed at [kgPer] for each kg of worth). */
-internal fun GroupWorld.spoil(stores: EnumFloats<Store>, t: Float, keep: Float = 1f, driedKeep: Float = 1f, kgPer: EnumFloats<Store>? = null): Float {
+/**
+ * Spoils a week of [stores] at [t] °C, each kind at its own rate, the plant stores at [plantKeep] of it ([PLANT_STORES]:
+ * baskets and skill, [basketKeep], [skillKeep]); returns kg lost (weighed at [kgPer] for each kg of worth).
+ */
+internal fun GroupWorld.spoil(stores: EnumFloats<Store>, t: Float, keep: Float = 1f, driedKeep: Float = 1f, kgPer: EnumFloats<Store>? = null,
+    plantKeep: Float = 1f): Float {
     var lost = 0f
     val warm = spoilWarmth(t)
     for (st in Store.entries) {
         val share = if (st == Store.FRESH) 1f - exp(-HexSmallLife.CARRION_ROT * warm * days) else
-            overWeeks(st.lostWeekly * keep * (if (st == Store.DRIED) driedKeep else 1f), weeksIn(days))
+            overWeeks(st.lostWeekly * keep * (if (st == Store.DRIED) driedKeep else if (st in PLANT_STORES) plantKeep else 1f), weeksIn(days))
         val x = stores[st] * share
         stores[st] -= x; lost += x * (kgPer?.get(st) ?: 1f)
     }
@@ -349,8 +374,43 @@ internal fun countStoreWork(u: DialUse, g: HexGroup, b: Band, work: Float) {
     if (worn) u.amount(DialSite.MENDING_FIRST, b.will[BandWay.MENDING_FIRST], work, mendAt1)
 }
 
-/** Person-days to dry or smoke a kilo of meat or fish (cutting it thin, tending the racks and fire), at full skill. */
-internal const val DRY_DAYS_PER_KG = 0.1f
+/**
+ * Person-days to dry or smoke a kilo of meat or fish (cutting it thin, tending the racks and fire), at full skill and
+ * without knives ([KNIFE_GAIN]). 0.1 until 2026-12-26: a large carcass is told as a few days' work to dry, the drying itself
+ * days of waiting, not work; an estimate (doc: Storing by skill, tools and materials).
+ */
+internal const val DRY_DAYS_PER_KG = 0.03f
+/** How much faster a whole kit of knives cuts meat and fish for drying: twice. Thin, even strips are most of the work; an estimate. */
+internal const val KNIFE_GAIN = 1f
+/** The share of full practice a drying way a band knows and can use, but that does not set its rate, gets in a week it dries. */
+internal const val DRY_TRY = 0.25f
+
+/** Stores of plant food: kept in baskets and bags ([basketKeep]), parched and dried before by skill ([skillKeep]). */
+internal val PLANT_STORES = listOf(Store.FRUIT, Store.ROOTS, Store.SEED)
+/** What group [g] holds of plant stores, kg. */
+internal fun plantKgHeld(g: HexGroup) = PLANT_STORES.sumOf { (g.stores[it] * g.storeKgPer[it]).toDouble() }.toFloat()
+/** What group [g] holds of plant stores, kg of its need. */
+internal fun plantWorth(g: HexGroup) = PLANT_STORES.sumOf { g.stores[it].toDouble() }.toFloat()
+/**
+ * The share of its plant stores' losses, damp and mould, mice and insects, band [b] still has with its baskets and bags: they
+ * keep out [BASKET_KEEP] of them, of as much of the [plantKg] it holds as its kit, [KG_PER_BASKET] a person of its [people],
+ * holds. (Grain, nuts and roots kept in closed baskets and bags, off the ground.)
+ */
+internal fun basketKeep(b: Band, plantKg: Float, people: Int): Float {
+    val hold = b.has(Tool.BASKET) * max(1, people) * KG_PER_BASKET
+    val cover = if (plantKg <= 0f) b.has(Tool.BASKET) else min(1f, hold / plantKg)
+    return 1f - BASKET_KEEP * cover
+}
+/** [basketKeep] for a band reckoning ahead, its stores held as its kit would hold them. */
+internal fun basketKeep(b: Band) = 1f - BASKET_KEEP * b.has(Tool.BASKET)
+/** The share of its plant stores' damp and mould band [b] still has for parching and drying them first: [STORE_KEEP] at full store skill. */
+internal fun skillKeep(b: Band) = 1f - STORE_KEEP * b.skill(Skill.STORE)
+/** Of plant stores' losses, what a whole kit of baskets and bags keeps out of all it holds; an estimate. */
+internal const val BASKET_KEEP = 0.5f
+/** Kg of food one person's share of a basket kit holds: a large basket or bag; an estimate. */
+internal const val KG_PER_BASKET = 15f
+/** Of plant stores' damp and mould, what parching and drying them at full store skill keep away; an estimate. */
+internal const val STORE_KEEP = 0.3f
 /**
  * Keeping: rain in a week that halves what racks in the sun dry, mm; how much less smoked meat spoils
  * at full skill than sun-dried; how much of the mice's take sealed pits and bins keep out at full skill.
@@ -370,7 +430,9 @@ internal fun keepWorth(b: Band, t: Food, src: FoodSource, weather: Weather): Flo
     val now = weather.date.month
     var lean = now; for (m in 0 until 12) if (b.monthSupply[m] < b.monthSupply[lean]) lean = m
     val weeks = ((lean - now + 12) % 12) * (52f / 12f)
-    fun kept(st: Store) = (1f - st.lostWeekly - st.pestWeekly).coerceAtLeast(0f).pow(weeks)
+    // (Its plant stores less in its baskets and bags, and less damp and mould as it parches and dries them first: [basketKeep], [skillKeep].)
+    val plant = basketKeep(b); val skill = skillKeep(b)
+    fun kept(st: Store) = (if (st in PLANT_STORES) 1f - plant * (st.lostWeekly * skill + st.pestWeekly) else 1f - st.lostWeekly - st.pestWeekly).coerceAtLeast(0f).pow(weeks)
     return when (t) {
         Food.BIG_GAME, Food.SMALL_GAME, Food.CARRION, Food.FISH ->
             min(1f, b.dryWill) * max(b.skill(Skill.STORE), if (b.knowsSkill[Skill.SMOKING]) b.skill(Skill.SMOKING) else 0f).coerceIn(0f, 1f) * kept(Store.DRIED)

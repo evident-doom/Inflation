@@ -305,7 +305,7 @@ internal fun HexGroups.campAndCache(g: HexGroup, b: Band, p: Place, h: Hex, weat
             }
         }
         val gnawed = overTicks(CACHE_SPOIL)
-        val spoilt = spoil(b.cache, weather.temperature[b.cachePlace], driedKeep = driedKeep(b), kgPer = b.cacheKgPer) + gnawed * b.cacheMass()
+        val spoilt = spoil(b.cache, weather.temperature[b.cachePlace], driedKeep = driedKeep(b), kgPer = b.cacheKgPer, plantKeep = skillKeep(b)) + gnawed * b.cacheMass()
         for (i in Store.entries) b.cache[i] *= 1f - gnawed
         small.deposit(DeadPool.LITTER, b.cachePlace, Kg(spoilt))
         if (hw.placeHex[b.cachePlace] == h) {
