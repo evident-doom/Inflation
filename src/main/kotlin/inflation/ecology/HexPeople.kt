@@ -483,8 +483,12 @@ internal fun HexGroup.wellOff() = fed + larderDays() / WELL_STOCKED_DAYS
     return kg
 }
 
-/** The scaffold's store: days of food a band aims to keep against bad weeks, besides its lean months ([Band.leanDays]); share of the gap it works to close a week. */
-internal const val STORE_AIM_DAYS = 30f
+/**
+ * The scaffold's store: days of food a band aims to keep against bad weeks all year, besides its lean months in a bad year
+ * ([Band.leanDays], which carry the margin against bad years, timed to the months they come in; 30 when the lean days were
+ * a usual year's, 2026-12-26); share of the gap it works to close a week.
+ */
+internal const val STORE_AIM_DAYS = 7f
 internal const val STORE_FILL = 0.25f
 
 /**

@@ -139,10 +139,22 @@ internal fun GroupWorld.foreseenSaltPace(b: Band, k: Int): Float {
 internal class YearAhead(private val odds: FloatArray, internal val fed: FloatArray, internal val spread: FloatArray = FloatArray(fed.size),
     private val carryDays: Float = Float.POSITIVE_INFINITY, private val moves: BooleanArray = BooleanArray(fed.size),
     private val background: Float? = null) {
-    /** The days of food it falls short of over the months ahead, before its larder pays ([Band.leanDays]), in a usual year. */
-    val leanDays: Float = run { var lean = 0f; for (f in fed) lean += max(0f, 1f - f) * Date.DAYS_PER_MONTH; lean }
     /** Whether its years have differed at all: if not, one year is reckoned, not [YEARS]. */
     private val spreads = spread.any { it > SPREAD_NONE }
+    /**
+     * The days of food it must hold now to come through the months ahead in a bad year, [LEAN_Z] standard deviations of its
+     * years worse than the usual ([Band.leanDays]): the most its shortfalls add up to by any month, less what the months of
+     * plenty before it lay by. So stores are timed: filled in the plenty before the lean months, run down through them and
+     * not held full all year, spoiling (Olli, 2026-12-26); and the margin against a bad year is as wide as its years have
+     * differed, where the lean months are, not a fixed one all year round. (Summing every month's shortfall, a band aimed at
+     * its whole lean season's stores in every month of the year.)
+     */
+    val leanDays: Float = run {
+        val z = if (spreads) -LEAN_Z else 0f
+        var run = 0f; var most = 0f
+        for (k in fed.indices) { run += (1f - max(0f, fed[k] + z * spread[k])) * Date.DAYS_PER_MONTH; most = max(most, run) }
+        most
+    }
 
     /**
      * The share of people of kind [s] alive through the months ahead, starting with [larderDays] of the need in the larder,
@@ -221,6 +233,8 @@ internal class YearAhead(private val odds: FloatArray, internal val fed: FloatAr
         private val YEAR_WEIGHTS = floatArrayOf(1f / 6f, 2f / 3f, 1f / 6f)
         /** A spread smaller than this, of a month's share of the need, is none: its years have been alike. */
         private const val SPREAD_NONE = 1e-4f
+        /** How much worse than the usual, in standard deviations of its years, the year a band lays by against ([leanDays]). */
+        private const val LEAN_Z = 1f
     }
 }
 
