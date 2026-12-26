@@ -139,8 +139,13 @@ internal fun GroupWorld.foreseenSaltPace(b: Band, k: Int): Float {
 internal class YearAhead(private val odds: FloatArray, internal val fed: FloatArray, internal val spread: FloatArray = FloatArray(fed.size),
     private val carryDays: Float = Float.POSITIVE_INFINITY, private val moves: BooleanArray = BooleanArray(fed.size),
     private val background: Float? = null) {
-    /** The days of food it falls short of over the months ahead, before its larder pays ([Band.leanDays]), in a usual year. */
-    val leanDays: Float = run { var lean = 0f; for (f in fed) lean += max(0f, 1f - f) * Date.DAYS_PER_MONTH; lean }
+    /**
+     * The days of food it must hold now to come through the months ahead in a usual year ([Band.leanDays]): the most its
+     * shortfalls add up to by any month, less what the months of plenty before it lay by. So stores are timed: filled in
+     * the plenty before the lean months, not held full all year, spoiling (Olli, 2026-12-26). (Summing every month's
+     * shortfall, a band aimed at its whole lean season's stores in every month of the year.)
+     */
+    val leanDays: Float = run { var run = 0f; var most = 0f; for (f in fed) { run += (1f - f) * Date.DAYS_PER_MONTH; most = max(most, run) }; most }
     /** Whether its years have differed at all: if not, one year is reckoned, not [YEARS]. */
     private val spreads = spread.any { it > SPREAD_NONE }
 
