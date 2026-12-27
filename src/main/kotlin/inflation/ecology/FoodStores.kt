@@ -90,7 +90,7 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     val dryingDays = if (dried > 0f) dried * freshKgPer * daysPerKg / dryRate else 0f
     time.spendBeforeLater(Activity.DRYING, dryingDays)
     time.release(Activity.DRYING)
-    band.skinAsk = SKIN_DAYS * pelts
+    band.skinAsk = SKIN_DAYS / knifeCut(band) * pelts
     val unskinned = skinSmallGame(band, time, pelts)
     time.release(Activity.SKINS)
     // What time is left is for making and mending (see [bandWeek]).
@@ -134,6 +134,9 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     // drying its days held back counts too), its plant stores lost: [Band.toolWork].)
     val k = 1f / stepsPerYear
     band.toolWork[ToolWork.DRY_DAYS] += k * (band.dryAsk * stepsPerYear - band.toolWork[ToolWork.DRY_DAYS])
+    // (And its other cutting since the last step, its butchering, skinning and craft work: [ToolWork.CUT_DAYS].)
+    band.toolWork[ToolWork.CUT_DAYS] += k * (band.toolWork[ToolWork.CUT_WEEK] * stepsPerYear - band.toolWork[ToolWork.CUT_DAYS])
+    band.toolWork[ToolWork.CUT_WEEK] = 0f
     band.toolWork[ToolWork.PLANT_LOST] += k * (max(0f, plantBefore - plantWorth(g)) * stepsPerYear - band.toolWork[ToolWork.PLANT_LOST])
     g.stores[Store.FRESH] += band.feastMeat
     small.deposit(DeadPool.CARRION, g.place, Kg(rotten + unskinned))
@@ -383,6 +386,15 @@ internal fun countStoreWork(u: DialUse, g: HexGroup, b: Band, work: Float) {
 internal const val DRY_DAYS_PER_KG = 0.03f
 /** How much faster a whole kit of knives cuts meat and fish for drying: twice. Thin, even strips are most of the work; an estimate. */
 internal const val KNIFE_GAIN = 1f
+/**
+ * How much faster a band's other cutting goes with a whole kit of knives, against flakes struck as needed: 0.5, its
+ * butchering ([handlingDays] of its kills), the skinning of its small game ([SKIN_DAYS]) and the cutting, shaving and
+ * scraping in making its tools and clothes of wood, bone and hide ([cuts]). (An estimate, not checked: a hafted, retouched
+ * knife against an unretouched flake. A knife is the everyday tool of all of these.)
+ */
+internal const val KNIFE_CUT = 0.5f
+/** Band [b]'s cutting work with its knives against without: 1 + [KNIFE_CUT] by its kit. */
+internal fun knifeCut(b: Band) = 1f + KNIFE_CUT * b.has(Tool.KNIFE)
 /** The share of full practice a drying way a band knows and can use, but that does not set its rate, gets in a week it dries. */
 internal const val DRY_TRY = 0.25f
 

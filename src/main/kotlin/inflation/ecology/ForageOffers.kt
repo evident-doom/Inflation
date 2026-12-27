@@ -37,6 +37,8 @@ internal class Offers(n: Int) {
     val met = FloatArray(n)
     // (Of big game in the wild, the tries a kill takes: each may cost a hunter, [foughtBack].)
     val tries = FloatArray(n)
+    // (Of a band's big game, the days of each kill its knives cut the shorter: its butchering, [knifeCut].)
+    val cut = FloatArray(n)
     // (Which of the band's parties takes each food ([Party]); an animal's are all its hunters.)
     val who = Array(n) { Party.HUNTERS }
     var m = 0
@@ -206,9 +208,11 @@ private fun HexGroups.offerGame(w: ForageWeek, o: Offers) {
             // (Each kill also costs the stalks and chases that failed before it.)
             val before = o.m
             // (A band carries its kill home; a beast eats it where it lies: [ForageWeek.meatDaysPerKg].)
-            offer(w, o, Food.BIG_GAME, k, Place(p), dens * huntSwept * w.odds[i] / days, meat1, handlingDays(g.species, (grown * ps.massKg + young[k][p] * fauna.youngKg(k)) / dens) + STALK_DAYS * w.stalks[i] + meat1 * w.meatDaysPerKg,
+            // (A band's butchers cut it up the faster with knives: [knifeCut].)
+            val handle = handlingDays(g.species, (grown * ps.massKg + young[k][p] * fauna.youngKg(k)) / dens) / (if (band != null) knifeCut(band) else 1f)
+            offer(w, o, Food.BIG_GAME, k, Place(p), dens * huntSwept * w.odds[i] / days, meat1, handle + STALK_DAYS * w.stalks[i] + meat1 * w.meatDaysPerKg,
                 spared[k], rich = rich, danger = danger)
-            if (o.m > before) { o.met[before] = dens * huntSwept * w.met[i] / days; o.tries[before] = w.stalks[i] }
+            if (o.m > before) { o.met[before] = dens * huntSwept * w.met[i] / days; o.tries[before] = w.stalks[i]; o.cut[before] = if (band != null) handle else 0f }
         }
     }
 }
@@ -394,6 +398,8 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 }
                 w.busy += kills1 * o.time[i] * w.party[Party.HUNTERS]
                 if (band != null) w.huntHandle += kills1 * o.time[i] * w.party[Party.HUNTERS]
+                // (Its butchering, person-days, for what its knives serve: [ToolWork.CUT_WEEK].)
+                if (band != null) band.toolWork[ToolWork.CUT_WEEK] += kills1 * o.cut[i] * w.party[Party.HUNTERS] * w.hands
                 // (Its fat feeds as grease, the rest as lean meat; for the census, the kills by month and by prey kind, lean and fat by weight.)
                 w.meat += haul.kg - haul.fat; w.killFat += haul.fat
                 w.fed += (haul.kg - haul.fat) * w.feeds(Food.BIG_GAME) + haul.fat * w.fatFeeds

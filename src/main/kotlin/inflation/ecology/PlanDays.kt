@@ -424,9 +424,10 @@ private const val SAVES_NONE = 1e-6f
 /**
  * What a [Mind.PLANS] band's tools served a year as it lived its weeks ([Band.toolWork]): days at plant work and of them at
  * seed and grain; the seed and grain it got, kg of its need as its kit made them ([seedValue]); its days drying meat and fish
- * ([keepAndSpoil]); and the plant stores it lost to damp, mould, mice and insects, kg of its need.
+ * ([keepAndSpoil]); the plant stores it lost to damp, mould, mice and insects, kg of its need; and its days at the other
+ * cutting its knives serve, butchering, skinning and craft work ([knifeCut]: CUT_DAYS, gathered step by step in CUT_WEEK).
  */
-enum class ToolWork { PLANT_DAYS, SEED_DAYS, SEED_FOOD, DRY_DAYS, PLANT_LOST }
+enum class ToolWork { PLANT_DAYS, SEED_DAYS, SEED_FOOD, DRY_DAYS, PLANT_LOST, CUT_DAYS, CUT_WEEK }
 
 /**
  * Band [b]'s (group [g]'s) tools in days (tier 2, as houses and weirs, [planDays]): for each tool it knows and lacks of a
@@ -468,7 +469,7 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
             Tool.BASKET -> speeds(wk[ToolWork.PLANT_DAYS], BASKET_GAIN) +
                 (if (perDay > 0f) wk[ToolWork.PLANT_LOST] * (1f - (1f - BASKET_KEEP) / (1f - BASKET_KEEP * k)) / perDay else 0f)
             // (Knives cut its meat and fish for the racks the faster: [KNIFE_GAIN].)
-            Tool.KNIFE -> speeds(wk[ToolWork.DRY_DAYS], KNIFE_GAIN)
+            Tool.KNIFE -> speeds(wk[ToolWork.DRY_DAYS], KNIFE_GAIN) + speeds(wk[ToolWork.CUT_DAYS], KNIFE_CUT)
             Tool.SICKLE -> speeds(wk[ToolWork.SEED_DAYS], SICKLE_GAIN)
             // (Grinding stones make more of the seed and grain, but grinding it all takes its days: [GRIND_DAYS_PER_KG] a kilo,
             // the kilos as its food from them over what its kit made of a kilo.)
@@ -480,7 +481,7 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
             Tool.BOAT -> boatFishMore(b.foodFrom[FoodFrom.FISH] * perYear, k, b.skill(Skill.PADDLING), perDay)
         }
         val lasts = (1f / t.wearPerYear).let { if (t.heavy) min(it, keepYears(b, ticksPerYear)) else it }
-        val whole = t.makeDays * people / b.makeSkill(t).coerceAtLeast(1e-3f)
+        val whole = t.makeDays * people / b.makeSkill(t).coerceAtLeast(1e-3f) / (if (cuts(t)) knifeCut(b) else 1f)
         val over = aYear / (1f - k) * lasts / whole
         if (TOOL_TRACE.wants(g.id.toLong(), b.campWeeks.toLong(), part = t.ordinal.toLong()))
             System.err.println(("tool trace: band %d, %s, %d grown, kit %.2f; a year as lived: %.0f plant days, %.0f seed days, %.0f kg of need from seed, %.0f kg meat, " +

@@ -155,11 +155,14 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
  * caught, in the [time] it has to spare; returns the kg left unskinned, for the scavengers.
  */
 internal fun GroupWorld.skinSmallGame(b: Band, time: BandTime, pelts: Float): Float {
-    val skinDays = min(time.leftFor(Activity.SKINS), SKIN_DAYS * pelts)
-    b.goods[Material.HIDE] += skinDays / SKIN_DAYS
+    // (Knives scrape and cut them the faster: [knifeCut].)
+    val perKg = SKIN_DAYS / knifeCut(b)
+    val skinDays = min(time.leftFor(Activity.SKINS), perKg * pelts)
+    b.goods[Material.HIDE] += skinDays / perKg
     time.spend(Activity.SKINS, skinDays)
-    stats.tally(Tally.hide(Tally.HideSource.SMALL_PELTS), (1000f * skinDays / SKIN_DAYS).roundToInt())
-    return max(0f, pelts - skinDays / SKIN_DAYS)
+    b.toolWork[ToolWork.CUT_WEEK] += skinDays
+    stats.tally(Tally.hide(Tally.HideSource.SMALL_PELTS), (1000f * skinDays / perKg).roundToInt())
+    return max(0f, pelts - skinDays / perKg)
 }
 
 /** Tallies the hide in the [took] kg of hide, bone and sinew a band took from kills of [ps] (none if no band), by [source]; returns [took]. */
