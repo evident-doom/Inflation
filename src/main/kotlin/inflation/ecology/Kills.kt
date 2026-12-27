@@ -403,10 +403,10 @@ internal fun preyWatch(ps: Species, hunter: Species, heads: Float): Float =
     2f * ps.senseKm / (ps.senseKm + hunter.senseKm) * heads.coerceAtLeast(1f).pow(EYES)
 
 /** [seenFirst]'s parts: how open the ground is to a hunter of its way ([open]), and how clear the weather and cover leave the view ([clear]). */
-private class View { var open = 0f; var clear = 0f }
+internal class View { var open = 0f; var clear = 0f }
 
 /** [seenFirst]'s parts at place [p] for hunter [s], into [out]. */
-private fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
+internal fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
     val cover = land.plants.cover(p)
     out.open = VIGILANCE * (1f - cover) * openTo(s)
     out.clear = 0.5f + 0.5f * sight(p, weather) / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)
