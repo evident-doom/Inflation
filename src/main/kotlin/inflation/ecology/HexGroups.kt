@@ -221,6 +221,8 @@ class HexGroups(
                     for (h in seen) b.learn(h, hex.size)
                     // And the plants of the country round it.
                     for (h in seen) for (q in hw.placeList(h)) b.plants[Biome.entries[land.country.kind[q]]] = 0.9f
+                    // And knives where stone and wood are to be had in it.
+                    knivesForCountry(b, seen)
                 }
                 inheritSeasons(g)
                 groups += g
@@ -287,6 +289,18 @@ class HexGroups(
         val cold = ((FOUNDER_WARM_C - coldest) / (FOUNDER_WARM_C - FOUNDER_COLD_C)).coerceIn(0f, 1f)
         b.kit[Tool.CLOTHES] = min(1f, b.kit[Tool.CLOTHES] * (1f + cold))
         b.skills[Skill.SEWING] += (1f - b.skills[Skill.SEWING]) * FOUNDER_COLD_SEWING * cold
+    }
+
+    /**
+     * A founding band's knives: as many as the stone of the country it knows ([hexes]) gives, the best place's, as
+     * [PeopleCrafts]' gathering takes it (5 x [land]'s stone a whole kit), where any tree or scrub gives the handles.
+     */
+    private fun knivesForCountry(b: Band, hexes: Collection<Hex>) {
+        var stone = 0f; var wood = false
+        for (h in hexes) for (q in hw.placeList(h)) {
+            stone = max(stone, land.stone[q]); if (land.plants.tree[q] + land.plants.shrub[q] > 0f) wood = true
+        }
+        if (wood) b.kit[Tool.KNIFE] = max(b.kit[Tool.KNIFE], min(1f, 5f * stone))
     }
 
     /** A new group of [s] at place [p], [unit] adults and a third as many young, half-fat. */

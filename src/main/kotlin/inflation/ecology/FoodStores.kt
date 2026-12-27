@@ -130,9 +130,10 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     rotten += infest(g, band, weather.temperature[g.place], (1f - home * (1f - sealed)) * baskets)
     band.larderMoved(g, LarderMove.SPOILT, g.larder - unspoilt)
     band.storeMoved(g, StoreFlow.SPOILT, unspoiltStores)
-    // (What its knives and baskets served, a year as it lived its weeks: its days drying, its plant stores lost: [Band.toolWork].)
+    // (What its knives and baskets served, a year as it lived its weeks: the days its drying asked ([Band.dryAsk], so the
+    // drying its days held back counts too), its plant stores lost: [Band.toolWork].)
     val k = 1f / stepsPerYear
-    band.toolWork[ToolWork.DRY_DAYS] += k * (dryingDays * stepsPerYear - band.toolWork[ToolWork.DRY_DAYS])
+    band.toolWork[ToolWork.DRY_DAYS] += k * (band.dryAsk * stepsPerYear - band.toolWork[ToolWork.DRY_DAYS])
     band.toolWork[ToolWork.PLANT_LOST] += k * (max(0f, plantBefore - plantWorth(g)) * stepsPerYear - band.toolWork[ToolWork.PLANT_LOST])
     g.stores[Store.FRESH] += band.feastMeat
     small.deposit(DeadPool.CARRION, g.place, Kg(rotten + unskinned))
