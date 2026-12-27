@@ -111,6 +111,11 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
     // searches the glades, the wood and the wet floor by their ground and its liking for them, at each
     // patch's odds; [huntResidents].)
     var pv = PatchView(); val catchQ = FloatArray(nk * HUNT_PATCHES); val shareQ = FloatArray(nk * HUNT_PATCHES)
+    // (A band's dogs lend its hunters a nose among the trees, [DOG_NOSE]: the game they find there against what they would by
+    // their own senses, [sightAmongTrees].)
+    val dogScent = max(s.scent, DOG_NOSE * (band?.dogs?.dogShare ?: 0f))
+    fun nose(q: HuntPatch) = if (dogScent <= s.scent) 1f else
+        sightAmongTrees(s, pv.trees[q], dogScent) / sightAmongTrees(s, pv.trees[q], s.scent).coerceAtLeast(1e-3f)
     for (j in 0 until w.ground.size) {
         w.gameFrom[j] = w.games
         val p = w.ground.place[j]; val pl = Place(p)
@@ -123,7 +128,7 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             fauna.preyShares(k, pl, pv); pv.shares.a.copyInto(shareQ, k * HUNT_PATCHES)
             val gr = fauna.groundShelterOf(ps, pl)
             for (q in HuntPatch.entries) { val sh = pv.shares[q]; if (sh <= 0f) continue
-                val c = fauna.catchableIn(s, ps, ps.massKg, pl, gr, pv, q); catchQ[k * HUNT_PATCHES + q.ordinal] = c }
+                val c = fauna.catchableIn(s, ps, ps.massKg, pl, gr, pv, q); catchQ[k * HUNT_PATCHES + q.ordinal] = c * nose(q) }
         }
         fauna.splitSearch(s, pv)
         for (k in 0 until nk) {
