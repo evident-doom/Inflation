@@ -141,6 +141,13 @@ class Species(
      * nose, cats and people by the eye.
      */
     val scent: Float = 0f,
+    /**
+     * For hunters: how much of its game among trees it lets come to it, waiting at trails, licks and water, rather than
+     * finding it as it walks, 0..1 ([inflation.ecology.SIGHT_TREES]); its [stalking] unless given. A leopard or a lynx lies
+     * in wait; people walk the woods and see little of what is there (Olli 2026-12-27: their poor nose limits tracking in
+     * a wood, and should set them apart from the other hunters).
+     */
+    val ambush: Float = stalking,
     /** Its gut ([Gut]): how it digests coarse forage and how much of poor forage it eats. */
     val gut: Gut = Gut.FOREGUT,
     /**

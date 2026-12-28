@@ -454,6 +454,12 @@ internal const val DOG_DEATHS = 0.36f
 internal const val DOG_FED_SHARE = 0.13f
 internal const val DOG_HUNT = 1f
 internal const val DOG_PREY_KG = 25f
+/**
+ * The nose a band's dogs lend its hunters among trees at a full share of dogs ([Dogs.dogShare], [sightAmongTrees]): half
+ * a wolf's ([Species.scent] 0.8), as far as the dogs go out with the hunters and the hunters follow them (0.8 made forest hunts richer than before, fh1227). Mesolithic forest hunters hunted with dogs
+ * (Olli 2026-12-27: people's poor nose limits tracking in a wood).
+ */
+internal const val DOG_NOSE = 0.4f
 internal const val DOG_GUARD = 0.5f
 /**
  * Sowing: months (0 the one after midwinter) for sowing in autumn; share of its stored grain a band sows; person-days (of 6

@@ -1,6 +1,8 @@
 package inflation.tools
 
 import inflation.ecology.Catalogue
+import inflation.ecology.DOG_NOSE
+import inflation.ecology.sightAmongTrees
 import inflation.ecology.HUNT_PATCHES
 import inflation.ecology.HuntPatch
 import inflation.ecology.Niches
@@ -29,6 +31,7 @@ import inflation.ecology.splitSearch
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 import inflation.world.Place
+import kotlin.math.max
 
 /**
  * Why bands' hunts pay as they do in each kind of country, over [--years] (1 by default), every step: each band's week's
@@ -66,6 +69,8 @@ fun main(args: Array<String>) {
             val hunters = huntersShare(b) * forageHands(g)
             var swept = 0.0
             val credit = creditShare(b)
+            val dogScent = max(h.scent, DOG_NOSE * b.dogs.dogShare)
+            fun nose(q: HuntPatch) = if (dogScent <= h.scent) 1f else sightAmongTrees(h, pv.trees[q], dogScent) / sightAmongTrees(h, pv.trees[q], h.scent).coerceAtLeast(1e-3f)
             for (j in 0 until ground.size) {
                 val p = ground.place[j]; val pl = Place(p); val km2 = ground.km2[j]; if (km2 <= 0f) continue
                 swept += km2
@@ -76,7 +81,7 @@ fun main(args: Array<String>) {
                     val ps = fauna.kinds[k]; if (ps === h) continue
                     fauna.preyShares(k, pl, pv); pv.shares.a.copyInto(shareQ, k * HUNT_PATCHES)
                     val gr = fauna.groundShelterOf(ps, pl)
-                    for (q in HuntPatch.entries) { if (pv.shares[q] <= 0f) continue; catchQ[k * HUNT_PATCHES + q.ordinal] = fauna.catchableIn(h, ps, ps.massKg, pl, gr, pv, q) }
+                    for (q in HuntPatch.entries) { if (pv.shares[q] <= 0f) continue; catchQ[k * HUNT_PATCHES + q.ordinal] = fauna.catchableIn(h, ps, ps.massKg, pl, gr, pv, q) * nose(q) }
                 }
                 fauna.splitSearch(h, pv)
                 for (k in 0 until nk) {

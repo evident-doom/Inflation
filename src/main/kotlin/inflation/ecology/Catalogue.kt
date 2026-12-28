@@ -937,6 +937,10 @@ object Catalogue {
         habitat = Habitat(cover = 0f, rugged = 0f, wet = 0.2f),
         defence = 0.7f,
         stalking = 0.6f,
+        // (Among trees people find their game by the eye and by spoor as they walk: they walk past much of it, as a wolf does
+        // not by its nose; dogs lend them one, [DOG_NOSE]. 0.2, a share waiting at trails and licks, kept two-thirds of people
+        // in the forest over 40 years; 0 moved them on to the open woodlands, as the record has it, fh1228, Olli 2026-12-28.)
+        ambush = 0f,
         ferocity = 1.5f, // spears, numbers and fire: lions and hyenas give way
         // (With spears, bows and numbers people take game of any size, aurochs too; the danger is in [defence].)
         preyPreferredUpTo = Float.POSITIVE_INFINITY, preyUpTo = Float.POSITIVE_INFINITY,
