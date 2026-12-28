@@ -137,10 +137,12 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
             var met = 0f; var hit = 0f
+            // (A band's hunters wait for drinkers at the water, [WATER_BLIND].)
+            val blind = if (band != null) 1f - WATER_BLIND * fauna.metAtWater(ps, pl) else 1f
             for (q in HuntPatch.entries) {
                 val sh = shareQ[k * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !pv.has(q)) continue
                 val mq = pv.search[q] * sh / pv.area[q]
-                val open = VIGILANCE * (1f - pv.cover[q]) * openTo(s)
+                val open = VIGILANCE * (1f - pv.cover[q]) * openTo(s) * blind
                 val m = mq * goesOn(seenFirst(open, view.clear, band, ps, s, ps.groupSize.toFloat()), s, ps)
                 met += m; hit += m * killChance(catchQ[k * HUNT_PATCHES + q.ordinal], edge[k])
             }
@@ -370,6 +372,21 @@ internal fun GroupWorld.smallSeen(p: Place) = 1f - SMALL_HIDE * land.plants.grou
  * count against them.)
  */
 internal fun smallCatch(s: Species) = SMALL_CATCH * (if (s.human) 1f else min(1f, SMALL_HUNTER_KG / s.massKg))
+
+/**
+ * The share of a band's meetings with game of kind [ps] at [p] that its hunters make waiting at the water, from a blind and
+ * mostly by night, where the game sees them first only 1 - [WATER_BLIND] as often: the kind's trips to water a day
+ * ([waterTrips]: none for kinds that live on the water in their food while it is green, and fewer as it dries the more), as
+ * the water there is gathered into few holes rather than lying everywhere (1 - [inflation.world.HexDrinkingWater.animalWater]).
+ * In a wet forest the game drinks where it stands and no blind waits for it; on the dry steppe in the dry season the
+ * drinkers all come down to a few holes. (Hadza take much of their dry-season big game from blinds at water by night;
+ * Olli 2026-12-28: steppe big game hunting needs a boost, by the night-time water ambushes.)
+ */
+internal fun HexFauna.metAtWater(ps: Species, p: Place): Float =
+    min(1f, waterTrips(ps, p) * (1f - land.drink.animalWater(p)).coerceIn(0f, 1f))
+
+/** [metAtWater]: how much less often game drinking at a hole sees a band's hunters waiting there first than out on the ground. An estimate. */
+internal const val WATER_BLIND = 0.8f
 
 /**
  * The odds that game of kind [ps], [heads] of it come on together, sees [hunter] first and keeps out of its way: likelier
