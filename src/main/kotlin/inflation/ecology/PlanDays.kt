@@ -388,12 +388,13 @@ internal fun storeRate(b: Band, perDay: Float): Float {
 /**
  * The share of a harvest band [b] would still have to eat after keeping it half a year ([CROP_KEPT_WEEKS]), as its grain
  * keeps where it keeps it now: its damp and mould ([Store.SEED]) and the mice ([SEED_RODENTS]), less in the storage pits of
- * a house at home ([PIT_KEEP], [seedRodents]), and the insects in its stores as infested as they are now (at 15 °C, [infest]).
+ * a house at home ([PIT_KEEP], [seedRodents]), and the insects in its stores as infested as they are now (at 15 °C, [infest]),
+ * all less in its baskets and bags ([basketKeep]) and the damp and mould less as its skill parches it first ([skillKeep]).
  */
 internal fun cropKept(b: Band): Float {
     val home = if (b.atHome) b.house else 0f
-    val weekly = Store.SEED.lostWeekly * (1f - PIT_KEEP * home) + SEED_RODENTS * seedRodents(home, b.sealedLetsThrough()) +
-        Store.SEED.pestWeekly * b.pests * (1f - home * (1f - b.sealedLetsThrough()))
+    val weekly = (Store.SEED.lostWeekly * (1f - PIT_KEEP * home) * skillKeep(b) + SEED_RODENTS * seedRodents(home, b.sealedLetsThrough()) +
+        Store.SEED.pestWeekly * b.pests * (1f - home * (1f - b.sealedLetsThrough()))) * basketKeep(b)
     return (1f - weekly.coerceIn(0f, 1f)).pow(CROP_KEPT_WEEKS)
 }
 /** Weeks a harvest is kept on the mean, eaten evenly through the year till the next one. */
@@ -422,17 +423,20 @@ private const val SAVES_NONE = 1e-6f
 
 /**
  * What a [Mind.PLANS] band's tools served a year as it lived its weeks ([Band.toolWork]): days at plant work and of them at
- * seed and grain; and the seed and grain it got, kg of its need as its kit made them ([seedValue]).
+ * seed and grain; the seed and grain it got, kg of its need as its kit made them ([seedValue]); its days drying meat and fish
+ * ([keepAndSpoil]); the plant stores it lost to damp, mould, mice and insects, kg of its need; and its days at the other
+ * cutting its knives serve, butchering, skinning and craft work ([knifeCut]: CUT_DAYS, gathered step by step in CUT_WEEK).
  */
-enum class ToolWork { PLANT_DAYS, SEED_DAYS, SEED_FOOD }
+enum class ToolWork { PLANT_DAYS, SEED_DAYS, SEED_FOOD, DRY_DAYS, PLANT_LOST, CUT_DAYS, CUT_WEEK }
 
 /**
  * Band [b]'s (group [g]'s) tools in days (tier 2, as houses and weirs, [planDays]): for each tool it knows and lacks of a
  * whole kit, the days of work a whole kit would save it a year as it lived its weeks ([Band.toolWork]) over the years a
  * kit lasts ([Tool.wearPerYear]; a tool too heavy to carry, as long as it keeps the place, [keepYears], if less), against
  * the days a whole kit takes to make ([Tool.makeDays] a person, by its craft's skill). Each saves what the sim has it do:
- * - a basket speeds all plant work (more carried a trip), a sickle the seed and grain ([reapDaysPerKg]): the days at
- *   that work less those it would take with a whole kit;
+ * - a basket speeds all plant work (more carried a trip), a sickle the seed and grain ([reapDaysPerKg]), a knife the drying
+ *   ([KNIFE_GAIN]): the days at that work less those it would take with a whole kit; and baskets keep plant stores
+ *   ([basketKeep]): the food a whole kit would have kept of what it lost, as days of foraging at [perDay];
  * - spears and bows make more stalks end in a kill ([Band.huntEdge]), nets sweep more ground for small game and take
  *   more fish ([Band.snares], [Band.fishing]), grinding stones make more of the seed and grain it got ([seedValue]): the
  *   more food it would have got, as days of foraging at [perDay] (grinding stones less the days grinding it all would
@@ -461,7 +465,11 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
         fun speeds(days: Float, gain: Float) = days * (1f - (1f + gain * k) / (1f + gain))
         fun more(kg: Float, now: Float, whole: Float) = if (perDay > 0f && now > 0f) kg * (whole / now - 1f) / perDay else 0f
         val aYear = when (t) {
-            Tool.BASKET -> speeds(wk[ToolWork.PLANT_DAYS], BASKET_GAIN)
+            // (Baskets and bags keep its plant stores too: the food a whole kit would have kept of what it lost, [basketKeep].)
+            Tool.BASKET -> speeds(wk[ToolWork.PLANT_DAYS], BASKET_GAIN) +
+                (if (perDay > 0f) wk[ToolWork.PLANT_LOST] * (1f - (1f - BASKET_KEEP) / (1f - BASKET_KEEP * k)) / perDay else 0f)
+            // (Knives cut its meat and fish for the racks the faster: [KNIFE_GAIN].)
+            Tool.KNIFE -> speeds(wk[ToolWork.DRY_DAYS], KNIFE_GAIN) + speeds(wk[ToolWork.CUT_DAYS], KNIFE_CUT)
             Tool.SICKLE -> speeds(wk[ToolWork.SEED_DAYS], SICKLE_GAIN)
             // (Grinding stones make more of the seed and grain, but grinding it all takes its days: [GRIND_DAYS_PER_KG] a kilo,
             // the kilos as its food from them over what its kit made of a kilo.)
@@ -473,7 +481,7 @@ private fun HexGroups.toolRates(g: HexGroup, b: Band, perDay: Float, skip: Tool?
             Tool.BOAT -> boatFishMore(b.foodFrom[FoodFrom.FISH] * perYear, k, b.skill(Skill.PADDLING), perDay)
         }
         val lasts = (1f / t.wearPerYear).let { if (t.heavy) min(it, keepYears(b, ticksPerYear)) else it }
-        val whole = t.makeDays * people / b.makeSkill(t).coerceAtLeast(1e-3f)
+        val whole = t.makeDays * people / b.makeSkill(t).coerceAtLeast(1e-3f) / (if (cuts(t)) knifeCut(b) else 1f)
         val over = aYear / (1f - k) * lasts / whole
         if (TOOL_TRACE.wants(g.id.toLong(), b.campWeeks.toLong(), part = t.ordinal.toLong()))
             System.err.println(("tool trace: band %d, %s, %d grown, kit %.2f; a year as lived: %.0f plant days, %.0f seed days, %.0f kg of need from seed, %.0f kg meat, " +

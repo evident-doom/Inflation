@@ -155,11 +155,14 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
  * caught, in the [time] it has to spare; returns the kg left unskinned, for the scavengers.
  */
 internal fun GroupWorld.skinSmallGame(b: Band, time: BandTime, pelts: Float): Float {
-    val skinDays = min(time.leftFor(Activity.SKINS), SKIN_DAYS * pelts)
-    b.goods[Material.HIDE] += skinDays / SKIN_DAYS
+    // (Knives scrape and cut them the faster: [knifeCut].)
+    val perKg = SKIN_DAYS / knifeCut(b)
+    val skinDays = min(time.leftFor(Activity.SKINS), perKg * pelts)
+    b.goods[Material.HIDE] += skinDays / perKg
     time.spend(Activity.SKINS, skinDays)
-    stats.tally(Tally.hide(Tally.HideSource.SMALL_PELTS), (1000f * skinDays / SKIN_DAYS).roundToInt())
-    return max(0f, pelts - skinDays / SKIN_DAYS)
+    b.toolWork[ToolWork.CUT_WEEK] += skinDays
+    stats.tally(Tally.hide(Tally.HideSource.SMALL_PELTS), (1000f * skinDays / perKg).roundToInt())
+    return max(0f, pelts - skinDays / perKg)
 }
 
 /** Tallies the hide in the [took] kg of hide, bone and sinew a band took from kills of [ps] (none if no band), by [source]; returns [took]. */
@@ -400,10 +403,10 @@ internal fun preyWatch(ps: Species, hunter: Species, heads: Float): Float =
     2f * ps.senseKm / (ps.senseKm + hunter.senseKm) * heads.coerceAtLeast(1f).pow(EYES)
 
 /** [seenFirst]'s parts: how open the ground is to a hunter of its way ([open]), and how clear the weather and cover leave the view ([clear]). */
-private class View { var open = 0f; var clear = 0f }
+internal class View { var open = 0f; var clear = 0f }
 
 /** [seenFirst]'s parts at place [p] for hunter [s], into [out]. */
-private fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
+internal fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: View) {
     val cover = land.plants.cover(p)
     out.open = VIGILANCE * (1f - cover) * openTo(s)
     out.clear = 0.5f + 0.5f * sight(p, weather) / (1f - SIGHT_COVER * cover).coerceAtLeast(0.1f)

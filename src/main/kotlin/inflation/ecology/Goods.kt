@@ -81,7 +81,7 @@ enum class Tool(val recipe: Map<Material, Float>, val skill: Skill, val wearPerY
     SICKLE(mapOf(Material.STONE to 0.2f, Material.BONE to 0.3f, Material.RESIN to 0.05f), Skill.KNAPPING, 0.7f, 1f, listOf(Skill.GATHER), Skill.GATHER, hafted = true),
     /** Mortars, pestles and querns: nuts, acorns and seeds made into meal. Too heavy to move. */
     GRINDER(mapOf(Material.GROUND_STONE to 15f), Skill.PECKING, 0.05f, 3f, listOf(Skill.GATHER), Skill.GATHER, heavy = true),
-    /** Baskets and bags: carrying the harvest home and keeping it. */
+    /** Baskets and bags: carrying the harvest home and keeping it ([plantKeep]: mice, insects and damp kept out). */
     BASKET(mapOf(Material.FIBRE to 3f), Skill.CORDAGE, 0.7f, 2f, listOf(Skill.GATHER, Skill.STONE_BOILING, Skill.LEACHING), Skill.GATHER,
         known = true),
     /** Sewn, fitted clothes and footwear of hide and fur: winter becomes bearable. */
@@ -100,5 +100,11 @@ enum class Tool(val recipe: Map<Material, Float>, val skill: Skill, val wearPerY
      */
     BOAT(mapOf(Material.WOOD to 5f, Material.FIBRE to 0.5f, Material.RESIN to 0.1f), Skill.BOATBUILDING, 0.2f, 6f, listOf(Skill.PADDLING), Skill.PADDLING,
         heavy = true),
+    /**
+     * Knives of flint blades hafted in wood: meat and fish cut thin for the racks the faster ([KNIFE_GAIN], [keepAndSpoil]).
+     * Recipe, wear and making days are estimates, as a small spear head's (Olli 2026-12-26: storing by skill, tools and
+     * materials). Last, so saves made before it load.
+     */
+    KNIFE(mapOf(Material.STONE to 0.1f, Material.WOOD to 0.1f), Skill.KNAPPING, 1f, 0.5f, listOf(Skill.STORE, Skill.SMOKING, Skill.SALTING), Skill.STORE, hafted = true, known = true),
 }
 

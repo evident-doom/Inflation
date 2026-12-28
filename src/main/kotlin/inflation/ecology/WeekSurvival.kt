@@ -49,7 +49,7 @@ internal fun HexGroups.survivalDays(g: HexGroup, b: Band, weather: Weather, time
     val shelterAsk = shelterWork(b, people, shelter0, SHELTER_MOST)
     // (Its clothes, as far as the days, its hides and sinew and its skill make them: [makeTools].)
     val clothes0 = b.has(Tool.CLOTHES)
-    val clothesEach = Tool.CLOTHES.makeDays * people / b.makeSkill(Tool.CLOTHES)
+    val clothesEach = Tool.CLOTHES.makeDays * people / b.makeSkill(Tool.CLOTHES) / knifeCut(b)
     val asks = enumFloats<WeekWork>(); asks[WeekWork.FOOD] = foodAsk; asks[WeekWork.FIRE] = fuelMost(g, hands); asks[WeekWork.SHELTER] = shelterAsk
     asks[WeekWork.CLOTHES] = if (b.knows[Tool.CLOTHES]) makeTools(b, people, null, Tool.CLOTHES) else 0f
     fun clothesOf(work: Float) = if (clothesEach > 0f) min(1f, clothes0 + work / clothesEach) else clothes0

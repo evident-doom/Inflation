@@ -238,7 +238,8 @@ internal fun HexGroups.makeTools(b: Band, people: Float, time: BandTime?, only: 
         val left = min(most, time?.leftFor(Activity.TOOLS) ?: Float.MAX_VALUE)
         if (left <= 0f || people <= 0f) break
         val way = b.makeWay(t)
-        val daysEach = t.makeDays * people / b.makeSkill(t) // for a whole band's kit
+        // (For a whole band's kit; knives shave, cut and scrape its wood, bone and hide the faster: [knifeCut].)
+        val daysEach = t.makeDays * people / b.makeSkill(t) / (if (cuts(t)) knifeCut(b) else 1f)
         // (Blades get several times the edge out of a kilo of flint.)
         val stoneUse = if (way == Skill.BLADES || way == Skill.MICROLITHS) BLADE_STONE else 1f
         var can = min(1f - b.kit[t], left / daysEach)
@@ -271,6 +272,7 @@ internal fun HexGroups.makeTools(b: Band, people: Float, time: BandTime?, only: 
         // (What it makes now is as good as its hands: the kit's quality is the mean of old and new, by share.)
         b.made[t] = (b.kit[t] * b.made[t] + can * b.makeQuality(t)) / (b.kit[t] + can)
         b.kit[t] += can; time.spend(Activity.TOOLS, can * daysEach)
+        if (cuts(t)) b.toolWork[ToolWork.CUT_WEEK] += can * daysEach
         b.practise(way); b.practise(Skill.TINKER, 0.02f * PRACTICE)
         // (And tries the other ways of the craft it knows now and then, so a new way can come to beat the old.)
         for (o in Skill.of(way.domain)) if (o != way && b.knowsSkill[o]) b.practise(o, 0.2f * PRACTICE * b.edge(Skill.TINKER))
@@ -298,7 +300,7 @@ internal fun GroupWorld.makeSpares(b: Band, people: Float, time: BandTime) {
         val left = time.leftFor(Activity.TOOLS)
         if (left <= 0f) break
         val way = b.makeWay(t)
-        val daysEach = t.makeDays / skill // a person's set
+        val daysEach = t.makeDays / skill / (if (cuts(t)) knifeCut(b) else 1f) // a person's set
         val stoneUse = if (way == Skill.BLADES || way == Skill.MICROLITHS) BLADE_STONE else 1f
         fun use(m: Material) = if (m == Material.STONE) stoneUse else 1f
         var can = min(room, left / daysEach)
@@ -566,6 +568,9 @@ internal const val TANNED_WEAR = 0.5f
 /** The material that makes tool [t] well (with trade on): good stone for stone tools, ochre for tanned clothes; null for the others. */
 fun fineMaterial(t: Tool): Material? = FINE_MATERIAL[t.ordinal]
 /** [fineMaterial] of each tool, worked out once (it is asked for in every hunt's odds: [Band.huntEdge]). */
+/** Whether making [t] is cutting work a knife serves: shaping wood, bone or hide ([knifeCut]). */
+internal fun cuts(t: Tool) = Material.WOOD in t.recipe || Material.BONE in t.recipe || Material.HIDE in t.recipe
+
 private val FINE_MATERIAL: Array<Material?> = Tool.entries.map { t -> when { Material.STONE in t.recipe -> Material.STONE; t == Tool.CLOTHES -> Material.OCHRE; else -> null } }.toTypedArray()
 /**
  * How much faster tool [t] wears for being made well only in share [fine] (of its material) and made by hands of quality
