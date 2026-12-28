@@ -29,6 +29,13 @@ class HexDrinkingWater(land: HexLand) : HexLandPart(land) {
      */
     @Transient private val riverClassKmMean = Array(RIVER_CLASS_M3S.size) { FloatArray(n) }
     @Transient private val riverClassKmLeast = Array(RIVER_CLASS_M3S.size) { FloatArray(n) }
+    /**
+     * Where game comes down to drink at each place: its springs ([springsIn]), the streams of each size ([RIVER_CLASS_M3S])
+     * through it, km ([riverClassKm]), and its fresh lake shore, km ([shoreKm]): what [spots] counts the drinking spots of.
+     */
+    @Transient private val springsIn = FloatArray(n)
+    @Transient private val riverClassKm = Array(RIVER_CLASS_M3S.size) { FloatArray(n) }
+    @Transient private val shoreKm = FloatArray(n)
     /** Mean distance from each place's ground to a fresh lake or a spring, km: where no stream runs. */
     @Transient private val stillKmMean = FloatArray(n)
     /** Share of each place's ground within an easy walk of a stream or dry bed (a valley draining [WADI_KM2] or more); area of those beds, m². */
@@ -72,6 +79,21 @@ class HexDrinkingWater(land: HexLand) : HexLandPart(land) {
     val snowWater = FloatArray(n)
     /** 1 where the lying snow has been iced over by rain on it (see [snowWater]), until fresh snow falls on it or it is gone. */
     val iced = FloatArray(n)
+    /**
+     * This week: the spots at each place where its game drinks, however many come to each: a spring each, a stretch of each
+     * stream still running ([RIVER_SPOT_KM]) and of fresh lake shore ([SHORE_SPOT_KM]), and floodwater by its area
+     * ([POOL_SPOT_KM2]); where pools stand everywhere, or the game eats snow, without number ([MANY_SPOTS]). How gathered
+     * its drinkers are ([gathered]): a waterhole in dry country draws all the game round it to one spot, and a river's bank
+     * kilometres long spreads them out along it. (Spots only: the water within reach is [water].)
+     */
+    @Transient val spots = FloatArray(n)
+    /**
+     * The spots where game drinks that wait for it at place [p] this week ([spots]) as a share of all the spots there: of the
+     * game drinking at [p], the share that comes to those [watched] spots. None where there is no water at [p].
+     */
+    fun gathered(p: Place, watched: Float): Float = if (spots[p] > 0f) min(1f, watched / spots[p]) else 0f
+    /** The spots where game drinks at [p] in a usual week, without the pools of a wet week or a flood ([spots]): at least 1. */
+    fun lastingSpots(p: Place): Float = max(1f, springsIn[p] + riverClassKm[0][p] / RIVER_SPOT_KM + shoreKm[p] / SHORE_SPOT_KM)
 
     /**
      * This week: 1 where a well people have dug at the place's hex reaches below the water table ([inflation.ecology.Built.WELL]),
@@ -157,12 +179,15 @@ class HexDrinkingWater(land: HexLand) : HexLandPart(land) {
             springKmLeast[p] = hw.placeCells[p].minOf { dSpring[it] }
             stillKmMean[p] = mean(p) { min(dLake[it], min(dSpring[it], MAX_WATER_KM)) }
             streamKm[p] = mean(p) { min(dRiver[it], HexHydrology.MAX_DRAIN_KM) }
+            springsIn[p] = hw.placeCells[p].count { spring[it] }.toFloat()
+            shoreKm[p] = (hw.placeCells[p].count { !world.isSea[it] && !world.water.isLake(it) && dLake[it] <= 1.5f * grid.cellKm } * grid.cellKm).toFloat()
         }
         for ((k, least) in RIVER_CLASS_M3S.withIndex()) {
             val d = if (k == 0) dRiver else near { !world.isSea[it] && !world.water.isLake(it) && world.water.discharge[it] >= least }
             for (p in 0 until n) {
                 riverClassKmMean[k][p] = mean(p) { min(min(d[it], dLake[it]), min(dSpring[it], MAX_WATER_KM)) }
                 riverClassKmLeast[k][p] = hw.placeCells[p].minOf { d[it] }
+                riverClassKm[k][p] = (hw.placeCells[p].count { !world.isSea[it] && !world.water.isLake(it) && world.water.discharge[it] >= least } * grid.cellKm).toFloat()
             }
         }
     }
@@ -203,6 +228,9 @@ class HexDrinkingWater(land: HexLand) : HexLandPart(land) {
                 else -> iced[p]
             }
             snowWater[p] = if (snow && iced[p] < 0.5f) 1f else 0f
+            spots[p] = if (pools > 0f || snowWater[p] > 0f) MANY_SPOTS else
+                (if (thawed && springs > 0f) springsIn[p] else 0f) + (if (k >= 0) riverClassKm[k][p] / RIVER_SPOT_KM else 0f) +
+                    shoreKm[p] / SHORE_SPOT_KM + flooded * land.areaKm2[p] / POOL_SPOT_KM2
             dug[p] = if (thawed) {
                 max(nearBed[p] * (1f - SAND_M * (1f - sand[p]) / DIG_M), nearRiver[p] * (1f - hydro.waterTableM(p) / DIG_M)).coerceIn(0f, 1f)
             } else 0f
@@ -231,6 +259,16 @@ class HexDrinkingWater(land: HexLand) : HexLandPart(land) {
         const val DRINK_KM = 3f
         const val MAX_WATER_KM = 60f
         const val POOL_WETNESS = 0.8f
+        /**
+         * The stretch of a stream, km, and of a lake shore, km, that makes one spot where game comes down to drink ([spots]):
+         * where the bank is low and open, at fords and bars; game trails to a river come down to it at such places, a few
+         * hundred metres to a kilometre or two apart (an estimate). The floodwater, km², that makes one.
+         */
+        const val RIVER_SPOT_KM = 1f
+        const val SHORE_SPOT_KM = 1f
+        const val POOL_SPOT_KM2 = 1f
+        /** The spots where game drinks ([spots]) where pools stand everywhere: without number. */
+        const val MANY_SPOTS = 1e6f
         /**
          * [deep]: a river's usual flow, m³/s, from which it holds pools deep enough for a hippo to lie in by day: the
          * coastal rivers of the Levant that kept them into historical times were of tens of m³/s (from memory); a guess at

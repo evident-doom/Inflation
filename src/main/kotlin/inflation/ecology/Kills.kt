@@ -377,13 +377,16 @@ internal fun smallCatch(s: Species) = SMALL_CATCH * (if (s.human) 1f else min(1f
  * The share of a band's meetings with game of kind [ps] at [p] that its hunters make waiting at the water, from a blind and
  * mostly by night, where the game sees them first only 1 - [WATER_BLIND] as often: the kind's trips to water a day
  * ([waterTrips]: none for kinds that live on the water in their food while it is green, and fewer as it dries the more), as
- * the water there is gathered into few holes rather than lying everywhere (1 - [inflation.world.HexDrinkingWater.animalWater]).
- * In a wet forest the game drinks where it stands and no blind waits for it; on the dry steppe in the dry season the
- * drinkers all come down to a few holes. (Hadza take much of their dry-season big game from blinds at water by night;
- * Olli 2026-12-28: steppe big game hunting needs a boost, by the night-time water ambushes.)
+ * many of them as come to the [BLIND_SPOTS] spots its hunters watch ([inflation.world.HexDrinkingWater.gathered]). At a
+ * waterhole in dry country all the game round it comes to the hunters there; along a river kilometres long, or in a wet
+ * forest where the game drinks where it stands, few of them do. (Hadza hunters shoot most of their game from blinds at
+ * the few waterholes left late in the dry season, mostly by night: Marlowe 2010, from memory; Olli 2026-12-28.)
  */
 internal fun HexFauna.metAtWater(ps: Species, p: Place): Float =
-    min(1f, waterTrips(ps, p) * (1f - land.drink.animalWater(p)).coerceIn(0f, 1f))
+    min(1f, waterTrips(ps, p)) * land.drink.gathered(p, BLIND_SPOTS)
+
+/** [metAtWater]: the spots where game drinks that a band's hunters watch from blinds, a few of them at a time (an estimate). */
+internal const val BLIND_SPOTS = 2f
 
 /** [metAtWater]: how much less often game drinking at a hole sees a band's hunters waiting there first than out on the ground. An estimate. */
 internal const val WATER_BLIND = 0.8f

@@ -220,6 +220,8 @@ internal fun HexGroups.bandWeek(g: HexGroup, b: Band, weather: Weather, date: Da
     buildWeir(g, b, h, time)
     // Where it has had to dig for its water at home, it sinks a well there, or deepens or mends the one there, as far as its time goes.
     buildWell(g, b, h, time)
+    // Where game crowds to few spots to drink by its camp, it rings them with pits and snares, or mends those there, as far as its time and timber go.
+    buildPits(g, b, h, time)
     // (What its people worked and walked for bands it owed is paid of what is left, its rest, and waits for later weeks beyond it.)
     if (b.labourOwed > 0f) { val paid = min(b.labourOwed, max(0f, time.left)); time.spend(Activity.HOUSES, paid); b.labourOwed -= paid }
     // (Last, of its rest and the lent days still unused: a monument at holy ground, or its houses adorned. Done before the week's
@@ -295,6 +297,7 @@ internal fun HexGroups.choreAsks(g: HexGroup, b: Band, date: Date, asks: EnumFlo
             minOf(1f - palisadeAt(g, h), b.goods[Material.WOOD] / (PALISADE_WOOD * people)).coerceAtLeast(0f) * palisadeDays(b) * people)
         ask(Activity.WEIRS, weirAsk(g, b, h))
         ask(Activity.WELLS, wellAsk(g, b, h))
+        ask(Activity.TRAPS, pitAsk(g, b, h))
     }
     // (Its own crop, ripe, it brings in wherever it has come from, in sowing's time: held first, with the herders' days,
     // not asked here: [planWeek].)

@@ -221,7 +221,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
         if (watch) println("forage watch ${g.id} pass $pass: fed ${w.fed} busy ${w.busy} gain ${o.gain.a.toList()} spent ${o.spent.a.toList()} used ${o.used}; " +
             (0 until o.m).joinToString("; ") { i -> "${o.type[i].label} k${o.kind[i]} ${o.from[i]} p${o.place[i]} r=${o.rate[i]} e=${o.kg[i]} v=${o.value[i]} w=${o.weight[i]} h=${o.time[i]}" })
         if (first && w.band != null) noteUnused(w, o)
-        if (first && w.band != null) { w.fishPull = max(o.pull(Food.FISH), o.pull(Food.FISH, FoodSource.RUN)); w.weirPull = o.pullAt(w.weirProbe) }
+        if (first && w.band != null) { w.fishPull = max(o.pull(Food.FISH), o.pull(Food.FISH, FoodSource.RUN)); w.weirPull = o.pullAt(w.weirProbe); w.pitPull = o.pullAt(w.pitProbe) }
         note(g) {
             "%spass %d: took up %d of %d foods, best first: ".format(if (w.storing) "stores, " else "", pass + 1, o.used, o.m) + (0 until min(o.used, 6)).joinToString(", ") { r -> val i = o.order[r]
                 (if (o.type[i] == Food.BIG_GAME) fauna.kinds[o.kind[i]].name else o.type[i].label) + " %.1f kg/day of work".format(o.profit[i]) }
@@ -599,6 +599,8 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     var weirProbe = 0f; var weirPull = 0f
     // (A whole weir there this week: what it would take, kg of its need, and the days its traps would want: for [Band.weirFood].)
     var weirFood = 0f; var weirTend = 0f
+    // (As for the weir, for pits and snares ringing the spots where game drinks by the camp: [offerPits], [Band.pitPull].)
+    var pitProbe = 0f; var pitPull = 0f; var pitFood = 0f; var pitTend = 0f
     // (The band's days at gathering plant food this week, and of them at seed and grain: what its tools speed, for [Band.toolWork].)
     var plantWorkDays = 0f; var seedWorkDays = 0f
     // (A band's grease rendered from bones, kg, and what it feeds.)
@@ -757,6 +759,10 @@ internal fun GroupWorld.recordFood(g: HexGroup, band: Band, w: ForageWeek) {
     // (And what a whole weir by its camps would have taken and wanted tended as it lived its weeks, a year: [Band.weirFood].)
     band.weirFood += k * (w.weirFood * stepsPerYear - band.weirFood)
     band.weirTend += k * (w.weirTend * stepsPerYear - band.weirTend)
+    // (So with pits and snares at the water: whether a ring of them would pay goes with the season's water, [offerPits].)
+    band.pitPull = w.pitPull
+    band.pitFood += k * (w.pitFood * stepsPerYear - band.pitFood)
+    band.pitTend += k * (w.pitTend * stepsPerYear - band.pitTend)
     // (And what its tools served, a year as it lived its weeks: [Band.toolWork].)
     fun work(t: ToolWork, v: Float) { band.toolWork[t] += k * (v * stepsPerYear - band.toolWork[t]) }
     // (Days a hand, as the week's busy days are: the band's are its hands'.)

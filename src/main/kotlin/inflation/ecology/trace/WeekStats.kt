@@ -169,6 +169,7 @@ enum class Met(val label: String) {
     BANDS_BUILT_PALISADES("bands built palisades"),
     BANDS_BUILT_WEIRS("bands built weirs"),
     BANDS_DUG_WELLS("bands dug wells"),
+    BANDS_DUG_PITS("bands dug pits and set snares at the water"),
     BANDS_BUILT_PENS("bands built pens for their herds"),
     BANDS_BURNED_OFF_GRASS("bands burned off grass"),
     BANDS_CARRIED_THEIR_DEAD("bands carried their dead to their ancestors"),

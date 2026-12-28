@@ -62,6 +62,8 @@ internal class WorksPainter(private val sim: HexSim) {
                 Built.WEIR -> w.weirs++
                 Built.WELL -> w.wells++
                 Built.MONUMENT -> w.monument = max(w.monument, st.size)
+                // (Pits and snares at the water are not drawn: listed with the hex's works.)
+                Built.PITS -> {}
             }
         }
         val food = sim.fauna.food
@@ -284,6 +286,7 @@ internal class WorksPainter(private val sim: HexSim) {
                 Built.WEIR -> "weir %.0f m across the river: %s; %s".format(st.size, stands, who)
                 Built.WELL -> "well %.0f m deep: %s; %s".format(st.size, stands, who)
                 Built.MONUMENT -> "monument of %.0f person-days: %s; %s".format(st.size, stands, who)
+                Built.PITS -> "pits and snares at %.1f spots where game drinks: %s; %s".format(st.size, stands, who)
             })
         }
         val food = sim.fauna.food

@@ -98,7 +98,9 @@ enum class BandWay(val label: String) {
      * palisade's ([TIME_PALISADE]): need gates all three ([weirAsk], [wellAsk], [fortifies]), and this weighs what need asks.
      * (Last among the ways, so a band saved before them keeps its other ways where they were.)
      */
-    TIME_WEIRS("time: weirs"), TIME_WELLS("time: wells");
+    TIME_WEIRS("time: weirs"), TIME_WELLS("time: wells"),
+    /** As [TIME_WEIRS], for its pits and snares at the water ([pitAsk]). Last, as they are. */
+    TIME_TRAPS("time: pits and snares");
     /** Its place among the ways' outputs. */
     val slot get() = WaysOut.WAYS + ordinal
 }
@@ -127,6 +129,7 @@ fun timeWay(a: Activity): BandWay? = when (a) {
     Activity.CACHING -> BandWay.TIME_CACHING
     Activity.WEIRS -> BandWay.TIME_WEIRS
     Activity.WELLS -> BandWay.TIME_WELLS
+    Activity.TRAPS -> BandWay.TIME_TRAPS
     Activity.FIREWOOD, Activity.MOVING, Activity.LEISURE -> null
 }
 /** The way that sets how keenly a band lays food [t] by ([Band.storeWill]). */

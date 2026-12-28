@@ -32,8 +32,9 @@ class NarrowReceiversTest {
          * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse); and
          * liveWeek's weekHazards, which reads the band's ways ([inflation.ecology.dialed]) and its beasts of prey. And, from
          * 2026-12-07, the 9 of the planning band's mind, restored as they were before #804 dropped it (PlanDays, PlanLook,
-         * ReckonedMove, PlanBands): to be narrowed where they need less.
+         * ReckonedMove, PlanBands): to be narrowed where they need less. And from 2026-12-28 the 5 of pits and snares at the
+         * water, as the weir's are (offerPits offers foods; pitsAt, pitLack, pitAsk and buildPits read the run's structures).
          */
-        const val HEXGROUPS_EXTENSIONS = 283
+        const val HEXGROUPS_EXTENSIONS = 288
     }
 }

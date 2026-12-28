@@ -104,7 +104,9 @@ internal enum class Party { HUNTERS, GATHERERS, CHILDREN }
  * band's [Food.ROOTS], the fallen mast, picked up as fruit is picked ([BAND_FRUIT_DAYS_PER_KG]: pine nuts in the Great Basin
  * gave some 840-1,400 kcal/h, Simms 1987, from memory); of [Food.GRAIN], a sown field's.
  */
-internal enum class FoodSource { PLAIN, SHELLFISH, WEIR, RUN, MAST, FIELD }
+internal enum class FoodSource { PLAIN, SHELLFISH, WEIR, RUN, MAST, FIELD,
+    /** Of big game, what a band's pits and snares at the water took ([offerPits]). */
+    PITS }
 
 /**
  * Offers [t] to [w]'s party in [o]: [r] a day of [e] kg each, taking [h] days each, each kg feeding [rich] times a kg of [t]
@@ -139,13 +141,13 @@ private fun HexGroups.harassedDays(p: Place, h: Float) = h * (1f + HexSmallLife.
  * (Sized from the offers themselves: a camp's own foods are not covered by its way's, which a band that stayed has little of.)
  */
 internal fun mostOffers(w: ForageWeek): Int =
-    w.games + w.g.path.size * PATH_OFFERS + (w.gatherAt.size + w.roundCamp.size) * PLANT_OFFERS + (if (w.band != null) CAMP_OFFERS else 0)
+    w.games + w.g.path.size * PATH_OFFERS + (w.gatherAt.size + w.roundCamp.size) * PLANT_OFFERS + (if (w.band != null) CAMP_OFFERS + w.nk else 0)
 
 /** Foods offered a hex along a party's way: small game, carrion, and bones (cracked, or for a band rendered; one or the other). */
 private const val PATH_OFFERS = 3
 /** Plant foods offered a place a party gathers on: fruit, roots, mast (a beast's roots and mast are one), finds, grass seed, wild grain and sown grain. */
 private const val PLANT_OFFERS = 7
-/** Foods offered at a band's camp: its children's small game, fish, shellfish, the spring run and the weir's catch. */
+/** Foods offered at a band's camp: its children's small game, fish, shellfish, the spring run and the weir's catch (and besides, each kind its pits take, [offerPits]). */
 private const val CAMP_OFFERS = 5
 
 /**
@@ -168,6 +170,8 @@ internal fun HexGroups.offerFoods(w: ForageWeek, o: Offers) {
     // Bands fish the river, the lake or the sea by their camp, as their skill and nets allow ([Band.fishing]); and gather
     // shellfish off the shore, which wants neither ([FoodSource.SHELLFISH]).
     if (band != null) offerWater(w, o, band)
+    // And what its pits and snares at the water by its camp take, where it has them ([Built.PITS]).
+    if (band != null) offerPits(w, o, band)
 }
 
 /**
@@ -366,6 +370,62 @@ private fun HexGroups.offerWater(w: ForageWeek, o: Offers, band: Band) {
     w.weirProbe = if (wholeKg > 0f && w.gatherers > 0f)
         w.weigh(Food.FISH) * band.effort[Food.FISH] / harassedDays(g.place, weirDays(whole, wholeKg) / w.gatherHands + w.eats) else 0f
     if (wholeKg > 0f) { w.weirFood = wholeKg * w.worth(Food.FISH); w.weirTend = weirDays(whole, wholeKg) * wholeKg }
+}
+
+/**
+ * What [band]'s pits and snares ringing the spots where game drinks by its camp take, into [o] ([Built.PITS]): of each kind
+ * they hold ([pitTakes]), its drinkers at the camp's place that come to the spots ringed
+ * ([inflation.world.HexDrinkingWater.gathered]), one trip to water in [PIT_TAKE]. Checking them takes [PIT_TEND_DAYS] a day
+ * a spot ringed, shared over what they take, and each kill its butchering and carrying home; the game's watch counts for
+ * nothing, and no hunter is hurt. A ring round the one waterhole in dry country takes all the game round it that drinks; a
+ * stretch of a river's bank, or of a wet forest where the game drinks anywhere, few. And what a whole ring there would pay
+ * it, as it weighs big game, a day of its tending and handling ([ForageWeek.pitProbe], [pitAsk]).
+ */
+private fun HexGroups.offerPits(w: ForageWeek, o: Offers, band: Band) {
+    val g = w.g; val p = g.place; val h = hw.placeHex[p]
+    w.pitProbe = 0f; w.pitFood = 0f; w.pitTend = 0f
+    val drink = land.drink
+    val ringed = pitsAt(g, h); val whole = pitRingSpots(p)
+    val share = drink.gathered(p, ringed); val wholeShare = drink.gathered(p, whole)
+    if (wholeShare <= 0f && share <= 0f) return
+    val area = land.areaKm2[p]
+    val credit = creditShare(band)
+    val most = killKeeps(band, w.wantAll, w.weather.temperature[p])
+    val cut = knifeCut(band)
+    val nk = w.nk
+    // (Of each kind, the kills a day if all the spots there were ringed, and the food and days of a kill.)
+    val comes = FloatArray(nk); val meat = FloatArray(nk); val rich = FloatArray(nk); val handle = FloatArray(nk)
+    var wholeKg = 0f; var wholeDays = 0f; var kills = 0f
+    for (k in 0 until nk) {
+        val ps = fauna.kinds[k]
+        if (!pitTakes(ps)) continue
+        val grown = fauna.adults[k][p]; val dens = grown + fauna.young[k][p]
+        if (dens <= 0f) continue
+        comes[k] = dens * area * fauna.waterTrips(ps, p) * PIT_TAKE
+        if (comes[k] <= 0f) continue
+        meat[k] = min(ps.massKg * credit, most)
+        if (meat[k] <= 0f) { comes[k] = 0f; continue }
+        rich[k] = 1f + fatOfKill(k, p, meat[k], band) * grown / dens / meat[k] * (w.fatFeeds / w.feeds(Food.BIG_GAME).coerceAtLeast(1e-6f) - 1f)
+        handle[k] = handlingDays(g.species, (grown * ps.massKg + fauna.young[k][p] * fauna.youngKg(k)) / dens) / cut
+        val c = comes[k] * wholeShare
+        wholeKg += c * meat[k] * rich[k]; wholeDays += c * (handle[k] + meat[k] * w.meatDaysPerKg)
+        kills += comes[k] * share
+    }
+    // (The pits standing there: each kind as many of its drinkers as come to them.)
+    if (kills > 0f) {
+        val tend = PIT_TEND_DAYS * ringed / kills
+        for (k in 0 until nk) if (comes[k] > 0f) {
+            val before = o.m
+            offer(w, o, Food.BIG_GAME, k, p, comes[k] * share, meat[k], handle[k] + meat[k] * w.meatDaysPerKg + tend, rich = rich[k], src = FoodSource.PITS)
+            if (o.m > before) { o.met[before] = comes[k] * share; o.tries[before] = 0f; o.cut[before] = handle[k] }
+        }
+    }
+    // (A whole ring there: what it would pay, as it weighs big game, a day of its tending and handling.)
+    if (wholeKg > 0f) {
+        val aDay = PIT_TEND_DAYS * whole + wholeDays
+        w.pitProbe = w.weigh(Food.BIG_GAME) / harassedDays(p, aDay / wholeKg)
+        w.pitFood = wholeKg * days * w.worth(Food.BIG_GAME); w.pitTend = aDay * days
+    }
 }
 
 /** [forage]'s taking of the foods [w]'s party took up in [o], at those rates for the [f] share of its working days. */

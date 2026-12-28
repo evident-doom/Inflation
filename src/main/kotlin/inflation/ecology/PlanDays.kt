@@ -72,7 +72,7 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     val (gruel, gruelAsk) = gruelRate(g, b, look)
     val tools = toolRates(g, b, perDay, skip = if (gruel > 0f) Tool.GRINDER else null, look = look)
     // (The stores, and the tools that pay by the food they add, in lives by the same forecast: [planRates].)
-    val rate = planRates(g, b, weather, perDay, asks[Activity.HOUSES] > 0f, asks[Activity.WEIRS] > 0f, look, tools)
+    val rate = planRates(g, b, weather, perDay, asks[Activity.HOUSES] > 0f, asks[Activity.WEIRS] > 0f, asks[Activity.TRAPS] > 0f, look, tools)
     val acts = SCORED_ACTS
     val ask = FloatArray(SCORED_ITEMS) { asks[acts[it]] }
     rate[GRUEL] = gruel; ask[GRUEL] = gruelAsk
@@ -142,6 +142,7 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
     add(PlanTier.STORES_ASKED, days(Activity.FOOD, ask[0])); add(PlanTier.STORES_HELD, days(Activity.FOOD, d[0]))
     add(PlanTier.HOUSES_ASKED, days(Activity.HOUSES, ask[HOUSES])); add(PlanTier.HOUSES_HELD, days(Activity.HOUSES, d[HOUSES]))
     add(PlanTier.WEIRS_ASKED, days(Activity.WEIRS, ask[WEIRS])); add(PlanTier.WEIRS_HELD, days(Activity.WEIRS, d[WEIRS]))
+    add(PlanTier.TRAPS_ASKED, days(Activity.TRAPS, ask[TRAPS])); add(PlanTier.TRAPS_HELD, days(Activity.TRAPS, d[TRAPS]))
     add(PlanTier.TOOLS_ASKED, days(Activity.TOOLS, ask[GRUEL] + ask[TOOLS])); add(PlanTier.TOOLS_HELD, days(Activity.TOOLS, d[GRUEL] + d[TOOLS]))
     add(PlanTier.GRUEL_ASKED, days(Activity.TOOLS, ask[GRUEL])); add(PlanTier.GRUEL_HELD, days(Activity.TOOLS, d[GRUEL]))
     add(PlanTier.SOWING_ASKED, days(Activity.SOWING, ask[SOW])); add(PlanTier.SOWING_HELD, days(Activity.SOWING, d[SOW]))
@@ -171,7 +172,7 @@ internal fun HexGroups.planDays(g: HexGroup, b: Band, weather: Weather, time: Ba
  * Not foreseen, as in [yearAhead]: the larder spoiling or raided, and the year beyond the next. ([houses]: whether it asks
  * for days for houses; the houses are reckoned only then.)
  */
-private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: Float, houses: Boolean, weirs: Boolean, look: DaysLook? = null,
+private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: Float, houses: Boolean, weirs: Boolean, pits: Boolean, look: DaysLook? = null,
     tools: ToolReckon? = null): FloatArray {
     val year = yearAhead(g, b, weather)
     val need = g.dailyNeedKg.coerceAtLeast(1e-3f)
@@ -277,6 +278,23 @@ private fun HexGroups.planRates(g: HexGroup, b: Band, weather: Weather, perDay: 
                 "(given days at 1 or more)").format(g.id, weather.date, g.size, b.campWeeks, years, whole, b.weirFood,
                 if (perDay > 0f) b.weirFood / perDay else 0f, perDay, b.weirTend, WEIR_WEAR * whole, rate[WEIRS]))
     }
+    if (pits) {
+        // (A whole ring of pits and snares at the water by its camp, as a weir: the days of foraging the game it would take a
+        // year as the band lived ([Band.pitFood]), less its checking ([Band.pitTend]) and its digging again ([PIT_WEAR] a year),
+        // over the years it expects to keep the place, against its digging.)
+        val whole = pitRingSpots(g.place) * pitDaysPerSpot(b)
+        val years = keepYears(b, ticksPerYear)
+        val aYear = (if (perDay > 0f) b.pitFood / perDay else 0f) - b.pitTend - PIT_WEAR * whole
+        rate[TRAPS] = if (whole > 0f) aYear * years / whole else 0f
+        look?.let { l ->
+            val s = TRAPS
+            l.note(s, "days to ring the water with pits and snares", "%.0f".format(whole))
+            l.note(s, "years it expects to keep the place", "%.2f".format(years))
+            l.note(s, "a year as lived", "%.0f kg of need = %.0f days of foraging".format(b.pitFood, if (perDay > 0f) b.pitFood / perDay else 0f))
+            l.note(s, "less checking, digging again a year", "%.0f, %.0f days".format(b.pitTend, PIT_WEAR * whole))
+            l.note(s, "days saved a year", "%.1f".format(aYear))
+        }
+    }
     return rate
 }
 
@@ -304,7 +322,8 @@ enum class PlanTier(val label: String) {
     STORES_ASKED("stores asked"), STORES_HELD("stores held"), HOUSES_ASKED("houses asked"), HOUSES_HELD("houses held"),
     WEIRS_ASKED("weirs asked"), WEIRS_HELD("weirs held"),
     TOOLS_ASKED("tools asked"), TOOLS_HELD("tools held"), GRUEL_ASKED("grinders for gruel asked"), GRUEL_HELD("grinders for gruel held"),
-    SOWING_ASKED("sowing asked"), SOWING_HELD("sowing held"), REAPING_HELD("reaping held")
+    SOWING_ASKED("sowing asked"), SOWING_HELD("sowing held"), REAPING_HELD("reaping held"),
+    TRAPS_ASKED("pits and snares asked"), TRAPS_HELD("pits and snares held")
 }
 
 /** planTrace=true: a sample of planning bands' weeks, how the year ahead reckons their stores ([planRates]), on stderr. */
@@ -323,7 +342,7 @@ private val UNRECKONED_ACTS = arrayOf(Activity.TRAINING, Activity.MATERIALS, Act
  * grinding stones for gruel in lives (the first [LIVES_ITEMS]; the stores in days where they save none), then houses,
  * weirs, tools and sowing in days (the tools in lives where the food they add saves any, [planRates]).
  */
-private val SCORED_ACTS = arrayOf(Activity.FOOD, Activity.TOOLS, Activity.HOUSES, Activity.WEIRS, Activity.TOOLS, Activity.SOWING)
+private val SCORED_ACTS = arrayOf(Activity.FOOD, Activity.TOOLS, Activity.HOUSES, Activity.WEIRS, Activity.TOOLS, Activity.SOWING, Activity.TRAPS)
 private val SCORED_ITEMS = SCORED_ACTS.size
 /** The scored items held by lives: the stores, then the grinding stones by their gruel. */
 private const val LIVES_ITEMS = 2
@@ -334,6 +353,7 @@ private const val HOUSES = 2
 private const val WEIRS = 3
 private const val TOOLS = 4
 private const val SOW = 5
+private const val TRAPS = 6
 
 /**
  * Band [b]'s (group [g]'s) sowing in days (tier 2, as houses, weirs and tools, [planDays]): the [ask] days sow its seed
@@ -413,9 +433,9 @@ private fun HexGroups.livingAgainstDays(g: HexGroup, b: Band) =
 /** Person-days a death costs a band: a person's working generation ([GENERATION_YEARS] of days). An estimate. */
 private const val DEATH_DAYS = GENERATION_YEARS * Date.DAYS_PER_YEAR
 /** [SCORED_ACTS]' items by name, for the viewer ([ItemLook]). */
-private val SCORED_NAMES = arrayOf("stores", "grinding stones for gruel", "houses", "weirs", "tools", "sowing")
+private val SCORED_NAMES = arrayOf("stores", "grinding stones for gruel", "houses", "weirs", "tools", "sowing", "pits and snares")
 /** [SCORED_ACTS]' and [UNRECKONED_ACTS]' items (the clothes last) as the player may pick them ([PlanItem]). */
-private val SCORED_PICKS = arrayOf(PlanItem.STORES, PlanItem.GRUEL, PlanItem.HOUSES, PlanItem.WEIRS, PlanItem.TOOLS, PlanItem.SOWING)
+private val SCORED_PICKS = arrayOf(PlanItem.STORES, PlanItem.GRUEL, PlanItem.HOUSES, PlanItem.WEIRS, PlanItem.TOOLS, PlanItem.SOWING, PlanItem.TRAPS)
 private val UNRECKONED_PICKS = arrayOf(PlanItem.TRAINING, PlanItem.MATERIALS, PlanItem.DRYING, PlanItem.SKINS, PlanItem.CACHING,
     PlanItem.PALISADE, PlanItem.CLOTHES)
 /** Fewer lives than this a person are none saved: the rounding in the reckoning, not a difference. */

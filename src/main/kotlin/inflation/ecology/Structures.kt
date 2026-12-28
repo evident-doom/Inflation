@@ -17,7 +17,9 @@ import kotlin.math.min
 /** What bands build that stands in the world: houses, a palisade round the houses at a hex, and weirs across its river. */
 enum class Built { HOUSES, PALISADE, WEIR, WELL, PEN, HALL,
     /** A monument ([ceremonialWork]): a shrine, tower or enclosure at holy ground; its [Structure.size] the person-days of work in it. Last, so saves load. */
-    MONUMENT }
+    MONUMENT,
+    /** Pits and snares ringing the spots where game comes to drink ([buildPits]); its [Structure.size] the spots ringed. After the monument, so saves load. */
+    PITS }
 
 /**
  * A thing built that stands at hex [hex], whoever built it: no band owns it. Any band that comes on it empty may use it
@@ -174,10 +176,20 @@ internal fun HexGroups.weirAt(g: HexGroup, h: Hex): Float {
  * Of [built] (the run's structures, [HexGroups.built]), the weir at hex [h] that does not stand whole (begun, or worn) that [g]
  * may use and that stands furthest, if any (the first of equals): the one it builds on or mends ([buildWeir]).
  */
-internal fun weirBegunAt(built: List<Structure>, g: HexGroup, h: Hex): Structure? {
+internal fun weirBegunAt(built: List<Structure>, g: HexGroup, h: Hex): Structure? = begunAt(built, g, h, Built.WEIR)
+
+/** Of [built], the structure of [kind] at hex [h] not standing whole that [g] may use and that stands furthest, if any (see [weirBegunAt]). */
+internal fun begunAt(built: List<Structure>, g: HexGroup, h: Hex, kind: Built): Structure? {
     var best: Structure? = null; var most = -1f
-    for (s in built) if (s.hex == h && s.kind == Built.WEIR && s.built < 1f && usable(s, g) && s.built * s.size > most) { best = s; most = s.built * s.size }
+    for (s in built) if (s.hex == h && s.kind == kind && s.built < 1f && usable(s, g) && s.built * s.size > most) { best = s; most = s.built * s.size }
     return best
+}
+
+/** The drinking spots at hex [h] that the pits and snares there that [g] may use ring ([Built.PITS]), as far as they stand. Begun ones count only once whole. */
+internal fun HexGroups.pitsAt(g: HexGroup, h: Hex): Float {
+    var spots = 0f
+    structuresAt(h) { s -> if (s.kind == Built.PITS && s.done && usable(s, g)) spots += s.built * s.size }
+    return spots
 }
 
 /** The head of kept animals the pens at hex [h] that [g] may use hold, as far as they stand ([Built.PEN]). Begun ones ([begun]) count only once whole. */
@@ -259,6 +271,8 @@ internal fun HexGroups.tendStructures(weather: Weather) {
         else if (s.user < 0) s.built = max(0f, s.built - HOUSE_DECAY * years)
         // (A weir stands in the stream: the current and the floods wear it, used or not, and the band using it mends it.)
         if (s.kind == Built.WEIR) s.built = max(0f, s.built - WEIR_WEAR * years)
+        // (Pits fall in and silt up, their stakes and covers rot and the snares are lost, used or not: [PIT_WEAR].)
+        if (s.kind == Built.PITS) s.built = max(0f, s.built - PIT_WEAR * years)
         if (s.adorned > 0f) s.adorned *= max(0f, 1f - ADORN_WEAR * years)
         if (s.kind == Built.HOUSES && s.design == Skill.MUDBRICK.ordinal) {
             val places = hw.placesOf(s.hex)

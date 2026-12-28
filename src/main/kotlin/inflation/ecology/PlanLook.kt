@@ -94,7 +94,7 @@ class DaysLook(val group: Int, val date: Date, val people: Int, val total: Float
 }
 
 /** The scored items [planDays] reckons ([DaysLook.pending]). */
-internal const val SCORED_ITEMS_SHOWN = 6
+internal const val SCORED_ITEMS_SHOWN = 7
 
 /** A chore with no reckoning yet ([planDays]): what it asked and what it was given, days. */
 class ChoreLook(val item: PlanItem, val name: String, val asked: Float, val given: Float)
@@ -108,7 +108,8 @@ enum class PlanItem(val label: String) {
     CUSTOMS("customs"), ORNAMENTS("ornaments"),
     STORES("stores"), GRUEL("grinding stones for gruel"), HOUSES("houses"), WEIRS("weirs"), TOOLS("tools"),
     TRAINING("training"), MATERIALS("materials"), DRYING("drying"), SKINS("skins"), CACHING("caching"), SOWING("sowing"), PALISADE("palisade"),
-    CLOTHES("clothes beyond the survival pass")
+    CLOTHES("clothes beyond the survival pass"),
+    TRAPS("pits and snares")
 }
 
 /**
