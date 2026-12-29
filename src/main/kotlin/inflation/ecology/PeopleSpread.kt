@@ -312,7 +312,10 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
         val d = l.mostBeside()
         if (d < 0) continue
         val q = hex.neighbour(from, d)
-        if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
+        // (Nor into a kind of hex where people grow fewer by the lore ([fareShuns]): it may forage there in its season, but does
+        // not make it home. kindfare1229: homes drifting with their round carried 10-19 thousand people into the steppe over 20
+        // years, against some 2 thousand by budding.)
+        if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q) || fareShuns(from, q)) continue
         val share = l[d]
         if (share >= DRIFT_SHARE && share > l.home) {
             if (!moveCamp(g, q, weather)) continue
