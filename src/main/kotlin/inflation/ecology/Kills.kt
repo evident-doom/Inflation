@@ -136,18 +136,22 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             val ps = fauna.kinds[k]; val i = j * nk + k
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
-            var met = 0f; var hit = 0f
+            var met = 0f; var hit = 0f; var driven = 0f
             for (q in HuntPatch.entries) {
                 val sh = shareQ[k * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !pv.has(q)) continue
                 val mq = pv.search[q] * sh / pv.area[q]
                 val open = VIGILANCE * (1f - pv.cover[q]) * openTo(s)
-                val m = mq * goesOn(seenFirst(open, view.clear, band, ps, s, ps.groupSize.toFloat()), s, ps)
+                val seen = seenFirst(open, view.clear, band, ps, s, ps.groupSize.toFloat())
+                // (A band's party drives what sees it first on open ground: [DRIVE].)
+                val m = mq * goesOn(if (band != null) seen * (1f - DRIVE * (1f - pv.cover[q])) else seen, s, ps)
+                if (band != null) driven += m - mq * goesOn(seen, s, ps)
                 met += m; hit += m * killChance(catchQ[k * HUNT_PATCHES + q.ordinal], edge[k])
             }
             val success = if (met > 0f) hit / met else 0f
             w.met[i] = meets[k] * met / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
-            w.stalks[i] = 1f / success.coerceIn(1e-3f, 1f)
+            // (A drive takes the party longer than a stalk: [DRIVE_DAYS].)
+            w.stalks[i] = (1f + DRIVE_DAYS * (if (met > 0f) driven / met else 0f)) / success.coerceIn(1e-3f, 1f)
             if (!(w.odds[i] <= 0f) && k != w.avoid) w.gameAt[w.games++] = i
         }
     }
@@ -422,3 +426,19 @@ internal fun GroupWorld.openness(s: Species, p: Place, weather: Weather, out: Vi
  * is there, and by a band's [edge] over it ([Band.huntEdge]; 1 for a beast of prey).
  */
 internal fun killChance(catchable: Float, edge: Float): Float = CATCH * SURPRISE * catchable * edge
+
+/**
+ * Of the game that sees a band's hunting party first on wholly open ground, the share the party still turns and takes: its
+ * hunters spread out, drive the herd onto the others, into a gully or a bend of the river, or close round it; less as cover
+ * closes in ([huntingOdds]: x (1 - cover)). Drives and surrounds were how people took herd game in the open, before and
+ * besides the kites and corrals built for them (Frison 2004; Bar-Oz et al. 2011 on desert kites; Binford 2001: hunting
+ * gave most in open country, from memory). Before, a party stalked as one beast does, and game that saw it got away:
+ * 41-45% of the steppe's meetings were lost so, 3% of the forest's (steppe1229, hunt-odds). (A choice: half.)
+ */
+internal const val DRIVE = 0.5f
+
+/**
+ * The stalks' worth of the party's time a driven try takes beyond a stalk ([huntingOdds]): a drive or a surround takes the
+ * party the best part of a day, many hands, where a stalk takes a few hours. (A choice: twice a stalk.)
+ */
+internal const val DRIVE_DAYS = 1f
