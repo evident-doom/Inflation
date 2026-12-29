@@ -410,10 +410,14 @@ internal const val NIGHT_WOOD = 3f
 internal const val HEARTH_WOOD = 1f
 internal const val FUEL_A_DAY = 25f
 /**
- * What a kg of the litter on the ground ([dryLitter]) is worth as fuel against a kg of dead wood: dung pats and dry grass
- * are slower to gather, burn faster and give somewhat less heat (dung about 15 MJ/kg against wood's 18, from memory). An
- * estimate. (Dung eked out wood in an Epipalaeolithic firepit at Abu Hureyra: Smith et al. 2022, PLoS ONE.)
+ * What a kg of the litter on the ground ([dryLitter]) is worth to the hearth's cover against a kg of dead wood standing in
+ * trees and scrub ([fuelCover]): dung pats and dry grass give somewhat less heat (dung about 15 MJ/kg against wood's 18,
+ * from memory) and burn faster, but lie loose on open ground, picked up as one walks, where dead wood must be found among
+ * the trees, broken and carried. (Dung eked out wood in an Epipalaeolithic firepit at Abu Hureyra: Smith et al. 2022, PLoS
+ * ONE.) Set from fuel1229 (2026-12-29, on the drives): 0.5 before left steppe bands 17-22% of their days on fuel against
+ * the forest's 8%, and the steppe 8.5% of people; 1.0 gave 11.5%, 1.5 gave 12.8%, steppe hunger 1.3 -> 1.1%, people
+ * +1.0 / +3.6 / 0.0%, the forest 64.7 -> 59.8%.
  */
-internal const val GROUND_FUEL = 0.5f
+internal const val GROUND_FUEL = 1.5f
 /** Most of its days a band gives to firewood before it goes without (an estimate). */
 internal const val FUEL_MOST = 0.5f
