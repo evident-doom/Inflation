@@ -34,6 +34,6 @@ class NarrowReceiversTest {
          * 2026-12-07, the 9 of the planning band's mind, restored as they were before #804 dropped it (PlanDays, PlanLook,
          * ReckonedMove, PlanBands): to be narrowed where they need less.
          */
-        const val HEXGROUPS_EXTENSIONS = 283
+        const val HEXGROUPS_EXTENSIONS = 290
     }
 }

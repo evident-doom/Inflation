@@ -197,7 +197,9 @@ internal fun HexGroups.hexesWanting(): BooleanArray {
  * Where band [n], just split off its parent ([splitOff], at the parent's place), makes its home when bands hold their
  * home hex ([staysHome]): split off a village, in the village while its ground feeds them; else an empty hex beside its parent's if there is one (the richest of them), so settlement spreads at
  * its edge (night705: without it, buds stayed home, the held share fell from 7% to 5-6% and bands grew to 40-46);
- * else the nearest hex whose ground still feeds the people on it. It stays in its parent's hex unless
+ * else the nearest hex whose ground still feeds the people on it. Either way not a hex of a kind where people have grown fewer
+ * by the lore ([fareShuns], [PeopleFare]: an empty steppe hex looked rich by its grass and drew buds to die there), save as a last resort.
+ * Before (sink1228): the empty hex by its food alone. It stays in its parent's hex unless
  * some band there wants for food ([wantsFood]: its people's reserves fell low at some step of its year); else it goes to
  * the nearest day's walk of going, within [SPREAD_KM], holding a hex where no band wants, and in it to the hex with the most
  * food a head once it is there ([hexFood]). Forager groups split off within or beside their home range and move on only
@@ -220,7 +222,7 @@ internal fun HexGroups.findHome(n: HexGroup, born: List<HexGroup>, weather: Weat
     var empty = Hex.NONE; var emptyFood = 0f
     for (d in 0 until 6) {
         val q = hex.neighbour(from, d)
-        if (q.none || hw.placesOf(q).isEmpty() || people[q.i] > 0f || shuns(n, q)) continue
+        if (q.none || hw.placesOf(q).isEmpty() || people[q.i] > 0f || shuns(n, q) || fareShuns(from, q)) continue
         val f = hexFood(q)
         if (f > emptyFood) { emptyFood = f; empty = q }
     }
@@ -242,7 +244,7 @@ internal fun HexGroups.findHome(n: HexGroup, born: List<HexGroup>, weather: Weat
         reach.forEachWithin(r * DAY_WALK_KM) { h, km ->
             if (h == from || km <= (r - 1) * DAY_WALK_KM || hw.placesOf(h).isEmpty() || shuns(n, h)) return@forEachWithin
             val v = hexFood(h) / (people[h.i] + own)
-            if (!wanting[h.i] && v > ringV) { ringV = v; best = hw.firstPlaceIn(h) }
+            if (!wanting[h.i] && v > ringV && !fareShuns(from, h)) { ringV = v; best = hw.firstPlaceIn(h) }
             if (keep * v > fallbackV) { fallbackV = keep * v; fallback = hw.firstPlaceIn(h) }
         }
         if (!best.none) break
@@ -273,6 +275,8 @@ internal fun HexGroups.spreadYear(date: Date, weather: Weather): List<HexGroup> 
     }
     // (The year's lowest reserves start afresh once read: [Band.fatLow]. The buds of the year to come read it as they part.)
     for (g in groups) g.band?.let { b -> b.fatLow = g.fat / g.species.maxFatDays.coerceAtLeast(1f) }
+    // (The lore of how people fare in each kind of hex fades a year's worth: [fadeFare].)
+    fadeFare()
     return made
 }
 
@@ -308,7 +312,10 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
         val d = l.mostBeside()
         if (d < 0) continue
         val q = hex.neighbour(from, d)
-        if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q)) continue
+        // (Nor into a kind of hex where people grow fewer by the lore ([fareShuns]): it may forage there in its season, but does
+        // not make it home. kindfare1229: homes drifting with their round carried 10-19 thousand people into the steppe over 20
+        // years, against some 2 thousand by budding.)
+        if (q.none || hw.placesOf(q).isEmpty() || shuns(g, q) || fareShuns(from, q)) continue
         val share = l[d]
         if (share >= DRIFT_SHARE && share > l.home) {
             if (!moveCamp(g, q, weather)) continue

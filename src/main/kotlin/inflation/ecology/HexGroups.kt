@@ -163,6 +163,12 @@ class HexGroups(
     internal val riteGatherings = HashMap<Long, MutableList<HexGroup>>()
     /** The food ([hexFood]) cutting the land hexes into quarters, for the census ([foodQuarterOf]); reckoned once a year. Not saved. */
     @Transient internal var foodCuts: FloatArray? = null
+    /** The kind of each hex for how people fare in it ([hexKinds]); reckoned once a year. Not saved. */
+    @Transient internal var hexKind: IntArray? = null
+    /** How people have fared in each kind of hex ([bookFare], fading [fadeFare]): people-years, births less deaths; and hunger deaths, for the census only (not saved). */
+    internal val farePeopleYears = FloatArray(FARE_KINDS)
+    internal val fareNet = FloatArray(FARE_KINDS)
+    @Transient internal val fareHungry = FloatArray(FARE_KINDS)
 
     /**
      * People are yet to come to this world: a fresh world runs without them until what its land makes a year is known
