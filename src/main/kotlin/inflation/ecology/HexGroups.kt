@@ -465,7 +465,7 @@ class HexGroups(
             // ways a network sets goes through the planner, held to the hex, and camps there too, so that its camp's terms, its
             // standing and its ways' draws are there to learn from: [GroupPlanner.plan], [inflation.learning.CampPolicy].)
             val plan = Profile.kind("choosing", if (g.band != null) "bands" else g.species.name) {
-                if (staysHome(g) && policyFor(g) == null) planner.stayPlan(g)
+                if (staysHome(g) && policyFor(g) == null && !flees(g)) planner.stayPlan(g)
                 else planner.plan(g, weather, date, predatorKg) }
             if (g.band != null) Profile.slow("plan: band", t0, date.absoluteDay) { g.probe(date.absoluteDay) }
             // (A band that holds its home hex is about the hexes round it as its foragers go: its ground for the meetings, [bandGround].)
@@ -478,7 +478,7 @@ class HexGroups(
                 stats.meeting(if (paths[k]!!.size <= 1) Met.HUNGRY_BANDS_CHOSE_TO_STAY else Met.HUNGRY_BANDS_CHOSE_TO_MOVE)
             if (hurricanes != null && g.band != null) notePeril(g, Place(choice[k]))
             g.climbedM = max(0f, hw.placeElevationM[choice[k]] - hw.placeElevationM[g.place.i])
-            run { val was = hw.placeHex[g.place]; g.place = Place(choice[k]); if (hw.placeHex[g.place] != was) staleCheck.moved() }; g.path = paths[k]!!; g.days = times[k]!!; g.meatMet = 0f; g.meatSpent = false
+            run { val was = hw.placeHex[g.place]; g.place = Place(choice[k]); if (hw.placeHex[g.place] != was) { staleCheck.moved(); g.band?.let { fledHome(g, it, was) } } }; g.path = paths[k]!!; g.days = times[k]!!; g.meatMet = 0f; g.meatSpent = false
             // (For the census: what it had to live on as it chose, and whether it moves camp, [noteReserves].)
             if (stats.bandSplits) g.band?.let { noteReserves(g, it) }
             crossWater(g, g.path)

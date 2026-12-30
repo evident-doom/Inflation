@@ -346,6 +346,19 @@ internal fun HexGroups.moveCamps(weather: Weather): List<HexGroup> {
 private fun renormal(r: HexRing) { val s = r.sum(); if (s > 0f) for (k in r.a.indices) r.a[k] /= s else r.allHome() }
 
 /** A band leaving its parent's hex does not take its parent's houses as its home: they are the parent's. */
+/**
+ * Starving band [g] ([flees]) has gone from hex [from] to make its home where it foresaw food ([GroupPlanner]): its people's
+ * time starts afresh at the new home, its houses are left behind ([homeLeft]); what it cannot carry it caches at the old camp
+ * as any camp move does ([campAndCache]).
+ */
+internal fun GroupWorld.fledHome(g: HexGroup, b: Band, from: Hex) {
+    if (b.spreadHex != from.i) return
+    val to = hw.placeHex[g.place]
+    b.spread.allHome(); b.lasting.allHome(); b.spreadHex = to.i; b.houseKgDay = Long.MIN_VALUE
+    if (b.houseHex != to) { b.houseHex = Hex.NONE; b.house = 0f; b.atHome = false }
+    stats.meeting(Met.BANDS_FLED_HUNGER)
+}
+
 private fun HexGroups.homeLeft(n: HexGroup) {
     val b = n.band ?: return
     if (b.houseHex != hw.placeHex[n.place]) { b.houseHex = Hex.NONE; b.house = 0f; b.atHome = false }

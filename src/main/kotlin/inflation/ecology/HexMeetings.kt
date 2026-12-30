@@ -431,9 +431,11 @@ private fun HexGroups.meetSettle(weather: Weather) {
     for ((k, g) in groups.withIndex()) {
         if (!g.alive || stop[k] == g.path.size - 1) continue
         val i = max(0, stop[k])
-        val h = g.path[i]
+        val h = g.path[i]; val meant = g.path[g.path.size - 1]
         g.path = g.path.copyOf(i + 1); g.days = g.days.copyOf(i + 1)
         run { val was = hw.placeHex[g.place]; g.place = hw.placeNear(g.place, h).takeIf { !it.none } ?: g.place; if (hw.placeHex[g.place] != was) staleCheck.moved() }
+        // (A starving band stopped short of its new home ([fledHome]) makes its home where it stopped.)
+        g.band?.let { b -> if (b.spreadHex != hw.placeHex[g.place].i && b.spreadHex == meant.i) b.spreadHex = hw.placeHex[g.place].i }
     }
 }
 

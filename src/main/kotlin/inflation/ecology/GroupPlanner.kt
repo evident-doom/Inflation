@@ -158,7 +158,8 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // Least effort to each hex within reach.
         // (A band that holds its home hex searches no other hex: it weighs its own low and high ground only, [staysHome]. Its
         // reach stays what it would be, for the terms that are reckoned against it: at 0 they came out 0/0.)
-        searchReach(g, here, if (gs.staysHome(g)) 0f else reach, weather, buf)
+        // (A starving band that foresees its deaths searches its week's reach for a new home ([flees]).)
+        searchReach(g, here, if (gs.staysHome(g) && !gs.flees(g)) 0f else reach, weather, buf)
         // (Warned of a peril at its camp: which way is out, beyond its week's reach too, [searchWayOut].)
         buf.wayOut = null
         if (gs.perilAhead(here) > 0f) searchWayOut(g, here, reach, weather, buf)
@@ -225,6 +226,9 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         // since people's net major 11 no network chooses its camp; the planner ran, held to the hex, for its camp's terms, which its
         // ways read (below). docs/design/band-movement-removal.md, Phase 6.)
         if (gs.staysHome(g)) best = gs.hw.firstPlaceIn(here)
+        // (A starving band that foresees its deaths moves its home where it foresees itself best fed, less those it foresees
+        // dying there, if that is clearly better than at home ([flees], [FLEE_GAIN]): a hand-written rule, as budding is.)
+        if (gs.staysHome(g) && gs.flees(g)) best = fledTo(g, buf, here, best)
         // (For the census: whether the band would have moved by its best choice, and whether it moved by its draw.)
         if (g.band != null) {
             val k = s.index * 4
@@ -255,6 +259,18 @@ internal class GroupPlanner(internal val gs: HexGroups) {
         gs.groupWatch?.chose(this, c, best, policy != null)
         planCounts.incrementAndGet(s.index * 3 + (if (!g.weighed) 0 else if (best == g.place) 1 else 2))
         return Plan(best, pathTo(best.i))
+    }
+
+    /** Where starving band [g] at [here] moves its home ([flees]): the place weighed best fed less its dying, if clearly better than [home]'s best. */
+    private fun fledTo(g: HexGroup, buf: Scratch, here: Hex, home: Place): Place {
+        var homeFed = Float.NEGATIVE_INFINITY; var best = -1; var bestWorth = Float.NEGATIVE_INFINITY
+        for (k in 0 until buf.explPlaces.size) {
+            val p = buf.explPlaces[k]; val worth = buf.explFed[k] - buf.explDying[k]
+            if (worth.isNaN()) continue
+            if (gs.hw.placeHex[p] == here) { if (worth > homeFed) homeFed = worth }
+            else if (worth > bestWorth) { bestWorth = worth; best = p }
+        }
+        return if (best >= 0 && bestWorth >= (if (homeFed.isFinite()) homeFed else 0f) + FLEE_GAIN) Place(best) else home
     }
 
     /** How many places' hand-written scores have come out not a number this run (see [tellNotANumber]). */

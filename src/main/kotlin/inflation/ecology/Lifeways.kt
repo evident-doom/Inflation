@@ -30,6 +30,27 @@ internal fun GroupWorld.restless(g: HexGroup, weather: Weather, thirsty: Boolean
 internal fun GroupWorld.staysHome(g: HexGroup) = g.band != null
 
 /**
+ * Whether band [g] is starving and sees its own deaths coming, so that it weighs moving its home ([GroupPlanner]'s place
+ * search over its week's reach, not its own hex alone): hungry last week ([Thresholds.HUNGRY]), its larder under
+ * [FLEE_LARDER_DAYS] of its need, and foreseeing [FLEE_FORESEEN] of its people or more dead within the year as it stands
+ * ([HexGroup.foreseen]). A starving band is likely to move, above all one that foresees its own deaths; where to is the hard
+ * choice (Olli, 2026-12-30): before, its home only drifted to a hex beside as its foragers' time went there
+ * ([moveCamps]), and of 189 bands hungry with empty larders in a year on w1202-1 none moved and three in four died
+ * within the month (rod1230).
+ */
+internal fun GroupWorld.flees(g: HexGroup): Boolean =
+    g.band != null && g.fed < Thresholds.HUNGRY && g.larderDays() < FLEE_LARDER_DAYS && g.foreseen < 1f - FLEE_FORESEEN
+/** The larder, days of need, below which a hungry band foreseeing deaths weighs moving its home ([flees]); an estimate. */
+internal const val FLEE_LARDER_DAYS = 3f
+/** The share of its people foreseen dead within the year at or past which a starving band weighs moving its home ([flees]); an estimate. */
+internal const val FLEE_FORESEEN = 0.05f
+/**
+ * How much better fed, as a share of its need, a starving band must foresee being at a place in another hex than at home
+ * before it moves its home there ([GroupPlanner]): leaving its house, stores and ground is no light thing; an estimate.
+ */
+internal const val FLEE_GAIN = 0.15f
+
+/**
  * Whether a band's week in the cold, as its clothes, fire, shelter and house leave it ([Band.warmth]), sets it looking for
  * better: when keeping warm takes [COLD_RESTLESS] more food or more, or the cold kills (both estimates).
  */

@@ -224,6 +224,7 @@ enum class Met(val label: String) {
     BANDS_TOOK_UP_ANOTHERS_DISPUTE_WAY("bands took up another's way of settling quarrels"),
     HOUSEHOLDS_LEFT_IN_DISCORD("households left a band past its easy size for one with room"),
     BANDS_RELOCATED("bands whose home followed most of their time to a hex beside"),
+    BANDS_FLED_HUNGER("starving bands that moved their home to where they foresaw food"),
     BANDS_JOINED_ON_SHARED_GROUND("bands with homes apart that shared their ground became one"),
     BANDS_SPLIT_OVER_THEIR_BELIEF("bands split over their belief"),
     BANDS_SPLIT_ALONG_FORTUNES("bands split along their fortunes, richer and poorer"),
