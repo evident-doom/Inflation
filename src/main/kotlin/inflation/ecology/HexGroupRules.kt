@@ -415,6 +415,17 @@ internal const val ROOT_DIGGING = 2f
  */
 internal const val ROOT_SEARCH_M2_PER_DAY = 1100f
 /**
+ * The share of [ROOT_SEARCH_M2_PER_DAY] a gatherer searches where nothing of the bulbs and tubers shows above ground
+ * ([rootSearchM2]): they are found by their leaves and flowers. The Cape's figures were taken in the season the geophytes
+ * are in leaf; with the leaves gone, wild onions, tulips and foxtail lilies on the steppe, or the Cape's corms, are found only
+ * where they are remembered or by a dry stalk, and are dug in spring when they show (from memory of the record; an estimate).
+ * In the model, they were dug mostly in winter and gone by April (ss1230).
+ */
+internal const val LEAFLESS_ROOT_SEARCH = 0.25f
+/** Ground a gatherer searches for bulbs and roots at [p] in a day, m²: [ROOT_SEARCH_M2_PER_DAY] as their leaves show, the herbs' greenness standing for them. */
+internal fun HexLand.rootSearchM2(p: inflation.world.Place): Float =
+    ROOT_SEARCH_M2_PER_DAY * (LEAFLESS_ROOT_SEARCH + (1f - LEAFLESS_ROOT_SEARCH) * plants.green[p].coerceIn(0f, 1f))
+/**
  * Ground a band's gatherer scans for fruit on the bush, mast under the trees and ripe seed heads in a day, m²: as for roots
  * ([ROOT_SEARCH_M2_PER_DAY]), the thinner the food the longer a kilo, but fruit and nuts are seen, not dug for. An estimate,
  * no measured figure found: some 2 km/h while searching (half the walking pace, [WALK_KM_PER_HOUR]) over a 6-hour day

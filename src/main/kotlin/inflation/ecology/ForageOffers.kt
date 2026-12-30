@@ -305,7 +305,7 @@ private fun HexGroups.offerPlantsAt(w: ForageWeek, o: Offers, qi: Int) {
     // ([MAST_LEACH_DAYS_PER_KG]). An animal roots for both as one.)
     if (band != null) {
         val bulbs = food.diggable(Place(q))
-        val rootSearch = if (bulbs > 0f) 1f / (ROOT_SEARCH_M2_PER_DAY * bulbs * w.gatherers) else 0f
+        val rootSearch = if (bulbs > 0f) 1f / (land.rootSearchM2(Place(q)) * bulbs * w.gatherers) else 0f
         plant(Food.ROOTS, FoodSource.PLAIN, reach, bulbs, ROOT_DIGGING * pickQ + rootSearch + walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch), rootSearch, walked(Food.ROOTS, walk, ROOT_DIGGING * pickQ + rootSearch))
         val bitter = if (band.leachesMast(land.drink.water[q] >= Thresholds.WET || land.drink.waterKm[q] < 3f)) MAST_BITTER else 0f
         val eaten = 1f - MAST_BITTER + bitter
