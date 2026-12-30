@@ -399,7 +399,9 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             mastHanging[p] += treeIn
             val drop = if (season >= FRUIT_TO) mastHanging[p] * overTicks(lossShare(MAST_DROP_DAYS)) else 0f
             mastHanging[p] -= drop
-            val mastRotted = lostOver(mast[p], drop, lossShare(MAST_DAYS))
+            // (Of what lies, the rodents' caches keep: [RODENT_CACHE] their weight buried, rotting over [CACHED_MAST_DAYS].)
+            val cached = (RODENT_CACHE * small.rodents[p] * 1e-6f / max(mast[p] + drop, 1e-9f)).coerceIn(0f, 1f)
+            val mastRotted = lostOver(mast[p], drop, lossShare(MAST_DAYS) * (1f - cached) + lossShare(CACHED_MAST_DAYS) * cached)
             mastLedger[MastFate.FELL.ordinal].add(drop.toDouble() * land.areaM2[p]); mastLedger[MastFate.ROTTED.ordinal].add(mastRotted.toDouble() * land.areaM2[p])
             mast[p] = max(0f, mast[p] + drop - mastRotted)
             fruitMade[p] += (shrubIn / years - fruitMade[p]) * madeWeight
@@ -803,6 +805,16 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * in autumn and stores keeps as seed does ([Store.SEED]).
          */
         const val MAST_DAYS = 50f
+        /**
+         * The fallen mast the rodents can cache, kg for each kg of rodents ([HexSmallLife.rodents]): wood mice and bank voles
+         * carry acorns and beech nuts into burrows and larders through the autumn, a mouse of 25 g some hundreds of acorns of
+         * a few grams (Jensen 1982 and later, from memory), so some 40 times its weight; an estimate. The share of the lying
+         * mast within it keeps as the caches do ([CACHED_MAST_DAYS]), the rest rots over [MAST_DAYS]: there is no store of its
+         * own, so whoever finds the mast still eats the cached share (boar and bears do dig up the caches).
+         */
+        const val RODENT_CACHE = 40f
+        /** Days, as a mean, the mast in the rodents' caches keeps: buried, dry and cool, much of it into the spring; an estimate. */
+        const val CACHED_MAST_DAYS = 200f
         /**
          * Days, as a mean, the ripe mast takes to fall once the fruit season is over ([mastHanging]): oak, beech and hazel shed
          * their crop over some six to eight weeks of autumn, most of it in three or four (from memory, an estimate). Until

@@ -368,7 +368,7 @@ internal fun HexSmallLife.spreadToward(f: FloatArray, room: FloatArray) {
  */
 internal const val SEED_WORTH = 25f
 /** The rodents the breeding females' spacing lets a place hold on its green forage, kg/km², at the most ([stepRodents]). */
-internal const val RODENT_SPACING_GREEN = 200f
+internal const val RODENT_SPACING_GREEN = 300f
 /**
  * How sharply the filling of the territories stops breeding ([stepRodents]): breeding falls as the power this of how full
  * they are, so little while there are territories free, and all at once as the last fill (a logistic, power 1, held them at a
@@ -380,7 +380,7 @@ internal const val RODENT_SPACING_SHAPE = 4f
  * acorns or beech nuts some 150 kg/km² more, so a mast year's 2-3 g/m² brings the several hundred kg/km² of wood mice and
  * bank voles seen the spring after (Pucek et al. 1993; Jensen 1982: 100-200 wood mice a ha); an estimate.
  */
-internal const val RODENT_SPACING_SEED = 1.5e5f
+internal const val RODENT_SPACING_SEED = 3e5f
 /**
  * Share of what seed does not cover that rodents dig from roots and bulbs, the rest herbs: voles live on roots and bulbs much
  * of the winter, blind mole-rats on little else, wood mice dig few (an estimate over the kinds, from memory of the record).
