@@ -108,7 +108,7 @@ abstract class GroupWorld(
     internal fun rootsFound(p: Place): Float {
         val kg = fauna.food.diggable(p)
         val dug = ROOT_DIGGING * PLANT_HANDLING_DAYS_PER_KG * ROOT_SEARCH_M2_PER_DAY * kg
-        return kg * dug / (1f + dug) + fauna.food.mast[p] * MAST_GATHERED
+        return kg * dug / (1f + dug) + fauna.food.peopleMast(p) * MAST_GATHERED
     }
 
     /**

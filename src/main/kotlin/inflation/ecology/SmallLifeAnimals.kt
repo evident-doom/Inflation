@@ -28,6 +28,7 @@ import inflation.KgKm2
 import inflation.KgM2
 import inflation.min
 import inflation.world.LifeForm
+import kotlin.math.pow
 import kotlin.math.max
 import kotlin.math.min
 
@@ -41,8 +42,14 @@ import kotlin.math.min
  * kermes oak acorns laid out under Spanish oaks, half within a week (Pons and Pausas 2007, Ecol Res 22:535), and of holm
  * oak acorns rodents handled, 1.3% were alive the next spring (Gómez, Puerta-Piñero and Schupp 2008, Oecologia 155:529).
  *
- * They breed on rich food, logistic on the room it gives: fresh growth while it is warm, and seed (the fallen mast and the
- * grass seed standing) whenever it is not freezing, each kg of seed worth [SEED_WORTH] of herbs. Forest mice and voles
+ * They breed on rich food: fresh growth while it is warm, and seed (the fallen mast and the grass seed standing) whenever
+ * it is not freezing, each kg of seed worth [SEED_WORTH] of herbs. Breeding females hold territories and keep each other
+ * apart, so breeding stops as the territories fill, at a density their spacing sets ([RODENT_SPACING_GREEN] on the green
+ * forage, as many more as the seed and mast lying about allow, [RODENT_SPACING_SEED]); voles' and wood mice's spacing
+ * tightens on plentiful food (Wolff 1997, J. Anim. Ecol. 66:1; Boutin 1990). (Until 2026-12-30 the seed counted only as
+ * herbage, which barely raised the room: woodland rodents stood at 12-32 kg/km² and ate 8% of the mast, against the
+ * record's 50-150 kg/km² of mice and voles in the woods and several hundred after a mast year; without any spacing they ate
+ * out the herbs and the grass seed and the grazers crashed, rod1230.) Forest mice and voles
  * follow the seed crop: after a mast of oak, hornbeam or beech they breed through the winter and are several times as many
  * the next spring (Pucek et al. 1993, J. Anim. Ecol. 62:528, Białowieża; Jensen 1982, Oecologia 54:184).
  */
@@ -69,11 +76,13 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val birth = 10f * years * fed * rich / (rich + 0.025f) * yearGood(p) // (half the most at 0.025 kg/m² of green forage, or 1 g/m² of seed: rodent1201, R2)
     val death = tuning.rodentDeath * years + (if (snow > 30f || t < -5f) 3f * years else 0f)
     val starved = r * (1f - fed)
-    val room = food + seedWorth
-    val ceil = 600f * room / (room + 0.3f) * yearGood(p)
-    // (What a place holds for rodents wandering in: room on its food, less what the cold and deep snow kill; fire, below.)
+    val seedKg = seedWorth / SEED_WORTH
+    val ceil = (RODENT_SPACING_GREEN * food / (food + 0.3f) + RODENT_SPACING_SEED * seedKg) * yearGood(p)
+    // (What draws rodents wandering in: the territories free, less what the cold and deep snow kill; fire, below.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
-    val bornR = r * birth * (1 - r / ceil.coerceAtLeast(1f))
+    // (Past the territories full, those without one die off as before, in step with how far over they are.)
+    val full = r / ceil.coerceAtLeast(1f)
+    val bornR = r * birth * (if (full < 1f) 1f - full.pow(RODENT_SPACING_SHAPE) else 1f - full)
     if (bornR > 0f) grew(p, bornR) else crowdLeak?.add(bornR * land.areaKm2[p].toDouble())
     val led = rodentLedger; val cold = if (snow > 30f || t < -5f) 3f * years else 0f
     led[RodentLedger.BORN][p] += max(0f, bornR); led[RodentLedger.DIED][p] += r * (death - cold); led[RodentLedger.COLD][p] += r * cold
@@ -358,6 +367,20 @@ internal fun HexSmallLife.spreadToward(f: FloatArray, room: FloatArray) {
  * measured): so 2 g/m² of seed breeds them as 50 g/m² of green herbage does.
  */
 internal const val SEED_WORTH = 25f
+/** The rodents the breeding females' spacing lets a place hold on its green forage, kg/km², at the most ([stepRodents]). */
+internal const val RODENT_SPACING_GREEN = 300f
+/**
+ * How sharply the filling of the territories stops breeding ([stepRodents]): breeding falls as the power this of how full
+ * they are, so little while there are territories free, and all at once as the last fill (a logistic, power 1, held them at a
+ * fifth of the room where hunters take most of what is born: rt1230).
+ */
+internal const val RODENT_SPACING_SHAPE = 4f
+/**
+ * How many more, kg/km², each kg/m² of seed, mast and fruit lying about lets their spacing hold ([stepRodents]): 1 g/m² of
+ * acorns or beech nuts some 150 kg/km² more, so a mast year's 2-3 g/m² brings the several hundred kg/km² of wood mice and
+ * bank voles seen the spring after (Pucek et al. 1993; Jensen 1982: 100-200 wood mice a ha); an estimate.
+ */
+internal const val RODENT_SPACING_SEED = 3e5f
 /**
  * Share of what seed does not cover that rodents dig from roots and bulbs, the rest herbs: voles live on roots and bulbs much
  * of the winter, blind mole-rats on little else, wood mice dig few (an estimate over the kinds, from memory of the record).

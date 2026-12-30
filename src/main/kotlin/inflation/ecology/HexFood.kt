@@ -163,8 +163,15 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     /** (Adders: the places' weekly step and the eaters book into it from parallel loops.) */
     @Transient val mastLedger = Array(MastFate.entries.size) { java.util.concurrent.atomic.DoubleAdder() }
     /** Takes mast at [p] as [take] does, booked to [by] in [mastLedger]. */
-    fun takeMast(by: MastFate, p: Place, want: KgM2): KgM2 =
-        take(mast, p, want).also { mastLedger[by.ordinal].add(it.v.toDouble() * land.areaM2[p.i]) }
+    fun takeMast(by: MastFate, p: Place, want: KgM2): KgM2 {
+        // (People find only what lies open: the rodents' caches are hidden from them, not from boar, bears and other rodents.)
+        val w = if (by == MastFate.PEOPLE) KgM2(min(want.v, peopleMast(p))) else want
+        return take(mast, p, w).also { mastLedger[by.ordinal].add(it.v.toDouble() * land.areaM2[p.i]) }
+    }
+    /** The share of the lying mast at [p] in the rodents' caches ([RODENT_CACHE]): it keeps longer, and people do not find it. */
+    fun cachedShare(p: Place, lying: Float = mast[p]): Float = (RODENT_CACHE * small.rodents[p] * 1e-6f / max(lying, 1e-9f)).coerceIn(0f, 1f)
+    /** The lying mast at [p] people can find, kg/m²: what is not in the rodents' caches ([cachedShare]). */
+    fun peopleMast(p: Place): Float = mast[p] * (1f - cachedShare(p))
     /**
      * Wild cereals: large-seeded annual grasses (wild wheat and barley here), as a share of a place's
      * grass, where winters are wet, summers dry and the ground broken (the hilly flanks). Their ripe
@@ -436,7 +443,9 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             mastHanging[p] += treeIn
             val drop = if (season >= FRUIT_TO) mastHanging[p] * overTicks(lossShare(MAST_DROP_DAYS)) else 0f
             mastHanging[p] -= drop
-            val mastRotted = lostOver(mast[p], drop, lossShare(MAST_DAYS))
+            // (Of what lies, the rodents' caches keep: [RODENT_CACHE] their weight buried, rotting over [CACHED_MAST_DAYS].)
+            val cached = cachedShare(p, mast[p] + drop)
+            val mastRotted = lostOver(mast[p], drop, lossShare(MAST_DAYS) * (1f - cached) + lossShare(CACHED_MAST_DAYS) * cached)
             mastLedger[MastFate.FELL.ordinal].add(drop.toDouble() * land.areaM2[p]); mastLedger[MastFate.ROTTED.ordinal].add(mastRotted.toDouble() * land.areaM2[p])
             mast[p] = max(0f, mast[p] + drop - mastRotted)
             fruitMade[p] += (shrubIn / years - fruitMade[p]) * madeWeight
@@ -840,6 +849,17 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * in autumn and stores keeps as seed does ([Store.SEED]).
          */
         const val MAST_DAYS = 50f
+        /**
+         * The fallen mast the rodents can cache, kg for each kg of rodents ([HexSmallLife.rodents]): wood mice and bank voles
+         * carry acorns and beech nuts into burrows and larders through the autumn, a mouse of 25 g some hundreds of acorns of
+         * a few grams (Jensen 1982 and later, from memory), so some 40 times its weight; an estimate. The share of the lying
+         * mast within it keeps as the caches do ([CACHED_MAST_DAYS]), the rest rots over [MAST_DAYS]: there is no store of its
+         * own: boar, bears and other rodents still eat the cached share (they dig up the caches), people do not find it
+         * ([peopleMast]).
+         */
+        const val RODENT_CACHE = 40f
+        /** Days, as a mean, the mast in the rodents' caches keeps: buried, dry and cool, much of it into the spring; an estimate. */
+        const val CACHED_MAST_DAYS = 200f
         /**
          * Days, as a mean, the ripe mast takes to fall once the fruit season is over ([mastHanging]): oak, beech and hazel shed
          * their crop over some six to eight weeks of autumn, most of it in three or four (from memory, an estimate). Until
