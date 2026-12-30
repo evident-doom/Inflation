@@ -854,9 +854,11 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         /**
          * How strongly the mast follows the difference between the last two summers ([mastWeather]): the crop times e to this for
          * each °C. Set so the weather gives about half the crop's swing from year to year, the tree groups' draws the rest
-         * ([inflation.world.Weather.MAST_CV]); an estimate (Kelly et al. 2013 give no one slope across genera).
+         * ([inflation.world.Weather.MAST_CV]): at 1 the places' crops spread 0.75-1.13 in their log on w1202-1 and -3 (the
+         * summers' difference some 0.9 °C), so 0.75 gives some 0.7, half the log variance of a stand's swing of 1.3 (mw1230); an
+         * estimate (Kelly et al. 2013 give no one slope across genera).
          */
-        const val MAST_DT = 1.0f
+        const val MAST_DT = 0.75f
         /** The most difference between two summers, °C, the mast follows ([mastWeather]): beyond it the crop is as at it. */
         const val SUMMER_DT_MOST = 3f
         /** Small finds a day in season: honey per kg/m² of shrubs (and trees) at full pollination, truffles and snails per kg/m² of herbs,
