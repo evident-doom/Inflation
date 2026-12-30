@@ -310,7 +310,7 @@ private fun HexGroups.offerPlantsAt(w: ForageWeek, o: Offers, qi: Int) {
         val bitter = if (band.leachesMast(land.drink.water[q] >= Thresholds.WET || land.drink.waterKm[q] < 3f)) MAST_BITTER else 0f
         val eaten = 1f - MAST_BITTER + bitter
         val leach = bitter / eaten * MAST_LEACH_DAYS_PER_KG / w.gatherers * band.slowness(Skill.LEACHING)
-        plant(Food.ROOTS, FoodSource.MAST, reach * eaten, food.mast[q], fruitQ + leach + sought(food.mast[q]) + walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), sought(food.mast[q]), walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), MAST_RICH)
+        plant(Food.ROOTS, FoodSource.MAST, reach * eaten, food.peopleMast(Place(q)), fruitQ + leach + sought(food.peopleMast(Place(q))) + walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), sought(food.mast[q]), walked(Food.ROOTS, walk, fruitQ + sought(food.mast[q])), MAST_RICH)
     } else plant(Food.ROOTS, FoodSource.PLAIN, reach, food.underground(Place(q)), ROOT_DIGGING * pickQ + walked(Food.ROOTS, walk, 0f))
     plant(Food.FINDS, FoodSource.PLAIN, reach, food.finds[q], ROOT_DIGGING * pickQ + walked(Food.FINDS, walk, ROOT_DIGGING * pickQ), walked = walked(Food.FINDS, walk, ROOT_DIGGING * pickQ))
     // Grass seed must be reaped, threshed and ground: worth it only with the tools and the hands.

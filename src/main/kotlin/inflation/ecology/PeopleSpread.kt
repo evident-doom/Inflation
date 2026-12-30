@@ -161,7 +161,7 @@ internal fun HexGroups.hexFoodNow(s: Species, h: Hex, parts: FloatArray? = null)
         val km2 = 1e6f * w
         game += preyHere(s, p) * w
         roots += food.diggable(p) * km2
-        fruit += food.fruit[pi] * km2; mast += food.mast[pi] * km2; seed += food.seeds[pi] * km2; finds += food.finds[pi] * km2
+        fruit += food.fruit[pi] * km2; mast += food.peopleMast(Place(pi)) * km2; seed += food.seeds[pi] * km2; finds += food.finds[pi] * km2
     }
     val g = game * GAME_TAKEN_STAY * stays * Nourishment.PREY
     val r = roots * ROOTS_TAKEN_STAY * stays * Nourishment.ROOTS
