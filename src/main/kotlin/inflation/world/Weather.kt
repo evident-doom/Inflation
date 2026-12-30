@@ -656,8 +656,12 @@ class Weather(@Transient private val places: Places, private val cfg: WorldConfi
     private fun gaussian(): Double = inflation.gaussian(rnd)
 
     companion object {
-        /** The year-to-year swing of each group's mast crop ([mastCrop]): its coefficient of variation. */
-        const val MAST_CV = 1.3
+        /**
+         * The year-to-year swing of each group's mast crop ([mastCrop]) over all its land: its coefficient of variation. 1.0, from
+         * the stands' 1.3 (Schermer et al. 2019), since 2026-12-30 each place's own summers swing it as much again
+         * ([inflation.ecology.HexFood.mastWeather], a spread of some 0.7 in the log): the two together give a stand about the record's swing.
+         */
+        const val MAST_CV = 1.0
         /**
          * How far the crops of the genera of one group keep in step (their correlation): they bear in the same weather but not the same
          * years ("little in step", Koenig & Knops, from memory); an estimate, held on the side of the group going together.

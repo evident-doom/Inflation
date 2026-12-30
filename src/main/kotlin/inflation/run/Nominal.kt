@@ -188,9 +188,12 @@ object Nominal {
      * The fruit and the fallen mast follow the year's mast crop ([inflation.world.Weather.mastCrop]), a lognormal drawn for each group of
      * trees, of the coefficient of variation of the group that swings most ([inflation.world.Weather.mastCv]): the ratio of two years'
      * crops lies within exp(z sqrt(2) sigma) 99% of the time (z = 2.33, sigma the lognormal's), some 20 times either way; a kind of year the
-     * oaks do have.
+     * oaks do have. With each place's own summers ([inflation.ecology.HexFood.mastWeather]) on top, which on a land the size of
+     * one weather pattern swing it all together: [MAST_WEATHER_VAR] more in the log's variance.
      */
-    val MAST_JUMP = Math.exp(2.33 * Math.sqrt(2.0) * Math.sqrt(Math.log(1.0 + inflation.world.MastTrees.entries.maxOf { inflation.world.Weather.mastCv(it) }.let { it * it })))
+    val MAST_JUMP = Math.exp(2.33 * Math.sqrt(2.0) * Math.sqrt(Math.log(1.0 + inflation.world.MastTrees.entries.maxOf { inflation.world.Weather.mastCv(it) }.let { it * it }) + MAST_WEATHER_VAR))
+    /** The variance the places' summers add to the log of the mast crop ([MAST_JUMP]): a spread of some 0.7 (mw1230). */
+    const val MAST_WEATHER_VAR = 0.5
     val CROPS = mapOf(StockName.FRUIT to Drift(rise = MAST_JUMP, fall = MAST_JUMP, run = MAST_JUMP, floor = 0.01),
         StockName.MAST to Drift(rise = MAST_JUMP, fall = MAST_JUMP, run = MAST_JUMP, floor = 0.01))
     /**
