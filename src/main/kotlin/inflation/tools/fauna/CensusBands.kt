@@ -397,6 +397,17 @@ fun Census.printFoodQuarters(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
                     Tally.QuarterFood.entries.drop(1).joinToString("/") { "%.0f".format(100 * v(it) / got.coerceAtLeast(1.0)) })
             }
         })
+    // (By the kind of country and the month, for the countries most people live in: what each month's foraging rests on.)
+    println("     bands' foraging by kind of country and month, last year (foraged of want %; need-kg a band-month asked, thousands; then what each source brought, % of want: " +
+        Tally.QuarterFood.entries.drop(1).joinToString("/") { it.label } + "): " + listOf(inflation.world.Biome.STEPPE, inflation.world.Biome.MEDITERRANEAN_WOODLAND,
+            inflation.world.Biome.TEMPERATE_FOREST).joinToString("; ") { c ->
+            c.name.lowercase() + ": " + (0 until 12).joinToString(", ") { mo ->
+                fun v(f: Tally.QuarterFood) = (lastYear[Tally.bandsInMonth(c, mo, f)] ?: 0).toDouble()
+                val asked = v(Tally.QuarterFood.ASKED).coerceAtLeast(1.0)
+                "%d %.0f%% (%s)".format(mo + 1, 100 * Tally.QuarterFood.entries.drop(1).sumOf { v(it) } / asked,
+                    Tally.QuarterFood.entries.drop(1).joinToString("/") { "%.0f".format(100 * v(it) / asked) })
+            }
+        })
 }
 
 /**
