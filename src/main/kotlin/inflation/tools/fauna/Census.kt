@@ -351,9 +351,9 @@ class Census(internal val sim: HexSim) {
         if (fell <= 0.0) return
         val people = groups.groups.filter { it.alive && it.band != null }.sumOf { it.size }.coerceAtLeast(1)
         fun pc(f: inflation.ecology.HexFood.MastFate) = 100.0 * l[f.ordinal] / fell
-        println("     mast since the last census: fell %.0f t; eaten by people %.1f%%, animals %.1f%%, small life %.1f%%; rotted %.1f%%; people's take %.3f kg a person-day".format(
+        println("     mast since the last census: fell %.0f t; eaten by people %.1f%%, animals %.1f%%, small life %.1f%%, birds %.1f%%; rotted %.1f%%; people's take %.3f kg a person-day".format(
             fell / 1000, pc(inflation.ecology.HexFood.MastFate.PEOPLE), pc(inflation.ecology.HexFood.MastFate.ANIMALS),
-            pc(inflation.ecology.HexFood.MastFate.SMALL_LIFE), pc(inflation.ecology.HexFood.MastFate.ROTTED),
+            pc(inflation.ecology.HexFood.MastFate.SMALL_LIFE), pc(inflation.ecology.HexFood.MastFate.BIRDS), pc(inflation.ecology.HexFood.MastFate.ROTTED),
             l[inflation.ecology.HexFood.MastFate.PEOPLE.ordinal] / people / inflation.DAYS_PER_YEAR))
     }
 

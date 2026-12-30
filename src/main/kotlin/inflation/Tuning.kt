@@ -379,8 +379,13 @@ class Tuning(
     val yearEffect = f("yearEffect", 0.5f).also { require(it >= 0f) { "t.yearEffect is $it: it must not be negative" } }
     val rootsPick = f("rootsPick", 0f).also { require(it >= 0f) { "t.rootsPick is $it: it must not be negative" } }
     val rootsGiveUp = f("rootsGiveUp", 0f).also { require(it >= 0f) { "t.rootsGiveUp is $it: it must not be negative" } }
-    /** The share of the trees' mast crop that reaches the ground stock for rooting animals (the rest is lost to seed eaters we do not model): 1 as the model was. */
-    val mastKept = f("mastKept", 1f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
+    /**
+     * The share of the trees' mast crop that is sound when it falls: the rest the acorn and nut weevils, moth larvae and the
+     * crop's own failures took on the tree, and it goes to the litter. Some 70% of acorns under natural Ukrainian oak stands were
+     * damaged in two years of counts (Forestry Studies 2023, doi 10.2478/fsmu-2023-0002); 0.5 allows for sound acorns among the
+     * damaged and for beech and hazel, less struck. 1 until 2026-12-30.
+     */
+    val mastKept = f("mastKept", 0.5f).also { require(it in 0f..1f) { "t.mastKept is $it: it must be between 0 and 1" } }
     /**
      * The kinds that hold ground ([inflation.ecology.Catalogue.residentRivals]): the share of their young growing up that leave
      * wherever they are born, to disperse ([inflation.ecology.HexFauna.leaveShare]). (A tenth: at a half and a quarter, wolves, lynx and

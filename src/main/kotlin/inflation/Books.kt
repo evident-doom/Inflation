@@ -141,6 +141,7 @@ enum class StockName(val label: String) {
     SMALL_FINDS("small finds"),
     ROOTS("roots"),
     MAST("mast"),
+    MAST_HANGING("mast on the trees"),
     GRAIN("grain"),
     FIELD_GRAIN("field grain"),
     SOWN_SEED("sown seed"),
