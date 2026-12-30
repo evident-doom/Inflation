@@ -59,6 +59,12 @@ class BirdKind(
      * sandgrouse and doves. What they lack of it they make up with greens, not counted, so it does not change how fed they are.
      */
     val seedShare: Float = 0f,
+    /**
+     * Share of the food that is fallen mast where there is any ([HexFood.mast]): the jays, wood pigeons, nuthatches and tits of
+     * the woods, which eat acorns, beech nuts and hazel nuts on the ground through autumn and winter. What they lack of it they make
+     * up with other food, not counted, as with [seedShare].
+     */
+    val mastShare: Float = 0f,
 ) {
     val followsInsects get() = present != null && insectShare >= 0.3f
 }
@@ -649,12 +655,18 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
         // raising their broods on insects. About half the adults die each year; the hunters here take
         // some 10-15% of them, so the rest (cold, hunger, sickness, old age) is about 0.45.
         val SONGBIRDS = BirdKind("songbirds", 4..7, 3f, 0.45f, null,
-            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.5f, fruitShare = 0.2f)
+            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f), insectShare = 0.5f, fruitShare = 0.2f, mastShare = SONGBIRD_MAST)
         /**
          * The wild birds. Months count from the winter solstice (0 about January): quail are here
          * from spring to early autumn, greylag geese from autumn to early spring.
          */
         val BIRDS = listOf(GROUND_BIRDS, WATERBIRDS, SONGBIRDS)
+        /**
+         * The share of the woodland birds' food that is fallen mast where there is any ([BirdKind.mastShare]): the guild stands for
+         * the jays, wood pigeons, nuthatches and tits that live on acorns and nuts from autumn to spring as well as the insect-eaters
+         * that do not; until 2026-12-30 no bird ate mast, and rot or sprouting took three quarters of the forest's crop. An estimate.
+         */
+        const val SONGBIRD_MAST = 0.2f
         /**
          * How far vultures soar from the colony for carcasses, km; land per colony at most, km (colonies on the cliffs some
          * 20-40 km apart where there are cliffs, the vultures of several kinds: griffon, black, lappet-faced and Egyptian

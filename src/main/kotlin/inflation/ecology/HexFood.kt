@@ -92,6 +92,12 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); sprouts or rots within weeks ([MAST_DAYS]). */
     val mast = FloatArray(n)
     /**
+     * The sound mast still on the trees, kg/m²: acorns and nuts ripen on the bough through the fruit season and fall only
+     * after it, over some weeks of autumn ([MAST_DROP_DAYS]), not week by week as they swell; till then no animal or person
+     * can gather them. What is left at the year's end falls then.
+     */
+    val mastHanging = FloatArray(n)
+    /**
      * What each place grows a year of the shrubs' fruit ([fruitMade]), the trees' mast ([mastMade]) and the roots and bulbs
      * a digger can get at ([rootsMade], at [digShare]), kg/m² a year, over about the last year, as
      * [inflation.world.HexPlants.grassMade] (a plain mean over the first year, [madeYears], then a year's memory).
@@ -131,7 +137,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         return KgM2(take(roots, p, KgM2(fromRoots)).v + takeMast(MastFate.ANIMALS, p, KgM2(w - fromRoots)).v)
     }
     /** What becomes of the mast, for the census: kg over all the land since the census last read it ([mastLedger]). */
-    enum class MastFate { FELL, PEOPLE, ANIMALS, SMALL_LIFE, ROTTED }
+    enum class MastFate { FELL, PEOPLE, ANIMALS, SMALL_LIFE, BIRDS, ROTTED }
     /** (Adders: the places' weekly step and the eaters book into it from parallel loops.) */
     @Transient val mastLedger = Array(MastFate.entries.size) { java.util.concurrent.atomic.DoubleAdder() }
     /** Takes mast at [p] as [take] does, booked to [by] in [mastLedger]. */
@@ -324,6 +330,10 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             ripenedNow.fill(0f)
             if (!first) { shrubFruitNow.copyInto(shrubFruitLastYear); treeFruitNow.copyInto(treeFruitLastYear); fruitYears++ }
             shrubFruitNow.fill(0f); treeFruitNow.fill(0f)
+            if (!first) for (p in 0 until n) if (mastHanging[p] > 0f) {
+                mastLedger[MastFate.FELL.ordinal].add(mastHanging[p].toDouble() * land.areaM2[p]); mast[p] += mastHanging[p]
+            }
+            mastHanging.fill(0f)
             wildCover.fill(0f)
             // (Cleared ground not cropped in the year grows back toward the place's woods and scrub.)
             if (!first) for (p in 0 until n) { cleared[p] = croppedNow[p] + max(0f, cleared[p] - croppedNow[p]) * (1f - 1f / REGROW_YEARS); keepOpen(Place(p)) }
@@ -385,9 +395,13 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             val rootsIn = land.plants.consume(p, LifeForm.HERB, KgM2(days * r)).v
             val rotted = lostOver(roots[p], rootsIn, lossShare(ROOTS_DAYS))
             roots[p] = max(0f, roots[p] + rootsIn - rotted)
-            val mastRotted = lostOver(mast[p], treeIn, lossShare(MAST_DAYS))
-            mastLedger[MastFate.FELL.ordinal].add(treeIn.toDouble() * land.areaM2[p]); mastLedger[MastFate.ROTTED.ordinal].add(mastRotted.toDouble() * land.areaM2[p])
-            mast[p] = max(0f, mast[p] + treeIn - mastRotted)
+            // (The crop hangs till the fruit season is over, then falls over [MAST_DROP_DAYS]: [mastHanging].)
+            mastHanging[p] += treeIn
+            val drop = if (season >= FRUIT_TO) mastHanging[p] * overTicks(lossShare(MAST_DROP_DAYS)) else 0f
+            mastHanging[p] -= drop
+            val mastRotted = lostOver(mast[p], drop, lossShare(MAST_DAYS))
+            mastLedger[MastFate.FELL.ordinal].add(drop.toDouble() * land.areaM2[p]); mastLedger[MastFate.ROTTED.ordinal].add(mastRotted.toDouble() * land.areaM2[p])
+            mast[p] = max(0f, mast[p] + drop - mastRotted)
             fruitMade[p] += (shrubIn / years - fruitMade[p]) * madeWeight
             mastMade[p] += (treeIn / years - mastMade[p]) * madeWeight
             rootsMade[p] += (rootsIn * digShare(p) / years - rootsMade[p]) * madeWeight
@@ -558,9 +572,9 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     /** The share of ripe grain shed this week by a stand whose ears hold their grain as [domestic] (0 wild) of them. */
     private fun shedShare(domestic: Float) = overTicks((1f - domestic) * lossShare(SEED_DAYS) + domestic * lossShare(GRAIN_HOLD_DAYS))
 
-    /** Names the food stocks: fruit, grass seed, small finds, roots, mast, grain, sown seed and the grain of sown fields. */
+    /** Names the food stocks: fruit, grass seed, small finds, roots, mast, mast still on the trees, grain, sown seed and the grain of sown fields. */
     internal fun listStocks(stocks: Stocks) {
-        for ((name, a) in listOf(StockName.FRUIT to fruit, StockName.GRASS_SEED to seeds, StockName.SMALL_FINDS to finds, StockName.ROOTS to roots, StockName.MAST to mast, StockName.GRAIN to grain, StockName.SOWN_SEED to field,
+        for ((name, a) in listOf(StockName.FRUIT to fruit, StockName.GRASS_SEED to seeds, StockName.SMALL_FINDS to finds, StockName.ROOTS to roots, StockName.MAST to mast, StockName.MAST_HANGING to mastHanging, StockName.GRAIN to grain, StockName.SOWN_SEED to field,
             StockName.FIELD_GRAIN to fieldGrain, StockName.FALLEN_SEED to fallenSeed))
             stocks.perM2(name, a, land.areaM2)
     }
@@ -747,8 +761,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * trees go with one group whose crops boom and bust together ([MastTrees]). Broadleaved and open woods at 0.3: in
          * Białowieża's strict reserve, the nearest to a natural lowland forest left in Central Europe, oak is 2-5% of the stems
          * among hornbeam, lime and spruce (Ann. For. Sci. 2018, doi 10.1007/s13595-018-0767-x, table 1); oak's larger
-         * trees and the mid-Holocene's oak, hazel and later beech put the bearing share higher, a guess.
+         * trees and the mid-Holocene's oak, hazel and later beech put the bearing share higher, a guess. Broadleaved woods at
+         * 0.12 (was 0.3, 2026-12-30): with [TREE_BEARING] fitted to managed Moravian oak stands in a good year, 0.3 had the
+         * temperate forest drop some 107 kg/ha of mast a year over all of it, where natural oak stands in Ukraine bore 23-54 kg/ha
+         * in two years of counts, some 70% of it damaged (Forestry Studies 2023, doi 10.2478/fsmu-2023-0002). The Mediterranean
+         * and dry oaks keep theirs: their acorns carried the record's densest foragers.
          */
+        /** The share of the broadleaved woods' trees that bear mast or fruit ([foodTreesOf]). */
+        const val TEMPERATE_BEARING = 0.12f
         fun foodTreesOf(climate: inflation.world.Climate, i: Int): Pair<MastTrees, Float>? {
             val ai = climate.aridity(i); val warm = climate.warmestMonthTemp(i); val cold = climate.coldestMonthTemp(i)
             return when {
@@ -756,9 +776,9 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 warm < 10f -> MastTrees.CONIFER to 0.1f
                 ai < 0.2f -> MastTrees.DRY to 0.3f
                 ai < 0.45f -> MastTrees.DRY to 0.5f
-                ai < 0.75f -> if (cold < 2f) MastTrees.TEMPERATE to 0.3f else MastTrees.DRY to 1f
+                ai < 0.75f -> if (cold < 2f) MastTrees.TEMPERATE to TEMPERATE_BEARING else MastTrees.DRY to 1f
                 cold < -6f -> MastTrees.CONIFER to 0.1f
-                else -> MastTrees.TEMPERATE to 0.3f
+                else -> MastTrees.TEMPERATE to TEMPERATE_BEARING
             }
         }
         /*
@@ -783,6 +803,12 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * in autumn and stores keeps as seed does ([Store.SEED]).
          */
         const val MAST_DAYS = 50f
+        /**
+         * Days, as a mean, the ripe mast takes to fall once the fruit season is over ([mastHanging]): oak, beech and hazel shed
+         * their crop over some six to eight weeks of autumn, most of it in three or four (from memory, an estimate). Until
+         * 2026-12-30 the mast fell as it grew, from midsummer on.
+         */
+        const val MAST_DROP_DAYS = 20f
         /** Small finds a day in season: honey per kg/m² of shrubs (and trees) at full pollination, truffles and snails per kg/m² of herbs,
          * eggs per kg of birds; days they keep. */
         const val HONEY = 7e-8f

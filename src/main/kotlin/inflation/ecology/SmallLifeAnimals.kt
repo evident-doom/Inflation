@@ -205,6 +205,11 @@ private fun HexSmallLife.stepBird(k: Int, p: Place, month: Int, mild: Boolean) {
                 val gotSeed = hf.takeFallen(HexFood.SeedFate.BIRDS, p, KgKm2(whole * b.seedShare).perM2).v
                 if (gotSeed > 0f) { ateM2(p, gotSeed); litter[p] += FRASS * gotSeed; dropped(p, FRASS * gotSeed) }
             }
+            // (The woodland birds take their mast share off the ground as far as it lies there, as the seed-eaters take seed.)
+            if (b.mastShare > 0f && hf != null) {
+                val gotMast = hf.takeMast(HexFood.MastFate.BIRDS, p, KgKm2(whole * b.mastShare).perM2).v
+                if (gotMast > 0f) { ateM2(p, gotMast); litter[p] += FRASS * gotMast; dropped(p, FRASS * gotMast) }
+            }
             val insectNeed = whole * b.insectShare + (whole * b.fruitShare - ateFruit)
             val ate = if (insectNeed > 0f) takeSwitching(p, insectNeed, 0.5f, insectFood, insectEaseAt(p)) else 0f
             ate(p, ate)

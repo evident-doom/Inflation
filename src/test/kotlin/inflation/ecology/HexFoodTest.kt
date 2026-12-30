@@ -19,7 +19,8 @@ class HexFoodTest {
     @Test
     fun `frozen ground keeps its roots, and what is taken comes off the roots and the mast`() {
         val sim = HexSim(World.generate(cfg))
-        repeat(30) { sim.step() }
+        // (Into the autumn, when the mast has fallen ([HexFood.mastHanging]).)
+        repeat(40) { sim.step() }
         val food = sim.fauna.food
         var mast = 0f
         for (i in 0 until food.n) {
