@@ -28,6 +28,7 @@ import inflation.KgKm2
 import inflation.KgM2
 import inflation.min
 import inflation.world.LifeForm
+import kotlin.math.pow
 import kotlin.math.max
 import kotlin.math.min
 
@@ -79,7 +80,7 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val ceil = (RODENT_SPACING_GREEN * food / (food + 0.3f) + RODENT_SPACING_SEED * seedKg) * yearGood(p)
     // (What draws rodents wandering in: the territories free, less what the cold and deep snow kill; fire, below.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
-    val bornR = r * birth * (1 - r / ceil.coerceAtLeast(1f))
+    val bornR = r * birth * (1 - (r / ceil.coerceAtLeast(1f)).pow(RODENT_SPACING_SHAPE))
     if (bornR > 0f) grew(p, bornR) else crowdLeak?.add(bornR * land.areaKm2[p].toDouble())
     val led = rodentLedger; val cold = if (snow > 30f || t < -5f) 3f * years else 0f
     led[RodentLedger.BORN][p] += max(0f, bornR); led[RodentLedger.DIED][p] += r * (death - cold); led[RodentLedger.COLD][p] += r * cold
@@ -365,7 +366,13 @@ internal fun HexSmallLife.spreadToward(f: FloatArray, room: FloatArray) {
  */
 internal const val SEED_WORTH = 25f
 /** The rodents the breeding females' spacing lets a place hold on its green forage, kg/km², at the most ([stepRodents]). */
-internal const val RODENT_SPACING_GREEN = 600f
+internal const val RODENT_SPACING_GREEN = 200f
+/**
+ * How sharply the filling of the territories stops breeding ([stepRodents]): breeding falls as the power this of how full
+ * they are, so little while there are territories free, and all at once as the last fill (a logistic, power 1, held them at a
+ * fifth of the room where hunters take most of what is born: rt1230).
+ */
+internal const val RODENT_SPACING_SHAPE = 4f
 /**
  * How many more, kg/km², each kg/m² of seed, mast and fruit lying about lets their spacing hold ([stepRodents]): 1 g/m² of
  * acorns or beech nuts some 150 kg/km² more, so a mast year's 2-3 g/m² brings the several hundred kg/km² of wood mice and
