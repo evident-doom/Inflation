@@ -110,8 +110,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * et al. 2013, Ecol Lett 16:90: across 26 data sets of 15 genera, seed crops went with the difference between the last two
      * summers; Vacchiano et al. 2017 for European beech). So the mast years go with the weather's own patterns, over hundreds of
      * km, not the whole land at once; and a big year is followed by a poor one, the warm summer behind it now the one before.
-     * exp([MAST_DT] x the difference), divided by its mean over the land that year; the tree groups' own draws
-     * ([inflation.world.Weather.mastCrop]) still swing all their land together. 1 until the first whole summer is known.
+     * exp([MAST_DT] x the difference), divided by its mean for summers that differ by [SUMMER_DT_SD]; the tree groups' own
+     * draws ([inflation.world.Weather.mastCrop]) swing all their land together besides. 1 until the first whole summer is known.
      */
     val mastWeather = FloatArray(n) { 1f }
     /** Whether each month is in each place's summer: its usual warmth within [SUMMER_WINDOW_C] of its warmest month's. */
@@ -310,17 +310,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     }
     /** The year's turn of the summers: the summer just past becomes the last, and the mast follows their difference ([mastWeather]). */
     private fun newSummer() {
-        var sum = 0.0; var area = 0.0
-        val raw = FloatArray(n)
+        // (exp(k x) of a normal x of spread [SUMMER_DT_SD] averages exp((k sd)²/2): divided by it, the crop averages one.)
+        val mean = exp((MAST_DT * SUMMER_DT_SD).let { it * it } / 2f)
         for (p in 0 until n) {
             val s = if (summerDays[p] > 0f) summerSum[p] / summerDays[p] else summerLast[p]
             val known = summerDays[p] > 0f && summerLast[p] != 0f
             summerPrev[p] = summerLast[p]; summerLast[p] = s; summerSum[p] = 0f; summerDays[p] = 0f
-            raw[p] = if (known) exp(MAST_DT * (summerLast[p] - summerPrev[p]).coerceIn(-SUMMER_DT_MOST, SUMMER_DT_MOST)) else 1f
-            sum += raw[p] * land.areaKm2[p]; area += land.areaKm2[p]
+            mastWeather[p] = if (known) exp(MAST_DT * (summerLast[p] - summerPrev[p]).coerceIn(-SUMMER_DT_MOST, SUMMER_DT_MOST)) / mean else 1f
         }
-        val mean = if (area > 0.0 && sum > 0.0) (sum / area).toFloat() else 1f
-        for (p in 0 until n) mastWeather[p] = raw[p] / mean
     }
     /** The fruiting share of [p]'s trees this year, kg/m²: the food-bearing trees ([foodTrees]) of each group in its year's mast crop ([Weather.mastCrop]). */
     private fun treeBearing(p: Place, crop: EnumFloats<MastTrees>): Float {
@@ -859,6 +856,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * estimate (Kelly et al. 2013 give no one slope across genera).
          */
         const val MAST_DT = 0.75f
+        /** The usual spread of the difference between two summers, °C (mw1230: 0.75-1.13 at [MAST_DT] 1, some 0.9). */
+        const val SUMMER_DT_SD = 0.9f
         /** The most difference between two summers, °C, the mast follows ([mastWeather]): beyond it the crop is as at it. */
         const val SUMMER_DT_MOST = 3f
         /** Small finds a day in season: honey per kg/m² of shrubs (and trees) at full pollination, truffles and snails per kg/m² of herbs,
