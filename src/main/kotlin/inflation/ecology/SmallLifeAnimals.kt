@@ -80,7 +80,9 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val ceil = (RODENT_SPACING_GREEN * food / (food + 0.3f) + RODENT_SPACING_SEED * seedKg) * yearGood(p)
     // (What draws rodents wandering in: the territories free, less what the cold and deep snow kill; fire, below.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
-    val bornR = r * birth * (1 - (r / ceil.coerceAtLeast(1f)).pow(RODENT_SPACING_SHAPE))
+    // (Past the territories full, those without one die off as before, in step with how far over they are.)
+    val full = r / ceil.coerceAtLeast(1f)
+    val bornR = r * birth * (if (full < 1f) 1f - full.pow(RODENT_SPACING_SHAPE) else 1f - full)
     if (bornR > 0f) grew(p, bornR) else crowdLeak?.add(bornR * land.areaKm2[p].toDouble())
     val led = rodentLedger; val cold = if (snow > 30f || t < -5f) 3f * years else 0f
     led[RodentLedger.BORN][p] += max(0f, bornR); led[RodentLedger.DIED][p] += r * (death - cold); led[RodentLedger.COLD][p] += r * cold
