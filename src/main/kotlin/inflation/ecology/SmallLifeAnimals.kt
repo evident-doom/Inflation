@@ -41,8 +41,11 @@ import kotlin.math.min
  * kermes oak acorns laid out under Spanish oaks, half within a week (Pons and Pausas 2007, Ecol Res 22:535), and of holm
  * oak acorns rodents handled, 1.3% were alive the next spring (Gómez, Puerta-Piñero and Schupp 2008, Oecologia 155:529).
  *
- * They breed on rich food, logistic on the room it gives: fresh growth while it is warm, and seed (the fallen mast and the
- * grass seed standing) whenever it is not freezing, each kg of seed worth [SEED_WORTH] of herbs. Forest mice and voles
+ * They breed on rich food: fresh growth while it is warm, and seed (the fallen mast and the grass seed standing) whenever
+ * it is not freezing, each kg of seed worth [SEED_WORTH] of herbs; and the food they find, the hunters that take them and
+ * the cold hold their numbers, not a room set for them. (Until 2026-12-30 they bred logistic on a room reckoned like herbage,
+ * which mast barely raised: woodland rodents stood at 12-32 kg/km² and ate 8% of the mast, against the record's 50-150 kg/km²
+ * of mice and voles in the woods and several hundred after a mast year; rod1230.) Forest mice and voles
  * follow the seed crop: after a mast of oak, hornbeam or beech they breed through the winter and are several times as many
  * the next spring (Pucek et al. 1993, J. Anim. Ecol. 62:528, Białowieża; Jensen 1982, Oecologia 54:184).
  */
@@ -71,10 +74,11 @@ internal fun HexSmallLife.stepRodents(p: Place, t: Float, food: Float, snow: Flo
     val starved = r * (1f - fed)
     val room = food + seedWorth
     val ceil = 600f * room / (room + 0.3f) * yearGood(p)
-    // (What a place holds for rodents wandering in: room on its food, less what the cold and deep snow kill; fire, below.)
+    // (What draws rodents wandering in: room on its food, less what the cold and deep snow kill; fire, below. It does not
+    // hold their numbers: their food and their hunters do.)
     rodentRoom[p] = ceil * (1f - death).coerceAtLeast(0f)
-    val bornR = r * birth * (1 - r / ceil.coerceAtLeast(1f))
-    if (bornR > 0f) grew(p, bornR) else crowdLeak?.add(bornR * land.areaKm2[p].toDouble())
+    val bornR = r * birth
+    if (bornR > 0f) grew(p, bornR)
     val led = rodentLedger; val cold = if (snow > 30f || t < -5f) 3f * years else 0f
     led[RodentLedger.BORN][p] += max(0f, bornR); led[RodentLedger.DIED][p] += r * (death - cold); led[RodentLedger.COLD][p] += r * cold
     led[RodentLedger.STARVED][p] += starved; led[RodentLedger.NEEDED][p] += need.v * 1e6f; led[RodentLedger.ATE][p] += eaten.v * 1e6f
