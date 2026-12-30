@@ -80,6 +80,9 @@ class SavedStateTest {
         // (The mast hangs from midsummer and falls in the autumn, all of it by the year's end: a year from April to April begins
         // and ends with none on the trees.)
         "fauna.food.mastHanging",
+        // (The summer's warmth is summed over the summer and closed at the year's end; the mast follows two whole summers, so in
+        // a first year from April to April the sums begin and end at none and the crops by the weather stay as they began.)
+        "fauna.food.summerSum", "fauna.food.summerDays", "fauna.food.summerPrev", "fauna.food.mastWeather",
         // (Fruit ripens in late summer and falls within 30 days; the residents, rodents and songbirds eat what lies: a year from April
         // to April may begin and end with none lying, as the mast does.)
         "fauna.food.fruit",

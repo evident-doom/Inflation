@@ -23,6 +23,7 @@ import inflation.world.Weather
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.exp
 import inflation.world.Date
 
 /**
@@ -97,6 +98,27 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * can gather them. What is left at the year's end falls then.
      */
     val mastHanging = FloatArray(n)
+    /**
+     * Each place's summer, °C against its usual, as the trees bear by it ([mastWeather]): the summer so far this year (warmth
+     * above the usual times days, and the days, over the place's warmest months, [SUMMER_WINDOW_C]), and the last two whole
+     * summers.
+     */
+    val summerSum = FloatArray(n); val summerDays = FloatArray(n); val summerLast = FloatArray(n); val summerPrev = FloatArray(n)
+    /**
+     * This year's mast crop at each place against an average year, by its weather: oaks, beech and hazel set a big crop the year
+     * after a summer warmer than the one before, and a poor one after a cooler, the temperature-difference rule of masting (Kelly
+     * et al. 2013, Ecol Lett 16:90: across 26 data sets of 15 genera, seed crops went with the difference between the last two
+     * summers; Vacchiano et al. 2017 for European beech). So the mast years go with the weather's own patterns, over hundreds of
+     * km, not the whole land at once; and a big year is followed by a poor one, the warm summer behind it now the one before.
+     * exp([MAST_DT] x the difference), divided by its mean for summers that differ by [SUMMER_DT_SD]; the tree groups' own
+     * draws ([inflation.world.Weather.mastCrop]) swing all their land together besides. 1 until the first whole summer is known.
+     */
+    val mastWeather = FloatArray(n) { 1f }
+    /** Whether each month is in each place's summer: its usual warmth within [SUMMER_WINDOW_C] of its warmest month's. */
+    @Transient private val summerMonth = Array(Date.MONTHS_PER_YEAR) { m -> BooleanArray(n) { p ->
+        val warmest = (0 until Date.MONTHS_PER_YEAR).maxOf { land.hw.placeTemp(Place(p), it) }
+        land.hw.placeTemp(Place(p), m) >= warmest - SUMMER_WINDOW_C
+    } }
     /**
      * What each place grows a year of the shrubs' fruit ([fruitMade]), the trees' mast ([mastMade]) and the roots and bulbs
      * a digger can get at ([rootsMade], at [digShare]), kg/m² a year, over about the last year, as
@@ -286,10 +308,22 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             for (i in cells) { val (t, bears) = foodTreesOf(world.climate, i) ?: continue; by[t][p] += bears / cells.size }
         }
     }
+    /** The year's turn of the summers: the summer just past becomes the last, and the mast follows their difference ([mastWeather]). */
+    private fun newSummer() {
+        // (exp(k x) of a normal x of spread [SUMMER_DT_SD] averages exp((k sd)²/2): divided by it, the crop averages one.)
+        val mean = exp((MAST_DT * SUMMER_DT_SD).let { it * it } / 2f)
+        for (p in 0 until n) {
+            val s = if (summerDays[p] > 0f) summerSum[p] / summerDays[p] else summerLast[p]
+            val known = summerDays[p] > 0f && summerLast[p] != 0f
+            summerPrev[p] = summerLast[p]; summerLast[p] = s; summerSum[p] = 0f; summerDays[p] = 0f
+            mastWeather[p] = if (known) exp(MAST_DT * (summerLast[p] - summerPrev[p]).coerceIn(-SUMMER_DT_MOST, SUMMER_DT_MOST)) / mean else 1f
+        }
+    }
     /** The fruiting share of [p]'s trees this year, kg/m²: the food-bearing trees ([foodTrees]) of each group in its year's mast crop ([Weather.mastCrop]). */
     private fun treeBearing(p: Place, crop: EnumFloats<MastTrees>): Float {
         var s = 0f
         for (t in crop.a.indices) s += foodTrees.a[t][p] * crop.a[t]
+        s *= mastWeather[p]
         // (By the ground under the crowns, not the wood in the stand: an open oak with a wide crown bears much for its trunk;
         // and each crown the more, the more open the stand, as its crown is in light all round ([OPEN_CROWN]).)
         val crowns = land.plants.treeLight(p)
@@ -334,6 +368,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 mastLedger[MastFate.FELL.ordinal].add(mastHanging[p].toDouble() * land.areaM2[p]); mast[p] += mastHanging[p]
             }
             mastHanging.fill(0f)
+            if (!first) newSummer()
             wildCover.fill(0f)
             // (Cleared ground not cropped in the year grows back toward the place's woods and scrub.)
             if (!first) for (p in 0 until n) { cleared[p] = croppedNow[p] + max(0f, cleared[p] - croppedNow[p]) * (1f - 1f / REGROW_YEARS); keepOpen(Place(p)) }
@@ -353,6 +388,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // midwinter. Seed ripens early, fruit from midsummer to autumn, roots and bulbs fill as the
             // plants die back; a warm year brings all of it on earlier, high ground later.
             val season = land.plants.gdd[p] / land.plants.annualGdd[p].coerceAtLeast(1f)
+            // (The summer as the trees will bear by it next year: [mastWeather].)
+            if (summerMonth[weather.date.month][p]) { summerSum[p] += (weather.temperature[p] - weather.usualTemperature(weather.date.month, p)) * days; summerDays[p] += days }
             frozen[p] = weather.temperature[p] <= HexDrinkingWater.THAW_C
             // Fruit ripens from midsummer to autumn, as much as the spring was wet enough to fill, the shrubs'
             // as many as their flowers were pollinated for (the oaks, beeches and hazels shed their pollen on the
@@ -809,6 +846,20 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * 2026-12-30 the mast fell as it grew, from midsummer on.
          */
         const val MAST_DROP_DAYS = 20f
+        /** How far, °C, below its warmest month's usual warmth a month counts as a place's summer ([mastWeather]): about three months. */
+        const val SUMMER_WINDOW_C = 2.5f
+        /**
+         * How strongly the mast follows the difference between the last two summers ([mastWeather]): the crop times e to this for
+         * each °C. Set so the weather gives about half the crop's swing from year to year, the tree groups' draws the rest
+         * ([inflation.world.Weather.MAST_CV]): at 1 the places' crops spread 0.75-1.13 in their log on w1202-1 and -3 (the
+         * summers' difference some 0.9 °C), so 0.75 gives some 0.7, half the log variance of a stand's swing of 1.3 (mw1230); an
+         * estimate (Kelly et al. 2013 give no one slope across genera).
+         */
+        const val MAST_DT = 0.75f
+        /** The usual spread of the difference between two summers, °C (mw1230: 0.75-1.13 at [MAST_DT] 1, some 0.9). */
+        const val SUMMER_DT_SD = 0.9f
+        /** The most difference between two summers, °C, the mast follows ([mastWeather]): beyond it the crop is as at it. */
+        const val SUMMER_DT_MOST = 3f
         /** Small finds a day in season: honey per kg/m² of shrubs (and trees) at full pollination, truffles and snails per kg/m² of herbs,
          * eggs per kg of birds; days they keep. */
         const val HONEY = 7e-8f
