@@ -355,6 +355,12 @@ class Census(internal val sim: HexSim) {
             fell / 1000, pc(inflation.ecology.HexFood.MastFate.PEOPLE), pc(inflation.ecology.HexFood.MastFate.ANIMALS),
             pc(inflation.ecology.HexFood.MastFate.SMALL_LIFE), pc(inflation.ecology.HexFood.MastFate.BIRDS), pc(inflation.ecology.HexFood.MastFate.ROTTED),
             l[inflation.ecology.HexFood.MastFate.PEOPLE.ordinal] / people / inflation.DAYS_PER_YEAR))
+        // (How far the places' crops this year differ by their weather ([inflation.ecology.HexFood.mastWeather]): the spread of its log.)
+        val food = groups.fauna.food
+        var w = 0.0; var m = 0.0; var m2 = 0.0
+        for (i in 0 until food.n) { val a = groups.fauna.land.areaKm2[i].toDouble(); val x = kotlin.math.ln(food.mastWeather[i].coerceAtLeast(1e-6f).toDouble()); w += a; m += a * x; m2 += a * x * x }
+        if (w > 0.0) { val mean = m / w; println("     mast by the weather this year: the places' crops spread %.2f in their log (sd), from %.2f to %.2f times the mean".format(
+            kotlin.math.sqrt(kotlin.math.max(0.0, m2 / w - mean * mean)), food.mastWeather.minOrNull() ?: 1f, food.mastWeather.maxOrNull() ?: 1f)) }
     }
 
     /**
