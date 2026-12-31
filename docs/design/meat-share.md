@@ -26,8 +26,21 @@ From the same runs:
 - **The record for gathering:** tubers and palm starch bring 650–1,200 kcal/h (Mikea tubers 656, Aché palm starch
   850–1,200).
 
-Gathering sits inside the record and hunting at a half to a third of it. Since bands choose work by what a day brings,
+Gathering sits inside the record. Hunting, over the whole map, sits at a half to a third of the open-country record (but see the forest below). Since bands choose work by what a day brings,
 starch wins nearly everywhere.
+
+**Reconciling with earlier measures (forest).** The 444 kcal/h is for the whole map: food from hunting over the
+hunting people-days (search and handling), at 2,250 kcal a day's need. On 27–28 Dec, forest big game was 2.0–3.0 kg of
+meat a hunter-day, against 0.5 for the Baka. At about 1,200 kcal a kg of lean game, that is 400–600 kcal/h, the same
+order as the 444, and #897 then made forest hunting harsher on purpose. The record itself splits by country. Forest
+hunters such as the Baka get little (about 100 kcal/h), while open-country hunters such as the Hadza get far more
+(about 830), from large animals with fat on them. So the whole-map 444 can hide a forest that is still generous
+and open country that pays too little. An older note of 1,550–1,630 kcal/h I can't reconcile without the census
+it came from: it may have counted handling hours only, or come from before #897.
+
+Any fix must therefore be split by country and prey. The probe reports by kind of country, the A/B checks that
+forest kg a hunter-day stays at its post-#897 level, and a fix aimed at open-country large game must not touch the
+forest rules from #897.
 
 Game is not scarce. People cause 1–2% of the big game's deaths ("hunted" in the deaths by cause), against 13–43% for
 the resident predators and 20–49% for hunger. So the low return lies in the hunter-day itself: search, encounters,
