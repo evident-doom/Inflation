@@ -714,6 +714,8 @@ object Tally {
     /** What bands of a food quarter foraged in a season, need-kg: what they wanted ([QuarterFood.ASKED]) and what each source brought. */
     enum class QuarterFood(val label: String) { ASKED("asked"), MEAT("meat"), FISH("fish"), FRUIT("fruit"), MAST("mast"), ROOTS("bulbs and roots"), SEED("seed and grain"), FINDS("small finds") }
     fun bandsFoodQSeason(q: FoodQuarter, s: inflation.world.Season, f: QuarterFood) = TallyKey.raw("bands food quarter ${q.label} ${s.name.lowercase()}:${f.label}")
+    /** The same by the kind of country a band is in and the month ([QuarterFood]): which sources carry each country's people through its lean months. */
+    fun bandsInMonth(c: inflation.world.Biome, month: Int, f: QuarterFood) = TallyKey.raw("bands in ${c.name} month $month:${f.label}")
     /**
      * What thatching on to the full would have done, by the survival pass's own reckoning, in the band-weeks it stopped short
      * ([WEEKS]): deaths averted this week of exposure and of hunger and through the year after, people, 1/10000 (a negative
