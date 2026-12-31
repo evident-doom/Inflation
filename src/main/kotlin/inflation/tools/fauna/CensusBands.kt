@@ -423,7 +423,9 @@ fun Census.printLeanYear(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
         return "%s %.0f: got %.0f%% of want, crop %.1f%%, fed %.3f, fat %.1f d, born %.1f, hunger %.2f, died %.1f".format(label, years,
             100 * got / v(Tally.Bands.ASKED).coerceAtLeast(1.0), 100 * v(Tally.Bands.CROP) / got.coerceAtLeast(1.0),
             v(Tally.Bands.FED_LEAN) / 100 / pw.coerceAtLeast(1.0), v(Tally.Bands.FAT) / 10 / v(Tally.Bands.BAND_WEEKS).coerceAtLeast(1.0),
-            1000 * v(Tally.Bands.BORN) / years, 1000 * v(Tally.Bands.HUNGER_DIED) / years, 1000 * v(Tally.Bands.DIED) / years)
+            1000 * v(Tally.Bands.BORN) / years, 1000 * v(Tally.Bands.HUNGER_DIED) / years, 1000 * v(Tally.Bands.DIED) / years) +
+            // (The hands' days left once the food was got: by the kind of country only.)
+            (if (v(Tally.Bands.HAND_TENTHS) > 0.0) ", spare after food %.0f%%".format(100 * v(Tally.Bands.SPARE_TENTHS) / v(Tally.Bands.HAND_TENTHS)) else "")
     }
     val cs = lastYear.keys.mapNotNull { Tally.bandsCountry(it, Tally.Bands.BAND_WEEKS) }.distinct().sortedBy { it.label }
     println("     lean year by country (people-years: food got of want, crop share of it, fed, fat at the week's end, births, hunger and all deaths per 1000 a year): " +

@@ -357,6 +357,8 @@ object Tally {
         /** Of [FISH], the shellfish picked off the shore. */
         SHELLFISH("of fish, shellfish"),
         BAND_WEEKS("band-weeks"), PEOPLE_WEEKS("people-weeks"), BORN("born"),
+        /** Hand-days left once the week's food was got, dried and skinned, and the hand-days of the week, tenths. */
+        SPARE_TENTHS("hand-days spare after food, tenths"), HAND_TENTHS("hand-days, tenths"),
         /** Band-weeks it moved camp. */
         MOVES("camp moves"),
         /** Deaths foreseen a year ahead ([HexGroup.foreseen]): people-weeks times the share foreseen to die, thousandths. */

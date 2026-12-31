@@ -95,6 +95,8 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     time.release(Activity.SKINS)
     // What time is left is for making and mending (see [bandWeek]).
     band.spareDays = max(0f, time.left)
+    if (stats.census) { val c = inflation.world.Biome.entries[land.country.kind[g.place.i]]
+        stats.tally(Tally.bandsIn(c, Tally.Bands.SPARE_TENTHS), (10f * band.spareDays).roundToInt()); stats.tally(Tally.bandsIn(c, Tally.Bands.HAND_TENTHS), (10f * days * w.hands).roundToInt()) }
     band.week = time
     if (stats.census) time.count(stats.hunting, Tally.TimeTotal.ALL, days * w.hands.toFloat())
     // And it spoils, each kind at its own rate, fresh meat the faster the warmer.
