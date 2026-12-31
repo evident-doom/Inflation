@@ -873,8 +873,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         const val MAST_DAYS = 50f
         /** Dry, warm months ([dryMonths]) that make a full dry season for the bulbs ([bulbClimate]): a Mediterranean summer's three. */
         const val DRY_MONTHS_FULL = 3f
-        /** How many times more bulbs open ground with a full dry season holds than the flat share ([bulbClimate]): fitted, so 4x on the steppe. */
-        const val BULB_DRY_OPEN = 3f
+        /** How many times more bulbs open ground with a full dry season holds than the flat share ([bulbClimate]): fitted, so up to 7x on dry open steppe (flee1230 ab4: steppe people 4.5-15 -> 22-33 a 1000 km², forest unchanged). */
+        const val BULB_DRY_OPEN = 6f
         /**
          * The fallen mast the rodents can cache, kg for each kg of rodents ([HexSmallLife.rodents]): wood mice and bank voles
          * carry acorns and beech nuts into burrows and larders through the autumn, a mouse of 25 g some hundreds of acorns of
