@@ -724,6 +724,8 @@ object Tally {
     fun huntDay(c: inflation.world.Biome, d: HuntDay) = TallyKey.raw("hunt day ${c.name}:${d.label}")
     /** The same by prey kind [kind]: [HuntDay.MET], [HuntDay.KILLS] and [HuntDay.MEAT]. */
     fun huntDayPrey(c: inflation.world.Biome, kind: String, d: HuntDay) = TallyKey.raw("hunt day ${c.name} prey $kind:${d.label}")
+    /** A band's plant food fed, need-kg, by the country it camps in [c], the country of the place it took it from [at], and the food [f]. */
+    fun plantsAt(c: inflation.world.Biome, at: inflation.world.Biome, f: String) = TallyKey.raw("plants at ${c.name}:${at.name}:$f")
     /**
      * What thatching on to the full would have done, by the survival pass's own reckoning, in the band-weeks it stopped short
      * ([WEEKS]): deaths averted this week of exposure and of hunger and through the year after, people, 1/10000 (a negative

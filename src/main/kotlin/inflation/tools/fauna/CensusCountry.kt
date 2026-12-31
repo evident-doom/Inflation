@@ -631,6 +631,22 @@ fun Census.printSqueeze(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
                         "%s %.3f/%.4f/%.2f/%.2f".format(k, m, kl, if (m > 0) kl / m else 0.0, v(Tally.huntDayPrey(c, k, Tally.HuntDay.MEAT)) / 10 / w) })
             })
     }
+    run {
+        // (Where bands' plant food grows, against the country they camp in: whether a forest band's bulbs and grain come
+        // from the forest floor or from open ground within its reach.)
+        val bs = inflation.world.Biome.entries
+        fun pa(c: inflation.world.Biome, at: inflation.world.Biome, f: PlantFrom) = v(Tally.plantsAt(c, at, f.label))
+        val camps = bs.map { c -> c to bs.sumOf { at -> PlantFrom.entries.sumOf { f -> pa(c, at, f) } } }.filter { it.second > 0.0 }.sortedByDescending { it.second }.map { it.first }
+        if (camps.isNotEmpty())
+            println("bands' plant food by where it grew, last year (camped in: food, kg of need taken a year thousands, then % of it by the country it grew in, the top four): " +
+                camps.joinToString("; ") { c ->
+                    c.name.lowercase() + ": " + PlantFrom.entries.mapNotNull { f ->
+                        val all = bs.sumOf { pa(c, it, f) }
+                        if (all <= 0.0) null else "%s %.0f (%s)".format(f.label, all / 1000, bs.filter { pa(c, it, f) > 0.0 }.sortedByDescending { pa(c, it, f) }.take(4)
+                            .joinToString(", ") { at -> "%s %.0f%%".format(at.name.lowercase(), 100 * pa(c, at, f) / all) })
+                    }.joinToString(", ")
+                })
+    }
     fun hg(k: Tally.Hungry) = v(Tally.hungry(k))
     val hungryWeeks = hg(Tally.Hungry.WEEKS).coerceAtLeast(1.0)
     fun sg(k: Tally.SmallGame) = v(Tally.smallGame(k))

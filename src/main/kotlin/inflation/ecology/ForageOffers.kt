@@ -437,6 +437,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 val from = when (o.type[i]) { Food.FRUIT -> PlantFrom.FRUIT; Food.SEED -> PlantFrom.SEED; Food.FINDS -> PlantFrom.FINDS
                     else -> if (o.from[i] == FoodSource.MAST) PlantFrom.MAST else PlantFrom.BULBS }
                 w.plantFrom[from] += fed
+                if (band != null && stats.census) stats.tally(Tally.plantsAt(inflation.world.Biome.entries[biomeOfPlace[g.place.i]], inflation.world.Biome.entries[biomeOfPlace[p]], from.label), fed.roundToInt())
                 if (from == PlantFrom.MAST && haul.kg > 0f && band != null && band.knowsSkill[Skill.LEACHING]) band.practise(Skill.LEACHING)
             }
             Food.FISH -> if (o.from[i] == FoodSource.SHELLFISH) fauna.water.fishFor(hw.placeHex[p], expected, 1f, HexWater.Catch.SHELLFISH).let { w.fish += it; w.shellfish += it; w.fed += it * w.feeds(Food.FISH) }
@@ -454,6 +455,7 @@ internal fun HexGroups.takeFoods(w: ForageWeek, o: Offers, f: Float) {
                 val fed = haul.kg * w.worth(Food.GRAIN)
                 w.plants += haul.kg; w.fed += haul.kg * w.feeds(Food.GRAIN); w.plantKind[Store.SEED] += fed; w.plantKg[Store.SEED] += haul.mass
                 w.plantFrom[PlantFrom.GRAIN] += fed
+                if (band != null && stats.census) stats.tally(Tally.plantsAt(inflation.world.Biome.entries[biomeOfPlace[g.place.i]], inflation.world.Biome.entries[biomeOfPlace[p]], PlantFrom.GRAIN.label), fed.roundToInt())
             }
         }
         w.fedBy[o.who[i]] += w.fed - fedBefore
