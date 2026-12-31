@@ -625,7 +625,11 @@ internal class ForageWeek(gs: HexGroups, val g: HexGroup, val sweep: Float, pack
     private val storeWeights = enumFloats<Food> { t -> if (band == null) feedsBy[t] else feedsBy[t] * keepWorth(band, t, FoodSource.PLAIN, weather) * band.storeWill(t) }
     private val mastStoreWeight = if (band == null) feedsBy[Food.ROOTS] else feedsBy[Food.ROOTS] * keepWorth(band, Food.ROOTS, FoodSource.MAST, weather) * band.storeWill(Food.ROOTS)
     /** What it weighs a kg of [t] (from [src]) at in choosing its foods ([Offers.takeUp]): see [storing]. */
-    fun weigh(t: Food, src: FoodSource = FoodSource.PLAIN) = if (!storing) feedsBy[t] else if (t == Food.ROOTS && src == FoodSource.MAST) mastStoreWeight else storeWeights[t]
+    fun weigh(t: Food, src: FoodSource = FoodSource.PLAIN) = lever[t] * (if (!storing) feedsBy[t] else if (t == Food.ROOTS && src == FoodSource.MAST) mastStoreWeight else storeWeights[t])
+    // (Protein leverage: a band short of the protein its appetite aims at weighs each food the more, the more protein it holds
+    // against the aim, and lean starch the less ([Nourishment.PROTEIN_LEVER]). Its choice only: what a food feeds is [feeds].)
+    private val lever = enumFloats<Food> { t ->
+        if (band == null) 1f else (1f + Nourishment.PROTEIN_LEVER * band.proteinShort * (t.protein - Nourishment.PROTEIN_AIM)).coerceAtLeast(0.5f) }
     init {
         val u = gs.dialUse
         if (u != null && band != null && aim > forageWant) for (t in Food.entries)
@@ -729,10 +733,10 @@ private fun HexGroups.countFoodTime(w: ForageWeek, time: BandTime) {
  * come on, the kills, the meat and the food (kg of need) a hunter-day. For setting the hunters' returns against the
  * field's, country by country. Counts only.
  */
-private fun HexGroups.countHuntDay(w: ForageWeek, o: Offers) {
+private fun GroupWorld.countHuntDay(w: ForageWeek, o: Offers) {
     val h = w.hands - w.gatherHands; val sp = o.spent[Party.HUNTERS]
     if (!(h > 0f) || !(sp > 0f)) return
-    val c = inflation.world.Biome.entries[biomeOfPlace[w.g.place.i]]
+    val c = inflation.world.Biome.entries[land.country.kind[w.g.place.i]]
     var met = 0f; var kills = 0f; var kg = 0f
     for (r in 0 until o.used) { val i = o.order[r]; if (o.type[i] != Food.BIG_GAME || o.who[i] != Party.HUNTERS) continue
         met += o.met[i]; kills += o.rate[i]; kg += o.rate[i] * o.kg[i]

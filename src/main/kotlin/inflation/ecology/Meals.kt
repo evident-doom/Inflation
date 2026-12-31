@@ -61,7 +61,7 @@ internal fun HexGroups.eatTheWeek(w: ForageWeek) {
         meal.eat(got, plantKg, g)
         band.larderMoved(g, LarderMove.ATE, g.larder - stored)
         band.storeMoved(g, StoreFlow.ATE, storedKinds)
-        band.leanLost = meal.leanLost
+        band.leanLost = meal.leanLost; band.proteinShort = meal.proteinShort
         // (Its weanlings get gruel as far as there is seed, eaten this week or still in store: their share of the meals is
         // already in its need, so they eat seed and the rest eat the rest in its stead.)
         val weaned = band.gruel() * min(1f, (meal.ateSeed + g.stores[Store.SEED]) / (WEANING_SHARE * wantAll).coerceAtLeast(1e-3f))
@@ -139,6 +139,8 @@ internal class Meal(val wantAll: Float) {
     var ateSodium = 0f
     private var room = Nourishment.PROTEIN_MOST * wantAll; private var protein = 0f; private var lost = 0f
     val leanLost get() = if (protein > 0f) lost / protein else 0f
+    /** Of [Nourishment.PROTEIN_AIM], the share the protein in what it ate missed, 0..1 (0 when it ate nothing). */
+    val proteinShort get() = (wantAll - need).let { ate -> if (ate > 0f) (1f - protein / ate / Nourishment.PROTEIN_AIM).coerceIn(0f, 1f) else 0f }
 
     /**
      * Eats [got] (by [Store], kg of need, each weighing [gotKg]) and then [g]'s stores; with no [g], [got] alone. What in the

@@ -292,6 +292,8 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     var pests = 0f
     /** Of the protein it ate last week, the share beyond what could feed it ([Nourishment.PROTEIN_MOST]): what it knows lean food is worth. */
     var leanLost = 0f
+    /** Of [Nourishment.PROTEIN_AIM], the share last week's meals missed ([Meal.proteinShort]): how much it craves lean food. */
+    var proteinShort = 0f
     /** Of its people's sodium need last week, the share that neither its food, salted meat nor its salt met ([saltPace]): what it knows it lacks. */
     var sodiumShort = 0f
     /** The nearest salt it knows of ([HexGroups.saltKnown]), or [Hex.NONE], as reckoned from hex [saltFrom] ([Hex.NONE]: not yet). */
@@ -1078,7 +1080,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
      * what it saw of other bands, and last week's lean food and salt.
      */
     private fun copyRest(o: Band) {
-        o.stayWeeks = stayWeeks; o.weaningFood = weaningFood; o.waterShort = waterShort; o.leanLost = leanLost; o.sodiumShort = sodiumShort
+        o.stayWeeks = stayWeeks; o.weaningFood = weaningFood; o.waterShort = waterShort; o.leanLost = leanLost; o.proteinShort = proteinShort; o.sodiumShort = sodiumShort
         for ((id, s) in sightings) o.sightings[id] = s.copy()
         forageReturn.copyInto(o.forageReturn); o.cropWorthSeen = cropWorthSeen; o.cropDaysSeen = cropDaysSeen
     }
@@ -1226,7 +1228,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     private fun absorbRest(b: Band, w: Float) {
         for (l in Livelihood.entries) heardLivelihood[l] += b.heardLivelihood[l]
         walkOwed += b.walkOwed
-        leanLost += w * (b.leanLost - leanLost); sodiumShort += w * (b.sodiumShort - sodiumShort)
+        leanLost += w * (b.leanLost - leanLost); proteinShort += w * (b.proteinShort - proteinShort); sodiumShort += w * (b.sodiumShort - sodiumShort)
     }
 
     /** How well the band does at [s], against a master: from the skill's floor untrained to 1 (see [Skill]). */

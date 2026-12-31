@@ -62,6 +62,18 @@ object Nourishment {
      * their energy as protein (Cordain et al. 2000); the physiological ceiling is put at 30-41% (secondary review).
      */
     const val PROTEIN_MOST = 0.35f
+    /**
+     * The share of people's energy their appetite aims to have as protein ("protein leverage": people on a diet diluted from
+     * 15% protein to 10% ate some 12% more energy to make up its protein, Gosby et al. 2011; Simpson & Raubenheimer 2005).
+     * Short of it, a band values protein-rich food above its energy in choosing what to forage ([PROTEIN_LEVER]).
+     */
+    const val PROTEIN_AIM = 0.15f
+    /**
+     * How strongly a band short of [PROTEIN_AIM] weighs a food by its protein against the aim in choosing: weight x (1 +
+     * PROTEIN_LEVER x short x (protein share - aim)), short the share of the aim last week's meals missed. Fitted (an
+     * estimate: the Aché hunt at about 830 kcal/h against 850-1,200 from palm starch, and live mostly on meat).
+     */
+    const val PROTEIN_LEVER = 2f
 
     /**
      * People's need, units a day: a Hadza adult spends some 2,250 kcal a day (Pontzer et al. 2012: men 2,649, women

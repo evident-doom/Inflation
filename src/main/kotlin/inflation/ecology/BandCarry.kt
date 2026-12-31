@@ -61,7 +61,7 @@ internal fun carryRules(): Map<String, Pair<OnSplit, OnJoin>> {
     // People.
     rule(OnSplit.SET, OnJoin.SUM, "lastAdults")
     rule(OnSplit.SHARED, OnJoin.SUM, "elders", "ageStage", "goods", "spare")
-    rule(OnSplit.COPIED, OnJoin.BLENDED, "raidDeathRate", "kit", "fine", "glassy", "made", "salted", "dryDepth", "pests", "leanLost", "sodiumShort", "sodiumWant", "lineage", "inbred", "sisu")
+    rule(OnSplit.COPIED, OnJoin.BLENDED, "raidDeathRate", "kit", "fine", "glassy", "made", "salted", "dryDepth", "pests", "leanLost", "proteinShort", "sodiumShort", "sodiumWant", "lineage", "inbred", "sisu")
     // Camp, home and raids.
     // (Its spread over its ground: a new band starts wholly at its own home, [flowSpreads]; a band joined keeps its own.)
     rule(OnSplit.FRESH, OnJoin.LOST, "spread", "spreadHex", "lasting")
