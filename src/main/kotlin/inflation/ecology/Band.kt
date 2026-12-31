@@ -385,6 +385,8 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     val foodFrom = enumFloats<FoodFrom>()
     /** Over about a year, the share of its weanlings it could wean on gruel ([gruel], [WEANING_SHARE]; a running mean, at its meals). */
     var weaningFood = 0f
+    /** Over about a year, how well its mothers' bodies keep ahead of what nursing asks: fed, in flesh and with days to spare once the food is got ([mothersEaseOf]; a running mean, [keepAndSpoil]). */
+    var mothersEase = 0f
     /**
      * Over about a year, how its fishing paid against the least paying food its gatherers took up, as fish's yield a day of
      * handling over itself and that least yield: above 1/2 fish was worth taking up, 0 no fish in reach ([Offers.pull]).
@@ -1078,7 +1080,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
      * what it saw of other bands, and last week's lean food and salt.
      */
     private fun copyRest(o: Band) {
-        o.stayWeeks = stayWeeks; o.weaningFood = weaningFood; o.waterShort = waterShort; o.leanLost = leanLost; o.sodiumShort = sodiumShort
+        o.stayWeeks = stayWeeks; o.weaningFood = weaningFood; o.mothersEase = mothersEase; o.waterShort = waterShort; o.leanLost = leanLost; o.sodiumShort = sodiumShort
         for ((id, s) in sightings) o.sightings[id] = s.copy()
         forageReturn.copyInto(o.forageReturn); o.cropWorthSeen = cropWorthSeen; o.cropDaysSeen = cropDaysSeen
     }

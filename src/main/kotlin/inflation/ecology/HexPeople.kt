@@ -95,6 +95,23 @@ internal const val SPACING_MOST = GESTATION_YEARS + CONCEIVE_YEARS + NURSING_YEA
  */
 internal const val WEANING_SHARE = 0.05f
 /**
+ * How far a band's mothers keep ahead of what nursing asks of their bodies, 0 to 1 ([Band.mothersEase], [birthSpacing]): the
+ * hands' days left once the week's food is got, dried and skinned ([spare], a share of their days), from none at
+ * [EASE_SPARE_NONE] to full at [EASE_SPARE_FULL], times how fully the band is fed ([fed]) and how far the mothers are in flesh
+ * ([fertile], [reserveFertility]). Why: nursing holds a mother back from conceiving as long as her body runs short against
+ * the milk it makes, so the months without ovulation follow her energy balance more than how often the child nurses (the
+ * metabolic load model, Valeggia and Ellison 2009): well-fed Toba women nursing on demand resumed menses after about 10
+ * months, the !Kung, who walked and gathered far for less, spaced births about four years (Howell 1979, from memory). So
+ * plenty for the work asked of it raises births where gruel is unknown: country rich for the effort fills (mf1231,
+ * 2026-12-31: births about 40 and deaths 30-40 a 1000 in every country, fed or not, so a country filled only by drift).
+ */
+internal fun mothersEaseOf(spare: Float, fed: Float, fertile: Float) =
+    ((spare - EASE_SPARE_NONE) / (EASE_SPARE_FULL - EASE_SPARE_NONE)).coerceIn(0f, 1f) * fed.coerceIn(0f, 1f) * fertile.coerceIn(0f, 1f)
+/** The share of the hands' days spare after the food quest at which mothers start to keep ahead of nursing ([mothersEaseOf]): a tenth, a choice (bands spare 9-27%, bp1231). */
+internal const val EASE_SPARE_NONE = 0.1f
+/** ... at which they keep fully ahead ([mothersEaseOf]): two fifths, a choice. */
+internal const val EASE_SPARE_FULL = 0.4f
+/**
  * A mother carries a child on the band's moves till it walks them, about four years old (Lee 1979; the backload, Blurton
  * Jones 1986, both from memory): a mother of a band that moves camp as often as the !Kung, about [CARRY_MOVES] times a year
  * (Kelly 1995, from memory), spaces her births so; one that moves less, the less (in proportion: an estimate).
@@ -424,7 +441,9 @@ internal fun HexGroups.tallyVillages() {
  * ([Band.weaningFood], or [weaningFood] as weighed), but a mother carries each child on the band's moves till it walks them ([CARRY_YEARS]).
  */
 internal fun GroupWorld.birthSpacing(b: Band, weaningFood: Float = b.weaningFood): Float {
-    val nursing = NURSING_YEARS_MOST - (NURSING_YEARS_MOST - NURSING_YEARS_LEAST) * weaningFood
+    // (Gruel weans the child; a mother well ahead of nursing's cost conceives again while it still nurses: either shortens it.)
+    val weaned = 1f - (1f - weaningFood) * (1f - b.mothersEase)
+    val nursing = NURSING_YEARS_MOST - (NURSING_YEARS_MOST - NURSING_YEARS_LEAST) * weaned
     // (A band at home or long at one camp moves the less: the weeks it has kept this camp count as well as its usual stay.)
     val moves = ticksPerYear / max(b.stayWeeks, b.campWeeks + 1f)
     val carried = CARRY_YEARS * min(1f, moves / CARRY_MOVES)
