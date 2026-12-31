@@ -89,6 +89,15 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * They come off the plants (and the birds' brood) they grow from, and spoil if not taken.
      */
     val finds = FloatArray(n)
+    /**
+     * The months of each place's year that are dry and warm, by the usual weather: Gaussen's rule, rain (mm) under twice the
+     * warmth (°C), and the warmth above 5 °C so that a dry winter does not count; up to [DRY_MONTHS_FULL] ([bulbClimate]).
+     */
+    @Transient private val dryMonths = FloatArray(n) { p ->
+        var k = 0f
+        for (m in 0 until Date.MONTHS_PER_YEAR) { val t = land.hw.placeTemp(Place(p), m); if (t > 5f && land.rainNormal[m][p] < 2f * t) k += 1f }
+        k
+    }
     val roots = perPlace(n) { p -> rootsCap(p) * 0.7f }
     /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); sprouts or rots within weeks ([MAST_DAYS]). */
     val mast = FloatArray(n)
@@ -338,7 +347,20 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     }
     /** The fruit-bearing share of [p]'s shrubs, kg/m²: the edible share of them ([HexLand.palatable]), by [SHRUB_BEARING]. */
     private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p]
-    private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
+    private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * bulbClimate(p) * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
+    /**
+     * How rich in bulbs and tubers [p]'s herbs are against the flat share ([inflation.Tuning.rootsShare]): geophytes are a
+     * way through a dry season underground, richest where summers are dry and the ground open, Mediterranean-climate lands
+     * and steppes (a fifth of Anatolian steppe plants have a storage organ below ground; the Cape, a winter-rain land, is the
+     * world's geophyte capital), and few on a shaded, moist forest floor. 1 + [BULB_DRY_OPEN] x the share of a dry season
+     * ([dryMonths] of [DRY_MONTHS_FULL]) x the ground open to the sky. With the flat share doubled and quadrupled, forest
+     * people rose as much as steppe ones (flee1230 ab3), against the record's 1-3 a 100 km² in closed forest.
+     */
+    private fun bulbClimate(p: Place): Float {
+        val dry = (dryMonths[p] / DRY_MONTHS_FULL).coerceIn(0f, 1f)
+        val open = (1f - land.plants.treeLight(p) / (1f - inflation.world.HexPlants.GAP_SHARE)).coerceIn(0f, 1f)
+        return 1f + BULB_DRY_OPEN * dry * open
+    }
 
     private var standYear = -1
     /** Grain ripened at each place so far this year, kg/m², and over all the land in the last whole year, t. */
@@ -849,6 +871,10 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * in autumn and stores keeps as seed does ([Store.SEED]).
          */
         const val MAST_DAYS = 50f
+        /** Dry, warm months ([dryMonths]) that make a full dry season for the bulbs ([bulbClimate]): a Mediterranean summer's three. */
+        const val DRY_MONTHS_FULL = 3f
+        /** How many times more bulbs open ground with a full dry season holds than the flat share ([bulbClimate]): fitted, so 4x on the steppe. */
+        const val BULB_DRY_OPEN = 3f
         /**
          * The fallen mast the rodents can cache, kg for each kg of rodents ([HexSmallLife.rodents]): wood mice and bank voles
          * carry acorns and beech nuts into burrows and larders through the autumn, a mouse of 25 g some hundreds of acorns of
