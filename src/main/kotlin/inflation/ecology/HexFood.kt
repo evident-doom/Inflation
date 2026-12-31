@@ -346,7 +346,18 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         return TREE_BEARING * s * crowns * (1f + OPEN_CROWN * (1f - crowns / (1f - inflation.world.HexPlants.GAP_SHARE)))
     }
     /** The fruit-bearing share of [p]'s shrubs, kg/m²: the edible share of them ([HexLand.palatable]), by [SHRUB_BEARING]. */
-    private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p]
+    private fun shrubBearing(p: Place) = SHRUB_BEARING * land.palatable[p] * land.plants.shrub[p] * inLight(p, FRUIT_SHADE)
+    /** The share of [p]'s ground open to the sky, out from under the trees' crowns (0 under a closed canopy, 1 with no trees). */
+    private fun openSky(p: Place) = (1f - land.plants.treeLight(p) / (1f - inflation.world.HexPlants.GAP_SHARE)).coerceIn(0f, 1f)
+    /**
+     * How much of a light-hungry plant food [p] bears against open ground: in full where [OPEN_FULL] of the ground or more
+     * is open to the sky ([openSky]), less as the crowns close, down to [shade] under a closed canopy. Wild cereals are
+     * annuals of open, sunny ground; fruiting shrubs (bramble, sloe, hazel, rose) flower and fruit in gaps and on edges and
+     * hardly at all in deep shade: mature temperate understory bears 0.5-2 kg/ha of fleshy fruit, young or open stands 5-20
+     * times that ([SHRUB_BEARING]'s sources). (2026-12-31 fc1231: forest bands took 41-68% of their wild grain under the
+     * trees and their fruit stood at 240-380 kg/km² a year, more than open country's.)
+     */
+    private fun inLight(p: Place, shade: Float) = min(1f, shade + (1f - shade) * openSky(p) / OPEN_FULL)
     private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * bulbClimate(p) * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
     /**
      * How rich in bulbs and tubers [p]'s herbs are against the flat share ([inflation.Tuning.rootsShare]): geophytes are a
@@ -358,8 +369,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      */
     private fun bulbClimate(p: Place): Float {
         val dry = (dryMonths[p] / DRY_MONTHS_FULL).coerceIn(0f, 1f)
-        val open = (1f - land.plants.treeLight(p) / (1f - inflation.world.HexPlants.GAP_SHARE)).coerceIn(0f, 1f)
-        return 1f + BULB_DRY_OPEN * dry * open
+        return 1f + BULB_DRY_OPEN * dry * openSky(p)
     }
 
     private var standYear = -1
@@ -484,7 +494,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 val inWindow = (min(season, SEED_TO) - max(season - advance, SEED_FROM)).coerceAtLeast(0f)
                 if (inWindow > 0f) {
                     val share = inWindow / (SEED_TO - SEED_FROM)
-                    val ripe = land.plants.consume(p, LifeForm.HERB, KgM2(GRAIN_SHARE * cereal[p] * land.plants.herb[p] * share)).v
+                    val ripe = land.plants.consume(p, LifeForm.HERB, KgM2(GRAIN_SHARE * cereal[p] * land.plants.herb[p] * inLight(p, 0f) * share)).v
                     val expected = fieldExpect(p) * field[p] * share
                     val sownRipe = land.plants.consume(p, LifeForm.HERB, KgM2(expected)).v
                     if (sownRipe > 0f) ripePulse[p] = (ripePulse[p] * fieldGrain[p] + pulseOfRipe(p) * sownRipe) / (fieldGrain[p] + sownRipe)
@@ -670,6 +680,10 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * goes by [TREE_BEARING].
          */
         const val SHRUB_BEARING = 1.5f
+        /** The ground open to the sky at which light-hungry plant foods bear in full ([inLight]): half, as in open woodland. */
+        const val OPEN_FULL = 0.5f
+        /** What fruiting shrubs bear under a closed canopy against in the open ([inLight]): a fifth. */
+        const val FRUIT_SHADE = 0.2f
         const val FRUIT_DAYS = 30f
         /** When each ripens, as the share of a normal year's warmth (degree-days above 5 °C since midwinter) had so far. */
         const val SEED_FROM = 0.25f; const val SEED_TO = 0.45f
