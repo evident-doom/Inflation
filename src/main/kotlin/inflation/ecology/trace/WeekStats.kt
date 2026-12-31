@@ -717,6 +717,14 @@ object Tally {
     /** The same by the kind of country a band is in and the month ([QuarterFood]): which sources carry each country's people through its lean months. */
     fun bandsInMonth(c: inflation.world.Biome, month: Int, f: QuarterFood) = TallyKey.raw("bands in ${c.name} month $month:${f.label}")
     /**
+     * Bands' hunter-day by the kind of country, as their foraging reckons it each week: hunters (tenths, the weight), and over
+     * the hunters, the share of a day searching (1/100), bands of game come on and kills (1/1000), meat and food, kg (1/10).
+     */
+    enum class HuntDay(val label: String) { HUNTERS("hunters"), SEARCH("searching"), MET("game come on"), KILLS("kills"), MEAT("meat kg"), FOOD("food kg of need") }
+    fun huntDay(c: inflation.world.Biome, d: HuntDay) = TallyKey.raw("hunt day ${c.name}:${d.label}")
+    /** The same by prey kind [kind]: [HuntDay.MET], [HuntDay.KILLS] and [HuntDay.MEAT]. */
+    fun huntDayPrey(c: inflation.world.Biome, kind: String, d: HuntDay) = TallyKey.raw("hunt day ${c.name} prey $kind:${d.label}")
+    /**
      * What thatching on to the full would have done, by the survival pass's own reckoning, in the band-weeks it stopped short
      * ([WEEKS]): deaths averted this week of exposure and of hunger and through the year after, people, 1/10000 (a negative
      * brings deaths); the days it would take and those the pass left, and the weeks the band expects to stay on, tenths; and

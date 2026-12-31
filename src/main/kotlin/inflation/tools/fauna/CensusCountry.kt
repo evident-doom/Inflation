@@ -610,6 +610,27 @@ fun Census.printSqueeze(lastYear: Map<TallyKey, Int>, stepsPerYear: Int) {
             "gatherers %.2f kg, %.0f kcal/h; children's take %.0f%% of all").format(hunt, hunt * kcal / 6, gather, gather * kcal / 6,
             100 * ft(Tally.FoodTime.CHILD_FED) / ft(Tally.FoodTime.FED).coerceAtLeast(1.0)))
     }
+    run {
+        // (The hunter-day by kind of country, as the bands' foraging reckons it: for setting each country's hunting against the
+        // field's (Hadza about 830 kcal/h, Aché 1,100-1,300; Baka forest about 0.5 kg of meat a hunter-day).)
+        val kcal = 2250.0 / Catalogue.HUMAN.dailyIntakeKg
+        fun hd(c: inflation.world.Biome, d: Tally.HuntDay) = v(Tally.huntDay(c, d))
+        val cs = inflation.world.Biome.entries.filter { hd(it, Tally.HuntDay.HUNTERS) > 0.0 }.sortedByDescending { hd(it, Tally.HuntDay.HUNTERS) }
+        println("bands' hunter-day by kind of country, last year (weighed by hunters, as their foraging reckons a whole day of hunting: share searching; " +
+            "bands of game come on; kills; meat kg; food kg of need and kcal an hour of a 6-hour day; then the prey giving most meat: come on / kills / kills a band come on / meat kg, a hunter-day): " +
+            cs.joinToString("; ") { c ->
+                val w = hd(c, Tally.HuntDay.HUNTERS) / 10
+                val food = hd(c, Tally.HuntDay.FOOD) / 10 / w
+                val pre = "hunt day ${c.name} prey "
+                val prey = lastYear.keys.map { it.text }.filter { it.startsWith(pre) && it.endsWith(":" + Tally.HuntDay.MEAT.label) }
+                    .map { it.removePrefix(pre).substringBeforeLast(":") }.sortedByDescending { v(Tally.huntDayPrey(c, it, Tally.HuntDay.MEAT)) }.take(5)
+                "%s (%.0f hunters): %.0f%%, %.3f, %.4f, %.2f kg, %.2f kg %.0f kcal/h [%s]".format(c.name.lowercase(), w / (stepsPerYear.toDouble()),
+                    hd(c, Tally.HuntDay.SEARCH) / w, hd(c, Tally.HuntDay.MET) / 1000 / w, hd(c, Tally.HuntDay.KILLS) / 1000 / w, hd(c, Tally.HuntDay.MEAT) / 10 / w,
+                    food, food * kcal / 6, prey.joinToString(", ") { k ->
+                        val m = v(Tally.huntDayPrey(c, k, Tally.HuntDay.MET)) / 1000 / w; val kl = v(Tally.huntDayPrey(c, k, Tally.HuntDay.KILLS)) / 1000 / w
+                        "%s %.3f/%.4f/%.2f/%.2f".format(k, m, kl, if (m > 0) kl / m else 0.0, v(Tally.huntDayPrey(c, k, Tally.HuntDay.MEAT)) / 10 / w) })
+            })
+    }
     fun hg(k: Tally.Hungry) = v(Tally.hungry(k))
     val hungryWeeks = hg(Tally.Hungry.WEEKS).coerceAtLeast(1.0)
     fun sg(k: Tally.SmallGame) = v(Tally.smallGame(k))

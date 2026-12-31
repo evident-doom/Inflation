@@ -248,6 +248,7 @@ internal fun HexGroups.forage(g: HexGroup, sweep: Float, packKg: Float, weather:
                         .joinToString(", ") { t -> "%s %.0f%%".format(t.label, 100f * by[t] / o.fed[p].coerceAtLeast(1e-9f)) })
                 })
         }
+        if (first && w.band != null && stats.census) countHuntDay(w, o)
         // (planTrace: the hunters' day as the disc equation has it, against hunt follows in the field: the share of their days
         // searching, the bands of game come on and the kills a hunter-day, and each kind they took up.)
         if (first && w.band != null && HUNT_TRACE.wants(g.id.toLong(), weather.date.absoluteDay)) {
@@ -720,6 +721,29 @@ private fun HexGroups.countFoodTime(w: ForageWeek, time: BandTime) {
     grain(Tally.Grain.WILD_KG, w.wildKg); grain(Tally.Grain.FIELD_KG, w.fieldKg)
     grain(Tally.Grain.WILD_DAYS, 10f * w.wildDays * hands); grain(Tally.Grain.FIELD_DAYS, 10f * w.fieldDays * hands)
     grain(Tally.Grain.GRIND_DAYS, 10f * w.grindDays)
+}
+
+/**
+ * Counts for the census a band's hunter-day as its week's foraging reckons it ([HUNT_TRACE]'s numbers, every band-week),
+ * by the kind of country it is in and by prey: weighed by its hunters, the share of their day searching, the bands of game
+ * come on, the kills, the meat and the food (kg of need) a hunter-day. For setting the hunters' returns against the
+ * field's, country by country. Counts only.
+ */
+private fun HexGroups.countHuntDay(w: ForageWeek, o: Offers) {
+    val h = w.hands - w.gatherHands; val sp = o.spent[Party.HUNTERS]
+    if (!(h > 0f) || !(sp > 0f)) return
+    val c = inflation.world.Biome.entries[biomeOfPlace[w.g.place.i]]
+    var met = 0f; var kills = 0f; var kg = 0f
+    for (r in 0 until o.used) { val i = o.order[r]; if (o.type[i] != Food.BIG_GAME || o.who[i] != Party.HUNTERS) continue
+        met += o.met[i]; kills += o.rate[i]; kg += o.rate[i] * o.kg[i]
+        val k = fauna.kinds[o.kind[i]].name
+        stats.tally(Tally.huntDayPrey(c, k, Tally.HuntDay.MET), (1000f * o.met[i] / sp).roundToInt())
+        stats.tally(Tally.huntDayPrey(c, k, Tally.HuntDay.KILLS), (1000f * o.rate[i] / sp).roundToInt())
+        stats.tally(Tally.huntDayPrey(c, k, Tally.HuntDay.MEAT), (10f * o.rate[i] * o.kg[i] / sp).roundToInt()) }
+    fun t(d: Tally.HuntDay, x: Float) = stats.tally(Tally.huntDay(c, d), x.roundToInt())
+    t(Tally.HuntDay.HUNTERS, 10f * h); t(Tally.HuntDay.SEARCH, 100f * h / sp)
+    t(Tally.HuntDay.MET, 1000f * met / sp); t(Tally.HuntDay.KILLS, 1000f * kills / sp); t(Tally.HuntDay.MEAT, 10f * kg / sp)
+    t(Tally.HuntDay.FOOD, 10f * o.fed[Party.HUNTERS] / sp)
 }
 
 /** forageDiag=kind: a sample of that kind's groups' weeks, each pass of their forage and what they ate, on stderr. */
