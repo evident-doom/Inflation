@@ -95,6 +95,7 @@ internal fun HexGroups.keepAndSpoil(w: ForageWeek, got: EnumFloats<Store>, gotKg
     time.release(Activity.SKINS)
     // What time is left is for making and mending (see [bandWeek]).
     band.spareDays = max(0f, time.left)
+    band.mothersEase += (mothersEaseOf(band.spareDays / max(1f, days * w.hands.toFloat()), g.fed, reserveFertility(g.species, g.fat)) - band.mothersEase) / stepsPerYear
     if (stats.census) { val c = inflation.world.Biome.entries[land.country.kind[g.place.i]]
         stats.tally(Tally.bandsIn(c, Tally.Bands.SPARE_TENTHS), (10f * band.spareDays).roundToInt()); stats.tally(Tally.bandsIn(c, Tally.Bands.HAND_TENTHS), (10f * days * w.hands).roundToInt()) }
     band.week = time
