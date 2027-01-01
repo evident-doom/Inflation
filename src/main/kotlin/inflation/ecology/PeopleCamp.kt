@@ -444,7 +444,40 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp to fresh ground in its hex" }
     }
+    // (And a band shifts on its own once the ground it has worn round its camp costs it more walking than a shift would
+    // ([wearDays], [CAMP_SHIFT_DAYS]): the fouling stays the hex's, but its wood and plant food are fresh again.)
+    for (g in groups) { val b = g.band ?: continue
+        if (!g.alive || b.livesFixed() || shifted[hw.placeHex[g.place].i] || b.groundWeeks <= 0) continue
+        if (wearDays(g, b) * b.groundWeeks < WEAR_SHIFT * CAMP_SHIFT_DAYS * max(1, g.adults)) continue
+        b.groundFrom = b.campWeeks
+        b.shiftsUncounted++
+        stats.meeting(Met.BANDS_SHIFTED_CAMP)
+        note(g) { "shifted its camp off the ground it had worn" }
+    }
 }
+
+/**
+ * The person-days a week (a tick) [g]'s hands lose to the ground worn round its camp ([Band.groundWeeks]): the firewood
+ * fetched further ([fuelWorn]) and the plant food carried home from past the ground eaten out ([eatenOutKm2]), out as far
+ * as its radius.
+ */
+internal fun GroupWorld.wearDays(g: HexGroup, b: Band): Float {
+    val hands = max(1, g.adults); val per = g.size.toFloat() / hands; val week = days.toFloat() / ticks
+    val fresh = campFuelFresh(g)
+    val fuel = (fuelShare(fresh * fuelWorn(g, fresh), per) - fuelShare(fresh, per)) * week * hands
+    val cleared = kotlin.math.sqrt(eatenOutKm2(g, b, g.place) / kotlin.math.PI.toFloat())
+    val walk = b.foodFrom[FoodFrom.PLANTS] * g.size * week * carryDaysPerKg(cleared, GATHER_LOAD_KG)
+    return fuel + walk
+}
+
+/** The days of every grown hand a shift of camp to fresh ground a few km off takes: striking it, carrying it and setting it up (an estimate). */
+internal const val CAMP_SHIFT_DAYS = 1f
+/**
+ * A band shifts once the days its worn ground costs a week, times its weeks on that ground, reach this many shifts' days
+ * ([CAMP_SHIFT_DAYS]): where the wear grows as the square root of the weeks (the cleared ring's radius), the stay that costs the
+ * least a week, shift and wear together, ends there.
+ */
+internal const val WEAR_SHIFT = 3f
 
 /** How much a band would rather leave its camp than stay: the camp fouled (less where it or the midden keeps it clean), against the graves of its dead. */
 internal fun HexGroups.stayCost(g: HexGroup, b: Band): Float {
