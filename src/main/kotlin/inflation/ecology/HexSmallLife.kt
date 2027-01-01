@@ -520,6 +520,18 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
      */
     val birdLedger = Array(BIRDS.size) { enumTables<BirdLedger>(n) }
     fun birdCapacityAt(k: Int, p: Place) = birdCapacity(k, p)
+    /**
+     * [eggs] kg/m² of the birds' eggs at [p] taken ([HexFood.takeFinds]): the young they would have raised, [EGG_YOUNG] kg
+     * a kg, come off the birds there, each kind in its share of them. Egg gathering at the colonies and nesting grounds
+     * emptied them where it went on year after year.
+     */
+    fun eggsTaken(p: Place, eggs: KgM2) {
+        val all = birds[p]; if (all <= 0f || eggs.v <= 0f) return
+        val lost = min(all, eggs.v * 1e6f * EGG_YOUNG)
+        for (k in bird.indices) bird[k][p] = max(0f, bird[k][p] - lost * bird[k][p] / all)
+        birds[p] = bird.sumOf { it[p].toDouble() }.toFloat()
+        land.books?.leak(Books.Stuff.MATTER, "the birds' young, for the eggs taken", -((all - birds[p]) / 1e6f * land.areaM2[p]).toDouble())
+    }
     /** Grubs dug since cleared, kg/km² (for checks). */
     val grubsDug = FloatArray(n)
 
@@ -620,6 +632,11 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
     }
 
     companion object {
+        /**
+         * Kg of fledged young the birds lose for each kg of their eggs taken ([eggsTaken]): they lay about their own
+         * weight a year in eggs ([HexFood.EGGS]) and replace about half of it in young, so half; an estimate.
+         */
+        const val EGG_YOUNG = 0.5f
         /** Share of rodents and of hares a fire kills where it burns all of a place (the rest bolt). Not measured. */
         const val RODENTS_BURNT = 0.5f
         /**

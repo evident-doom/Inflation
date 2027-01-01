@@ -27,6 +27,8 @@ object Catalogue {
      * null for a kind with no settled value.
      */
     fun settledPer1000Km2(s: Species): Float? = SETTLED[s.name]
+    /** Where [s] settled in a long run in each kind of country [b], per 1000 km² of it ("kind@COUNTRY"); null where there is no line. */
+    fun settledPer1000Km2(s: Species, b: inflation.world.Biome): Float? = SETTLED["${s.name}@${b.name}"]
 
     private val SETTLED: Map<String, Float> by lazy {
         val props = Properties()

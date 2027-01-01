@@ -61,6 +61,8 @@ class StocksTest {
     companion object {
         /** Tables that hold no water or matter of their own, by why. */
         val NOT_STOCKS = listOf(
+            // Shares of a stock held in another table: the eggs and snails among the small finds, the snails living as a share of their full number.
+            "HexFood.eggsIn", "HexFood.snailsIn", "HexFood.snailsLive",
             // Fixed facts of the place: capacities, shares, distances and settled levels.
             "HexHydrology.meanFlow", "HexHydrology.iceCapMm", "HexHydrology.soilCap", "HexHydrology.intake", "HexHydrology.aquiferCap", "HexHydrology.aquiferM",
             "HexHydrology.drain", "HexHydrology.seepShare", "HexHydrology.lakeM2", "HexHydrology.lakeFull", "HexHydrology.lakeHold", "HexHydrology.usualGround",
@@ -108,7 +110,7 @@ class StocksTest {
             // Counted as heads, not mass (a boundary choice): eagles.
             "HexSmallLife.eagles",
             // Ledgers for checks.
-            "HexFauna.huntedByResidents", "HexFood.ripenedNow", "HexFood.shrubFruitNow", "HexFood.treeFruitNow", "HexFood.shrubFruitLastYear", "HexFood.treeFruitLastYear", "HexFood.fieldFateNow", "HexFood.fieldFateLastYear", "HexSmallLife.grubsDug", "HexSmallLife.herpLedger", "HexSmallLife.herpTakenBy",
+            "HexFauna.huntedByResidents", "HexFood.ripenedNow", "HexFood.wildRipeNow", "HexFood.wildShedNow", "HexFood.shrubFruitNow", "HexFood.treeFruitNow", "HexFood.shrubFruitLastYear", "HexFood.treeFruitLastYear", "HexFood.fieldFateNow", "HexFood.fieldFateLastYear", "HexSmallLife.grubsDug", "HexSmallLife.herpLedger", "HexSmallLife.herpTakenBy",
             "HexSmallLife.tortLedger", "HexSmallLife.tortTakenBy",
         ).toSet()
     }
