@@ -925,11 +925,14 @@ object Catalogue {
         dailyTravelKm = 10f, maxDailyTravelKm = 40f, senseKm = 10f,
         daysWithoutWater = 3, waterFromFood = 0.2f,
         birthMonth = 3, birthMonths = 12, youngPerFemale = 0.22f, yearsToMaturity = 15f, // a birth every 4–5 years
-        // Children's ordinary deaths (fevers, gut infections, accidents): about 60% would reach fifteen
-        // on these alone. Hunger, thirst, cold, crowding sickness, fouled camps, inbreeding, raids and
-        // predators come on top, each modelled, for the 55-65% foragers see in all (Hill and Hurtado,
-        // Gurven and Kaplan, from memory).
-        backgroundMortality = 0.0035f, youngMortality = 0.0175f,
+        // Ordinary deaths not modelled on their own (accidents, fevers and the illness of no crowding), children's
+        // and adults': what is left of the record's once hunger, thirst, cold, the cough, the flux, marsh fever,
+        // fouled camps, inbreeding, wounds, raids and predators, each modelled, come on top, for the 55-65% of
+        // children foragers see reach fifteen and some 35-40 years left at fifteen (Hill and Hurtado, Gurven and
+        // Kaplan, from memory). At twice these (set for about 60% to reach fifteen on them alone), children
+        // reached fifteen 41-56% of the time, adults had 19-27 years left at fifteen, and in a land at a quarter of
+        // its people deaths ran at 44 a 1000 a year against 45-47 births, so no one grew (up0101).
+        backgroundMortality = 0.00175f, youngMortality = 0.009f,
         snowLimitMm = 600f,
         products = Products(meat = 25f, fat = 4f, hide = 0f, bone = 7f, sinew = 0f),
         comfortC = -5f..35f, winterCoat = true, // clothes and fire
