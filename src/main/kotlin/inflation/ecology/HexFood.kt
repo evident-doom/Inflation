@@ -112,6 +112,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         k
     }
     val roots = perPlace(n) { p -> ROOTS_STAND * rootsCap(p) * 0.7f }
+    /**
+     * The ceiling the bulbs and roots at each place grow toward ([rootsRegrowth]), kg/m²: [rootsCap] as the herbs above
+     * have stood over about the last year ([ROOTS_DAYS]), not as they stand this week. Bulbs are the herbs' store through
+     * the dry season and the winter; with the week's herbs, the ceiling fell each spring and winter with the green, and
+     * what stood above it rotted just when the bands lived on it (up0101: hunger in the lean months came in the years
+     * the mast failed, with the roots down 40% in 20 years in a land nearly empty of people).
+     */
+    val rootsCeiling = perPlace(n) { p -> ROOTS_STAND * rootsCap(p) }
     /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); sprouts or rots within weeks ([MAST_DAYS]). */
     val mast = FloatArray(n)
     /**
@@ -527,7 +535,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // (Roots and bulbs grow back from those left in the ground: the bulblets and offsets beside them, and seed from
             // the plants round about, [ROOTS_SEED]. Ground dug bare fills again slowly, ground left alone stands full at
             // [rootsCap], and what more there is than the herbs above can hold now rots into the litter: [rootsRegrowth].)
-            val k = ROOTS_STAND * rootsCap(p)
+            rootsCeiling[p] += (ROOTS_STAND * rootsCap(p) - rootsCeiling[p]) * min(1f, days / ROOTS_DAYS)
+            val k = rootsCeiling[p]
             val pace = if (season >= ROOTS_FROM) 1f else ROOTS_OFF_SEASON
             val want = days * rootsRegrowth(roots[p], k, pace)
             val rootsIn = if (want > 0f) land.plants.consume(p, LifeForm.HERB, KgM2(want)).v else 0f
@@ -942,7 +951,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          */
         /** [softness]: the share of what it can hold the soil holds of water at which the ground is soft to dig, an estimate. */
         const val SOFT_SOIL = 0.3f
-        /** Days the roots and bulbs beyond what the herbs above can hold ([rootsCap]) take to rot away, as a mean life. */
+        /** Days the roots and bulbs beyond their ceiling ([rootsCeiling]) take to rot away, as a mean life; and the days over which the ceiling follows the herbs above. */
         const val ROOTS_DAYS = 180f
         /**
          * How fast bulbs and roots grow back, a year at the growing season's pace ([rootsRegrowth]): with the slow rest of
