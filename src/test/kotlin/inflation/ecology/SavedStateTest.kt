@@ -89,6 +89,9 @@ class SavedStateTest {
         // (Seed shed onto the ground in summer sprouts with the autumn rains and is eaten: a year from April to April may begin
         // and end with none lying, as the seed on the stalk.)
         "fauna.food.fallenSeed",
+        // (The wild stands' grain ripened and shed this year is counted from midwinter and read at its end: a year from April
+        // to April on a world with few wild cereals may begin and end with the same, or none.)
+        "fauna.food.wildRipeNow", "fauna.food.wildShedNow",
     )
 
     @Test
