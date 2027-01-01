@@ -32,8 +32,9 @@ class NarrowReceiversTest {
          * offerPlantsAt, offerWater), which offer foods by [inflation.ecology.offer] and so need what it reads (dialUse); and
          * liveWeek's weekHazards, which reads the band's ways ([inflation.ecology.dialed]) and its beasts of prey. And, from
          * 2026-12-07, the 9 of the planning band's mind, restored as they were before #804 dropped it (PlanDays, PlanLook,
-         * ReckonedMove, PlanBands): to be narrowed where they need less.
+         * ReckonedMove, PlanBands): to be narrowed where they need less. The people's lore of how they fare in kinds of hex
+         * (2026-12-29) is its own class, [inflation.ecology.FareLore], with no rule on HexGroups (2027-01-01).
          */
-        const val HEXGROUPS_EXTENSIONS = 290
+        const val HEXGROUPS_EXTENSIONS = 283
     }
 }

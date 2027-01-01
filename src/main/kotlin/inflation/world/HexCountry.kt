@@ -131,13 +131,6 @@ class HexCountry(land: HexLand) : HexLandPart(land) {
         }
     }
 
-    /** Share of hex [h]'s land of each kind now ([kind]), by area: summed into [into], which is cleared first. */
-    fun sharesOf(h: Hex, into: FloatArray) {
-        into.fill(0f); var all = 0f
-        for (p in hw.placeList(h)) { into[kind[p]] += land.areaKm2[p]; all += land.areaKm2[p] }
-        if (all > 0f) for (k in into.indices) into[k] /= all
-    }
-
     private fun lowFlatCell(i: Int): Boolean {
         if (world.isSea[i] || world.water.isLake(i)) return false
         if (Biomes.slope(grid, world.elevation, i) >= 0.003f) return false
