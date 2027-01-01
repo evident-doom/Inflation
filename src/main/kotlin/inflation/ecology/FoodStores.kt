@@ -444,8 +444,9 @@ internal const val SEAL_KEEP = 0.7f
  */
 internal fun keepWorth(b: Band, t: Food, src: FoodSource, weather: Weather): Float {
     val now = weather.date.month
-    var lean = now; for (m in 0 until 12) if (b.monthSupply[m] < b.monthSupply[lean]) lean = m
-    val weeks = ((lean - now + 12) % 12) * (52f / 12f)
+    var lean = now; for (m in 0 until inflation.MONTHS_PER_YEAR) if (b.monthSupply[m] < b.monthSupply[lean]) lean = m
+    // (Five 6-day weeks to a month: [inflation.DAYS_PER_WEEK].)
+    val weeks = ((lean - now + inflation.MONTHS_PER_YEAR) % inflation.MONTHS_PER_YEAR) * (inflation.DAYS_PER_MONTH.toFloat() / inflation.DAYS_PER_WEEK)
     // (Its plant stores less in its baskets and bags, and less damp and mould as it parches and dries them first: [basketKeep], [skillKeep].)
     val plant = basketKeep(b); val skill = skillKeep(b)
     fun kept(st: Store) = (if (st in PLANT_STORES) 1f - plant * (st.lostWeekly * skill + st.pestWeekly) else 1f - st.lostWeekly - st.pestWeekly).coerceAtLeast(0f).pow(weeks)
