@@ -428,10 +428,11 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private val ripenedNow = FloatArray(n)
     /**
      * This year so far, kg/m², the grain the wild stands ripened and the grain they shed to the ground ([wildReseed]):
-     * what was reaped or eaten off the ears before it fell is not there to sow next year's stand. (Not saved: a loaded
-     * world counts from its load, and a year it saw no ripening leaves the stand to its climate.)
+     * what was reaped or eaten off the ears before it fell is not there to sow next year's stand. A year that saw no
+     * ripening leaves the stand to its climate. (Saved: unsaved, a world loaded after the year's ripening re-sowed its stands
+     * in full at the year's end, and parted from the one that ran on; review 2027-01-01, finding 7.)
      */
-    @Transient private val wildRipeNow = FloatArray(n); @Transient private val wildShedNow = FloatArray(n)
+    private val wildRipeNow = FloatArray(n); private val wildShedNow = FloatArray(n)
     var grainRipenedLastYear = 0.0; private set
     /**
      * Where the sown fields' grain went, kg/m² so far this year at each place ([FieldFate]), and over all the land in the last
