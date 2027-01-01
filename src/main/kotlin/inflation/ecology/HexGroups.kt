@@ -199,12 +199,19 @@ class HexGroups(
             val settled = Catalogue.settledPer1000Km2(s)
             // (People's bands can start larger, the same people in fewer of them: t.peopleBand.)
             val unit = max(1, (unitSize(s) * tuning.peopleBand).toInt())
-            val usual = if (settled != null) max(if (settled > 0f) 1 else 0, (settled * area / 1000f / unit).toInt()) else (area / per / unit).toInt()
+            // (Where a long run showed how many settle in each kind of country, each kind of country starts with that many,
+            // spread over it as its food draws them: [byCountry].)
+            val countries = if (uniformStart) null else byCountry(s, settled)
+            val usual = when {
+                countries != null -> max(1, (countries.sum() / 1000f / unit).toInt())
+                settled != null -> max(if (settled > 0f) 1 else 0, (settled * area / 1000f / unit).toInt())
+                else -> (area / per / unit).toInt()
+            }
             // (People's start can be a multiple of the usual, to find what the land would carry: t.peopleStart.)
             val count = (usual * tuning.peopleStart).toInt()
             // (Bands that hold their home hex start where the food is, as many to a hex as its food draws, rich and poor
             // ground alike held in proportion: [startFood].)
-            val weights = if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else startFood()
+            val weights = countries ?: if (uniformStart) FloatArray(n) { p -> land.areaKm2[p] } else startFood()
             val total = weights.sum()
             // (A world without places has none at all.)
             if (total <= 0f) continue
@@ -274,6 +281,28 @@ class HexGroups(
      * In proportion to food (before 12 Nov 2026), forest started with 3 times steppe's people and 13 times semi-desert's,
      * against about 2 and 3 times from that relation (country741).
      */
+    /**
+     * Where [s]'s bands start when a long run showed how many of them settle in each kind of country
+     * (settled-start.properties, "kind@COUNTRY", [Catalogue.settledPer1000Km2]): each place weighted so that its kind of
+     * country holds that many per 1000 km² in all, shared out among its places by [startFood]; a kind of country with no
+     * line of its own at [whole], the run's density over all the land. Null when the run left no such lines. Seeded as the
+     * land's food drew them alone, the Mediterranean started with 1.6 times the forest's people and ended 150 years on
+     * with 2.5-7.5 times, shrubland and open woodland started two to four times fuller than they ended, and every start
+     * lost 40-55% of its people to hunger in its first five years (mp0101).
+     */
+    private fun byCountry(s: Species, whole: Float?): FloatArray? {
+        val per = Biome.entries.map { Catalogue.settledPer1000Km2(s, it) }
+        if (per.all { it == null }) return null
+        val food = startFood()
+        val kinds = Biome.entries.size
+        val foodIn = DoubleArray(kinds); val areaIn = DoubleArray(kinds)
+        for (p in 0 until n) { val c = land.country.kind[p]; foodIn[c] += food[p].toDouble(); areaIn[c] += land.areaKm2[p].toDouble() }
+        return FloatArray(n) { p ->
+            val c = land.country.kind[p]; val dens = per[c] ?: whole ?: 0f
+            if (foodIn[c] > 0.0) (food[p] / foodIn[c] * dens * areaIn[c]).toFloat() else 0f
+        }
+    }
+
     private fun startFood(): FloatArray {
         fun weigh(kg: Float, km2: Float) = if (kg > 0f && km2 > 0f) km2 * (kg / km2).pow(START_FOOD_POWER) else 0f
         val w = FloatArray(n) { p -> weigh(placeFood(Place(p)), land.areaKm2[p]) }

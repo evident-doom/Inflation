@@ -130,7 +130,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     } }
     /**
      * What each place grows a year of the shrubs' fruit ([fruitMade]), the trees' mast ([mastMade]) and the roots and bulbs
-     * a digger can get at ([rootsMade], at [digShare]), kg/m² a year, over about the last year, as
+     * a digger can get at ([rootsMade], at [digShare]: what the ground gives back a year dug to half its ceiling, the most
+     * it gives for long, [rootsRegrowth]), kg/m² a year, over about the last year, as
      * [inflation.world.HexPlants.grassMade] (a plain mean over the first year, [madeYears], then a year's memory).
      */
     val fruitMade = FloatArray(n); val mastMade = FloatArray(n); val rootsMade = FloatArray(n)
@@ -367,6 +368,18 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      * ([dryMonths] of [DRY_MONTHS_FULL]) x the ground open to the sky. With the flat share doubled and quadrupled, forest
      * people rose as much as steppe ones (flee1230 ab3), against the record's 1-3 a 100 km² in closed forest.
      */
+    /**
+     * The bulbs and roots a day that grow back into [stock] kg/m² standing under a ceiling of [cap] ([rootsCap]), at
+     * [pace] of the growing season's rate: logistic, at [ROOTS_GROWTH] a year, from the stock left and a trickle of seed
+     * and offsets from round about ([ROOTS_SEED] of the ceiling). What is dug is gone, and ground dug hard gives less
+     * each year after: geophytes replace themselves from their own bulblets and seed over years, not from the herbs
+     * above in a season. Nothing grows where the stock stands at its ceiling or above.
+     */
+    internal fun rootsRegrowth(stock: Float, cap: Float, pace: Float): Float {
+        if (cap <= 0f || stock >= cap) return 0f
+        return ROOTS_GROWTH / Date.DAYS_PER_YEAR * pace * (stock + ROOTS_SEED * cap) * (1f - stock / cap)
+    }
+
     private fun bulbClimate(p: Place): Float {
         val dry = (dryMonths[p] / DRY_MONTHS_FULL).coerceIn(0f, 1f)
         return 1f + BULB_DRY_OPEN * dry * openSky(p)
@@ -466,10 +479,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             seeds[p] = max(0f, seeds[p] + seedIn - shed)
             // (What is shed falls to the ground: [fallenSeed], below, with the grain the ears shed.)
             var fell = shed
-            // (Roots and bulbs fill from the plants above them; old ones rot into the litter, as the mast does.)
-            val r = rootsCap(p) * (if (season >= ROOTS_FROM) 3f else 0.5f) / ROOTS_DAYS
-            val rootsIn = land.plants.consume(p, LifeForm.HERB, KgM2(days * r)).v
-            val rotted = lostOver(roots[p], rootsIn, lossShare(ROOTS_DAYS))
+            // (Roots and bulbs grow back from those left in the ground: the bulblets and offsets beside them, and seed from
+            // the plants round about, [ROOTS_SEED]. Ground dug bare fills again slowly, ground left alone stands full at
+            // [rootsCap], and what more there is than the herbs above can hold now rots into the litter: [rootsRegrowth].)
+            val k = rootsCap(p)
+            val pace = if (season >= ROOTS_FROM) 1f else ROOTS_OFF_SEASON
+            val want = days * rootsRegrowth(roots[p], k, pace)
+            val rootsIn = if (want > 0f) land.plants.consume(p, LifeForm.HERB, KgM2(want)).v else 0f
+            val rotted = if (roots[p] > k) (roots[p] - k) * overTicks(lossShare(ROOTS_DAYS)) else 0f
             roots[p] = max(0f, roots[p] + rootsIn - rotted)
             // (The crop hangs till the fruit season is over, then falls over [MAST_DROP_DAYS]: [mastHanging].)
             mastHanging[p] += treeIn
@@ -482,7 +499,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             mast[p] = max(0f, mast[p] + drop - mastRotted)
             fruitMade[p] += (shrubIn / years - fruitMade[p]) * madeWeight
             mastMade[p] += (treeIn / years - mastMade[p]) * madeWeight
-            rootsMade[p] += (rootsIn * digShare(p) / years - rootsMade[p]) * madeWeight
+            rootsMade[p] += (days * rootsRegrowth(0.5f * k, k, pace) * digShare(p) / years - rootsMade[p]) * madeWeight
             small.deposit(DeadPool.LITTER, p, KgM2(rotted + mastRotted))
             // Wild cereals ripen with the other grasses; ears that shatter shed their grain within weeks,
             // those that hold it keep it for months. Sown fields ripen with them.
@@ -874,7 +891,21 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          */
         /** [softness]: the share of what it can hold the soil holds of water at which the ground is soft to dig, an estimate. */
         const val SOFT_SOIL = 0.3f
+        /** Days the roots and bulbs beyond what the herbs above can hold ([rootsCap]) take to rot away, as a mean life. */
         const val ROOTS_DAYS = 180f
+        /**
+         * How fast bulbs and roots grow back, a year at the growing season's pace ([rootsRegrowth]): with the slow rest of
+         * the year ([ROOTS_OFF_SEASON]) a patch dug down to little grows by about half again a year. Corms and bulbs reach digging size in two to four
+         * years from seed or offset, and a dug patch fills again over several years (from memory of the record; no
+         * measured rate found). Ground left alone holds its ceiling and adds nothing: about a tenth of the ceiling can be
+         * dug a year for long, at half of it standing, where the old fixed inflow gave some three ceilings a year
+         * whatever was dug (mp0101: Mediterranean people ate a few percent of the roots made even at 8 times the start).
+         */
+        const val ROOTS_GROWTH = 1f
+        /** Of the growing season's pace ([ROOTS_GROWTH]), the rest of the year's: as the old inflow's 0.5 against 3. */
+        const val ROOTS_OFF_SEASON = 1f / 6f
+        /** Seed and offsets from the plants round about, as a share of the ceiling added to the stock left ([rootsRegrowth]): a patch dug bare is not bare for good. */
+        const val ROOTS_SEED = 0.05f
         /**
          * Days fallen mast lies on the ground before it sprouts or rots, as a mean life ([mast]). The oaks of the Near East and the
          * Mediterranean (holm, kermes, Tabor and cork oak), like the white oaks, have no dormancy: their acorns sprout with the
