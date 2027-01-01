@@ -67,7 +67,7 @@ internal fun carryRules(): Map<String, Pair<OnSplit, OnJoin>> {
     rule(OnSplit.FRESH, OnJoin.LOST, "spread", "spreadHex", "lasting")
     // (Its time at home goes with the households that leave, as its weeks at camp do.)
     rule(OnSplit.COPIED, OnJoin.LOST, "homeTime")
-    rule(OnSplit.COPIED, OnJoin.LOST, "campWeeks", "stayWeeks", "campPlace", "appointment", "houseHex", "house", "drivenFrom", "drivenBy", "homeEarth", "homeWalls", "homeGroundC", "palisade", "fire",
+    rule(OnSplit.COPIED, OnJoin.LOST, "campWeeks", "groundFrom", "stayWeeks", "campPlace", "appointment", "houseHex", "house", "drivenFrom", "drivenBy", "homeEarth", "homeWalls", "homeGroundC", "palisade", "fire",
         "houseLives", "houseFood", "foodFrom", "fishPull", "weaningFood", "mothersEase", "waterShort", "weirFood", "weirTend", "toolWork")
     rule(OnSplit.FRESH, OnJoin.LOST, "cache", "cacheKgPer", "cachePlace", "raid", "unlucky",
         "shelter", "atHome", "nightWood", "hearthWood", "spareDays", "restSaved", "dryAsk", "driedLast", "skinAsk", "weirPull", "houseLivesWeek", "houseFoodWeek")

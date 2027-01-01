@@ -280,7 +280,7 @@ internal fun HexGroups.campAndCache(g: HexGroup, b: Band, p: Place, h: Hex, weat
                 if (rots > 0f) small.deposit(DeadPool.LITTER, b.campPlace, Kg(rots))
             }
         }
-        b.campWeeks = 0
+        b.campWeeks = 0; b.groundFrom = 0
     } else b.campWeeks += ticks
     b.campPlace = p
     // A cache keeps, but not perfectly; back at it, the band takes up what it has room for.
@@ -440,6 +440,7 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive || !shifted[hw.placeHex[g.place].i]) continue
         b.shiftsUncounted++
+        b.groundFrom = b.campWeeks
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp to fresh ground in its hex" }
     }

@@ -305,15 +305,15 @@ internal fun GroupWorld.campFuelFresh(g: HexGroup, c: Camps = camps(g)): Float {
 }
 
 /**
- * How much slower [g]'s firewood comes, 0..1 (1 at a new camp), for the weeks it has kept its camp ([Band.campWeeks], which
- * a move starts again): what its hearths have burnt there ([HEARTH_WOOD], [NIGHT_WOOD]) has cleared the wood easy to
+ * How much slower [g]'s firewood comes, 0..1 (1 at a new camp), for the weeks it has kept its camp on this ground ([Band.groundWeeks],
+ * which a move or a shift of camp in the hex starts again): what its hearths have burnt there ([HEARTH_WOOD], [NIGHT_WOOD]) has cleared the wood easy to
  * pick up ([EASY_FUEL] of the cover's worth, [cover]) out to a ring round the camp, and each trip walks out past it and
  * back, against a day's usual walk for wood ([WOOD_WALK_KM]). Thin cover and a big band clear it sooner.
  */
 internal fun GroupWorld.fuelWorn(g: HexGroup, cover: Float): Float {
     val b = g.band ?: return 1f
-    if (b.campWeeks <= 0 || cover <= 0f || g.size <= 0) return 1f
-    val burnt = b.campWeeks * g.size * (HEARTH_WOOD * days.toFloat() / ticks + NIGHT_WOOD)
+    if (b.groundWeeks <= 0 || cover <= 0f || g.size <= 0) return 1f
+    val burnt = b.groundWeeks * g.size * (HEARTH_WOOD * days.toFloat() / ticks + NIGHT_WOOD)
     val clearedKm = sqrt(burnt / (PI.toFloat() * EASY_FUEL * 3f * cover)) / 1000f
     return 1f / (1f + 2f * clearedKm / WOOD_WALK_KM)
 }

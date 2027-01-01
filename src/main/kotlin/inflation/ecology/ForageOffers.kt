@@ -614,16 +614,16 @@ private fun HexGroups.foundShare(w: ForageWeek, p: Place): Float {
 
 /**
  * The ground round [g]'s camp at [p] its gatherers have eaten out, km²: what its people have eaten of plants since it came
- * ([Band.campWeeks], which a move starts again; [Band.foodFrom]), all the plant food that stood there taken, at what stands
+ * ([Band.groundWeeks], which a move or a shift of camp starts again; [Band.foodFrom]), all the plant food that stood there taken, at what stands
  * in the place now. Ground eaten out more than [EATEN_OUT_WEEKS] ago has grown back. At most 0.9 of the place. (The !Kung
  * "eat their way out" of a camp, going further for food each week until a move pays: Lee 1968, from memory.)
  */
 internal fun GroupWorld.eatenOutKm2(g: HexGroup, b: Band, p: Place): Float {
-    if (b.campWeeks <= 0 || g.size <= 0) return 0f
+    if (b.groundWeeks <= 0 || g.size <= 0) return 0f
     val f = fauna.food
     val kgKm2 = KgM2(f.fruit[p.i] + f.diggable(p) + f.peopleMast(p) + f.finds[p.i] + f.seeds[p.i] + f.grain[p.i]).perKm2.v
     if (kgKm2 <= 0f) return 0f
-    val eaten = min(b.campWeeks.toFloat(), EATEN_OUT_WEEKS) * days.toFloat() / ticks * g.size * b.foodFrom[FoodFrom.PLANTS]
+    val eaten = min(b.groundWeeks.toFloat(), EATEN_OUT_WEEKS) * days.toFloat() / ticks * g.size * b.foodFrom[FoodFrom.PLANTS]
     return min(0.9f * land.areaKm2[p], eaten / kgKm2)
 }
 
