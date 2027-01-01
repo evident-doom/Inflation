@@ -90,6 +90,19 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
      */
     val finds = FloatArray(n)
     /**
+     * Of [finds], the birds' eggs and the snails, kg/m² ([eggsIn], [snailsIn]): spoiling with the rest, and taken with the
+     * rest in their share of it ([takeFinds]), the eggs off the birds' young and the snails off the snails living ([snailsLive]).
+     */
+    val eggsIn = FloatArray(n); val snailsIn = FloatArray(n)
+    /**
+     * The snails living at each place, as a share of what its damp herbs hold, 0..1: what is found in their season is that
+     * share of the full finding ([SNAILS]); those gathered come off it, at [SNAIL_STAND_DAYS] days' full finding to the
+     * whole of them; and they breed back from those left ([snailsRegrowth]). Gathered hard, as the shell middens of the
+     * Mesolithic were, a place's snails run down for years. They start at [SNAILS_START], as under a people that have
+     * gathered them a while.
+     */
+    val snailsLive = FloatArray(n) { SNAILS_START }
+    /**
      * The months of each place's year that are dry and warm, by the usual weather: Gaussen's rule, rain (mm) under twice the
      * warmth (°C), and the warmth above 5 °C so that a dry winter does not count; up to [DRY_MONTHS_FULL] ([bulbClimate]).
      */
@@ -380,6 +393,31 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         return ROOTS_GROWTH / Date.DAYS_PER_YEAR * pace * (stock + ROOTS_SEED * cap) * (1f - stock / cap)
     }
 
+    /** The share of their full number [live] snails breed back by in a day ([snailsLive]): logistic, at [SNAIL_GROWTH] a year, from those left and a few from round about ([SNAIL_SEED]). */
+    internal fun snailsRegrowth(live: Float): Float =
+        if (live >= 1f) 0f else SNAIL_GROWTH / Date.DAYS_PER_YEAR * (live + SNAIL_SEED) * (1f - live)
+
+    /** The wild stand's share of its climate's next year by the seed it shed this year ([wildShedNow] of [wildRipeNow]): all of it at [WILD_SEED_NEED] of the ripe grain or more. */
+    internal fun wildReseed(ripe: Float, shed: Float): Float = if (ripe > 0f) (shed / ripe / WILD_SEED_NEED).coerceIn(0f, 1f) else 1f
+
+    /**
+     * Takes up to [want] small finds at [p] ([finds]), the eggs and snails in their share ([eggsIn], [snailsIn]): the eggs
+     * taken come off the birds' young to be ([HexSmallLife.eggsTaken]), the snails off those living ([snailsLive]).
+     */
+    fun takeFinds(p: Place, want: KgM2): KgM2 {
+        val before = finds[p]
+        val t = take(finds, p, want)
+        if (before > 0f && t.v > 0f) {
+            val share = t.v / before
+            val eggs = eggsIn[p] * share; val sn = snailsIn[p] * share
+            eggsIn[p] -= eggs; snailsIn[p] -= sn
+            if (eggs > 0f) small.eggsTaken(p, KgM2(eggs))
+            val full = SNAILS * land.plants.herb[p] * SNAIL_STAND_DAYS
+            if (sn > 0f && full > 0f) snailsLive[p] = max(0f, snailsLive[p] - sn / full)
+        }
+        return t
+    }
+
     private fun bulbClimate(p: Place): Float {
         val dry = (dryMonths[p] / DRY_MONTHS_FULL).coerceIn(0f, 1f)
         return 1f + BULB_DRY_OPEN * dry * openSky(p)
@@ -388,6 +426,12 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private var standYear = -1
     /** Grain ripened at each place so far this year, kg/m², and over all the land in the last whole year, t. */
     private val ripenedNow = FloatArray(n)
+    /**
+     * This year so far, kg/m², the grain the wild stands ripened and the grain they shed to the ground ([wildReseed]):
+     * what was reaped or eaten off the ears before it fell is not there to sow next year's stand. (Not saved: a loaded
+     * world counts from its load, and a year it saw no ripening leaves the stand to its climate.)
+     */
+    @Transient private val wildRipeNow = FloatArray(n); @Transient private val wildShedNow = FloatArray(n)
     var grainRipenedLastYear = 0.0; private set
     /**
      * Where the sown fields' grain went, kg/m² so far this year at each place ([FieldFate]), and over all the land in the last
@@ -430,7 +474,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                 fieldFateNow[k].fill(0f)
             }
             if (!first) { val (dT, rain) = weather.shock()
-                Par.forEachPlace("food: cereal stands", n) { p -> cereal[p] += STAND_SHIFT * (cerealShare(p, dT, rain) - cereal[p]) } }
+                Par.forEachPlace("food: cereal stands", n) { p -> cereal[p] += STAND_SHIFT * (cerealShare(p, dT, rain) * wildReseed(wildRipeNow[p], wildShedNow[p]) - cereal[p]) } }
+            wildRipeNow.fill(0f); wildShedNow.fill(0f)
         }
         val years = Date.years(days)
         val madeWeight = years / min(1f, madeYears + years)
@@ -517,13 +562,13 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
                     if (sownRipe > 0f) ripePulse[p] = (ripePulse[p] * fieldGrain[p] + pulseOfRipe(p) * sownRipe) / (fieldGrain[p] + sownRipe)
                     grain[p] += ripe; fieldGrain[p] += sownRipe
                     wildCover[p] = min(cereal[p], wildCover[p] + ripe / WILD_STAND_GRAIN)
-                    ripenedNow[p] += ripe + sownRipe
+                    ripenedNow[p] += ripe + sownRipe; wildRipeNow[p] += ripe
                     fieldFateNow[FieldFate.FULL.ordinal][p] += yieldPerKg(fieldDomestic[p]) * seasonYield(p) * (1f - fieldPulse[p] * (1f - PULSE_YIELD)) * field[p] * share
                     fieldFateNow[FieldFate.EXPECTED.ordinal][p] += expected
                     fieldFateNow[FieldFate.RIPENED.ordinal][p] += sownRipe
                 }
                 val lost = grain[p] * shedShare(domestic[p])
-                grain[p] = max(0f, grain[p] - lost); fell += lost
+                grain[p] = max(0f, grain[p] - lost); fell += lost; wildShedNow[p] += lost
                 val fieldLost = if (fieldRipening(p)) 0f else fieldGrain[p] * shedShare(fieldDomestic[p])
                 fieldGrain[p] = max(0f, fieldGrain[p] - fieldLost); fell += fieldLost
                 fieldFateNow[FieldFate.SHED.ordinal][p] += fieldLost
@@ -559,13 +604,19 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             val honey = if (month in 3..5) HONEY * small.pollination[p] * (land.plants.shrub[p] + 0.1f * land.plants.tree[p]) else 0f
             val truffles = if (month in 2..4) TRUFFLES * land.plants.herb[p] * (1f - land.plants.moisture[p]).coerceIn(0f, 1f) * land.plants.green[p] else 0f
             val eggs = if (month in 3..5) EGGS * small.birds[p] / 1e6f else 0f
-            val snails = if (month in 0..4) SNAILS * land.plants.herb[p] * land.plants.moisture[p] else 0f
-            val made = (honey + truffles + snails) * days
-            val grown = land.plants.consume(p, LifeForm.HERB, KgM2(made)).v + eggs * days
-            if (eggs > 0f) land.books?.leak(Books.Stuff.MATTER, "eggs, not taken from the birds", (eggs * days * land.areaM2[p]).toDouble())
+            // (The snails breed back from those left; as many are out on damp ground in their season as are living.)
+            snailsLive[p] = min(1f, snailsLive[p] + days * snailsRegrowth(snailsLive[p]))
+            val snailsOut = if (month in 0..4) SNAILS * land.plants.herb[p] * land.plants.moisture[p] * snailsLive[p] else 0f
+            val offHerbs = land.plants.consume(p, LifeForm.HERB, KgM2((honey + truffles + snailsOut) * days)).v
+            val out = if (honey + truffles + snailsOut > 0f) offHerbs * snailsOut / (honey + truffles + snailsOut) else 0f
+            val grown = offHerbs + eggs * days
+            if (eggs > 0f) land.books?.leak(Books.Stuff.MATTER, "eggs, as the birds lay them", (eggs * days * land.areaM2[p]).toDouble())
             val spoilt = lostOver(finds[p], grown, lossShare(FINDS_DAYS))
             small.deposit(DeadPool.LITTER, p, KgM2(spoilt))
+            val keep = if (finds[p] + grown > 0f) 1f - spoilt / (finds[p] + grown) else 0f
+            eggsIn[p] = max(0f, (eggsIn[p] + eggs * days) * keep); snailsIn[p] = max(0f, (snailsIn[p] + out) * keep)
             finds[p] = max(0f, finds[p] + grown - spoilt)
+
         }
     }
 
@@ -895,13 +946,16 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         const val ROOTS_DAYS = 180f
         /**
          * How fast bulbs and roots grow back, a year at the growing season's pace ([rootsRegrowth]): with the slow rest of
-         * the year ([ROOTS_OFF_SEASON]) a patch dug down to little grows by about half again a year. Corms and bulbs reach digging size in two to four
-         * years from seed or offset, and a dug patch fills again over several years (from memory of the record; no
-         * measured rate found). Ground left alone holds its ceiling and adds nothing: about a tenth of the ceiling can be
-         * dug a year for long, at half of it standing, where the old fixed inflow gave some three ceilings a year
-         * whatever was dug (mp0101: Mediterranean people ate a few percent of the roots made even at 8 times the start).
+         * the year ([ROOTS_OFF_SEASON]) a patch dug down to little grows back about threefold a year and stands full again
+         * in two or three. Corms and bulbs reach digging size in two to four years from seed or offset (from memory of the
+         * record; no measured rate found). Ground left alone holds its ceiling and adds nothing: about a third of the
+         * ceiling can be dug a year for long, at half of it standing, where the old fixed inflow gave some three ceilings a
+         * year whatever was dug (mp0101: Mediterranean people ate a few percent of the roots made even at 8 times the
+         * start). Fitted (rg0101 on w1202-1, 10 y): at 1, people fell 57% and roots left the bands' diet (1% of it); at 3,
+         * 27%, roots 31%; fresh worlds started at 1 and 8 times the people came within 2-3 times of each other in 30 years,
+         * from 8, the 1 times holding Mediterranean 140-190 a 1000 km², steppe 40-50, temperate forest 7-17.
          */
-        const val ROOTS_GROWTH = 1f
+        const val ROOTS_GROWTH = 3f
         /** What ground left alone holds of bulbs and roots against [rootsCap]'s Cape-fitted share: the ceiling [rootsRegrowth] grows toward. */
         const val ROOTS_STAND = 1f
         /** Of the growing season's pace ([ROOTS_GROWTH]), the rest of the year's: as the old inflow's 0.5 against 3. */
@@ -959,6 +1013,23 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         const val TRUFFLES = 6e-5f
         const val SNAILS = 1.2e-6f
         const val EGGS = 0.01f
+        /**
+         * How fast snails breed back, a year ([snailsLive]): land snails lay tens to a hundred eggs a year and live two to
+         * five, so a hard-gathered patch fills again in a few years (from memory of the record; no measured rate found).
+         */
+        const val SNAIL_GROWTH = 1f
+        /** Snails from round about, as a share of the full number added to those left ([snailsRegrowth]): a patch gathered bare is not bare for good. */
+        const val SNAIL_SEED = 0.05f
+        /** The snails living at a place at their full number, in days of their full finding ([SNAILS], [snailsLive]): a year's, of which a season's are found. */
+        const val SNAIL_STAND_DAYS = 365f
+        /** The share of their full number snails start at ([snailsLive]). */
+        const val SNAILS_START = 0.7f
+        /**
+         * The share of its ripe grain a wild cereal stand must shed to sow next year's in full ([wildReseed]): wild wheat and
+         * barley shatter, and a dense stand sheds far more than it needs, so only reaping most of it thins the next year's;
+         * an estimate (no measured figure found). Next year's stand moves toward the climate's at [STAND_SHIFT] a year.
+         */
+        const val WILD_SEED_NEED = 0.2f
         const val FINDS_DAYS = 30f
         /** Starchy rhizomes of reed and reedmace in a marsh, kg/m² at their peak. */
         const val REED_ROOTS = 0.01f
