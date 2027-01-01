@@ -5,8 +5,7 @@ import inflation.world.Hex
 
 /**
  * Who is where, as the step's mechanisms look groups up (docs/design/consolidation-review.md, 4): the living bands by the hex
- * they are in ([bandsIn]), the bands whose herds are kept away from their camps by the hex they are kept in ([herdsKeptIn]), each living band's hex by its id ([bandHex]), and every group by its
- * id ([group]). All are built together ([build]), at the step's named moments ([Moment]), from the groups as they then are.
+ * they are in ([bandsIn]), each living band's hex by its id ([bandHex]), and every group by its id ([group]). All are built together ([build]), at the step's named moments ([Moment]), from the groups as they then are.
  *
  * Built at set moments rather than kept up as groups go: a group dies wherever its last grown one does, on any core, and an
  * index that followed that as it happened would differ with the cores' timing. Between two moments a group may have moved,
@@ -30,7 +29,6 @@ internal class WhoIsWhere(/** The world's check of stale reads ([StaleCheck]). *
     var builtAt: Moment? = null; private set
 
     private var bands: Map<Hex, List<HexGroup>> = emptyMap()
-    private var herds: Map<Hex, List<HexGroup>> = emptyMap()
     private var bandHexes: Map<Int, Hex> = emptyMap()
     private var byId: Map<Int, HexGroup> = emptyMap()
     /** [stale]'s stamps of the last build: by groups moved or made ([StaleCheck.stamp]), and by groups made ([StaleCheck.madeStamp]). */
@@ -40,31 +38,25 @@ internal class WhoIsWhere(/** The world's check of stale reads ([StaleCheck]). *
     /** Files every group of [gs] afresh, at moment [at]. */
     fun build(gs: HexGroups, at: Moment) {
         val hw = gs.hw
-        val bands = HashMap<Hex, ArrayList<HexGroup>>(); val herds = HashMap<Hex, ArrayList<HexGroup>>()
+        val bands = HashMap<Hex, ArrayList<HexGroup>>()
         val bandHexes = HashMap<Int, Hex>()
         val byId = HashMap<Int, HexGroup>(gs.groups.size * 2)
         for (g in gs.groups) {
             byId[g.id] = g
             if (!g.alive) continue
             val h = hw.placeHex[g.place]
-            val b = g.band
-            if (b != null) {
+            if (g.band != null) {
                 bands.getOrPut(h) { ArrayList() } += g
                 bandHexes[g.id] = h
-                // (A herd kept away from its band's camp: [Herd.at], for the beasts that hunt there.)
-                val kept = b.herds.at
-                if (!kept.none && hw.placeHex[kept] != h) herds.getOrPut(hw.placeHex[kept]) { ArrayList() } += g
             }
         }
-        this.bands = bands; this.herds = herds; this.bandHexes = bandHexes; this.byId = byId
+        this.bands = bands; this.bandHexes = bandHexes; this.byId = byId
         movedStamp = stale.stamp(); madeStamp = stale.madeStamp(); builtAt = at
     }
 
     /** The living bands in hex [h], as last built, in the groups' order. */
     fun bandsIn(h: Hex): List<HexGroup> { stale.readThrough("bands in a hex", movedStamp, byId = false); return bands[h].orEmpty() }
 
-    /** The living bands whose herds are kept in hex [h], away from their camps ([Herd.at]), as last built. */
-    fun herdsKeptIn(h: Hex): List<HexGroup> { stale.readThrough("herds kept in a hex", movedStamp, byId = false); return herds[h].orEmpty() }
 
     /** The hex living band [id] was in, as last built; null for a band that was not living then, or a group not a band. */
     fun bandHex(id: Int): Hex? { stale.readThrough("a band's hex", movedStamp, byId = false); return bandHexes[id] }

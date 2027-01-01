@@ -1,6 +1,5 @@
 package inflation.tools.fauna
 
-import inflation.ecology.fareLine
 import inflation.ecology.HexGroup
 import inflation.ecology.searchedAtLeast
 import inflation.ecology.REGION_CUSTOMS_APART
@@ -380,7 +379,7 @@ fun Census.printIdentity(thisYear: Map<TallyKey, Int>, metYear: Map<TallyKey, In
     println("     bands' year: %d split, %d small bands joined kin, %d bands at home together became one (%d of them of the two kinds of choosing), %d with homes apart on shared ground; ways of settling quarrels: %d taken up by need, %d lapsed, %d copied"
         .format(met(Met.BANDS_SPLIT), met(Met.SMALL_BANDS_JOINED_KIN), met(Met.BANDS_BECAME_ONE), met(Met.BANDS_OF_TWO_MINDS_BECAME_ONE), met(Met.BANDS_JOINED_ON_SHARED_GROUND),
             met(Met.BANDS_TOOK_UP_A_DISPUTE_WAY), met(Met.BANDS_LET_A_DISPUTE_WAY_LAPSE), met(Met.BANDS_TOOK_UP_ANOTHERS_DISPUTE_WAY)))
-    println("     how people fare by kind of hex (births less deaths per 1000 a year by the lore, hunger deaths per 1000, people-years remembered): " + groups.fareLine())
+    println("     how people fare by kind of hex (births less deaths per 1000 a year by the lore, hunger deaths per 1000, people-years remembered): " + groups.fare.line())
     // (Bands hold their home hex: what they did with their neighbours and their country this year.)
     println("     staying bands' year: %d neighbour meetings (all meetings of bands: %d, of them telling of the country %d), %d gatherings at appointments (%d bands came, %d let theirs go as beyond reach), %d camp shifts within the hex, %d budded into another hex and %d in their parent's, %d bands split off where their time lay beside, %d homes drifted to where their time lay, %d raids set out; discord past the easy size: %d bands split off (counted in budded too), %d times households joined a band with room"
         .format(met(Met.NEIGHBOURS_MET), met(Met.BANDS_MET), met(Met.BANDS_TOLD_OF_COUNTRY), met(Met.APPOINTMENTS_GATHERED), met(Met.BANDS_AT_APPOINTMENTS), met(Met.APPOINTMENTS_OUT_OF_REACH), met(Met.BANDS_SHIFTED_CAMP), met(Met.BANDS_BUDDED_OUT),
