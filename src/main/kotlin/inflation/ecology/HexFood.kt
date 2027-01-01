@@ -98,7 +98,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         for (m in 0 until Date.MONTHS_PER_YEAR) { val t = land.hw.placeTemp(Place(p), m); if (t > 5f && land.rainNormal[m][p] < 2f * t) k += 1f }
         k
     }
-    val roots = perPlace(n) { p -> rootsCap(p) * 0.7f }
+    val roots = perPlace(n) { p -> ROOTS_STAND * rootsCap(p) * 0.7f }
     /** Fallen mast, kg/m²: acorns and nuts on the ground, the trees' crop as it drops ([fruit] is the shrubs' alone); sprouts or rots within weeks ([MAST_DAYS]). */
     val mast = FloatArray(n)
     /**
@@ -482,7 +482,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
             // (Roots and bulbs grow back from those left in the ground: the bulblets and offsets beside them, and seed from
             // the plants round about, [ROOTS_SEED]. Ground dug bare fills again slowly, ground left alone stands full at
             // [rootsCap], and what more there is than the herbs above can hold now rots into the litter: [rootsRegrowth].)
-            val k = rootsCap(p)
+            val k = ROOTS_STAND * rootsCap(p)
             val pace = if (season >= ROOTS_FROM) 1f else ROOTS_OFF_SEASON
             val want = days * rootsRegrowth(roots[p], k, pace)
             val rootsIn = if (want > 0f) land.plants.consume(p, LifeForm.HERB, KgM2(want)).v else 0f
@@ -902,6 +902,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * whatever was dug (mp0101: Mediterranean people ate a few percent of the roots made even at 8 times the start).
          */
         const val ROOTS_GROWTH = 1f
+        /** What ground left alone holds of bulbs and roots against [rootsCap]'s Cape-fitted share: the ceiling [rootsRegrowth] grows toward. */
+        const val ROOTS_STAND = 1f
         /** Of the growing season's pace ([ROOTS_GROWTH]), the rest of the year's: as the old inflow's 0.5 against 3. */
         const val ROOTS_OFF_SEASON = 1f / 6f
         /** Seed and offsets from the plants round about, as a share of the ceiling added to the stock left ([rootsRegrowth]): a patch dug bare is not bare for good. */
