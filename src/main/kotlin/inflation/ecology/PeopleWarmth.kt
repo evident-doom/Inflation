@@ -92,13 +92,15 @@ internal fun GroupWorld.fetchFuel(g: HexGroup, b: Band, hands: Int, given: Float
     // (Wood's worth got at each camp, by its share of the band's time there ([camps]); at each, taken from each fuel by its
     // share of the cover: the litter at [GROUND_FUEL] of wood's worth a kg.)
     val litter = fauna.small.litter
+    // (Each camp's wood as far as the band's stay has cleared what lay near: [fuelWorn].)
+    val worn = fuelWorn(g, campFuelFresh(g, c))
     var burnt = 0.0
     for (k in 0 until c.size) {
         val p = c.place(k)
         val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]; val ground = GROUND_FUEL * dryLitter(p)
         val all = tree + shrub + ground
         if (all <= 0f) continue
-        val got = spent * c.shares[k] * FUEL_A_DAY * fuelCover(p)
+        val got = spent * c.shares[k] * FUEL_A_DAY * fuelCover(p) * worn
         val m2 = land.m2(p)
         val fromGround = min(litter[p], Kg(got * ground / all / GROUND_FUEL).perM2(m2).v)
         litter[p] -= fromGround
@@ -419,5 +421,13 @@ internal const val FUEL_A_DAY = 25f
  * +1.0 / +3.6 / 0.0%, the forest 64.7 -> 59.8%.
  */
 internal const val GROUND_FUEL = 1.5f
+/**
+ * The share of the hearth's cover's worth ([fuelCover], 3 kg/m² at full cover) that is dry, fallen and small enough to
+ * pick up and carry home: what a camp's hearths clear round it ([fuelWorn]). Set to give a band of 25 on thin steppe cover
+ * trips about a quarter longer after half a year at one camp (not from the record; to check).
+ */
+internal const val EASY_FUEL = 0.005f
+/** How far a day's usual trip for firewood walks, km, out and back (an estimate): what [fuelWorn]'s cleared ring adds to. */
+internal const val WOOD_WALK_KM = 4f
 /** Most of its days a band gives to firewood before it goes without (an estimate). */
 internal const val FUEL_MOST = 0.5f

@@ -9,6 +9,8 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.sqrt
 
 // Bands' spread over their ground (docs/design/band-flow.md, step 1): the share of a band's time camped at its home hex and at
 // each of the six beside it, flowing each step toward where food a head draws it, at a pace the step's length does not change.
@@ -291,9 +293,29 @@ internal fun GroupWorld.camps(g: HexGroup): Camps {
     return Camps(ps.toIntArray(), FloatArray(ss.size) { ss[it] / sum })
 }
 
-/** The hearth's fuel cover about [g]'s camps ([fuelCover] at each, by its share of the time: [camps]). */
-internal fun GroupWorld.campFuel(g: HexGroup, c: Camps = camps(g)): Float {
+/**
+ * The hearth's fuel cover about [g]'s camps ([fuelCover] at each, by its share of the time: [camps]), as the wood it has
+ * burnt since it came to this camp has thinned what lies near it ([fuelWorn]).
+ */
+internal fun GroupWorld.campFuel(g: HexGroup, c: Camps = camps(g)): Float { val f = campFuelFresh(g, c); return f * fuelWorn(g, f) }
+
+/** The hearth's fuel cover about [g]'s camps as a band new to them would find it ([campFuel] before [fuelWorn]). */
+internal fun GroupWorld.campFuelFresh(g: HexGroup, c: Camps = camps(g)): Float {
     var f = 0f; for (k in 0 until c.size) f += c.shares[k] * fuelCover(c.place(k)); return f
+}
+
+/**
+ * How much slower [g]'s firewood comes, 0..1 (1 at a new camp), for the weeks it has kept its camp ([Band.campWeeks], which
+ * a move starts again): what its hearths have burnt there ([HEARTH_WOOD], [NIGHT_WOOD]) has cleared the wood easy to
+ * pick up ([EASY_FUEL] of the cover's worth, [cover]) out to a ring round the camp, and each trip walks out past it and
+ * back, against a day's usual walk for wood ([WOOD_WALK_KM]). Thin cover and a big band clear it sooner.
+ */
+internal fun GroupWorld.fuelWorn(g: HexGroup, cover: Float): Float {
+    val b = g.band ?: return 1f
+    if (b.campWeeks <= 0 || cover <= 0f || g.size <= 0) return 1f
+    val burnt = b.campWeeks * g.size * (HEARTH_WOOD * days.toFloat() / ticks + NIGHT_WOOD)
+    val clearedKm = sqrt(burnt / (PI.toFloat() * EASY_FUEL * 3f * cover)) / 1000f
+    return 1f / (1f + 2f * clearedKm / WOOD_WALK_KM)
 }
 
 /**
