@@ -91,19 +91,29 @@ internal fun GroupWorld.fetchFuel(g: HexGroup, b: Band, hands: Int, given: Float
     b.hearthWood = fireOf(g, spent)
     // (Wood's worth got at each camp, by its share of the band's time there ([camps]); at each, taken from each fuel by its
     // share of the cover: the litter at [GROUND_FUEL] of wood's worth a kg.)
-    val litter = fauna.small.litter
+    // The trees' and scrub's part is the dead wood left in the ring round the camp ([HexSmallLife.ringWood]).
+    val litter = fauna.small.litter; val left = fauna.small.ringWood
     var burnt = 0.0
     for (k in 0 until c.size) {
         val p = c.place(k)
+        fauna.small.ringBands[p.i] += c.shares[k]
         val tree = land.plants.tree[p]; val shrub = land.plants.shrub[p]; val ground = GROUND_FUEL * dryLitter(p)
-        val all = tree + shrub + ground
+        val woody = (tree + shrub) * left[p.i]
+        val all = woody + ground
         if (all <= 0f) continue
         val got = spent * c.shares[k] * FUEL_A_DAY * fuelCover(p)
         val m2 = land.m2(p)
         val fromGround = min(litter[p], Kg(got * ground / all / GROUND_FUEL).perM2(m2).v)
         litter[p] -= fromGround
-        burnt += (land.plants.consume(p, LifeForm.TREE, Kg(got * tree / all).perM2(m2)).v +
-            land.plants.consume(p, LifeForm.SHRUB, Kg(got * shrub / all).perM2(m2)).v + fromGround) * m2.toDouble()
+        // (The wood comes off the ring's dead wood, as a share of its untouched level ([DEAD_WOOD_SHARE]) over the ground the
+        // bands camped here share, [RING_KM2] a band; its mass off the trees and scrub, of which the dead wood is part.)
+        val wood = got * woody / all
+        val area = min(m2, RING_KM2 * 1e6f * max(c.shares[k], fauna.small.ringBandsLast[p.i]))
+        val untouched = DEAD_WOOD_SHARE * (tree + shrub) * area
+        if (untouched > 0f) left[p.i] = max(0f, left[p.i] - wood / untouched)
+        val woodM2 = if (tree + shrub > 0f) wood / (tree + shrub) else 0f
+        burnt += (land.plants.consume(p, LifeForm.TREE, Kg(woodM2 * tree).perM2(m2)).v +
+            land.plants.consume(p, LifeForm.SHRUB, Kg(woodM2 * shrub).perM2(m2)).v + fromGround) * m2.toDouble()
     }
     land.books?.flow(Books.Stuff.MATTER, "burnt", -burnt)
     return spent / hands
@@ -131,7 +141,8 @@ internal fun GroupWorld.fuelAsk(g: HexGroup, hands: Int): Float {
  * animals' dung) at [GROUND_FUEL] of wood's worth a kg. (Wood alone, before 25 Dec 2026, left the bands of thin-wooded
  * country 29% of their days on firewood against 7% in forest, and hungry: fu1225, docs/design/steppe-fuels.md.)
  */
-internal fun GroupWorld.fuelCover(p: Place) = min(1f, (land.plants.tree[p] + land.plants.shrub[p] + GROUND_FUEL * dryLitter(p)) / 3f)
+internal fun GroupWorld.fuelCover(p: Place) =
+    min(1f, ((land.plants.tree[p] + land.plants.shrub[p]) * fauna.small.ringWood[p.i] + GROUND_FUEL * dryLitter(p)) / 3f)
 
 /**
  * The litter at place [p] dry enough to burn this step, kg/m²: as far as the step's rain left it dry, none under snow
@@ -419,5 +430,18 @@ internal const val FUEL_A_DAY = 25f
  * +1.0 / +3.6 / 0.0%, the forest 64.7 -> 59.8%.
  */
 internal const val GROUND_FUEL = 1.5f
+/**
+ * The fallen dead wood lying untouched in woods and scrub, against their living woody biomass: where the yearly shedding
+ * of twigs and branches, about 3% of the woody biomass ([WOOD_FALL]), meets the rot, [DEAD_WOOD_ROT] a year (estimates:
+ * small dead wood lasts some 5-15 years in temperate woods; docs/design/dead-wood.md).
+ */
+internal const val WOOD_FALL = 0.03f
+internal const val DEAD_WOOD_ROT = 0.1f
+internal const val DEAD_WOOD_SHARE = WOOD_FALL / DEAD_WOOD_ROT
+/**
+ * The ground a band fetches its firewood from round its camp, km²: 1.5-2 km out and back in a morning, about an eighth
+ * of a hex (an estimate). Bands camped in one place share the rings of all of them ([HexSmallLife.ringWood]).
+ */
+internal const val RING_KM2 = 10f
 /** Most of its days a band gives to firewood before it goes without (an estimate). */
 internal const val FUEL_MOST = 0.5f

@@ -177,7 +177,32 @@ class HexGroups(
     internal var peopleDue = true
 
     /** Starts this world's people once the land's year is known ([peopleDue]); at every step's start ([HexSim.step]). */
-    internal fun peopleCome() { if (peopleDue && fauna.madeKnown()) startPeople() }
+    internal fun peopleCome() { if (peopleDue && fauna.madeKnown()) startPeople(); if (!woodSeeded && groups.isNotEmpty()) seedRingWood() }
+
+    /** Whether the dead wood round the bands' camps has been drawn down for the bands already there ([seedRingWood]). */
+    internal var woodSeeded = false
+
+    /**
+     * Draws the dead wood round each place where bands camp ([HexSmallLife.ringWood]) down to where their hearths would
+     * have left it by now, had they camped there a long time: where the ring's shedding ([DEAD_WOOD_ROT] of what is missing)
+     * makes up their yearly burning ([HEARTH_WOOD], [NIGHT_WOOD]), its wood's share of the cover. So a world begun, or a
+     * save made before the dead wood was kept, starts with it partly used, not untouched.
+     */
+    internal fun seedRingWood() {
+        woodSeeded = true
+        val people = FloatArray(n); val bands = FloatArray(n)
+        for (g in groups) if (g.size > 0) { people[g.place.i] += g.size.toFloat(); bands[g.place.i] += 1f }
+        val perPerson = HEARTH_WOOD * 365f + NIGHT_WOOD * ticksPerYear
+        for (p in 0 until n) {
+            if (bands[p] <= 0f) continue
+            val woody = land.plants.tree[p] + land.plants.shrub[p]
+            val all = woody + GROUND_FUEL * fauna.small.litter[p]
+            if (woody <= 0f) continue
+            val area = min(land.areaKm2[p], RING_KM2 * bands[p]) * 1e6f
+            val burnt = people[p] * perPerson * woody / all
+            fauna.small.ringWood[p] = max(0f, 1f - burnt / (DEAD_WOOD_ROT * DEAD_WOOD_SHARE * woody * area))
+        }
+    }
 
     init {
         // The residents swim the same straits.

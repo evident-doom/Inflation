@@ -157,6 +157,16 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
      * Read by people's fuel ([dryLitter]).
      */
     val litterDry = FloatArray(n) { 1f }
+    /**
+     * The fallen dead wood left within a fetch of the camps in each place, as a share of what lies there untouched (1): the
+     * bands' hearths burn it down ([fetchFuel]) and the trees' and scrub's shedding brings it back, at [DEAD_WOOD_ROT] a year
+     * of what is missing (the untouched level is where the shedding, [WOOD_FALL], meets the rot). It scales the trees' and
+     * scrub's part of the hearth's cover ([fuelCover]). docs/design/dead-wood.md.
+     */
+    val ringWood = FloatArray(n) { 1f }
+    /** The bands (by their share of the week there) that fetched firewood in each place this week, and last week's ([fetchFuel]): how wide an area they share. */
+    @Transient internal val ringBands = FloatArray(n)
+    @Transient internal val ringBandsLast = FloatArray(n)
     /** Bones left when the meat is gone, kg/m²: slow to weather, food for bone-crackers. */
     val bones = FloatArray(n)
     /**
@@ -420,12 +430,15 @@ class HexSmallLife(private val hw: HexWorld, internal val land: HexLand, @Transi
             }
         }
         val rainStep = 1f - exp(-days.toFloat() / RAIN_MEMORY_DAYS)
+        val woodBack = 1f - exp(-DEAD_WOOD_ROT * days.toFloat() / 365f)
         Par.forEachPlace("small life: step", n) { p ->
             val t = weather.temperature[p]
             // (The year's rain so far, [yearGood]: from the usual at the first step.)
             rainSeen[p] = if (rainSeen[p] > 0f) rainSeen[p] + (weather.precipitation[p] / days - rainSeen[p]) * rainStep else annualRain[p] / 360f
             val soilWater = land.hydro.soil[p]
             litterDry[p] = if (weather.snowpack[p] > BodyHeat.SNOW_LIES_MM) 0f else 1f - Air.wet(weather.rain(p.i), days)
+            ringWood[p] += (1f - ringWood[p]) * woodBack
+            ringBandsLast[p] = ringBands[p]; ringBands[p] = 0f
             stepSoil(p, t, soilWater, carcassKg)
             val food = land.plants.herb[p] + 0.3f * land.plants.shrub[p]
             val snow = weather.snowpack[p]
