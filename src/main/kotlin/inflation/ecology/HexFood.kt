@@ -1021,7 +1021,7 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         /** Snails from round about, as a share of the full number added to those left ([snailsRegrowth]): a patch gathered bare is not bare for good. */
         const val SNAIL_SEED = 0.05f
         /** The snails living at a place at their full number, in days of their full finding ([SNAILS], [snailsLive]): a year's, of which a season's are found. */
-        const val SNAIL_STAND_DAYS = 365f
+        const val SNAIL_STAND_DAYS = inflation.DAYS_PER_YEAR * 1f
         /** The share of their full number snails start at ([snailsLive]). */
         const val SNAILS_START = 0.7f
         /**

@@ -1021,11 +1021,11 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         const val TERRITORY_LEAST = 1e-4f
         /** [holdersAt] for a plant-eater that holds ground (and a hunter where its food's yield is not reckoned yet): the multiple of its usual numbers ([usualAt]) its territories hold. */
         const val PLANT_HOLDERS_TIMES_USUAL = 2f
-        /** [holdersAt]: days in a year, for a hunter's year's need. */
-        const val DAYS_A_YEAR = 365f
-        /** [gameMean]: the share of the way to the week's game it goes a week, about half a year's memory. */
+        /** [holdersAt]: days in a year, for a hunter's year's need ([inflation.DAYS_PER_YEAR]). */
+        const val DAYS_A_YEAR = inflation.DAYS_PER_YEAR * 1f
+        /** [gameMean]: the share of the way to the week's game it goes a week, a memory of some 26 weeks (0.43 of a year). */
         const val GAME_WEEK = 1f / 26f
-        /** [foodMean]: the share of the way to the week's food it goes a week, about a year's memory. */
+        /** [foodMean]: the share of the way to the week's food it goes a week, a memory of some 52 weeks (0.87 of a year). */
         const val USUAL_FOOD_WEEK = 1f / 52f
         /** [foodScale]'s least and most: poor ground holds a tenth of a kind's usual numbers at least, rich four times at most (an estimate). */
         const val USUAL_FOOD_LEAST = 0.1f
