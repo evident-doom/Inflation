@@ -9,22 +9,22 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
     paths-ignore: ['**.md', 'docs/**']
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
 
 concurrency:
-  # A label run gets its own group so adding the label doesn't cancel the PR's build.
-  group: ci-${{ github.ref }}-${{ github.event.action == 'labeled' && 'sim' || 'build' }}
+  # Each label's runs get their own group, so adding a label cancels neither the PR's build nor another label's run.
+  group: ci-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'build' }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     if: >-
       github.event_name != 'pull_request' ||
-      (github.event.action != 'labeled' && !github.event.pull_request.draft)
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,6 +41,21 @@ jobs:
         with:
           name: test-reports
           path: build/reports/tests/test
+
+  # Whether a guard test's allowance went up (scripts/ratchets.py): counts may fall freely; a rise needs the
+  # "ratchet-up" label, which only Olli adds. Seconds, no build. Reruns when a label is added or taken off.
+  ratchets:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare base and head
+        env:
+          ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'ratchet-up') && '--allow' || '' }}
+        run: python3 scripts/ratchets.py ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} $ALLOW
 
   # The cost of a step on the PR's base and on its head, run one after the other on the same runner so the
   # shared hardware's speed mostly cancels out. A small world: catches big jumps (a method falling out of the
