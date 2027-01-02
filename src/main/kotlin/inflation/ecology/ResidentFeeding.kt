@@ -334,7 +334,7 @@ private fun timeLeft(k: Int, z: Grazing): Float = if (z.capacity[k] > 0f) (1f - 
 /** [eatPlants]: each kind's want of plants at place [p] this week ([plantWant]), its heads' need of them, and what of the place's food it can get at ([reachOf]), into [z]. */
 private fun HexFauna.plantNeeds(p: Place, weather: Weather, z: Grazing) {
     val need = z.need; val each = z.each; val avail = z.avail
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         val heads = feedingHeads(k, p)
         // (A kind not there wants nothing and eats nothing: its want and reach are read only where it is.)
         if (!(heads > 0f)) { need[k] = 0f; continue }
@@ -534,7 +534,7 @@ private fun HexFauna.feedKinds(p: Place, weather: Weather, z: Grazing, ff: Doubl
     // (Their rate at the carrion is noted afresh as they feed: [HexSmallLife.residentCarrionRate].)
     small.residentCarrionRate[p] = 0f
     val found = foundShares(p, weather, z)
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         // (And how rich in protein all it ate was; animal food is rich in it.)
         val eaten = z.ateKg[k]
         if (eaten > 0f) {
@@ -643,7 +643,7 @@ private fun HexFauna.foundShares(p: Place, weather: Weather, z: Grazing): Found 
     val share = FloatArray(kinds.size)
     var lying = 2f * held / ticks
     var sum = 0f
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         val ps = plantShare(s)
         if (feedingHeads(k, p) <= 0f || ps >= 1f || s.diet.carrion <= 0f || asleep(k, p)) continue
         val na = needAll(k, p, weather)
@@ -800,11 +800,11 @@ private fun HexFauna.placeEffects(p: Place, grass: Float, browse: Float, z: Graz
         else SEED_KEEP.pow(clock.ticks).let { kn -> land.plants.animalSeed[p] * kn + ate * 1e6f / SEED_KG / clock.ticks * (1f - kn) / (1f - SEED_KEEP) })
     // Their feet beat down the plants and wear paths: tonnes of animal going about the place.
     var tonnes = 0f
-    for ((k, s) in kinds.withKinds()) tonnes += (adults[k][p] + young[k][p]) * s.massKg / 1000f
+    for ((k, s) in kindPairs) tonnes += (adults[k][p] + young[k][p]) * s.massKg / 1000f
     land.plants.trample(p, RESIDENT_TRAMPLE * tonnes * land.areaKm2[p])
     // (And their going about it each day steps on the ground: see [HexPlants.tread]. Heads are per km².)
     // (A tick's walking: the seedlings take it each tick of the step, [HexPlants.step].)
-    for ((k, s) in kinds.withKinds()) land.plants.tread(p, (adults[k][p] + young[k][p]) * land.areaKm2[p], s.massKg, s.dailyTravelKm * clock.tickDays)
+    for ((k, s) in kindPairs) land.plants.tread(p, (adults[k][p] + young[k][p]) * land.areaKm2[p], s.massKg, s.dailyTravelKm * clock.tickDays)
     small.deposit(DeadPool.DUNG, p, KgM2(HexSmallLife.DUNG * eaten))
     if (ateBook != null) { val m2 = land.areaM2[p].toDouble(); ateBook!!.add(-eaten * m2); droppedBook!!.add(HexSmallLife.DUNG * eaten * m2) }
     land.plants.grazing[p] = eatG * 1e6f / days; land.plants.browsing[p] = eatB * 1e6f / days

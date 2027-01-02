@@ -405,7 +405,7 @@ internal fun HexGroups.keepAnimals(g: HexGroup, b: Band) {
  * bolder ([HexFauna.bold]), and from each band the band [b] may take a pup, off the kind's young there.
  */
 private fun HexGroups.followingResidents(h: Hex, b: Band) {
-    for ((k, s) in fauna.kinds.withKinds()) {
+    for ((k, s) in fauna.kindPairs) {
         if (!s.followsPeople) continue
         val places = hw.placesOf(h); val a = fauna.adults[k]; val y = fauna.young[k]; val bold = fauna.bold[k]
         var grown = 0f; var little = 0f; var boldHeads = 0f

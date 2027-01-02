@@ -916,7 +916,7 @@ internal fun residentStrength(s: Species) = (if (s.foragingParty > 0) minOf(s.fo
  */
 internal fun HexGroups.youngDisperse(weather: Weather) {
     val dispersing = ArrayList<FaunaKind>()
-    for ((k, s) in fauna.kinds.withKinds()) {
+    for ((k, s) in fauna.kindPairs) {
         val due = fauna.leaving[k] ?: continue
         var went = 0f
         for (h in hex.all) {

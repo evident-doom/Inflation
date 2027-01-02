@@ -335,7 +335,7 @@ internal fun HexFauna.spill(weather: Weather) {
     }
     // (The drowned, counted kind by kind, go to the soil with the week's other carcasses.)
     var drownedKg = 0.0
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         for (p in land.places) { val d = drowned[k][p]; if (d <= 0f) continue; carcassKg[p] += d * s.massKg; drownedKg += d * s.massKg }
         if (drownedHeads[k] > 0.0) deaths.merge(Tally.of(s, DeathCause.DROWNED_CROSSING), drownedHeads[k], Double::plus)
         if (faded[k] > 0.0) deaths.merge(Tally.of(s, FADED_OUT), faded[k], Double::plus)

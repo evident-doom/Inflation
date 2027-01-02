@@ -99,8 +99,10 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * could not while they roamed as packs; Olli 2026-12-05.)
      */
     @Transient val totemKinds = kinds.size
+    /** [kinds] with their places: `for ((k, s) in kindPairs)`, made once ([withKinds] makes the pairs afresh at each call). */
+    @Transient internal val kindPairs: List<KindAndSpecies> = kinds.withKinds()
     /** Each kind's place in [kinds] (and in every table here kept by kind), by its [Species.index]; -1 for a kind kept in groups. */
-    @Transient internal val slots = IntArray(Catalogue.all.size) { -1 }.also { for ((k, s) in kinds.withKinds()) it[s.index] = k.i }
+    @Transient internal val slots = IntArray(Catalogue.all.size) { -1 }.also { for ((k, s) in kindPairs) it[s.index] = k.i }
     /** [s]'s place in [kinds], or -1 if it is not a resident. */
     fun slot(s: Species) = FaunaKind(slots[s.index])
     internal val kindIds get() = KindRange(kinds.size)
@@ -310,6 +312,8 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal val feedShare = Array(kinds.size) { k -> if (kinds[k].carnivore) null else PatchShares(n) }
     /** Each resident hunter's search split at each place as it last hunted there, as [feedShare] ([lastSplit]); none for a plant-eater. */
     @Transient internal val huntSplit = Array(kinds.size) { k -> if (kinds[k].diet.meat > 0f) PatchShares(n) else null }
+    /** Each thread's working tables for the hunt and the game reckonings ([HuntScratch]). */
+    @Transient internal val huntScratch: ThreadLocal<HuntScratch> = ThreadLocal.withInitial { HuntScratch(kinds.size) }
 
     /**
      * Each resident hunter kind's share of those coming to each place of a split hex that would die there in a week
@@ -518,7 +522,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         // Start below what the land can carry, so that each kind grows into its country rather than
         // crashing out of it: half its usual density where its food grows, no denser where the ground
         // suits it best, and thinner where it is far from water or the climate is wrong for it.
-        for ((k, s) in kinds.withKinds()) {
+        for ((k, s) in kindPairs) {
             val dens = if (s.startKm2PerAnimal > 0f) 1f / s.startKm2PerAnimal else 0.5f
             for (p in land.places) {
                 // (Hunters among the residents live on prey found wherever there is life: food is no bar to them here.)
@@ -623,7 +627,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
         carcassKg.fill(0f)
         // (Once a year at a month's start, in the step that holds it, whatever the step's length: [Date.holdsMonthStart].)
         if (date.holdsMonthStart(days, 0)) newcomers(date)
-        for ((k, s) in kinds.withKinds()) if (date.holdsMonthStart(days, offSeason(s))) bred[k].fill(0f)
+        for ((k, s) in kindPairs) if (date.holdsMonthStart(days, offSeason(s))) bred[k].fill(0f)
         if (bearings.month != date.month) Profile.time("sense of direction") { bearings.update(date.month) }
         if (date.holdsMonthStart(days, 3)) shiftBreeding()
         moon = date.meanMoonlight(days).toFloat()
@@ -635,7 +639,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      * with the food stocks and the small life.
      */
     internal fun listStocks(stocks: Stocks) {
-        stocks.within(StockName.RESIDENT_ANIMALS) { for ((k, s) in kinds.withKinds())
+        stocks.within(StockName.RESIDENT_ANIMALS) { for ((k, s) in kindPairs)
             stocks.ofKind(KindStock.RESIDENT, s.name, adults[k], young[k]) { var sum = 0.0; for (p in land.places) sum += (adults[k][p] + youngShare[k.i] * young[k][p]) * land.areaKm2[p] * s.massKg.toDouble()
                 dispersing?.get(k.i)?.let { pool -> for (v in pool) sum += v * s.massKg.toDouble() }; sum } }
         food.listStocks(stocks)

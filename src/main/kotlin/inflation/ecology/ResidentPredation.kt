@@ -65,7 +65,7 @@ fun HexFauna.ownKillOdds(ps: Species, kg: Float, p: Place): Float {
     val rates = killRate
     // (By patch: where this kind feeds, where each hunter searched, at the odds of each patch: as the hunters' kill rate is
     // reckoned on the game they met, [huntResidents].)
-    val view = patchView(p, PatchView()); val j = slots[ps.index]
+    val view = patchView(p, huntScratch.get().oddsView); val j = slots[ps.index]
     if (j >= 0) preyShares(j, p, view) else view.area.a.copyInto(view.shares.a)
     val gr = groundShelterOf(ps, p)
     var v = 0f
@@ -138,20 +138,22 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // The game on offer ([GameOffer]): each kind's grown and young, and each camp's kept herds, grown and
     // young; heads per km², each one's weight, its kills a party-day of searching, and the days each takes.
     val camps = keptAt?.get(p.i)
-    val cap = 4 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0)
-    val kindOf = IntArray(cap); val part = Array(cap) { GameOffer.GROWN }; val campOf = IntArray(cap)
-    val dens = FloatArray(cap); val mass = FloatArray(cap); val rate = FloatArray(cap); val time = FloatArray(cap); val eat = FloatArray(cap)
+    // (The tables are this thread's, written over from the first offer on: only the [m] offers made are read, [HuntScratch].)
+    val sc = huntScratch.get()
+    sc.fit(4 * kinds.size + (camps?.sumOf { 2 * it.herds.herd.size } ?: 0))
+    val kindOf = sc.kindOf; val part = sc.part; val campOf = sc.campOf
+    val dens = sc.dens; val mass = sc.mass; val rate = sc.rate; val time = sc.time; val eat = sc.eat
     // (What the eaten share of each kill is worth, in kg of its meat as the whole carcass is: [bestFirst].)
-    val worth = FloatArray(cap)
+    val worth = sc.worth
     // (The days each kill takes but its eating: its handling, stalks and danger.)
-    val fixed = FloatArray(cap)
+    val fixed = sc.fixed
     var m = 0
     var game = 0f
     // (For [offerTrace] alone: each offer's kill odds, meeting share, search image, catchability and seen-first odds.)
     val tr = offerTrace
-    val trv = FloatArray(if (tr != null) 7 * cap else 0)
+    val trv = sc.trv
     // (Each offer's kill odds a try: the tries a kill takes are where the game fights back, [foughtBack].)
-    val succ = FloatArray(cap)
+    val succ = sc.succ
     // (The young of a kind that lie out ([Species.liesOut]) in their first months: come on one by one, and not watching.)
     val month = weather.date.month
     // (An offer's kill odds a try [success], its meeting share [met], and for the trace its catchability and seen-first odds.)
@@ -185,18 +187,18 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // The game in the wild, hunted by patch (docs/design/woodland-predation.md): each kind met where it fed ([preyShares]),
     // as the party searches each patch ([splitSearch]: by the ground and its liking for it), at
     // each patch's odds. First the catchability of each offer in each patch.
-    val view = patchView(p, PatchView())
-    val wild = ArrayList<Int>()
-    val catchQ = OfferPatches(kinds.size); val shareQ = KindPatches(kinds.size)
+    val view = patchView(p, sc.huntView)
+    val wild = sc.wild; var wilds = 0
+    val catchQ = sc.catchQ; val shareQ = sc.shareQ
     // (An offer's number a km² and weight: the grown, and the young as this year's newborn and the older, [HexFauna.newbornOf].)
     fun heads(j: Int, o: WildOffer, nb: Float) = when (o) { WildOffer.GROWN -> adults[j][p]; WildOffer.NEWBORN -> nb * young[j][p]; WildOffer.OLDER -> (1f - nb) * young[j][p] }
     fun weight(j: Int, o: WildOffer) = when (o) { WildOffer.GROWN -> kinds[j].massKg; WildOffer.NEWBORN -> newbornKg(j, p); WildOffer.OLDER -> olderYoungKg(j, p) }
-    for ((j, s) in kinds.withKinds()) {
+    for ((j, s) in kindPairs) {
         // (Not other beasts of prey: hunters kill their rivals and their young, [Danger.STRIFE] and the lions' killing, but
         // do not live on them as game. As game, wolves and hyenas ate each other: a quarter of each's deaths.)
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
         if (adults[j][p] + young[j][p] <= 0f) continue
-        wild.add(j.i)
+        wild[wilds++] = j.i
         preyShares(j.i, p, view); shareQ.put(j.i, view.shares)
         val nb = newbornOf(j.i, p); val gr = groundShelterOf(s, p)
         for (o in WildOffer.entries) { if (heads(j.i, o, nb) <= 0f) continue
@@ -207,7 +209,7 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     splitSearch(hunter, view)
     huntSplit[k]?.set(p, view.search[HuntPatch.OPEN], view.search[HuntPatch.WET])
     // (Each offer by patch, one rule with the bands' parties: [meetAndKill]. Summed, one offer of the kind's.)
-    val share = enumFloats<HuntPatch>(); val catches = enumFloats<HuntPatch>(); val meet = PatchMeet()
+    val share = sc.share; val catches = sc.catches; val meet = sc.meet
     fun offerWild(j: Int, o: WildOffer, pt: GameOffer, d: Float, kg: Float, ps: Species, groupHeads: Float, alone: Boolean) {
         if (d <= 0f) return
         shareQ.into(j, share); catchQ.into(j, o, catches)
@@ -218,7 +220,8 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         add(j, pt, -1, d, kg, ps, meet.hit / meet.met, Niches.meets(hunter, ps) * meet.met / (if (alone) 1f else groupHeads.coerceAtLeast(1f)), meet.where,
             if (meet.meetAll > 0f) meet.seen / meet.meetAll else 0f, meet.gladeHit / meet.hit, meet.gladeCatch)
     }
-    for (j in wild) {
+    for (w in 0 until wilds) {
+        val j = wild[w]
         val s = kinds[j]; val nb = newbornOf(j, p)
         // (Only the newborn lie out.)
         offerWild(j, WildOffer.GROWN, GameOffer.GROWN, heads(j, WildOffer.GROWN, nb), weight(j, WildOffer.GROWN), s, s.groupSize.toFloat(), false)
@@ -239,15 +242,23 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
         }
     }
     if (m == 0) return KgM2.ZERO
-    // (Best first by kg a day of handling; taken while each raises the party's rate.)
-    fun ranked(): Triple<List<Int>, Float, Float> {
-        val order = (0 until m).sortedByDescending { worth[it] / time[it] }
-        var gain = 0f; var spentRate = 1f; var used = 0
-        for (i in order) {
+    // (Best first by kg a day of handling; taken while each raises the party's rate: the first [used] of [order].)
+    val order = sc.order; val key = sc.key
+    var gain = 0f; var spentRate = 1f; var used = 0
+    fun ranked() {
+        // (A stable sort, highest first: ties keep the offers' order, as a stable sort by descending worth a day did.)
+        for (i in 0 until m) { key[i] = worth[i] / time[i]; order[i] = i }
+        for (i in 1 until m) {
+            val o = order[i]; val kv = key[o]; var at = i - 1
+            while (at >= 0 && java.lang.Float.compare(kv, key[order[at]]) > 0) { order[at + 1] = order[at]; at-- }
+            order[at + 1] = o
+        }
+        gain = 0f; spentRate = 1f; used = 0
+        for (r in 0 until m) {
+            val i = order[r]
             if (worth[i] / time[i] <= gain / spentRate) break
             gain += rate[i] * worth[i]; spentRate += rate[i] * time[i]; used++
         }
-        return Triple(order.take(used), gain, spentRate)
     }
     // How much of each kill it eats: it leaves a carcass once the next kg of it pays less a day of eating than its hunting
     // does on the whole (the marginal-value rule, Charnov 1976). It eats the best first ([bestFirst]): the organs and fat,
@@ -257,9 +268,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // share of a kill pays the same whatever the kill, so it eats the same share of all of them: where the next kg's worth
     // ([eatenWorth]) meets its rate at that share, found by going to it from the whole a few times. (Leaving the muscle
     // at once, all or nothing, the cats ate a seventh of each gazelle in the open, and the gazelle fell to half, gz1222.)
-    var (taken, gain, spentRate) = ranked()
+    ranked()
     run {
-        val whole = eat.copyOf()
+        val whole = sc.whole; eat.copyInto(whole, 0, 0, m)
         var share = 1f
         repeat(SHARE_STEPS) {
             // (The share at which a kg eaten pays as much a day as its hunting, [eatenWorth] at the party's eating rate.)
@@ -270,11 +281,9 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
                 val e = min(whole[i], share * mass[i])
                 eat[i] = e; worth[i] = e * bestFirst(e / mass[i]); time[i] = fixed[i] + e * meal
             }
-            val (t2, g2, s2) = ranked()
-            taken = t2; gain = g2; spentRate = s2
+            ranked()
         }
     }
-    val used = taken.size; val order = taken
     // (The days it hunts: as many as the meat asked for takes at that rate, as far as the week goes.)
     val intake = gain / spentRate
     // (Not while its other food pays better a day spent: [minRate], kg a party-day, as a pack ranks its foods, [Offers].)
@@ -346,8 +355,8 @@ fun HexFauna.afraid(p: Place) = fear[p] / (fear[p] + FEAR_HALF)
 fun HexFauna.game(s: Species, p: Place): Float {
     var v = 0f
     // (Each kind where it fed, at the odds of that ground: [catchOver].)
-    val view = patchView(p, PatchView())
-    for ((j, ps) in kinds.withKinds()) {
+    val view = patchView(p, huntScratch.get().gameView)
+    for ((j, ps) in kindPairs) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
@@ -415,8 +424,8 @@ fun HexFauna.foodYield(s: Species, p: Place): Float {
 fun HexFauna.gameYield(s: Species, p: Place, byHunter: Boolean): Float {
     var v = 0f
     val rugged = land.ruggedness[p.i]
-    val view = if (byHunter) patchView(p, PatchView()) else null
-    for ((j, ps) in kinds.withKinds()) {
+    val view = if (byHunter) patchView(p, huntScratch.get().yieldView) else null
+    for ((j, ps) in kindPairs) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
@@ -477,8 +486,8 @@ const val SMALL_PREY_YIELD = 1.5f
 fun HexFauna.preyBiomass(s: Species, p: Place): Float {
     var v = 0f
     val rugged = land.ruggedness[p.i]
-    val view = patchView(p, PatchView())
-    for ((j, ps) in kinds.withKinds()) {
+    val view = patchView(p, huntScratch.get().biomassView)
+    for ((j, ps) in kindPairs) {
         if (ps === s || Catalogue.beastOfPrey(ps)) continue
         val a = adults[j][p]; val y = young[j][p]
         if (a + y <= 0f) continue
@@ -667,7 +676,7 @@ internal fun HexFauna.outranked(s: Species, p: Place): Float {
 internal fun HexFauna.scavengedShare(k: FaunaKind, p: Place): Float {
     val hunter = kinds[k]
     var kg = 0f
-    for ((j, s) in kinds.withKinds()) {
+    for ((j, s) in kindPairs) {
         if (j == k || s.diet.carrion <= 0f) continue
         val heads = adults[j][p] + young[j][p]
         if (heads <= 0f) continue
@@ -734,4 +743,44 @@ internal val WHOLE_WORTH = eatenGot(1f)
 private const val SHARE_STEPS = 4
 
 /** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, and the herds kept at bands' camps, grown and young. */
-private enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }
+internal enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }
+
+/**
+ * One thread's working tables for a resident's hunt ([huntResidents]) and the game reckonings ([ownKillOdds], [game],
+ * [gameYield], [preyBiomass]; each its own [PatchView], so one may run inside another): made once a thread and written
+ * over at each call, where they were made afresh for every hunter at every place (some 30% of the bytes a step made,
+ * profile 2027-01-02). Each call reads only what it wrote: the offers up to its count, the views as [patchView] fills them.
+ */
+internal class HuntScratch(kinds: Int) {
+    val huntView = PatchView(); val oddsView = PatchView(); val gameView = PatchView(); val yieldView = PatchView(); val biomassView = PatchView()
+    val catchQ = OfferPatches(kinds); val shareQ = KindPatches(kinds)
+    val share = enumFloats<HuntPatch>(); val catches = enumFloats<HuntPatch>(); val meet = PatchMeet()
+    val wild = IntArray(kinds)
+    /** The offers' tables ([huntResidents]), room for [room] offers. */
+    private var room = 0
+    var kindOf = IntArray(0); private set
+    var campOf = IntArray(0); private set
+    var part: Array<GameOffer> = emptyArray(); private set
+    var dens = FloatArray(0); private set
+    var mass = FloatArray(0); private set
+    var rate = FloatArray(0); private set
+    var time = FloatArray(0); private set
+    var eat = FloatArray(0); private set
+    var worth = FloatArray(0); private set
+    var fixed = FloatArray(0); private set
+    var succ = FloatArray(0); private set
+    var whole = FloatArray(0); private set
+    var key = FloatArray(0); private set
+    var order = IntArray(0); private set
+    /** For the hunt trace alone ([HexFauna.offerTrace]): seven numbers an offer. */
+    var trv = FloatArray(0); private set
+    /** Room for at least [offers] offers. */
+    fun fit(offers: Int) {
+        if (offers <= room) return
+        room = offers
+        kindOf = IntArray(offers); campOf = IntArray(offers); part = Array(offers) { GameOffer.GROWN }
+        dens = FloatArray(offers); mass = FloatArray(offers); rate = FloatArray(offers); time = FloatArray(offers); eat = FloatArray(offers)
+        worth = FloatArray(offers); fixed = FloatArray(offers); succ = FloatArray(offers); whole = FloatArray(offers); key = FloatArray(offers)
+        order = IntArray(offers); trv = FloatArray(7 * offers)
+    }
+}
