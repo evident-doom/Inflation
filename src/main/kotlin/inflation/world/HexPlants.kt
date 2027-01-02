@@ -767,8 +767,7 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
         // Ash smothers the low plants and scorches leaves; as it weathers it enriches the soil.
         if (ash[p] > 1f) {
             val sAsh = shrub[p]
-            val smother = years * inflation.DAYS_PER_YEAR / ASH_SMOTHER_DAYS
-            herb[p] *= exp(-ash[p] / ASH_SMOTHER_MM * smother); shrub[p] *= exp(-ash[p] / (4f * ASH_SMOTHER_MM) * smother)
+            val smother = years * inflation.DAYS_PER_YEAR / ASH_SMOTHER_DAYS; herb[p] *= exp(-ash[p] / ASH_SMOTHER_MM * smother); shrub[p] *= exp(-ash[p] / (4f * ASH_SMOTHER_MM) * smother)
             shrubNote(ShrubPart.ASH, p, sAsh)
             fertility[p] = min(1f, fertility[p] + ASH_FERTILITY * ash[p] * years)
         }
@@ -1029,15 +1028,9 @@ class HexPlants(land: HexLand) : HexLandPart(land) {
          * favour fresh burns for one to a few months (from memory: tallgrass prairie and African savanna studies).
          */
         const val FLUSH_WEEKS = 8f
-        /** Ash depth that smothers most of the herb layer within weeks, mm; fertility added per mm of ash a year as it weathers. */
-        const val ASH_SMOTHER_MM = 50f
+        /** Ash depth that smothers most of the herb layer within weeks, mm, over [ASH_SMOTHER_DAYS] to 1/e (ten 7-day weeks, as first meant: in days, so the 6-day week leaves it be; one line, as ShrubPart below counts in the world key by its line numbers); fertility added per mm of ash a year as it weathers. */
+        const val ASH_SMOTHER_MM = 50f; const val ASH_SMOTHER_DAYS = 70f
         const val ASH_FERTILITY = 0.002f
-        /**
-         * Days over which [ASH_SMOTHER_MM] of ash takes the herbs down to 1/e (the shrubs at four times the depth): ten weeks
-         * of seven days, as first written in weeks of the old 365-day year (52 a year over 10); in days, so the calendar's
-         * 6-day week does not change it.
-         */
-        const val ASH_SMOTHER_DAYS = 70f
         /**
          * Rooting, kg/km²/day, at which most of the ground is churned: wild boar at a few a km², digging most of a kilo a
          * day each, turn over about a tenth of the ground in a year (8-11% of a Pannonian oak forest's floor a year:
