@@ -192,6 +192,35 @@ class StringKeysTest {
         "learning/Evolution.kt" to (2 to "antithetic pairs of the evolution strategy: positions, not names"),
     ), "strided slots", "Keep the slots in a class read by name or enum (EnumArrays.kt, HuntPatches.kt)", "ecology", "world", "learning")
 
+    /**
+     * The calendar is 6-day weeks, 30-day months and 360-day years ([inflation.DAYS_PER_WEEK], [inflation.DAYS_PER_MONTH],
+     * [inflation.DAYS_PER_YEAR]; #807): a 365, a 52 or a 7 by or over days in the model is a week or year of the old
+     * calendar left behind (review/2027-01-01-code-review.md, finding 3). Reckon from the constants, or list it with why.
+     */
+    @Test
+    fun `no calendar literals`() = check("""(?<![\w.])(?:365|52)(?:\.0+)?[fFL]?(?![\w.])|(?<![\w.])7(?:\.0+)?[fF]?\s*\*\s*\w*[dD]ay|[dD]ays?\w*\s*/\s*7(?:\.0+)?[fF]?(?![\w.])""", mapOf(
+        "ecology/HexFauna.kt" to (1 to "USUAL_FOOD_WEEK: a memory of some 52 weeks, 0.87 of a year, as its KDoc says"),
+        "world/HexPlants.kt" to (2 to "ash smothering plants by years x 52 weeks: an old-calendar week count, to check (changes output after eruptions)"),
+        "world/Weather.kt" to (2 to "the eddies' 7-day decorrelation time: a physical time, not a week"),
+    ), "calendar literals", "Reckon from DAYS_PER_WEEK, DAYS_PER_MONTH, DAYS_PER_YEAR (Calendar.kt)", "ecology", "world")
+
+    /**
+     * A doc comment followed by another with nothing between them documents nothing: code went in between a KDoc and its
+     * declaration, or the KDoc lost its declaration (review/2027-01-01-code-review.md, finding 9: they misled). Counted per
+     * file on the whole text, comments included; the ones listed were there on 2027-01-02, to sort when the file is next
+     * touched (not world-key classes for this alone: a moved line there rebuilds the cached worlds).
+     */
+    @Test
+    fun `no stacked doc comments`() {
+        val stacked = Regex("""\*/[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*/\*\*""")
+        val found = root.walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .associate { f -> f.relativeTo(root).invariantSeparatorsPath to stacked.findAll(f.readText()).count() }.filterValues { it > 0 }
+        val allowed = STACKED_DOCS
+        val wrong = (found.keys + allowed.keys).filter { (found[it] ?: 0) != (allowed[it]?.first ?: 0) }.sorted()
+        assertTrue(wrong.isEmpty(), "stacked doc comments: count changed in " + wrong.joinToString { "$it (found ${found[it] ?: 0}, listed ${allowed[it]?.first ?: 0})" } +
+            ". Put each KDoc right above its own declaration (or lower the count here when you sort one out).")
+    }
+
     @Test
     fun `key labels are each their own`() {
         fun unique(name: String, labels: List<String>) = assertEquals(labels.size, labels.toSet().size, "$name labels repeat: ${labels.groupBy { it }.filterValues { it.size > 1 }.keys}")
@@ -214,5 +243,55 @@ class StringKeysTest {
         unique("Tally.Hut", Tally.Hut.entries.map { it.label })
         unique("Tally.FoodTime", Tally.FoodTime.entries.map { it.label })
         unique("Tally.ClothesMade", Tally.ClothesMade.entries.map { it.label })
+    }
+
+    private companion object {
+        const val STACKED_BEFORE = "there on 2027-01-02: sort when next touched"
+        val STACKED_DOCS: Map<String, Pair<Int, String>> = mapOf(
+            "Draws.kt" to (1 to STACKED_BEFORE),
+            "Tuning.kt" to (3 to STACKED_BEFORE),
+            "Units.kt" to (1 to STACKED_BEFORE),
+            "ecology/Band.kt" to (3 to STACKED_BEFORE),
+            "ecology/Boats.kt" to (1 to STACKED_BEFORE),
+            "ecology/Ceremony.kt" to (1 to STACKED_BEFORE),
+            "ecology/Contracts.kt" to (1 to STACKED_BEFORE),
+            "ecology/CultureMeetings.kt" to (1 to STACKED_BEFORE),
+            "ecology/Feeding.kt" to (1 to STACKED_BEFORE),
+            "ecology/Foods.kt" to (1 to STACKED_BEFORE),
+            "ecology/GroupFood.kt" to (2 to STACKED_BEFORE),
+            "ecology/GroupHazards.kt" to (1 to STACKED_BEFORE),
+            "ecology/GroupPlanner.kt" to (1 to STACKED_BEFORE),
+            "ecology/GroupWorld.kt" to (1 to STACKED_BEFORE),
+            "ecology/HexFauna.kt" to (3 to STACKED_BEFORE),
+            "ecology/HexFood.kt" to (3 to STACKED_BEFORE),
+            "ecology/HexGroups.kt" to (5 to STACKED_BEFORE),
+            "ecology/HexLifeAndDeath.kt" to (1 to STACKED_BEFORE),
+            "ecology/HexMeetings.kt" to (1 to STACKED_BEFORE),
+            "ecology/HexPeople.kt" to (1 to STACKED_BEFORE),
+            "ecology/HexWater.kt" to (3 to STACKED_BEFORE),
+            "ecology/Lifeways.kt" to (1 to STACKED_BEFORE),
+            "ecology/Movement.kt" to (1 to STACKED_BEFORE),
+            "ecology/PeopleCrafts.kt" to (2 to STACKED_BEFORE),
+            "ecology/PeopleFarming.kt" to (1 to STACKED_BEFORE),
+            "ecology/PeopleSpread.kt" to (1 to STACKED_BEFORE),
+            "ecology/Standing.kt" to (1 to STACKED_BEFORE),
+            "ecology/TradeAsking.kt" to (1 to STACKED_BEFORE),
+            "ecology/TradeFavours.kt" to (1 to STACKED_BEFORE),
+            "ecology/TradeLabour.kt" to (1 to STACKED_BEFORE),
+            "ecology/TradeWorth.kt" to (1 to STACKED_BEFORE),
+            "learning/Evolution.kt" to (1 to STACKED_BEFORE),
+            "learning/PpoTrainer.kt" to (1 to STACKED_BEFORE),
+            "store/ObjectStore.kt" to (1 to STACKED_BEFORE),
+            "tools/fauna/Census.kt" to (3 to STACKED_BEFORE),
+            "tools/fauna/CensusBands.kt" to (3 to STACKED_BEFORE),
+            "tools/fauna/CensusCountry.kt" to (1 to STACKED_BEFORE),
+            "tools/fauna/CensusCulture.kt" to (1 to STACKED_BEFORE),
+            "tools/fauna/Tallies.kt" to (1 to STACKED_BEFORE),
+            "ui/HexViewer.kt" to (2 to STACKED_BEFORE),
+            "world/Calendar.kt" to (1 to STACKED_BEFORE),
+            "world/HexHydrology.kt" to (1 to STACKED_BEFORE),
+            "world/HexLand.kt" to (1 to STACKED_BEFORE),
+            "world/Weather.kt" to (1 to STACKED_BEFORE),
+        )
     }
 }
