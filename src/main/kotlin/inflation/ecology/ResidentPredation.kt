@@ -743,7 +743,7 @@ internal val WHOLE_WORTH = eatenGot(1f)
 private const val SHARE_STEPS = 4
 
 /** The game on offer to a resident hunter ([huntResidents]): a kind's grown, its young, and the herds kept at bands' camps, grown and young. */
-private enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }
+internal enum class GameOffer { GROWN, YOUNG, KEPT_GROWN, KEPT_YOUNG }
 
 /**
  * One thread's working tables for a resident's hunt ([huntResidents]) and the game reckonings ([ownKillOdds], [game],
