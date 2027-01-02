@@ -138,7 +138,7 @@ internal fun HexFauna.breedAndDie(weather: Weather, date: Date) {
     for (c in carcasses) for (p in land.places) carcassKg[p] += c[p]
     land.books?.let { b -> var sum = 0.0; for (p in land.places) sum += carcassKg[p]; b.flow(Books.Stuff.MATTER, "carcasses (to the soil)", -sum) }
     record?.foldResidents()
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         // (Summed place by place in order, so that a run is the same on any number of cores.)
         // (Added to the step's, not set: over a step of several ticks the residents may take each tick as a week, [HexSim.step].)
         deaths.merge(Tally.of(s, DeathCause.RESIDENT_HUNTERS), huntedByResidents[k].let { h ->
@@ -423,7 +423,7 @@ internal fun HexFauna.foxesOnYoung(s: Species, p: Place): Float {
  */
 internal fun HexFauna.stepYoungShare(date: Date, book: java.util.concurrent.atomic.DoubleAdder?) {
     youngMonth = date.month
-    for ((k, s) in kinds.withKinds()) {
+    for ((k, s) in kindPairs) {
         val now = HexFauna.youngShareIn(s, date.month); val d = now - youngShare[k.i]
         if (d == 0f) continue
         if (book != null) { var heads = 0.0; for (p in land.places) heads += young[k][p] * land.areaKm2[p]; book.add(heads * d * s.massKg) }
