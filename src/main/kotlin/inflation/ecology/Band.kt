@@ -363,6 +363,14 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
     @Transient val gravesWithGoods = IntArray(Grave.entries.size)
     @Transient val graveGoodsLaid = FloatArray(Grave.entries.size)
     var campWeeks = 0
+    /**
+     * [campWeeks] when it last shifted its camp to fresh ground in the hex ([shiftCamps]; 0 since it came): the weeks on this
+     * ground ([groundWeeks]) are the weeks since. (A save made before it was kept reads all its weeks in the hex as on one
+     * ground, until its next shift.)
+     */
+    var groundFrom = 0
+    /** Weeks it has camped on this ground: since it came to the hex or last shifted its camp in it ([groundFrom]). */
+    val groundWeeks get() = max(0, campWeeks - groundFrom)
     /** Weeks it has lately kept a camp before moving on, a running mean ([STAY_LEARN]): over how long a move pays back its walk. */
     var stayWeeks = STAY_WEEKS_START
     /**
@@ -1118,7 +1126,7 @@ class Band(kinds: Int, totems: Int = kinds) : inflation.store.FromOlderSave<Olde
         o.totem = totem; o.marksChosen = marksChosen; o.heardTotem = heardTotem.copyOf(); o.totemBroken = totemBroken
         o.raidDeathRate = raidDeathRate; o.heldLivelihood = heldLivelihood; o.livelihoodHold = livelihoodHold; o.livedOther = livedOther; o.livelihoodChosen = livelihoodChosen; heardLivelihood.copyInto(o.heardLivelihood)
         o.burialWay = burialWay; o.disputeWay = disputeWay; heardBurial.copyInto(o.heardBurial); style.copyInto(o.style); heardStyle.copyInto(o.heardStyle); o.styleChosen = styleChosen; words.copyInto(o.words); lineage.copyInto(o.lineage); grudge.copyInto(o.grudge)
-        o.inbred = inbred; o.campWeeks = campWeeks; o.campPlace = campPlace; o.homeTime = homeTime; o.known = known.copyOf()
+        o.inbred = inbred; o.campWeeks = campWeeks; o.groundFrom = groundFrom; o.campPlace = campPlace; o.homeTime = homeTime; o.known = known.copyOf()
         copyRest(o)
         copied(o)
         // (Its kept animals go by their contracts' own rules.)

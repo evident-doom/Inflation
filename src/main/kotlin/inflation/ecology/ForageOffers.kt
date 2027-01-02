@@ -276,7 +276,17 @@ private fun HexGroups.offerPlantsAt(w: ForageWeek, o: Offers, qi: Int) {
     // (Gatherers take the near ground first: the share they reach of a place as a disc about the camp, two thirds of
     // its radius out on average; a place round the camp lies half a hex further. The walk takes no skill.)
     val off = (w.spreadOff?.get(qi) ?: if (qi < w.gatherAt.size) 0f else 1f) * hex.hexKm.toFloat() / 2f
-    fun walkKm(share: Float) = 2f / 3f * sqrt(share * land.areaKm2[q] / PI.toFloat()) + off
+    // (Round a camp kept some weeks, its gatherers have eaten out the near ground ([eatenOutKm2]): they take the ring past it,
+    // its mean distance out between the two radii.)
+    // Beyond it, the other camps in the place have eaten out their share of the ground too ([groundLeft]): the gatherers
+    // cover the more of it for the same food.)
+    val atCamp = band != null && q == g.place.i
+    val eaten = if (atCamp) eatenOutKm2(g, band, Place(q)) else 0f
+    val left = if (atCamp) groundLeft(g, band, Place(q)) else 1f
+    fun walkKm(share: Float): Float {
+        val r0 = sqrt(eaten / PI.toFloat()); val r1 = sqrt(min(land.areaKm2[q], eaten + share / left * land.areaKm2[q]) / PI.toFloat())
+        return (if (r1 > r0 + 1e-4f) 2f / 3f * (r1 * r1 * r1 - r0 * r0 * r0) / (r1 * r1 - r0 * r0) else r1) + off
+    }
     val walk = walkKm(reach)
     val seedWalk = walkKm(seedReach)
     // (Gatherers go out and back once a day whatever they bring home: the walk costs each kg its share of a full load
@@ -605,3 +615,38 @@ private fun HexGroups.foundShare(w: ForageWeek, p: Place): Float {
     val all = small.groupCarrionRateLast[p]
     return if (all > 0f) min(1f, carrionRate(w, p) / all) else 0f
 }
+
+/**
+ * The ground round [g]'s camp at [p] its gatherers have eaten out, km²: what its people have eaten of plants since it came
+ * ([Band.groundWeeks], which a move or a shift of camp starts again; [Band.foodFrom]), all the plant food that stood there taken, at what stands
+ * in the place now. Ground eaten out more than [EATEN_OUT_WEEKS] ago has grown back. At most 0.9 of the place. (The !Kung
+ * "eat their way out" of a camp, going further for food each week until a move pays: Lee 1968, from memory.)
+ */
+internal fun GroupWorld.eatenOutKm2(g: HexGroup, b: Band, p: Place): Float {
+    if (b.groundWeeks <= 0 || g.size <= 0) return 0f
+    val kgKm2 = plantsStanding(p)
+    if (kgKm2 <= 0f) return 0f
+    return min(0.9f * land.areaKm2[p], plantsEatenHere(g, b) / kgKm2)
+}
+
+/** The plant food standing at [p] that gatherers take, kg/km² ([eatenOutKm2]). */
+internal fun GroupWorld.plantsStanding(p: Place): Float { val f = fauna.food
+    return KgM2(f.fruit[p.i] + f.diggable(p) + f.peopleMast(p) + f.finds[p.i] + f.seeds[p.i] + f.grain[p.i]).perKm2.v }
+
+/** The plant food [g]'s people have eaten on this ground, kg, as far back as it has not grown again ([EATEN_OUT_WEEKS]). */
+internal fun GroupWorld.plantsEatenHere(g: HexGroup, b: Band) =
+    min(b.groundWeeks.toFloat(), EATEN_OUT_WEEKS) * days.toFloat() / ticks * g.size * b.foodFrom[FoodFrom.PLANTS]
+
+/**
+ * The share of place [p]'s ground, past [g]'s own eaten-out ring, that the other bands camped there have not eaten out
+ * ([GroupWorld.groundEaten] less [g]'s own), at least 0.05: how much more ground its gatherers cover for the same food.
+ * One band alone in a place loses nothing to it; many camped in one place eat the whole of it out together.
+ */
+internal fun GroupWorld.groundLeft(g: HexGroup, b: Band, p: Place): Float {
+    val kg = plantsStanding(p) * land.areaKm2[p]
+    if (kg <= 0f) return 1f
+    return max(0.05f, 1f - max(0f, groundEaten[p.i] - plantsEatenHere(g, b)) / kg)
+}
+
+/** Weeks the ground a camp has eaten out takes to grow back ([eatenOutKm2]): the roots' regrowth ([HexFood.ROOTS_DAYS]), the slowest of the staples. */
+internal const val EATEN_OUT_WEEKS = HexFood.ROOTS_DAYS / 7f

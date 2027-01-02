@@ -443,7 +443,7 @@ internal fun HexGroups.planWeek(w: ForageWeek, needDays: Float, storeDays: Float
     time.spend(Activity.FIREWOOD, w.fuelDays * hands)
     time.release(Activity.FIREWOOD)
     // (It puts up its camp's shelters in the days the plan gives them, before the foraging can eat into them: [putUpShelter].)
-    putUpShelter(b, g.adults.toFloat(), time, movedCamp(g, b), max(b.shelterWill, b.shelterAim))
+    putUpShelter(b, g.adults.toFloat(), time, movedCamp(g, b), max(b.shelterWill, b.shelterAim), g.size.toFloat())
     // (And makes the clothes the plan gives days first, before the foraging can eat into them: [survivalDays].)
     if (warm[Activity.TOOLS] > 0f) makeTools(b, g.adults.toFloat(), time, Tool.CLOTHES, warm[Activity.TOOLS])
     // (And its herders go out with the herd in the days the plan gives them, before the foraging can eat into them.)
