@@ -15,7 +15,7 @@ import inflation.world.Biome
  * fed; hunger deaths a 1000 a year (deaths at a place shared among its bands by size). For whether forest bands lay mast
  * by in autumn against the late winter since fallen mast rots in some 50 days (#888; bis1226, 2026-12-26).
  *
- * Then, for the country with most people, the same month by month of each year, with the mast made that year at the
+ * Then, for temperate forest, the same month by month of each year, with the mast made that year at the
  * bands' places (kg/km²): whether a good mast year's stores carry its bands through the next failed one.
  *
  * Usage: store-year (--load FILE | --seed N ...) [--years N]
@@ -67,7 +67,7 @@ fun main(args: Array<String>) {
             println("  %2d %9.0f ".format(m, ppl) + (0 until cols.size - 1).joinToString(" ") { "%7.2f".format(r[1 + it] / r[0]) } + " %7.1f".format(hung))
         }
     }
-    val c0 = top.first()
+    val c0 = Biome.TEMPERATE_FOREST.ordinal
     println("${Biome.entries[c0].label}, month by month of the run (the same columns; ppl the people there):")
     println("  yr mo %9s ".format("ppl") + cols.joinToString(" ") { "%7s".format(it) })
     for (k in 0 until years * 12) {
