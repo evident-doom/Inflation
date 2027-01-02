@@ -385,6 +385,11 @@ internal fun HexGroups.hygieneAt(b: Band, h: Hex) = min(b.hygiene, 1f - (1f - HY
  */
 @Part("people: foul ground")
 internal fun HexGroups.foulGround() {
+    // (And the ground worn round the camps in each place by all its bands: [GroupWorld.groundEaten], [GroupWorld.groundBurnt].)
+    groundEaten.fill(0f); groundBurnt.fill(0f)
+    for (g in groups) { val b = g.band ?: continue
+        if (g.alive && g.size > 0) { groundEaten[g.place.i] += plantsEatenHere(g, b); groundBurnt[g.place.i] += woodBurntHere(g, b) }
+    }
     val weeks = bands.fouledWeeks; val midden = bands.midden
     if (!bands.groundSeen) {
         bands.groundSeen = true

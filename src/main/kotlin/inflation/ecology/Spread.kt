@@ -308,15 +308,23 @@ internal fun GroupWorld.campFuelFresh(g: HexGroup, c: Camps = camps(g)): Float {
  * How much slower [g]'s firewood comes, 0..1 (1 at a new camp), for the weeks it has kept its camp on this ground ([Band.groundWeeks],
  * which a move or a shift of camp in the hex starts again): what its hearths have burnt there ([HEARTH_WOOD], [NIGHT_WOOD]) has cleared the wood easy to
  * pick up ([EASY_FUEL] of the cover's worth, [cover]) out to a ring round the camp, and each trip walks out past it and
- * back, against a day's usual walk for wood ([WOOD_WALK_KM]). Thin cover and a big band clear it sooner.
+ * back, against a day's usual walk for wood ([WOOD_WALK_KM]). Thin cover and a big band clear it sooner, and other bands
+ * camped in the same place thin what lies past it.
  */
 internal fun GroupWorld.fuelWorn(g: HexGroup, cover: Float): Float {
     val b = g.band ?: return 1f
-    if (b.groundWeeks <= 0 || cover <= 0f || g.size <= 0) return 1f
-    val burnt = b.groundWeeks * g.size * (HEARTH_WOOD * days.toFloat() / ticks + NIGHT_WOOD)
-    val clearedKm = sqrt(burnt / (PI.toFloat() * EASY_FUEL * 3f * cover)) / 1000f
-    return 1f / (1f + 2f * clearedKm / WOOD_WALK_KM)
+    if (cover <= 0f || g.size <= 0) return 1f
+    val burnt = woodBurntHere(g, b); val easy = EASY_FUEL * 3f * cover
+    val clearedKm = sqrt(burnt / (PI.toFloat() * easy)) / 1000f
+    // (Past its own ring, the other camps in the place have cleared their share of the easy wood too ([groundBurnt]): what
+    // is left lies the thinner, at least a twentieth.)
+    val p = g.place
+    val left = max(0.05f, 1f - max(0f, groundBurnt[p.i] - burnt) / (easy * land.m2(p)))
+    return left / (1f + 2f * clearedKm / WOOD_WALK_KM)
 }
+
+/** The wood [g]'s hearths have burnt on this ground, kg ([Band.groundWeeks], [HEARTH_WOOD], [NIGHT_WOOD]). */
+internal fun GroupWorld.woodBurntHere(g: HexGroup, b: Band) = b.groundWeeks * g.size * (HEARTH_WOOD * days.toFloat() / ticks + NIGHT_WOOD)
 
 /**
  * The week's cold for [g]'s band [b] over its camps ([camps]), each at its own air, by its share: at its home camp its houses

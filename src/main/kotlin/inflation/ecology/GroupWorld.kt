@@ -73,6 +73,13 @@ abstract class GroupWorld(
     val stats get() = fauna.stats
     internal val years get() = fauna.years
     internal val small get() = fauna.small
+    /**
+     * The ground worn round the camps in each place by all the bands camped there, as [foulGround] last counted it: plant food
+     * eaten ([plantsEatenHere]) and wood burnt ([woodBurntHere]), kg. What one band finds past its own worn ring
+     * ([groundLeft], [fuelWorn]). Not saved: counted again each step.
+     */
+    @Transient internal val groundEaten = FloatArray(land.n)
+    @Transient internal val groundBurnt = FloatArray(land.n)
 
     internal fun foodFor(s: Species, p: Place) = fauna.foodFor(s, p)
 
