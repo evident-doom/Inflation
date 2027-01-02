@@ -187,53 +187,44 @@ internal fun HexFauna.huntResidents(k: FaunaKind, p: Place, meat: KgM2, weather:
     // each patch's odds. First the catchability of each offer in each patch.
     val view = patchView(p, PatchView())
     val wild = ArrayList<Int>()
-    val woff = 3 * kinds.size
-    val catchQ = FloatArray(woff * HUNT_PATCHES); val shareQ = FloatArray(kinds.size * HUNT_PATCHES)
+    val catchQ = OfferPatches(kinds.size); val shareQ = KindPatches(kinds.size)
+    // (An offer's number a km² and weight: the grown, and the young as this year's newborn and the older, [HexFauna.newbornOf].)
+    fun heads(j: Int, o: WildOffer, nb: Float) = when (o) { WildOffer.GROWN -> adults[j][p]; WildOffer.NEWBORN -> nb * young[j][p]; WildOffer.OLDER -> (1f - nb) * young[j][p] }
+    fun weight(j: Int, o: WildOffer) = when (o) { WildOffer.GROWN -> kinds[j].massKg; WildOffer.NEWBORN -> newbornKg(j, p); WildOffer.OLDER -> olderYoungKg(j, p) }
     for ((j, s) in kinds.withKinds()) {
         // (Not other beasts of prey: hunters kill their rivals and their young, [Danger.STRIFE] and the lions' killing, but
         // do not live on them as game. As game, wolves and hyenas ate each other: a quarter of each's deaths.)
         if (j == k || s === hunter || Catalogue.beastOfPrey(s)) continue
         if (adults[j][p] + young[j][p] <= 0f) continue
         wild.add(j.i)
-        preyShares(j.i, p, view); view.shares.a.copyInto(shareQ, j.i * HUNT_PATCHES)
-        // (Its young as this year's newborn and the older, each at its own weight: [HexFauna.newbornOf].)
+        preyShares(j.i, p, view); shareQ.put(j.i, view.shares)
         val nb = newbornOf(j.i, p); val gr = groundShelterOf(s, p)
-        val ds = floatArrayOf(adults[j][p], nb * young[j][p], (1f - nb) * young[j][p]); val kgs = floatArrayOf(s.massKg, newbornKg(j.i, p), olderYoungKg(j.i, p))
-        for (o in 0 until 3) { if (ds[o] <= 0f) continue
+        for (o in WildOffer.entries) { if (heads(j.i, o, nb) <= 0f) continue
+            val kg = weight(j.i, o)
             for (q in HuntPatch.entries) { val sh = view.shares[q]; if (sh <= 0f) continue
-                val c = catchableIn(hunter, s, kgs[o], p, gr, view, q)
-                catchQ[(3 * j.i + o) * HUNT_PATCHES + q.ordinal] = c } }
+                catchQ[j.i, o, q] = catchableIn(hunter, s, kg, p, gr, view, q) } }
     }
     splitSearch(hunter, view)
-    huntSplit[k].let { if (it.isNotEmpty()) { it[2 * p.i] = view.search[HuntPatch.OPEN]; it[2 * p.i + 1] = view.search[HuntPatch.WET] } }
-    // (Each offer by patch: its meetings there, the search there times the game's share there over the patch's ground; the
-    // kill odds and the seen-first odds at the patch's cover, weighed by those meetings. Summed, one offer of the kind's.)
-    fun offerWild(j: Int, o: Int, pt: GameOffer, d: Float, kg: Float, ps: Species, groupHeads: Float, alone: Boolean) {
+    huntSplit[k]?.set(p, view.search[HuntPatch.OPEN], view.search[HuntPatch.WET])
+    // (Each offer by patch, one rule with the bands' parties: [meetAndKill]. Summed, one offer of the kind's.)
+    val share = enumFloats<HuntPatch>(); val catches = enumFloats<HuntPatch>(); val meet = PatchMeet()
+    fun offerWild(j: Int, o: WildOffer, pt: GameOffer, d: Float, kg: Float, ps: Species, groupHeads: Float, alone: Boolean) {
         if (d <= 0f) return
-        var met = 0f; var hit = 0f; var seen = 0f; var meetAll = 0f; var where = 0f; var caught = 0f; var gladeHit = 0f; var gladeCatch = 0f
-        for (q in HuntPatch.entries) {
-            val sh = shareQ[j * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !view.has(q)) continue
-            val c = catchQ[(3 * j + o) * HUNT_PATCHES + q.ordinal]
-            val mq = view.search[q] * sh / view.area[q]
-            where += sh * c; caught += mq * c
-            val success = killChance(c, 1f)
-            val seenQ = if (alone) 0f else seenFirst(VIGILANCE * (1f - view.cover[q]) * openTo(hunter), clear, null, ps, hunter, groupHeads)
-            val w = mq * (if (alone) 1f else goesOn(seenQ, hunter, ps))
-            met += w; hit += w * success; seen += mq * seenQ; meetAll += mq
-            if (q == HuntPatch.OPEN) { gladeHit = w * success; gladeCatch = c }
-        }
+        shareQ.into(j, share); catchQ.into(j, o, catches)
+        view.meetAndKill(meet, hunter, ps, clear, null, 1f, alone, false, share, catches)
         // (The game it could catch, as it meets it: what its kills are reckoned on for the odds of being hunted, [ownKillOdds].)
-        game += d * kg * caught
-        if (!(met > 0f) || !(hit > 0f)) return
-        add(j, pt, -1, d, kg, ps, hit / met, Niches.meets(hunter, ps) * met / (if (alone) 1f else groupHeads.coerceAtLeast(1f)), where, if (meetAll > 0f) seen / meetAll else 0f,
-            gladeHit / hit, gladeCatch)
+        game += d * kg * meet.caught
+        if (!(meet.met > 0f) || !(meet.hit > 0f)) return
+        add(j, pt, -1, d, kg, ps, meet.hit / meet.met, Niches.meets(hunter, ps) * meet.met / (if (alone) 1f else groupHeads.coerceAtLeast(1f)), meet.where,
+            if (meet.meetAll > 0f) meet.seen / meet.meetAll else 0f, meet.gladeHit / meet.hit, meet.gladeCatch)
     }
     for (j in wild) {
         val s = kinds[j]; val nb = newbornOf(j, p)
         // (Only the newborn lie out.)
-        offerWild(j, 0, GameOffer.GROWN, adults[j][p], s.massKg, s, s.groupSize.toFloat(), false)
-        offerWild(j, 1, GameOffer.YOUNG, nb * young[j][p], newbornKg(j, p), s, s.groupSize.toFloat(), s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
-        offerWild(j, 2, GameOffer.YOUNG, (1f - nb) * young[j][p], olderYoungKg(j, p), s, s.groupSize.toFloat(), false)
+        offerWild(j, WildOffer.GROWN, GameOffer.GROWN, heads(j, WildOffer.GROWN, nb), weight(j, WildOffer.GROWN), s, s.groupSize.toFloat(), false)
+        offerWild(j, WildOffer.NEWBORN, GameOffer.YOUNG, heads(j, WildOffer.NEWBORN, nb), weight(j, WildOffer.NEWBORN), s, s.groupSize.toFloat(),
+            s.liesOut && inflation.monthsFrom(birthMonthAt(s, p), month) < Species.LIE_OUT_MONTHS)
+        offerWild(j, WildOffer.OLDER, GameOffer.YOUNG, heads(j, WildOffer.OLDER, nb), weight(j, WildOffer.OLDER), s, s.groupSize.toFloat(), false)
     }
     // (The herds kept at bands' camps there, as their kind in the wild, come on as one band of all their heads, through
     // each band's guard against beasts: [stalkGuard], by night its fire, dogs, watch and palisade, by day its dogs.)

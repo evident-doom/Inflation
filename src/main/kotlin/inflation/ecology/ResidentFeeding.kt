@@ -189,6 +189,13 @@ private fun HexFauna.smallFood(k: FaunaKind, p: Place, want: KgM2, weather: Weat
 internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foragingParty, s.groupSize) else s.groupSize).toFloat()
 
 /**
+ * The share of its meal time ([MEAL_RATE]) a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare
+ * is eaten on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
+ * until the packs were removed (#826).
+ */
+internal const val SMALL_EATING = 0.35f
+
+/**
  * The party-days a party of [party] heads of hunter [s] spends at place [p] for each kg of small game it eats, as a pack's
  * party does ([GroupFood]): finding it, within [smallSenseKm] each side of its way as it walks its day's going, as much
  * of the small prey it reaches there ([HexSmallLife.smallPreyReached]) as standing cover lets it see ([SMALL_HIDE]) and its
@@ -198,13 +205,6 @@ internal fun partyHeads(s: Species) = (if (s.foragingParty > 0) minOf(s.foraging
  * need of a hunter of some 30 kg (Carbone et al. 1999, Nature 402:286, found carnivores switch to prey as big as
  * themselves at 21.5 kg).
  */
-/**
- * The share of its meal time ([MEAL_RATE]) a hunter's small game keeps it from hunting ([smallDaysPerKg]): a vole or hare
- * is eaten on the way, between the searching. 0.35: the packs' old t.packEating, which the residents' small game went by
- * until the packs were removed (#826).
- */
-internal const val SMALL_EATING = 0.35f
-
 internal fun HexFauna.smallDaysPerKg(s: Species, p: Place, party: Float): Float {
     val sweptPerDay = s.dailyTravelKm * 2f * smallSenseKm(s) * kotlin.math.sqrt(party / s.groupSize) * (1f - SMALL_HIDE * land.plants.groundCover(p))
     val caughtPerDay = small.smallPreyReached(p, SmallHunt.STALK) * sweptPerDay * smallCatch(s)
@@ -501,7 +501,7 @@ internal fun HexFauna.splitPatches(p: Place, grass: Float, browse: Float, z: Gra
             for (q in Patch.entries) w[q] = if (sum > 0f) w[q] / sum else if (q == Patch.OPEN) 1f else 0f
         }
         // (Where it fed, for the hunters to meet it there: [feedShare], the high crowns with the wood.)
-        val fs = feedShare[k]; if (fs.isNotEmpty()) { fs[2 * p.i] = w[Patch.OPEN]; fs[2 * p.i + 1] = w[Patch.WET] }
+        feedShare[k]?.set(p, w[Patch.OPEN], w[Patch.WET])
     }
     return Patch.entries
 }

@@ -177,6 +177,21 @@ class StringKeysTest {
         "ecology/PeopleSpread.kt" to (2 to "food quartiles: positions, not names"),
     ), "numbered slots", "Key the slots by an enum over EnumFloats (EnumArrays.kt)", "ecology", "world", "learning")
 
+    /**
+     * The same slots by stride (review/2027-01-01-code-review.md, finding 1): an index made as a small literal times
+     * something (`a[3 * p.i + 1]`), or kinds packed flat by a constant over an enum (`k * HUNT_PATCHES + q.ordinal`),
+     * numbers named things as surely as a bare constant does. Keep them in a class that is read by name and enum (as
+     * [inflation.ecology.PatchShares] and [inflation.ecology.KindPatches]), or list them here with why.
+     */
+    @Test
+    fun `no new strided slots`() = check("""\[\s*[2-9]\s*\*|\*\s*[A-Z][A-Z0-9_]*\s*\+\s*\w+\.ordinal\b""", mapOf(
+        "ecology/HuntPatches.kt" to (2 to "KindPatches' own flat store, read by kind and HuntPatch alone"),
+        "ecology/ResidentFeeding.kt" to (4 to "dietMean: each place's three AnimalFood shares, flat: to type when next touched"),
+        "ecology/ResidentLives.kt" to (3 to "sickBook: three sums a kind for the outbreak report: to type when next touched"),
+        "ecology/ResidentPredation.kt" to (17 to "trace only (trv, seven numbers an offer for the hunt trace) and killsByHunter's grown/young pair: to type when next touched"),
+        "learning/Evolution.kt" to (2 to "antithetic pairs of the evolution strategy: positions, not names"),
+    ), "strided slots", "Keep the slots in a class read by name or enum (EnumArrays.kt, HuntPatches.kt)", "ecology", "world", "learning")
+
     @Test
     fun `key labels are each their own`() {
         fun unique(name: String, labels: List<String>) = assertEquals(labels.size, labels.toSet().size, "$name labels repeat: ${labels.groupBy { it }.filterValues { it.size > 1 }.keys}")

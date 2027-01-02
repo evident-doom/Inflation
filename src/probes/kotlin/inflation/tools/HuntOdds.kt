@@ -1,15 +1,17 @@
 package inflation.tools
 
 import inflation.ecology.Catalogue
+import inflation.ecology.KindPatches
+import inflation.ecology.PatchMeet
+import inflation.ecology.meetAndKill
+import inflation.enumFloats
 import inflation.ecology.DOG_NOSE
 import inflation.ecology.sightAmongTrees
-import inflation.ecology.HUNT_PATCHES
 import inflation.ecology.HuntPatch
 import inflation.ecology.Niches
 import inflation.ecology.PatchView
 import inflation.ecology.STALK_DAYS
 import inflation.ecology.SEARCH_HALF
-import inflation.ecology.VIGILANCE
 import inflation.ecology.View
 import inflation.ecology.catchableIn
 import inflation.ecology.creditShare
@@ -17,12 +19,10 @@ import inflation.ecology.forageHands
 import inflation.ecology.goesOn
 import inflation.ecology.groundShelterOf
 import inflation.ecology.handlingDays
-import inflation.ecology.has
 import inflation.ecology.youngKg
 import inflation.ecology.huntersShare
 import inflation.ecology.killChance
 import inflation.ecology.knifeCut
-import inflation.ecology.openTo
 import inflation.ecology.openness
 import inflation.ecology.patchView
 import inflation.ecology.preyShares
@@ -57,7 +57,8 @@ fun main(args: Array<String>) {
     // per country: hunter-days, km² searched (for km² a hunter-day)
     val hd = Array(nb) { DoubleArray(2) }
     val view = View(); var pv = PatchView()
-    val catchQ = FloatArray(nk * HUNT_PATCHES); val shareQ = FloatArray(nk * HUNT_PATCHES)
+    val catchQ = KindPatches(nk); val shareQ = KindPatches(nk)
+    val share = enumFloats<HuntPatch>(); val catches = enumFloats<HuntPatch>(); val meet = PatchMeet()
     for (step in 0 until years * perYear) {
         sim.step()
         val weather = sim.weather; val today = weather.date.absoluteDay.toDouble()
@@ -79,9 +80,9 @@ fun main(args: Array<String>) {
                 for (k in 0 until nk) {
                     if (fauna.adults[k][p] + fauna.young[k][p] <= 0f) continue
                     val ps = fauna.kinds[k]; if (ps === h) continue
-                    fauna.preyShares(k, pl, pv); pv.shares.a.copyInto(shareQ, k * HUNT_PATCHES)
+                    fauna.preyShares(k, pl, pv); shareQ.put(k, pv.shares)
                     val gr = fauna.groundShelterOf(ps, pl)
-                    for (q in HuntPatch.entries) { if (pv.shares[q] <= 0f) continue; catchQ[k * HUNT_PATCHES + q.ordinal] = fauna.catchableIn(h, ps, ps.massKg, pl, gr, pv, q) * nose(q) }
+                    for (q in HuntPatch.entries) { if (pv.shares[q] <= 0f) continue; catchQ[k, q] = fauna.catchableIn(h, ps, ps.massKg, pl, gr, pv, q) * nose(q) }
                 }
                 fauna.splitSearch(h, pv)
                 for (k in 0 until nk) {
@@ -90,14 +91,10 @@ fun main(args: Array<String>) {
                     val ps = fauna.kinds[k]; if (ps === h) continue
                     val edge = b.huntEdge(ps, gs.tuning)
                     val image = g.metLately(ps.index, today).let { it / (it + SEARCH_HALF) }
-                    var raw = 0f; var met = 0f; var hit = 0f
-                    for (q in HuntPatch.entries) {
-                        val sh = shareQ[k * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !pv.has(q)) continue
-                        val mq = pv.search[q] * sh / pv.area[q]
-                        val open = VIGILANCE * (1f - pv.cover[q]) * openTo(h)
-                        val m = mq * goesOn(seenFirst(open, view.clear, b, ps, h, ps.groupSize.toFloat()), h, ps)
-                        raw += mq; met += m; hit += m * killChance(catchQ[k * HUNT_PATCHES + q.ordinal], edge)
-                    }
+                    // (As the model's bands meet it, drives and all: [meetAndKill].)
+                    shareQ.into(k, share); catchQ.into(k, catches)
+                    pv.meetAndKill(meet, h, ps, view.clear, b, edge, false, true, share, catches)
+                    val raw = meet.meetAll; val met = meet.met; val hit = meet.hit
                     if (raw <= 0f) continue
                     val meets = Niches.meets(h, ps) / ps.groupSize
                     val success = if (met > 0f) hit / met else 0f

@@ -68,10 +68,9 @@ internal const val MIN_PATCH = 1e-4f
  */
 internal fun HexFauna.preyShares(j: Int, p: Place, v: PatchView) {
     val out = v.shares; val fs = feedShare[j]
-    val o = 2 * p.i
     // (A hunter as game, its young or its kind taken by a bigger one, keeps no feeding shares: as the ground lies.)
-    if (fs.isEmpty() || fs[o] < 0f) { for (q in HuntPatch.entries) out[q] = v.area[q] }
-    else { out[HuntPatch.OPEN] = fs[o]; out[HuntPatch.WET] = fs[o + 1]; out[HuntPatch.WOOD] = max(0f, 1f - fs[o] - fs[o + 1]) }
+    if (fs == null || !fs.known(p)) { for (q in HuntPatch.entries) out[q] = v.area[q] }
+    else fs.into(p, out)
     var sum = 0f
     for (q in HuntPatch.entries) { if (!v.has(q)) out[q] = 0f; sum += out[q] }
     if (sum > 0f) for (q in HuntPatch.entries) out[q] /= sum else for (q in HuntPatch.entries) out[q] = v.area[q]
@@ -137,7 +136,91 @@ internal fun HexFauna.catchOver(s: Species, ps: Species, massKg: Float, p: Place
  * ground lies where it has not.
  */
 internal fun HexFauna.lastSplit(k: Int, p: Place, v: PatchView) {
-    val hs = huntSplit[k]; val o = 2 * p.i
-    if (hs.isEmpty() || hs[o] < 0f) { searchByArea(v); return }
-    v.search[HuntPatch.OPEN] = hs[o]; v.search[HuntPatch.WET] = hs[o + 1]; v.search[HuntPatch.WOOD] = max(0f, 1f - hs[o] - hs[o + 1])
+    val hs = huntSplit[k]
+    if (hs == null || !hs.known(p)) { searchByArea(v); return }
+    hs.into(p, v.search)
+}
+
+/** A float for each of some kinds and each [HuntPatch], for one place's hunt: kept flat, read and written by kind and patch alone. */
+internal class KindPatches(kinds: Int) {
+    private val a = FloatArray(kinds * HUNT_PATCHES)
+    operator fun get(k: Int, q: HuntPatch) = a[k * HUNT_PATCHES + q.ordinal]
+    operator fun set(k: Int, q: HuntPatch, v: Float) { a[k * HUNT_PATCHES + q.ordinal] = v }
+    /** Kind [k]'s floats, from [from]. */
+    fun put(k: Int, from: EnumFloats<HuntPatch>) { from.a.copyInto(a, k * HUNT_PATCHES) }
+    /** Kind [k]'s floats, into [out]. */
+    fun into(k: Int, out: EnumFloats<HuntPatch>) { a.copyInto(out.a, 0, k * HUNT_PATCHES, (k + 1) * HUNT_PATCHES) }
+}
+
+/** The wild game a resident hunter is offered of each kind ([huntResidents]): its grown, its newborn of this year and its older young, each at its own weight. */
+internal enum class WildOffer { GROWN, NEWBORN, OLDER }
+
+/** A float for each of some kinds, each [WildOffer] of it and each [HuntPatch]: [KindPatches] over kind and offer. */
+internal class OfferPatches(kinds: Int) {
+    private val t = KindPatches(kinds * WildOffer.entries.size)
+    private fun key(j: Int, o: WildOffer) = j * WildOffer.entries.size + o.ordinal
+    operator fun set(j: Int, o: WildOffer, q: HuntPatch, v: Float) { t[key(j, o), q] = v }
+    fun into(j: Int, o: WildOffer, out: EnumFloats<HuntPatch>) { t.into(key(j, o), out) }
+}
+
+/** What a hunter's party meets of one offer of game, patch by patch, and how it fares there ([meetAndKill]). */
+internal class PatchMeet {
+    /** Meetings the party goes on with, summed over the patches, each its search there times the game's share there over the patch's ground ([PatchView.metIn]), less what saw it first and got away ([goesOn]). */
+    var met = 0f
+    /** Kills, the meetings gone on with by the kill odds in each patch ([killChance]). */
+    var hit = 0f
+    /** The seen-first odds ([seenFirst]) by the meetings before any got away, and those meetings. */
+    var seen = 0f; var meetAll = 0f
+    /** The catchability by the game's share in each patch (wherever it fed), and by the meetings (as the party comes on it). */
+    var where = 0f; var caught = 0f
+    /** The meetings a band's drive won back from game that saw it first ([DRIVE]). */
+    var driven = 0f
+    /** In the glades alone: the kills and the catchability, for the trace. */
+    var gladeHit = 0f; var gladeCatch = 0f
+    fun clear() { met = 0f; hit = 0f; seen = 0f; meetAll = 0f; where = 0f; caught = 0f; driven = 0f; gladeHit = 0f; gladeCatch = 0f }
+}
+
+/**
+ * Hunter [hunter]'s party searching [this] place as [PatchView.search] comes on game of kind [ps], fed as [share] by patch and
+ * catchable as [catches] there, into [out]. In each patch: its meetings there ([PatchView.metIn]); the game sees it first by the
+ * patch's cover ([seenFirst]: [clear] the view, [band] the party's band if a band's) and gets away as far as it outruns it
+ * ([goesOn]), save where a band's party drives it ([drive], [DRIVE]) and for young that lie out ([alone]: come on one by one,
+ * not watching); and the kill odds of each meeting gone on with ([killChance] at [edge]). One rule for the resident hunters
+ * ([huntResidents]) and the bands' parties ([huntingOdds]). (The prey's own reckoning of its danger, [ownKillOdds], meets
+ * its hunters the same way but folds the seen-first odds into their kill rate.)
+ */
+internal fun PatchView.meetAndKill(out: PatchMeet, hunter: Species, ps: Species, clear: Float, band: Band?, edge: Float,
+    alone: Boolean, drive: Boolean, share: EnumFloats<HuntPatch>, catches: EnumFloats<HuntPatch>) {
+    out.clear()
+    for (q in HuntPatch.entries) {
+        val sh = share[q]; if (sh <= 0f || !has(q)) continue
+        val c = catches[q]
+        val mq = search[q] * sh / area[q]
+        out.where += sh * c; out.caught += mq * c
+        val success = killChance(c, edge)
+        val seenQ = if (alone) 0f else seenFirst(VIGILANCE * (1f - cover[q]) * openTo(hunter), clear, band, ps, hunter, ps.groupSize.toFloat())
+        val w = when {
+            alone -> mq
+            drive -> mq * goesOn(seenQ * (1f - DRIVE * (1f - cover[q])), hunter, ps)
+            else -> mq * goesOn(seenQ, hunter, ps)
+        }
+        if (drive && !alone) out.driven += w - mq * goesOn(seenQ, hunter, ps)
+        out.met += w; out.hit += w * success; out.seen += mq * seenQ; out.meetAll += mq
+        if (q == HuntPatch.OPEN) { out.gladeHit = w * success; out.gladeCatch = c }
+    }
+}
+
+/**
+ * A share for each [HuntPatch] at each place, kept as the glades' and the wet floor's with the wood the rest: where a kind fed
+ * ([HexFauna.feedShare]) or a hunter searched ([HexFauna.huntSplit]). Unknown at a place till first set there.
+ */
+internal class PatchShares(n: Int) {
+    private val open = FloatArray(n) { -1f }; private val wet = FloatArray(n) { -1f }
+    fun known(p: Place) = open[p.i] >= 0f
+    fun set(p: Place, openShare: Float, wetShare: Float) { open[p.i] = openShare; wet[p.i] = wetShare }
+    /** The shares at [p] into [out], the wood's the rest of the glades' and the wet floor's. */
+    fun into(p: Place, out: EnumFloats<HuntPatch>) {
+        val o = open[p.i]; val w = wet[p.i]
+        out[HuntPatch.OPEN] = o; out[HuntPatch.WET] = w; out[HuntPatch.WOOD] = max(0f, 1f - o - w)
+    }
 }
