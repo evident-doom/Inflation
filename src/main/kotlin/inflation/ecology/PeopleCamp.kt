@@ -428,7 +428,10 @@ internal fun HexGroups.foulGround() {
  * ([people]) and none of them is tied to its spot ([tied]: [Band.livesFixed]), they move their camp to fresh ground within
  * the hex once its fouling ([weeks], this step's added) would begin to tell ([fouled]: two months' camping). That is the
  * normal case for foragers, a move of a few kilometres: it clears the hex's fouling (the refuse, flies and fouled water,
- * and the flux that comes of them, [catching]) and nothing else. The band keeps its stores, shelters, goods and cache,
+ * and the flux that comes of them, [catching]) and the ground worn round the camp ([Band.groundWeeks]). The band keeps its
+ * stores, goods and cache and its light huts (left and put up anew within the hour, not charged), but its huts' thatching
+ * only as far as hides carried along cover them ([thatchLost]); so a hex where some band keeps a thatched camp waits to
+ * shift until its ground is fully fouled. It
  * and its weeks in the hex go on ([Band.campWeeks], [Band.stayWeeks]: the time it has held this country, which houses and
  * sowing wait on). (Bands tied to a spot stay on it, and their ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
  */
@@ -440,12 +443,16 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
     // just after every band shifted is not read as one from before the ground held its fouling, [foulGround].)
     // (A small band's ground fouls only to its share of the full, [FOUL_FULL_PEOPLE]: it shifts once near that, if sooner.)
     val most = fullyFouledWeeks()
-    for (h in 0 until hex.size) if (people[h] > 0f && !tied[h] && weeks[h] >= min(onset, 0.9f * most * min(1f, people[h] / FOUL_FULL_PEOPLE))) {
+    // (A band in a thatched camp would lose the thatching: the hex waits until it is fully fouled, [THATCH_KEEP].)
+    val thatched = BooleanArray(hex.size)
+    for (g in groups) { val b = g.band ?: continue; if (g.alive && thatchLost(g, b) > THATCH_KEEP) thatched[hw.placeHex[g.place].i] = true }
+    for (h in 0 until hex.size) if (people[h] > 0f && !tied[h] && weeks[h] >= min(onset, 0.9f * most * min(1f, people[h] / FOUL_FULL_PEOPLE)) &&
+        (!thatched[h] || weeks[h] >= 0.9f * most * min(1f, people[h] / FOUL_FULL_PEOPLE))) {
         weeks[h] = min(fullyFouledWeeks(), people[h] / FOUL_PEOPLE * ticks); shifted[h] = true }
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive || !shifted[hw.placeHex[g.place].i]) continue
         b.shiftsUncounted++
-        b.groundFrom = b.campWeeks
+        b.groundFrom = b.campWeeks; b.shelter -= thatchLost(g, b)
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp to fresh ground in its hex" }
     }
@@ -453,13 +460,32 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
     // ([wearDays], [CAMP_SHIFT_DAYS]): the fouling stays the hex's, but its wood and plant food are fresh again.)
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive || b.livesFixed() || shifted[hw.placeHex[g.place].i] || b.groundWeeks <= 0) continue
-        if (wearDays(g, b) * b.groundWeeks < WEAR_SHIFT * CAMP_SHIFT_DAYS * max(1, g.adults)) continue
-        b.groundFrom = b.campWeeks
+        val adults = max(1, g.adults).toFloat(); val lost = thatchLost(g, b)
+        if (wearDays(g, b) * b.groundWeeks < WEAR_SHIFT * (CAMP_SHIFT_DAYS * adults + shelterWork(b, adults, b.shelter - lost, b.shelter))) continue
+        b.groundFrom = b.campWeeks; b.shelter -= lost
         b.shiftsUncounted++
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp off the ground it had worn" }
     }
 }
+
+/**
+ * The thatching [g]'s band [b] leaves on a shift of camp ([Band.shelter] above a light hut, 1): all but what the hides it
+ * carries cover, as tent covers ([COVER_HIDE_KG] a person).
+ */
+internal fun thatchLost(g: HexGroup, b: Band): Float {
+    val thatch = max(0f, b.shelter - 1f)
+    if (thatch <= 0f || g.size <= 0) return 0f
+    return thatch * (1f - min(1f, b.goods[Material.HIDE] / (COVER_HIDE_KG * g.size)))
+}
+
+/**
+ * Tanned hide a person's share of a tent cover takes, kg: a Plains tipi of some 12-14 buffalo hides for a family of about
+ * eight (from memory), at a few kg a tanned hide. (An estimate.)
+ */
+internal const val COVER_HIDE_KG = 8f
+/** The thatching a band would lose ([thatchLost]) beyond which its hex does not shift for fouling until fully fouled: half a whole thatch (an estimate). */
+internal const val THATCH_KEEP = 0.5f
 
 /**
  * The person-days a week (a tick) [g]'s hands lose to the ground worn round its camp ([Band.groundWeeks]): the firewood
@@ -475,7 +501,7 @@ internal fun GroupWorld.wearDays(g: HexGroup, b: Band): Float {
     return fuel + walk
 }
 
-/** The days of every grown hand a shift of camp to fresh ground a few km off takes: striking it, carrying it and setting it up (an estimate). */
+/** The days of every grown hand a shift of camp to fresh ground a few km off takes, striking it and carrying it, besides thatching anew what it leaves ([thatchLost], [shelterWork]) (an estimate). */
 internal const val CAMP_SHIFT_DAYS = 1f
 /**
  * A band shifts once the days its worn ground costs a week, times its weeks on that ground, reach this many shifts' days

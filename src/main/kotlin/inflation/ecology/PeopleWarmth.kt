@@ -25,8 +25,11 @@ import kotlin.math.exp
  * ways', or more where its week's survival pass would thatch them, [survivalDays]): a light hut first, then its thatching.
  */
 @Part("people: put up shelter")
-internal fun putUpShelter(b: Band, people: Float, time: BandTime, moved: Boolean = false, aim: Float = b.shelterWill) {
-    if (moved) b.shelter = 0f
+internal fun putUpShelter(b: Band, people: Float, time: BandTime, moved: Boolean = false, aim: Float = b.shelterWill, mouths: Float = people) {
+    // (Come to a new camp, it carries what of its thatching its hides cover as tents ([COVER_HIDE_KG]) and puts them up on a
+    // light hut's frame at once; the rest it leaves.)
+    if (moved) { val kept = max(0f, b.shelter - 1f) * min(1f, b.goods[Material.HIDE] / (COVER_HIDE_KG * max(1f, mouths)))
+        b.shelter = if (kept > 0f) 1f + kept else 0f }
     val to = min(SHELTER_MOST, aim)
     val left = time.leftFor(Activity.SHELTER)
     if (to > b.shelter && left > 0f && people > 0f) {
