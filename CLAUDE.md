@@ -53,4 +53,5 @@ If your case differs, add a parameter to the kernel. Don't fork it.
 - The world cache key hashes the compiled `world/` classes, line numbers included, except `Hex*`, `Weather*` and the
   other classes in `WorldCaches.makesNoWorld`. Even moving a comment in a keyed class (Calendar, Climate, Terrain...)
   rebuilds every cached world, so batch cosmetic edits there with real world changes. New hex-model classes take a
-  `Hex` prefix.
+  `Hex` prefix. The test is by class name, not file: a class without such a prefix in a `Hex*` file (`ShrubPart` at
+  the end of HexPlants.kt) counts, so a line added above it in that file rebuilds the worlds too.

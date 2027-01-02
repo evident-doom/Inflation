@@ -200,7 +200,6 @@ class StringKeysTest {
     @Test
     fun `no calendar literals`() = check("""(?<![\w.])(?:365|52)(?:\.0+)?[fFL]?(?![\w.])|(?<![\w.])7(?:\.0+)?[fF]?\s*\*\s*\w*[dD]ay|[dD]ays?\w*\s*/\s*7(?:\.0+)?[fF]?(?![\w.])""", mapOf(
         "ecology/HexFauna.kt" to (1 to "USUAL_FOOD_WEEK: a memory of some 52 weeks, 0.87 of a year, as its KDoc says"),
-        "world/HexPlants.kt" to (2 to "ash smothering plants by years x 52 weeks: an old-calendar week count, to check (changes output after eruptions)"),
         "world/Weather.kt" to (2 to "the eddies' 7-day decorrelation time: a physical time, not a week"),
     ), "calendar literals", "Reckon from DAYS_PER_WEEK, DAYS_PER_MONTH, DAYS_PER_YEAR (Calendar.kt)", "ecology", "world")
 
