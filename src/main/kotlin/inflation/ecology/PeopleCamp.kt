@@ -428,8 +428,7 @@ internal fun HexGroups.foulGround() {
  * ([people]) and none of them is tied to its spot ([tied]: [Band.livesFixed]), they move their camp to fresh ground within
  * the hex once its fouling ([weeks], this step's added) would begin to tell ([fouled]: two months' camping). That is the
  * normal case for foragers, a move of a few kilometres: it clears the hex's fouling (the refuse, flies and fouled water,
- * and the flux that comes of them, [catching]) and the ground worn round the camp ([Band.groundWeeks]). The band keeps its
- * stores, goods and cache, but leaves its brush shelters ([Band.shelter]) to put up anew,
+ * and the flux that comes of them, [catching]) and nothing else. The band keeps its stores, shelters, goods and cache,
  * and its weeks in the hex go on ([Band.campWeeks], [Band.stayWeeks]: the time it has held this country, which houses and
  * sowing wait on). (Bands tied to a spot stay on it, and their ground fouls as before.) Counted for the census as a camp move ([Band.shiftsUncounted]).
  */
@@ -446,7 +445,7 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive || !shifted[hw.placeHex[g.place].i]) continue
         b.shiftsUncounted++
-        b.groundFrom = b.campWeeks; b.shelter = 0f
+        b.groundFrom = b.campWeeks
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp to fresh ground in its hex" }
     }
@@ -454,9 +453,8 @@ private fun HexGroups.shiftCamps(weeks: FloatArray, people: FloatArray, tied: Bo
     // ([wearDays], [CAMP_SHIFT_DAYS]): the fouling stays the hex's, but its wood and plant food are fresh again.)
     for (g in groups) { val b = g.band ?: continue
         if (!g.alive || b.livesFixed() || shifted[hw.placeHex[g.place].i] || b.groundWeeks <= 0) continue
-        val adults = max(1, g.adults).toFloat()
-        if (wearDays(g, b) * b.groundWeeks < WEAR_SHIFT * (CAMP_SHIFT_DAYS * adults + shelterWork(b, adults, 0f, b.shelter))) continue
-        b.groundFrom = b.campWeeks; b.shelter = 0f
+        if (wearDays(g, b) * b.groundWeeks < WEAR_SHIFT * CAMP_SHIFT_DAYS * max(1, g.adults)) continue
+        b.groundFrom = b.campWeeks
         b.shiftsUncounted++
         stats.meeting(Met.BANDS_SHIFTED_CAMP)
         note(g) { "shifted its camp off the ground it had worn" }
@@ -477,7 +475,7 @@ internal fun GroupWorld.wearDays(g: HexGroup, b: Band): Float {
     return fuel + walk
 }
 
-/** The days of every grown hand a shift of camp to fresh ground a few km off takes, striking it and carrying it, besides putting up its shelters anew ([shelterWork]) (an estimate). */
+/** The days of every grown hand a shift of camp to fresh ground a few km off takes: striking it, carrying it and setting it up (an estimate). */
 internal const val CAMP_SHIFT_DAYS = 1f
 /**
  * A band shifts once the days its worn ground costs a week, times its weeks on that ground, reach this many shifts' days
