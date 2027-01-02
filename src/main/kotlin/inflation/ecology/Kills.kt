@@ -110,7 +110,8 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
     // (By patch, as the resident hunters hunt, docs/design/woodland-predation.md: each kind met where it fed, as the party
     // searches the glades, the wood and the wet floor by their ground and its liking for them, at each
     // patch's odds; [huntResidents].)
-    var pv = PatchView(); val catchQ = FloatArray(nk * HUNT_PATCHES); val shareQ = FloatArray(nk * HUNT_PATCHES)
+    var pv = PatchView(); val catchQ = KindPatches(nk); val shareQ = KindPatches(nk)
+    val share = enumFloats<HuntPatch>(); val catches = enumFloats<HuntPatch>(); val meet = PatchMeet()
     // (A band's dogs lend its hunters a nose among the trees, [DOG_NOSE]: the game they find there against what they would by
     // their own senses, [sightAmongTrees].)
     val dogScent = max(s.scent, DOG_NOSE * (band?.dogs?.dogShare ?: 0f))
@@ -125,10 +126,10 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             if (adults[k][p] + young[k][p] <= 0f) continue
             val ps = fauna.kinds[k]
             if (ps === s) continue
-            fauna.preyShares(k, pl, pv); pv.shares.a.copyInto(shareQ, k * HUNT_PATCHES)
+            fauna.preyShares(k, pl, pv); shareQ.put(k, pv.shares)
             val gr = fauna.groundShelterOf(ps, pl)
             for (q in HuntPatch.entries) { val sh = pv.shares[q]; if (sh <= 0f) continue
-                val c = fauna.catchableIn(s, ps, ps.massKg, pl, gr, pv, q); catchQ[k * HUNT_PATCHES + q.ordinal] = c * nose(q) }
+                val c = fauna.catchableIn(s, ps, ps.massKg, pl, gr, pv, q); catchQ[k, q] = c * nose(q) }
         }
         fauna.splitSearch(s, pv)
         for (k in 0 until nk) {
@@ -136,17 +137,11 @@ internal fun GroupWorld.huntingOdds(w: ForageWeek) {
             val ps = fauna.kinds[k]; val i = j * nk + k
             // (No hunter hunts its own kind as game.)
             if (ps === s) continue
-            var met = 0f; var hit = 0f; var driven = 0f
-            for (q in HuntPatch.entries) {
-                val sh = shareQ[k * HUNT_PATCHES + q.ordinal]; if (sh <= 0f || !pv.has(q)) continue
-                val mq = pv.search[q] * sh / pv.area[q]
-                val open = VIGILANCE * (1f - pv.cover[q]) * openTo(s)
-                val seen = seenFirst(open, view.clear, band, ps, s, ps.groupSize.toFloat())
-                // (A band's party drives what sees it first on open ground: [DRIVE].)
-                val m = mq * goesOn(if (band != null) seen * (1f - DRIVE * (1f - pv.cover[q])) else seen, s, ps)
-                if (band != null) driven += m - mq * goesOn(seen, s, ps)
-                met += m; hit += m * killChance(catchQ[k * HUNT_PATCHES + q.ordinal], edge[k])
-            }
+            // (By patch, one rule with the resident hunters: [meetAndKill]. A band's party drives what sees it first on open
+            // ground: [DRIVE].)
+            shareQ.into(k, share); catchQ.into(k, catches)
+            pv.meetAndKill(meet, s, ps, view.clear, band, edge[k], false, band != null, share, catches)
+            val met = meet.met; val hit = meet.hit; val driven = meet.driven
             val success = if (met > 0f) hit / met else 0f
             w.met[i] = meets[k] * met / ps.groupSize
             w.odds[i] = success * w.met[i] * image[k]
