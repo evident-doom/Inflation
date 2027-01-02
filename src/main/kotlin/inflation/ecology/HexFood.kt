@@ -382,14 +382,6 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
     private fun inLight(p: Place, shade: Float) = min(1f, shade + (1f - shade) * openSky(p) / OPEN_FULL)
     private fun rootsCap(p: Place) = inflation.Tuning.config.rootsShare * bulbClimate(p) * land.palatable[p] * land.plants.herb[p] + REED_ROOTS * land.waterlogged[p]
     /**
-     * How rich in bulbs and tubers [p]'s herbs are against the flat share ([inflation.Tuning.rootsShare]): geophytes are a
-     * way through a dry season underground, richest where summers are dry and the ground open, Mediterranean-climate lands
-     * and steppes (a fifth of Anatolian steppe plants have a storage organ below ground; the Cape, a winter-rain land, is the
-     * world's geophyte capital), and few on a shaded, moist forest floor. 1 + [BULB_DRY_OPEN] x the share of a dry season
-     * ([dryMonths] of [DRY_MONTHS_FULL]) x the ground open to the sky. With the flat share doubled and quadrupled, forest
-     * people rose as much as steppe ones (flee1230 ab3), against the record's 1-3 a 100 km² in closed forest.
-     */
-    /**
      * The bulbs and roots a day that grow back into [stock] kg/m² standing under a ceiling of [cap] ([rootsCap]), at
      * [pace] of the growing season's rate: logistic, at [ROOTS_GROWTH] a year, from the stock left and a trickle of seed
      * and offsets from round about ([ROOTS_SEED] of the ceiling). What is dug is gone, and ground dug hard gives less
@@ -426,6 +418,14 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
         return t
     }
 
+    /**
+     * How rich in bulbs and tubers [p]'s herbs are against the flat share ([inflation.Tuning.rootsShare]): geophytes are a
+     * way through a dry season underground, richest where summers are dry and the ground open, Mediterranean-climate lands
+     * and steppes (a fifth of Anatolian steppe plants have a storage organ below ground; the Cape, a winter-rain land, is the
+     * world's geophyte capital), and few on a shaded, moist forest floor. 1 + [BULB_DRY_OPEN] x the share of a dry season
+     * ([dryMonths] of [DRY_MONTHS_FULL]) x the ground open to the sky. With the flat share doubled and quadrupled, forest
+     * people rose as much as steppe ones (flee1230 ab3), against the record's 1-3 a 100 km² in closed forest.
+     */
     private fun bulbClimate(p: Place): Float {
         val dry = (dryMonths[p] / DRY_MONTHS_FULL).coerceIn(0f, 1f)
         return 1f + BULB_DRY_OPEN * dry * openSky(p)
@@ -911,6 +911,8 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * closed one. An estimate (docs/design/open-mast.md); 1.4 is the fallback if woodland boar run too high.
          */
         const val OPEN_CROWN = 2.8f
+        /** The share of the broadleaved woods' trees that bear mast or fruit ([foodTreesOf]). */
+        const val TEMPERATE_BEARING = 0.12f
         /**
          * The share of the trees that bear food people and beasts eat on fine cell [i], by its climate on the lines world-gen
          * draws its kinds of country by, not by their labels (Olli 2026-11-18); null for none (an estimate, by the trees that
@@ -927,8 +929,6 @@ class HexFood(private val land: HexLand, private val small: HexSmallLife, @Trans
          * in two years of counts, some 70% of it damaged (Forestry Studies 2023, doi 10.2478/fsmu-2023-0002). The Mediterranean
          * and dry oaks keep theirs: their acorns carried the record's densest foragers.
          */
-        /** The share of the broadleaved woods' trees that bear mast or fruit ([foodTreesOf]). */
-        const val TEMPERATE_BEARING = 0.12f
         fun foodTreesOf(climate: inflation.world.Climate, i: Int): Pair<MastTrees, Float>? {
             val ai = climate.aridity(i); val warm = climate.warmestMonthTemp(i); val cold = climate.coldestMonthTemp(i)
             return when {

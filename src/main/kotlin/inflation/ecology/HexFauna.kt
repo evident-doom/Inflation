@@ -304,12 +304,12 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
     @Transient internal val spareRoots = FloatArray(n)
     @Transient internal val spareSeed = FloatArray(n)
     /**
-     * Where each plant-eating kind fed at each place this step, its shares of its feeding in the glades and on the wet floor
-     * (the rest in the wood), [2 p] and [2 p + 1], from [splitPatches]: where the hunters meet it ([preyShares]). -1 before it fed.
+     * Where each plant-eating kind fed at each place this step, its shares of its feeding in the glades, on the wet floor
+     * and in the wood ([PatchShares]), from [splitPatches]: where the hunters meet it ([preyShares]). Unknown before it fed; none for a hunter.
      */
-    @Transient internal val feedShare = Array(kinds.size) { k -> if (kinds[k].carnivore) FloatArray(0) else FloatArray(2 * n) { -1f } }
-    /** Each resident hunter's search split at each place as it last hunted there, glades and wet floor as [feedShare] ([lastSplit]). */
-    @Transient internal val huntSplit = Array(kinds.size) { k -> if (kinds[k].diet.meat > 0f) FloatArray(2 * n) { -1f } else FloatArray(0) }
+    @Transient internal val feedShare = Array(kinds.size) { k -> if (kinds[k].carnivore) null else PatchShares(n) }
+    /** Each resident hunter's search split at each place as it last hunted there, as [feedShare] ([lastSplit]); none for a plant-eater. */
+    @Transient internal val huntSplit = Array(kinds.size) { k -> if (kinds[k].diet.meat > 0f) PatchShares(n) else null }
 
     /**
      * Each resident hunter kind's share of those coming to each place of a split hex that would die there in a week
