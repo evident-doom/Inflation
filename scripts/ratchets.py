@@ -28,7 +28,7 @@ def show(sha, path):
     return r.stdout if r.returncode == 0 else ""
 
 
-def allowances(text, path):
+def allowances(text, path, owners):
     out = {}
     owner = "?"
     for line in text.splitlines():
@@ -38,6 +38,7 @@ def allowances(text, path):
         m = OWNER.search(line)
         if m:
             owner = m.group(1) or m.group(2)
+            owners.add((path, owner))
         c = CONST.search(line)
         if c and path.endswith("NarrowReceiversTest.kt"):
             out[(path, c.group(1), "")] = int(c.group(2))
@@ -54,15 +55,21 @@ def main():
         return 2
     base, head = args
     before, after = {}, {}
+    had, has = set(), set()
     for f in FILES:
-        before.update(allowances(show(base, f), f))
-        after.update(allowances(show(head, f), f))
+        before.update(allowances(show(base, f), f, had))
+        after.update(allowances(show(head, f), f, has))
     # A guard new in this PR starts with what it finds: adding a guard tightens. Only guards the base already had can rise.
     guards = {(f, owner) for f, owner, _ in before}
     fresh = sorted({(f, owner) for f, owner, _ in after} - guards)
     for f, owner in fresh:
         print(f"new guard: {f.rsplit('/', 1)[-1]} {owner}")
     up = [(k, before.get(k, 0), n) for k, n in sorted(after.items()) if n > before.get(k, 0) and (k[0], k[1]) in guards]
+    # A guard dropped or renamed would let its counts start over: that too is loosening.
+    gone = sorted(guards - has)
+    for f, owner in gone:
+        print(f"GUARD GONE: {f.rsplit('/', 1)[-1]} {owner}")
+    up += [((f, owner, "(whole guard)"), 0, 1) for f, owner in gone]
     down = [(k, n, after.get(k, 0)) for k, n in sorted(before.items()) if after.get(k, 0) < n]
     for (f, owner, what), a, b in down:
         print(f"down: {f.rsplit('/', 1)[-1]} {owner} {what}: {a} -> {b}")
