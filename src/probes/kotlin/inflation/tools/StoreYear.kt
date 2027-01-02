@@ -3,6 +3,7 @@ package inflation.tools
 import inflation.ecology.Food
 import inflation.ecology.PlaceRecord
 import inflation.ecology.Store
+import inflation.ecology.storeWork
 import inflation.tools.fauna.FaunaCheckOptions
 import inflation.world.Biome
 
@@ -12,6 +13,8 @@ import inflation.world.Biome
  * meat, its roots); the store aim in days ([inflation.ecology.Band.storeAim]) and its parts, the lean days foreseen
  * ([inflation.ecology.Band.leanDays]) and the learned share ([inflation.ecology.Band.storeShare]); the learned will to lay by
  * roots (mast is gathered as roots, [inflation.ecology.storeWay]), seed and meat; mast lying at the band's place, g/m²;
+ * the week's work wanted for the stores, days of need ([inflation.ecology.storeWork]); the share of bands holding back to
+ * mend worn kit ([inflation.ecology.mendsFirst]); spare person-days a person that week ([inflation.ecology.Band.spareDays]);
  * fed; hunger deaths a 1000 a year (deaths at a place shared among its bands by size). For whether forest bands lay mast
  * by in autumn against the late winter since fallen mast rots in some 50 days (#888; bis1226, 2026-12-26).
  *
@@ -26,7 +29,7 @@ fun main(args: Array<String>) {
     val land = sim.land; val gs = sim.groups; val perYear = sim.stepsPerYear
     val nb = Biome.entries.size; val hunger = PlaceRecord.Cause.HUNGER.ordinal
     val rec = PlaceRecord(land.n, sim.fauna.kinds.size).also { sim.fauna.record = it }
-    val cols = listOf("larder", "seed", "dried", "roots", "aim", "lean", "share", "wRoot", "wSeed", "wMeat", "mast g", "fed", "hung‰")
+    val cols = listOf("larder", "seed", "dried", "roots", "aim", "lean", "share", "wRoot", "wSeed", "wMeat", "mast g", "want", "worn", "spare", "fed", "hung‰")
     // (Per country and month: people-steps, then the columns above times people; hunger deaths in the last.)
     val v = Array(nb) { Array(12) { DoubleArray(1 + cols.size) } }
     // (The same for every month of the run, by country.)
@@ -48,7 +51,8 @@ fun main(args: Array<String>) {
             val x = doubleArrayOf((g.larder / need).toDouble(), (g.stores[Store.SEED] / need).toDouble(), (g.stores[Store.DRIED] / need).toDouble(),
                 (g.stores[Store.ROOTS] / need).toDouble(), b.storeAim.toDouble(), b.leanDays.toDouble(), b.storeShare.toDouble(),
                 b.storeWill(Food.ROOTS).toDouble(), b.storeWill(Food.SEED).toDouble(), b.storeWill(Food.BIG_GAME).toDouble(),
-                1000.0 * food.mast[g.place.i], g.fed.toDouble())
+                1000.0 * food.mast[g.place.i], (gs.storeWork(g, b) / need).toDouble(), if (inflation.ecology.mendsFirst(b)) 1.0 else 0.0,
+                (b.spareDays / kotlin.math.max(1, g.size)).toDouble(), g.fed.toDouble())
             val r = v[c][m]; r[0] += n; for (k in x.indices) r[1 + k] += n * x[k]; r[cols.size] += dead
             val e = each[c][month]; e[0] += n; for (k in x.indices) e[1 + k] += n * x[k]; e[cols.size] += dead
         }
