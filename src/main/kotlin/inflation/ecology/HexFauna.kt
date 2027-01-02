@@ -100,7 +100,7 @@ class HexFauna(internal val hw: HexWorld, internal val land: HexLand, @Transient
      */
     @Transient val totemKinds = kinds.size
     /** [kinds] with their places: `for ((k, s) in kindPairs)`, made once ([withKinds] makes the pairs afresh at each call). */
-    @Transient internal val kindPairs = kindPairs
+    @Transient internal val kindPairs: List<KindAndSpecies> = kinds.withKinds()
     /** Each kind's place in [kinds] (and in every table here kept by kind), by its [Species.index]; -1 for a kind kept in groups. */
     @Transient internal val slots = IntArray(Catalogue.all.size) { -1 }.also { for ((k, s) in kindPairs) it[s.index] = k.i }
     /** [s]'s place in [kinds], or -1 if it is not a resident. */
