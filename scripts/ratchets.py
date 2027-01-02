@@ -4,7 +4,7 @@ Fails when a guard test's allowance goes up between two commits (Olli 2027-01-02
 
 The guard tests list what they let stand: StringKeysTest and CrowFliesTest as `"path" to (N to "why")` entries, each
 under its test (or map), NarrowReceiversTest as a `const val NAME = N`. A count may fall freely; a count that rises, or
-a new entry, fails here unless the PR carries the `ratchet-up` label (CI passes that as --allow).
+a new entry in a guard the base already had, fails here unless the PR carries the `ratchet-up` label (CI passes that as --allow).
 
     scripts/ratchets.py BASE_SHA HEAD_SHA [--allow]
 """
@@ -57,7 +57,12 @@ def main():
     for f in FILES:
         before.update(allowances(show(base, f), f))
         after.update(allowances(show(head, f), f))
-    up = [(k, before.get(k, 0), n) for k, n in sorted(after.items()) if n > before.get(k, 0)]
+    # A guard new in this PR starts with what it finds: adding a guard tightens. Only guards the base already had can rise.
+    guards = {(f, owner) for f, owner, _ in before}
+    fresh = sorted({(f, owner) for f, owner, _ in after} - guards)
+    for f, owner in fresh:
+        print(f"new guard: {f.rsplit('/', 1)[-1]} {owner}")
+    up = [(k, before.get(k, 0), n) for k, n in sorted(after.items()) if n > before.get(k, 0) and (k[0], k[1]) in guards]
     down = [(k, n, after.get(k, 0)) for k, n in sorted(before.items()) if after.get(k, 0) < n]
     for (f, owner, what), a, b in down:
         print(f"down: {f.rsplit('/', 1)[-1]} {owner} {what}: {a} -> {b}")
