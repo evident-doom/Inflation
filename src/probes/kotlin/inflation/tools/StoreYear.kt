@@ -15,6 +15,9 @@ import inflation.world.Biome
  * fed; hunger deaths a 1000 a year (deaths at a place shared among its bands by size). For whether forest bands lay mast
  * by in autumn against the late winter since fallen mast rots in some 50 days (#888; bis1226, 2026-12-26).
  *
+ * Then, for the country with most people, the same month by month of each year, with the mast made that year at the
+ * bands' places (kg/km²): whether a good mast year's stores carry its bands through the next failed one.
+ *
  * Usage: store-year (--load FILE | --seed N ...) [--years N]
  */
 fun main(args: Array<String>) {
@@ -26,10 +29,14 @@ fun main(args: Array<String>) {
     val cols = listOf("larder", "seed", "dried", "roots", "aim", "lean", "share", "wRoot", "wSeed", "wMeat", "mast g", "fed", "hung‰")
     // (Per country and month: people-steps, then the columns above times people; hunger deaths in the last.)
     val v = Array(nb) { Array(12) { DoubleArray(1 + cols.size) } }
+    // (The same for every month of the run, by country.)
+    val each = Array(nb) { Array(years * 12) { DoubleArray(1 + cols.size) } }
+    var month = -1; var lastMonth = -1
     val food = sim.fauna.food
     for (step in 0 until years * perYear) {
         sim.step()
         val m = sim.weather.date.month
+        if (m != lastMonth) { month = kotlin.math.min(years * 12 - 1, month + 1); lastMonth = m }
         val atPlace = HashMap<Int, Double>()
         for (g in gs.groups) if (g.alive && g.band != null) atPlace.merge(g.place.i, g.size.toDouble(), Double::plus)
         for (g in gs.groups) {
@@ -43,6 +50,7 @@ fun main(args: Array<String>) {
                 b.storeWill(Food.ROOTS).toDouble(), b.storeWill(Food.SEED).toDouble(), b.storeWill(Food.BIG_GAME).toDouble(),
                 1000.0 * food.mast[g.place.i], g.fed.toDouble())
             val r = v[c][m]; r[0] += n; for (k in x.indices) r[1 + k] += n * x[k]; r[cols.size] += dead
+            val e = each[c][month]; e[0] += n; for (k in x.indices) e[1 + k] += n * x[k]; e[cols.size] += dead
         }
         rec.clear()
     }
@@ -58,5 +66,14 @@ fun main(args: Array<String>) {
             val hung = 1000.0 * r[cols.size] / (r[0] / perYear)
             println("  %2d %9.0f ".format(m, ppl) + (0 until cols.size - 1).joinToString(" ") { "%7.2f".format(r[1 + it] / r[0]) } + " %7.1f".format(hung))
         }
+    }
+    val c0 = top.first()
+    println("${Biome.entries[c0].label}, month by month of the run (the same columns; ppl the people there):")
+    println("  yr mo %9s ".format("ppl") + cols.joinToString(" ") { "%7s".format(it) })
+    for (k in 0 until years * 12) {
+        val r = each[c0][k]; if (r[0] <= 0.0) continue
+        val ppl = r[0] / stepsPerMonth
+        val hung = 1000.0 * r[cols.size] / (r[0] / perYear)
+        println("  %2d %2d %9.0f ".format(k / 12, k % 12, ppl) + (0 until cols.size - 1).joinToString(" ") { "%7.2f".format(r[1 + it] / r[0]) } + " %7.1f".format(hung))
     }
 }
